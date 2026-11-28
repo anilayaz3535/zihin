@@ -908,9 +908,9 @@ def odul(b):
     esit(s.js('JSON.stringify(kayit.envanter)'), '{"hamle3":1,"cekic":1,"miknatis":1}', 'başlangıç güçleri')
     # çark
     dogru(s.js("document.getElementById('a-cark').classList.contains('hazir')"), 'çark hazır görünmüyor')
-    s.pg.tap('#a-cark', force=True); esit(s.js('ekran'), 'cark', 'çark ekranı'); once = s.js('JSON.stringify([kayit.envanter, kayit.xp, kayit.sandik.slot.length, kayit.seri.dondurma])')
+    s.pg.tap('#a-cark', force=True); esit(s.js('ekran'), 'cark', 'çark ekranı'); once = s.js('JSON.stringify([kayit.envanter, kayit.xp, kayit.sandik.slot.length, kayit.seri.dondurma, kayit.jeton])')
     s.pg.tap('#c-cevir'); s.pg.wait_for_selector('.odul-pen', timeout=8000); s.foto('cark_odul')
-    dogru(s.js('JSON.stringify([kayit.envanter, kayit.xp, kayit.sandik.slot.length, kayit.seri.dondurma])') != once, 'çark ödül vermedi')
+    dogru(s.js('JSON.stringify([kayit.envanter, kayit.xp, kayit.sandik.slot.length, kayit.seri.dondurma, kayit.jeton])') != once, 'çark ödül vermedi')
     esit(s.js('kayit.cark.son'), s.js('bugunAnahtar()'), 'çark günü'); s.pg.tap('#odul-tamam'); dogru(s.js("document.getElementById('c-cevir').disabled"), 'aynı gün ikinci çevirme')
     s.js('window.__ileri = 864e5'); s.pg.reload(); s.bekle(); dogru(s.js('carkHazir()'), 'ertesi gün çark hazır değil')
     f = s.js("(() => { const n = Array(CARK.length).fill(0); for (let i = 0; i < 20000; i++) n[carkSec(Math.random())]++; return n.map(x => x / 200); })()")

@@ -344,6 +344,12 @@ Candy Crush tarzı tek kişilik bulmaca haritası; oyuncuyu "bir bölüm daha" i
 - Gönderilen emoji kendi avatarının, gelen emoji rakibin avatarının yanında uçar (`.emo-ucan`, rakipte adıyla). Gönderme 1,5 sn'de bir (`EMO_ARALIK`), gelenler en çok 0,8 sn'de bir gösterilir.
 - Bilgisayar rakip ara sıra karşılık verir (`emoBotTepki`, olasılık %45; testte `window.__emoBotOlasilik`): oyuncunun emojisine, tur / maç sonucuna, HIZ'da cümle bitirince.
 
+### Jöle görünüm ve esnek hareket (jole.js, 28 Kasım 2026, kullanıcı isteği)
+- Karolar jöle / slime: yuvarlak, içten aydınlanan gövde, iç kenar ışıltısı, üstte geniş yansıma, altta ışık hilali, kabarcık ışıkları (`karoSprite`, core.js; strateji `.st-k::before` ve `span` arka planı). Tahta koyu mor cam (`drawTahta`, `.st-tahta`).
+- Esneme (yalnız çizim, kurallar aynı): her karonun yayı (`k.jel`: hız yönünde uzama `s`/`a`, alttan ezilme `q`; K 380, D 15). Kayan karo yönüne uzar ve sallanarak oturur, düşen karo yassılıp seker (`jelDarbe`), sürüklenen karo parmağı yayla izler, hızına göre uzar ve eğilir (`jelSurukleTik`, strateji: `strJelBaslat`), bırakılınca bulunduğu yerden akarak yerleşir. Strateji tahtasında kayan karo `jel-yatay` / `jel-dikey` animasyonu.
+- Patlama: önce ezilir, sonra şişip söner; renkli jöle damlacıkları (`jelSicrat`, parçacık türü `damla`) ve halka.
+- `prefers-reduced-motion` açıksa esneme kapalı (`jelAz`).
+
 ### Ana menü ve İngilizce cümle (28 Kasım 2026, kullanıcı isteği)
 - **Ana menü:** iki büyük yol **KARİYER** (A1 → C2, alt yazıda seviye ve sıradaki bölüm) ve **ONLINE** (içinde ⚡ Hız ve 🧠 Strateji). Bölüm Yolu küçük bağlantı ("🧩 Bölüm Yolu · strateji bulmacaları") ve Online → Strateji ekranında da düğme. Eski büyük ▶ OYNA (Bölüm Yolu'na götürüyordu) kaldırıldı.
 - **İngilizce cümle görünür:** strateji dışındaki modlarda (Kariyer, Günün Görevi, Online HIZ, kelime paketleri seçime göre) İngilizce cümle Türkçenin altında varsayılan görünür; puan ve XP artık yarıya inmez (`puanKat` 1). Kariyer'deki düğmeyle gizlenebilir ("daha zor"). Seviye testi, SEVİYE SINAVI (`usta === 2`) ve antrenman (tekrar) gizli kalır. Eski kayıtlar bir kez göstere geçirilir (`ayar.ingGecis`, kilit.js).
