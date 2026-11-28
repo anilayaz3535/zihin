@@ -42,13 +42,14 @@ def profil_js(pid='t', ad='Test', ek=''):
 
 class Sayfa:
     """Bir telefon gibi davranan tarayıcı sayfası; JS hatalarını toplar."""
-    def __init__(self, b, w=390, h=844, profil=True, pid='t', ad='Test', init=(), dpr=1, hepsi=True):
+    def __init__(self, b, w=390, h=844, profil=True, pid='t', ad='Test', init=(), dpr=1, hepsi=True, sivi=False):
         self.ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dpr, is_mobile=True, has_touch=True)
         self.pg = self.ctx.new_page(); self.errs = []
         # Google Fonts'a internet olmayabilir: testler her yerde aynı sonucu versin diye boş CSS döndürülür
         self.ctx.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
         self.pg.on('pageerror', lambda e: self.errs.append(str(e)))
         self.pg.on('console', lambda m: self.errs.append(m.text) if m.type == 'error' and 'ERR_TUNNEL' not in m.text and 'Failed to load' not in m.text and 'ERR_NAME' not in m.text else None)
+        if not sivi: self.pg.add_init_script('window.__slime2D = true;')   # bu makinede WebGL işlemcide taklit edilir, çok yavaş: sıvı slime ayrı testte (sivi)
         if hepsi: self.pg.add_init_script('window.__hepsiAcik = true;')   # kilit.js: seviye ve özellik kilitleri ayrı testte (kilit)
         for s in init: self.pg.add_init_script(s)
         self.pg.add_init_script(BOT)
@@ -709,6 +710,28 @@ def yol_yeni(b):
     dogru('Scrambled' in tr or 'scrambled' in tr, 'İngilizce karışık harf açıklaması'); dogru(not __import__('re').search('[ğüşıöçİĞÜŞÖÇ]', tr.replace('Rasathane', '')), 'İngilizce kartta Türkçe: ' + tr[:200])
     esit(s.hatalar(), [], 'JS hatası'); s.kapat()
     return f"1–120 aynı; sis 60 bölüm, mürekkep {o['mur']} bölüm, karışık 20 bölüm; sis açılır, mürekkep yayılır ve temizlenir (uzmanla kazanıldı), karışık kelimeyle doğru cümle; harita 180; İngilizce"
+
+@test
+def sivi(b):
+    """SIVI SLIME (WebGL2): kurulur; tahta sıvı olarak çizilir (piksel dolu); yan yana aynı renk iki topağın arasındaki boşluk
+    sıvıyla dolar (kaynaşma), farklı renkte dolmaz; sürüklenen topak üstte; __slime2D ile 2B yedek; hata yok."""
+    s = Sayfa(b, sivi=True)
+    s.js("dojoBaslat(rakipBul('A1-2'))"); s.js("window.__botStep = () => {}"); s.js("__ff(10, 0, () => G.R && G.R.tahtaHazir && !tahtaMesgul() && !G.T.kaskad)"); s.js("__ff(0.6, 0, () => false)")
+    esit(s.js('SGL.kur() && SGL.acik()'), True, 'WebGL2 sıvı slime kurulamadı: ' + str(s.js('SGL.hata()')))
+    # alt sırada iki komşuyu aynı / farklı renk yap, aradaki boşluğun pikselini oku
+    def bosluk(ayni):
+        s.js(f"(() => {{ const T = G.T, r = T.rows - 1, a = T.h[r][0], b = T.h[r][1]; a.ci = 0; b.ci = {0 if ayni else 3}; a.zincir = b.zincir = 0; a.jel = b.jel = null; a.sil = b.sil = false; a.kilit = b.kilit = false; }})()")
+        s.js('draw()')
+        return s.js("""(() => { const T = G.T, r = T.rows - 1, a = T.h[r][0], x = Math.round((T.x + T.cw) * DPR), y = Math.round(a.y * DPR);
+          const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(cv, x, y, 1, 1, 0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data]; })()""")
+    ay, fa = bosluk(True), bosluk(False)
+    pembe = lambda px: px[0] > 85 and px[0] > px[1] + 40 and px[0] > px[2] + 15   # pembe sıvı (zemin koyu turkuaz)
+    dogru(pembe(ay), f'aynı renk iki topak kaynaşmadı (aradaki piksel {ay})')
+    dogru(not pembe(fa), f'farklı renkler kaynaştı (aradaki piksel {fa})')
+    s.foto('sivi_slime')
+    esit(s.hatalar(), [], 'JS hatası'); s.kapat()
+    s = Sayfa(b); esit(s.js('SGL.kur()'), False, '__slime2D ile 2B yedeğe dönülmedi'); s.js("dojoBaslat(rakipBul('A1-2'))"); s.js("__ff(3, 0, () => false)"); esit(s.hatalar(), [], '2B yedekte JS hatası'); s.kapat()
+    return 'WebGL2 sıvı; aynı renk kaynaşır, farklı renk kaynaşmaz; 2B yedek'
 
 @test
 def slime(b):
