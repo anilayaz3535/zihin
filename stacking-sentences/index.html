@@ -4875,11 +4875,11 @@ const HATA_MAX = 10;   // hata göstergesi: her yanlış hamle ve dolan süre bi
    tuzak: cümle başına en çok tuzak kelime (am yerine is…) · celOlas: dolguda tuzak oranı · satir: tahtanın en çok satırı
    ipucuSn: sıradaki doğru hamle bu kadar saniye takılınca kendiliğinden gösterilir · hataKat: yanlış hamle göstergeyi bu kadar doldurur
    isik: sıradaki kelimenin karosu hafifçe parlar. Seviye testi ve SEVİYE SINAVI'nda yardım yok (seviye hak edilir). */
-const KOLAYLIK = [
-  { tuzak: 2, celOlas: 0.1, satir: 5, ipucuSn: 5, hataKat: 0.6, isik: true },     // A1
-  { tuzak: 3, celOlas: 0.15, satir: 6, ipucuSn: 7, hataKat: 0.7, isik: true },    // A2
-  { tuzak: 5, celOlas: 0.22, satir: 6, ipucuSn: 10, hataKat: 0.85, isik: false }, // B1
-  { tuzak: 99, celOlas: 0.3, satir: 7, ipucuSn: 15, hataKat: 1, isik: false },    // B2 ve üstü
+const KOLAYLIK = [   // dengeli (kullanıcı: "çok da kolay olmasın, ideal bir kolaylık"): parlama yok, ipucu geç gelir
+  { tuzak: 3, celOlas: 0.15, satir: 6, ipucuSn: 8, hataKat: 0.75, isik: false },   // A1
+  { tuzak: 4, celOlas: 0.2, satir: 6, ipucuSn: 10, hataKat: 0.85, isik: false },   // A2
+  { tuzak: 6, celOlas: 0.25, satir: 7, ipucuSn: 14, hataKat: 0.9, isik: false },   // B1
+  { tuzak: 99, celOlas: 0.3, satir: 7, ipucuSn: 0, hataKat: 1, isik: false },      // B2 ve üstü: eskisi gibi
 ];
 const ZOR = { tuzak: 99, celOlas: 0.3, satir: 7, ipucuSn: 0, hataKat: 1, isik: false };
 function kolaylik() { if (!D || D.st || (D.r && D.r.usta === 2) || D.ilkCumle) return ZOR; return KOLAYLIK[clamp(D.li | 0, 0, KOLAYLIK.length - 1)]; }

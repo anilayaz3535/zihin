@@ -345,7 +345,7 @@ Candy Crush tarzı tek kişilik bulmaca haritası; oyuncuyu "bir bölüm daha" i
 - Bilgisayar rakip ara sıra karşılık verir (`emoBotTepki`, olasılık %45; testte `window.__emoBotOlasilik`): oyuncunun emojisine, tur / maç sonucuna, HIZ'da cümle bitirince.
 
 ### Kolaylık: alt seviyelerde yardım (28 Kasım 2026, kullanıcı isteği "basit seviyede bile zorlanıyorum")
-- `KOLAYLIK` (game.js) `D.li`'ye göre (A1, A2, B1, B2+): cümle başına en çok tuzak kelime 2 / 3 / 5 / hepsi; dolguda tuzak oranı %10 / 15 / 22 / 30; tahta en çok 5 / 6 / 6 / 7 satır; takılınca otomatik ipucu 5 / 7 / 10 / 15 sn (`yardimTik`, doğru hamlede sayaç sıfır); yanlış hamle göstergeyi 0,6 / 0,7 / 0,85 / 1 dilim doldurur; A1–A2'de sıradaki kelimenin karosu parlar.
+- `KOLAYLIK` (game.js) `D.li`'ye göre (A1, A2, B1, B2+), dengeli (kullanıcı: "çok da kolay olmasın"): cümle başına en çok tuzak kelime 3 / 4 / 6 / hepsi; dolguda tuzak oranı %15 / 20 / 25 / 30; tahta en çok 6 / 6 / 7 / 7 satır; takılınca otomatik ipucu 8 / 10 / 14 sn / yok (`yardimTik`, doğru hamlede sayaç sıfır); yanlış hamle göstergeyi 0,75 / 0,85 / 0,9 / 1 dilim doldurur. Sıradaki kelime parlaması (`isik`) kapalı (çok kolaylaştırıyordu).
 - Seviye testi, SEVİYE SINAVI ve rehberli ilk cümle `ZOR` (yardım yok; seviye hak edilir).
 
 ### Müzik: her yerde kafe müziği (28 Kasım 2026, kullanıcı isteği)
