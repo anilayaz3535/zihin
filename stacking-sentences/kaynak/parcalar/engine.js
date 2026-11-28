@@ -15,7 +15,7 @@ function hucreBoyu(cols, rows, A) { const cw = A.bw / cols; let ch = A.bh / rows
 // Satır sayısı: hedefin (ve tuzakların) en uzun kelimesi karoda en büyük yazıyla okunacak şekilde seçilir;
 // yazı yeterince büyükse (12 px) çok satır tercih edilir. Çok sütunlu tahtada karolar uzar, kelime dikey yazılır.
 function tahtaSatir(cols, R) {
-  const A = tahtaAlani(R), enAz = R && R.tip === 'sav' && R.satir ? R.m.tokens.length + 2 : 3, enCok = Math.max(enAz, L.land ? 5 : 7);
+  const A = tahtaAlani(R), enAz = R && R.tip === 'sav' && R.satir ? R.m.tokens.length + 2 : 3, enCok = Math.max(enAz, L.land ? 5 : R && R.tip === 'kur' ? kolaylik().satir : 7);   // alt seviyede küçük tahta
   const yazilar = !R ? [] : R.tip === 'sav' ? (R.satir ? [] : R.m.tokens).concat(R.duzelt ? [R.duzelt] : []) : hedefTumu(R).concat(R.cel || []);
   let best = enCok, bestP = -1;
   for (let r = enAz; r <= enCok; r++) {
@@ -66,7 +66,7 @@ function update(dt) {
     if (R && !R.bitti) {
       R.t += dt;
       if (!R.tahtaHazir && !R.bekle) { G.spawnT -= dt; if (G.spawnT <= 0) tahtaDoldur(R); }
-      sureTik(dt); bekleyenTik(dt);
+      sureTik(dt); bekleyenTik(dt); yardimTik(dt);
     }
   } else if (G.state === 'dying') {
     G.dieT += dt;
@@ -275,6 +275,9 @@ function karoCizTahta(T, k, t) {
   else slimeCiz(k, k.x, k.y, s.w, s.h, a, k.olcek, k.jel, 0, t);   // jole.js: 2B slime topağı
   const x0 = k.x - s.w / 2, y0 = k.y - s.h / 2;
   const kenar = (col, kal, alfa) => slimeKontur(k, k.x, k.y, s.w, s.h, k.olcek, t, col, kal, alfa);
+  // alt seviyede sıradaki kelimenin karosu hafifçe parlar (game.js kolaylik().isik)
+  const R = G.R;
+  if (R && R.tip === 'kur' && R.tahtaHazir && !R.bitti && !k.zincir && !k.kilit && kolaylik().isik && k.txt === hedefDizi(R)[R.zincir ? R.zincir.k : 0]) kenar('#fff3a0', 3, 0.45 + 0.3 * Math.sin(t * 4));
   if (k.zincir) {
     kenar('#ffd23d', 2.5, 0.85 + 0.15 * Math.sin(t * 6 + k.c));
     const f = Math.round(clamp(Math.min(s.w, s.h) * 0.26, 8, 13));

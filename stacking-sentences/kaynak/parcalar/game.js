@@ -17,6 +17,18 @@ const G = {
 };
 const MAXP = { jokers: 3, bombs: 2, slows: 2 };
 const HATA_MAX = 10;   // hata göstergesi: her yanlış hamle ve dolan süre bir dilim; dolunca bölüm biter
+/* KOLAYLIK (28 Kasım 2026, kullanıcı isteği: "basit seviyede bile zorlanıyorum"): alt seviyelerde yardım artar.
+   tuzak: cümle başına en çok tuzak kelime (am yerine is…) · celOlas: dolguda tuzak oranı · satir: tahtanın en çok satırı
+   ipucuSn: sıradaki doğru hamle bu kadar saniye takılınca kendiliğinden gösterilir · hataKat: yanlış hamle göstergeyi bu kadar doldurur
+   isik: sıradaki kelimenin karosu hafifçe parlar. Seviye testi ve SEVİYE SINAVI'nda yardım yok (seviye hak edilir). */
+const KOLAYLIK = [
+  { tuzak: 2, celOlas: 0.1, satir: 5, ipucuSn: 5, hataKat: 0.6, isik: true },     // A1
+  { tuzak: 3, celOlas: 0.15, satir: 6, ipucuSn: 7, hataKat: 0.7, isik: true },    // A2
+  { tuzak: 5, celOlas: 0.22, satir: 6, ipucuSn: 10, hataKat: 0.85, isik: false }, // B1
+  { tuzak: 99, celOlas: 0.3, satir: 7, ipucuSn: 15, hataKat: 1, isik: false },    // B2 ve üstü
+];
+const ZOR = { tuzak: 99, celOlas: 0.3, satir: 7, ipucuSn: 0, hataKat: 1, isik: false };
+function kolaylik() { if (!D || D.st || (D.r && D.r.usta === 2) || D.ilkCumle) return ZOR; return KOLAYLIK[clamp(D.li | 0, 0, KOLAYLIK.length - 1)]; }
 let D = null;          // açık bölüm oturumu
 const ZAM = [];        // oyun saatine bağlı zamanlayıcılar (duraklatınca durur)
 function sonra(s, f) { ZAM.push({ t: s, f }); }
@@ -361,6 +373,7 @@ function turKur(s) {
   // tuzak karolar: her kelimenin içerikteki iki yanlış seçeneği (am yerine is, reading yerine read…)
   R.cel = [];
   s.w.forEach(o => [o[1], o[2]].forEach(x => { if (x && kelimeler.indexOf(x) < 0 && R.cel.indexOf(x) < 0) R.cel.push(x); }));
+  R.cel = R.cel.slice(0, kolaylik().tuzak);   // alt seviyelerde daha az tuzak
   R.prompt = R.dinle
     ? { ust: turYonergesi(R, 'kurDinle', R.tekrar ? tt('TEKRAR · ') : ''), ana: tt('Duyduğun cümleyi kelime kelime kur'), alt: '', dinle: true, ses: (b, bs) => Konus.soyle(s.en, { hiz: 0.78, bitti: b, basladi: bs }) }
     : { ust: turYonergesi(R, 'kur', R.tekrar ? tt('TEKRAR · ') : ''), ana: s.tr, tr: true, ses: (b, bs) => Konus.tr(s.tr.replace(/;/g, ','), { bitti: b, basladi: bs }) };
@@ -494,7 +507,7 @@ function kelimeDolgu(R) {
 function hedefTumu(R) { return R.hedef ? [].concat(...R.hedef.parcalar.map(p => p.dizi)) : []; }
 function rastgeleMetin(R) {
   if (!R) return pick(HARF_SIK.en);
-  if (R.tip === 'kur') { if (R.cel.length && Math.random() < 0.3) return pick(R.cel); if (!R.dolgu) R.dolgu = kelimeDolgu(R); return R.dolgu.length ? pick(R.dolgu) : pick(R.cel.length ? R.cel : hedefTumu(R)); }
+  if (R.tip === 'kur') { if (R.cel.length && Math.random() < kolaylik().celOlas) return pick(R.cel); if (!R.dolgu) R.dolgu = kelimeDolgu(R); return R.dolgu.length ? pick(R.dolgu) : pick(R.cel.length ? R.cel : hedefTumu(R)); }
   if (R.tip === 'sav') { if (!R.dolgu) R.dolgu = savDolgu(R); return pick(R.dolgu); }
   if (R.celHarf && R.celHarf.length && Math.random() < 0.3) return pick(R.celHarf);
   return pick(HARF_SIK[R.hedef.dil] || HARF_SIK.en);
@@ -697,6 +710,7 @@ function karoMerkez(K) { return hucreMerkez(K.r, K.c, K.span); }
 
 /* ---------------- doğru ve yanlış yerleştirme ---------------- */
 function dogruYerlesti(R, kazanc) {
+  R.bosT = 0;   // doğru hamle: yardım sayacı baştan
   const z = R.zincir, need = hedefDizi(R), T = G.T, harf = R.hedef.tur === 'harf';
   const K = T.h[z.r][z.c0 + z.k - 1], p = karoMerkez(K);
   K.parla = 1.2;
@@ -903,6 +917,12 @@ function sureTik(dt) {
   if (s <= 5 && s > 0 && s !== R.sureUyari) { R.sureUyari = s; Ses.cal('saat', { ses: 0.5, hiz: s <= 2 ? 1.25 : 1 }); }
   if (R.sureKalan <= 0) sureDoldu(R);
 }
+// takılan oyuncuya sıradaki doğru hamle kendiliğinden gösterilir (kolaylik().ipucuSn)
+function yardimTik(dt) {
+  const R = G.R, sn = kolaylik().ipucuSn; if (!sn || !R || R.bitti || !R.tahtaHazir || R.tip !== 'kur' || G.ipucu || tahtaMesgul() || G.surukle) return;
+  R.bosT = (R.bosT || 0) + dt;
+  if (R.bosT >= sn) { R.bosT = 0; ipucuGoster(R, 3); }
+}
 function sureDoldu(R) {
   const T = G.T, yer = { x: T.x + T.cols * T.cw / 2, y: T.y + T.rows * T.ch * 0.35, txt: '' };
   if (R.tip === 'sav') { savKacirdi(R, null, null, true); return; }
@@ -986,7 +1006,7 @@ function hataYap(yer, mesaj, kuralMetni, renk) {
 }
 function gostergeEkle(n) {
   if (!D || D.ilkCumle || D.st) return;   // rehberli ilk cümlede ve seviye testinde gösterge yok
-  G.hata = clamp(G.hata + n, 0, HATA_MAX);
+  G.hata = clamp(G.hata + (n > 0 ? n * kolaylik().hataKat : n), 0, HATA_MAX);   // alt seviyelerde yanlış hamle göstergeyi daha az doldurur
   if (n > 0 && G.hata >= HATA_MAX) gameOver();
 }
 function cumleHataKaydi(R, yanlis, dogru, kr) {

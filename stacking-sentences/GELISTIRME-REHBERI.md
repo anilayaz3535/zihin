@@ -344,6 +344,10 @@ Candy Crush tarzı tek kişilik bulmaca haritası; oyuncuyu "bir bölüm daha" i
 - Gönderilen emoji kendi avatarının, gelen emoji rakibin avatarının yanında uçar (`.emo-ucan`, rakipte adıyla). Gönderme 1,5 sn'de bir (`EMO_ARALIK`), gelenler en çok 0,8 sn'de bir gösterilir.
 - Bilgisayar rakip ara sıra karşılık verir (`emoBotTepki`, olasılık %45; testte `window.__emoBotOlasilik`): oyuncunun emojisine, tur / maç sonucuna, HIZ'da cümle bitirince.
 
+### Kolaylık: alt seviyelerde yardım (28 Kasım 2026, kullanıcı isteği "basit seviyede bile zorlanıyorum")
+- `KOLAYLIK` (game.js) `D.li`'ye göre (A1, A2, B1, B2+): cümle başına en çok tuzak kelime 2 / 3 / 5 / hepsi; dolguda tuzak oranı %10 / 15 / 22 / 30; tahta en çok 5 / 6 / 6 / 7 satır; takılınca otomatik ipucu 5 / 7 / 10 / 15 sn (`yardimTik`, doğru hamlede sayaç sıfır); yanlış hamle göstergeyi 0,6 / 0,7 / 0,85 / 1 dilim doldurur; A1–A2'de sıradaki kelimenin karosu parlar.
+- Seviye testi, SEVİYE SINAVI ve rehberli ilk cümle `ZOR` (yardım yok; seviye hak edilir).
+
 ### Müzik: her yerde kafe müziği (28 Kasım 2026, kullanıcı isteği)
 - Online HIZ, STRATEJİ ve Bölüm Yolu da Kariyer gibi kafe müziğini (lo-fi döngü, `Ses.muzik('duello')`) çalar. Elektronik `hiz` / `strateji` parçaları (audio.js `PARCA`) koddan silinmedi ama çalınmıyor; `Ses.onizle` ile dinlenebilir.
 
