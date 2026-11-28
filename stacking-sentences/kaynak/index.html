@@ -4973,7 +4973,7 @@ function yarimUygula(y) {
   // hata göstergesi; eski sürümün kaydında mezarlıktaki her blok bir dilim sayılır (dolu sayılmaz, oyun hemen bitmesin)
   const hata = typeof g.hata === 'number' && isFinite(g.hata) ? g.hata : (Array.isArray(g.pile) ? g.pile.length : 0);
   Object.assign(G, { score: g.score, shown: g.score, combo: g.combo, ofke: !!g.ofke, jokers: g.jokers, bombs: g.bombs, slows: g.slows, rewardIdx: g.rewardIdx || 0,
-    hata: clamp(Math.round(hata), 0, HATA_MAX - 1), bombaDolum: clamp(+g.bombaDolum || 0, 0, 1) });
+    hata: clamp(Math.round(hata * 100) / 100, 0, HATA_MAX - 0.01), bombaDolum: clamp(+g.bombaDolum || 0, 0, 1) });
   return y;
 }
 function yarimTur(t) {
