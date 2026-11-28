@@ -225,7 +225,7 @@ function yolOyna(no, o) {
   const can = canGerekir(no);
   if (can && !canHarca()) { strKapat(); canBittiAc(no); return; }
   strKapat(); if (G.state !== 'menu') demo();
-  D = null; Konus.sus(); Ses.muzik('strateji'); Ses.gerilim(0);
+  D = null; Konus.sus(); Ses.muzik('duello');   // kafe müziği (kullanıcı isteği)
   STR = { mac: 'yol', yol: { no, b, devam: false, davet: (o && o.davet) || null, can, bonus: [] }, lvl: b.B.lvl, tohum: 'yol:' + no, cum: [], tur: 0, ben: [], rakipS: [], rakip: { ad: '', bot: true }, online: false, karar: null, xp0: kayit.xp, R: null, zaman: null };
   ekranlariKapat(); strEkranKur();
   STR.R = { s: b.s, T: yolKopya(b.T), hamle: b.hamle, secim: Array(b.T.n).fill(null), secili: -1, sure: Infinity, t0: Date.now(), bitti: false, sonuc: null };

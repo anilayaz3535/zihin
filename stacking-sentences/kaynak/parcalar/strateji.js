@@ -219,7 +219,7 @@ function strMacBaslat(o) {
   if (!liste.length) { not(tt('Maç başlatılamadı.')); return; }
   strKapat();
   if (G.state !== 'menu') demo();
-  D = null; Konus.sus(); Ses.muzik('strateji'); Ses.gerilim(0);
+  D = null; Konus.sus(); Ses.muzik('duello');   // kafe müziği (kullanıcı isteği)
   STR = { mac: o.mac, lvl: o.lvl, tohum: o.tohum, cum: liste, tur: -1, ben: [], rakipS: [], rakip: o.rakip, online: !!o.online, karar: null, xp0: kayit.xp, R: null, zaman: null };
   ekranlariKapat(); strEkranKur();
   if (!kayit.strRehber) strRehberKur(() => { STR.R = null; strTahtaEl().innerHTML = ''; $('#st-kutular').innerHTML = ''; strKuralGoster(); });   // ilk strateji maçı: önce rehberli alıştırma
@@ -696,7 +696,7 @@ function strRehberKur(sonra) {
 function strRehberTek() {
   strKapat(); if (G.state !== 'menu') demo();
   D = null; Konus.sus();
-  Ses.muzik('strateji'); Ses.gerilim(0);
+  Ses.muzik('duello');   // kafe müziği (kullanıcı isteği)
   STR = { mac: 'rehber', lvl: 'A1', tohum: 'rehber', cum: [], tur: -1, ben: [], rakipS: [], rakip: { ad: tt('Koç'), bot: true }, online: false, karar: null, xp0: kayit.xp, R: null, zaman: null };
   ekranlariKapat(); strEkranKur();
   strRehberKur(() => { strKapat(); onlineModAc('strateji'); });

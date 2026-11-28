@@ -344,6 +344,9 @@ Candy Crush tarzı tek kişilik bulmaca haritası; oyuncuyu "bir bölüm daha" i
 - Gönderilen emoji kendi avatarının, gelen emoji rakibin avatarının yanında uçar (`.emo-ucan`, rakipte adıyla). Gönderme 1,5 sn'de bir (`EMO_ARALIK`), gelenler en çok 0,8 sn'de bir gösterilir.
 - Bilgisayar rakip ara sıra karşılık verir (`emoBotTepki`, olasılık %45; testte `window.__emoBotOlasilik`): oyuncunun emojisine, tur / maç sonucuna, HIZ'da cümle bitirince.
 
+### Müzik: her yerde kafe müziği (28 Kasım 2026, kullanıcı isteği)
+- Online HIZ, STRATEJİ ve Bölüm Yolu da Kariyer gibi kafe müziğini (lo-fi döngü, `Ses.muzik('duello')`) çalar. Elektronik `hiz` / `strateji` parçaları (audio.js `PARCA`) koddan silinmedi ama çalınmıyor; `Ses.onizle` ile dinlenebilir.
+
 ### Jöle görünüm ve esnek hareket (jole.js, 28 Kasım 2026, kullanıcı isteği)
 - Karolar jöle / slime: yuvarlak, içten aydınlanan gövde, iç kenar ışıltısı, üstte geniş yansıma, altta ışık hilali, kabarcık ışıkları (`karoSprite`, core.js; strateji `.st-k::before` ve `span` arka planı). Tahta koyu mor cam (`drawTahta`, `.st-tahta`).
 - Esneme (yalnız çizim, kurallar aynı): her karonun yayı (`k.jel`: hız yönünde uzama `s`/`a`, alttan ezilme `q`; K 380, D 15). Kayan karo yönüne uzar ve sallanarak oturur, düşen karo yassılıp seker (`jelDarbe`), sürüklenen karo parmağı yayla izler, hızına göre uzar ve eğilir (`jelSurukleTik`, strateji: `strJelBaslat`), bırakılınca bulunduğu yerden akarak yerleşir. Strateji tahtasında kayan karo `jel-yatay` / `jel-dikey` animasyonu.

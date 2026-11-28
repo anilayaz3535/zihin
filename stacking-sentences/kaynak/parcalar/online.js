@@ -247,7 +247,7 @@ function macBaslat(mac, lvl, cum) {
   Konus.sus();
   dojoBaslat({ id: 'online', lvl, ad: 'Online', world: tt('Online kapışma'), n: 0 },
     { online: { mac, liste, i: 0, t0: 0, benim: null, karar: null, sonDurum: '', durumT: 0, rakip: { ad: OD.rakip ? OD.rakip.ad : 'Rakip', cumle: 0, skor: 0, yigin: 0, sonuc: null } } });
-  Ses.muzik('hiz'); Ses.gerilim(0);   // HIZ'ın kendi canlı müziği
+  Ses.muzik('duello');   // kafe müziği (28 Kasım 2026, kullanıcı isteği: elektronik 'hiz' parçası yerine)
 }
 // dojoBaslat çağırır: 3 · 2 · 1 · BAŞLA
 function onlineGeriSayim() {

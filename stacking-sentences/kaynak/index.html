@@ -7163,7 +7163,7 @@ function macBaslat(mac, lvl, cum) {
   Konus.sus();
   dojoBaslat({ id: 'online', lvl, ad: 'Online', world: tt('Online kapışma'), n: 0 },
     { online: { mac, liste, i: 0, t0: 0, benim: null, karar: null, sonDurum: '', durumT: 0, rakip: { ad: OD.rakip ? OD.rakip.ad : 'Rakip', cumle: 0, skor: 0, yigin: 0, sonuc: null } } });
-  Ses.muzik('hiz'); Ses.gerilim(0);   // HIZ'ın kendi canlı müziği
+  Ses.muzik('duello');   // kafe müziği (28 Kasım 2026, kullanıcı isteği: elektronik 'hiz' parçası yerine)
 }
 // dojoBaslat çağırır: 3 · 2 · 1 · BAŞLA
 function onlineGeriSayim() {
@@ -8517,7 +8517,7 @@ function strMacBaslat(o) {
   if (!liste.length) { not(tt('Maç başlatılamadı.')); return; }
   strKapat();
   if (G.state !== 'menu') demo();
-  D = null; Konus.sus(); Ses.muzik('strateji'); Ses.gerilim(0);
+  D = null; Konus.sus(); Ses.muzik('duello');   // kafe müziği (kullanıcı isteği)
   STR = { mac: o.mac, lvl: o.lvl, tohum: o.tohum, cum: liste, tur: -1, ben: [], rakipS: [], rakip: o.rakip, online: !!o.online, karar: null, xp0: kayit.xp, R: null, zaman: null };
   ekranlariKapat(); strEkranKur();
   if (!kayit.strRehber) strRehberKur(() => { STR.R = null; strTahtaEl().innerHTML = ''; $('#st-kutular').innerHTML = ''; strKuralGoster(); });   // ilk strateji maçı: önce rehberli alıştırma
@@ -8994,7 +8994,7 @@ function strRehberKur(sonra) {
 function strRehberTek() {
   strKapat(); if (G.state !== 'menu') demo();
   D = null; Konus.sus();
-  Ses.muzik('strateji'); Ses.gerilim(0);
+  Ses.muzik('duello');   // kafe müziği (kullanıcı isteği)
   STR = { mac: 'rehber', lvl: 'A1', tohum: 'rehber', cum: [], tur: -1, ben: [], rakipS: [], rakip: { ad: tt('Koç'), bot: true }, online: false, karar: null, xp0: kayit.xp, R: null, zaman: null };
   ekranlariKapat(); strEkranKur();
   strRehberKur(() => { strKapat(); onlineModAc('strateji'); });
@@ -9286,7 +9286,7 @@ function yolOyna(no, o) {
   const can = canGerekir(no);
   if (can && !canHarca()) { strKapat(); canBittiAc(no); return; }
   strKapat(); if (G.state !== 'menu') demo();
-  D = null; Konus.sus(); Ses.muzik('strateji'); Ses.gerilim(0);
+  D = null; Konus.sus(); Ses.muzik('duello');   // kafe müziği (kullanıcı isteği)
   STR = { mac: 'yol', yol: { no, b, devam: false, davet: (o && o.davet) || null, can, bonus: [] }, lvl: b.B.lvl, tohum: 'yol:' + no, cum: [], tur: 0, ben: [], rakipS: [], rakip: { ad: '', bot: true }, online: false, karar: null, xp0: kayit.xp, R: null, zaman: null };
   ekranlariKapat(); strEkranKur();
   STR.R = { s: b.s, T: yolKopya(b.T), hamle: b.hamle, secim: Array(b.T.n).fill(null), secili: -1, sure: Infinity, t0: Date.now(), bitti: false, sonuc: null };
