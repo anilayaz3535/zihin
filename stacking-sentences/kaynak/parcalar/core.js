@@ -8,11 +8,12 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[(Math.random() * a.length) | 0];
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
+function renkKatA(hex, k, a) { return renkKat(hex, k).replace('rgb(', 'rgba(').replace(')', ',' + a + ')'); }   // renkKat + saydamlık
 function renkKat(hex, k) { const n = parseInt(hex.slice(1), 16), f = v => clamp(Math.round(k < 1 ? v * k : v + (255 - v) * (k - 1)), 0, 255); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; }
 function mkRng(s) { return () => (s = (s * 16807) % 2147483647, (s - 1) / 2147483646); }
 
-// Tahta karolarının renkleri (videodaki şeker karolar): aynı renkten 3+ karo yan yana / alt alta gelince toplu patlar (game.js renkGruplari)
-const KARO_RENK = ['#f2453d', '#ffbc1f', '#3cbb4a', '#2b91ea', '#b04fd8'];
+// Tahta karolarının renkleri: birbirine değen 3+ aynı renk karo toplu patlar (game.js renkGruplari; 6+ SÜPER PATLAMA)
+const KARO_RENK = ['#ff4f8b', '#ffc93c', '#5ee36a', '#33c7f0', '#a66bff'];   // slime renkleri (28 Kasım 2026): pembe, sarı, yeşil, turkuaz, mor
 
 /* ---------------- yerleşim (kafe teması: Gemini videosundaki düzen) ----------------
    Dikey: üstte ⭐ skor + düzey (sol), sistem düğmeleri (orta), "Hedef Cümleler" halkası (sağ);
@@ -154,10 +155,10 @@ function karoSprite(text, ci, w, h, stil) {
   x.fillStyle = gv; x.fillRect(g, g, w, h);
   // alt hilal: ışık jöleden geçip altta parlar
   const ah = x.createRadialGradient(g + w * .5, g + h * 1.05, 0, g + w * .5, g + h * 1.05, h * .55);
-  ah.addColorStop(0, hexA(renkKat(col, 1.6), kilit ? .15 : .55)); ah.addColorStop(1, hexA(col, 0));
+  ah.addColorStop(0, renkKatA(col, 1.6, kilit ? .15 : .55)); ah.addColorStop(1, hexA(col, 0));
   x.fillStyle = ah; x.fillRect(g, g, w, h);
   // iç kenar ışıltısı
-  x.lineWidth = Math.max(2, m * .12); x.strokeStyle = hexA(renkKat(col, 1.5), kilit ? .2 : .45); rr(x, g, g, w, h, r); x.stroke();
+  x.lineWidth = Math.max(2, m * .12); x.strokeStyle = renkKatA(col, 1.5, kilit ? .2 : .45); rr(x, g, g, w, h, r); x.stroke();
   x.restore();
   x.save(); x.lineWidth = Math.max(1, m * .03); x.strokeStyle = kilit ? '#ff8a96' : renkKat(col, .62); rr(x, g, g, w, h, r); x.stroke(); x.restore();
   // üst yansıma: kenarlara yakın, yukarıda yoğun, aşağı doğru sönen geniş parıltı
@@ -194,6 +195,7 @@ function renderBG() {
   const g = bgx; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
   if (!L.in) return;
   const land = L.land;
+  slimeZemin(g);   // jole.js: oyun ekranında slime teması (menüde kafe kalır: bgC yalnız oyunda çizilir)
   let gr = g.createLinearGradient(0, 0, 0, Math.min(H * .22, 150));
   gr.addColorStop(0, 'rgba(40,20,28,.28)'); gr.addColorStop(1, 'rgba(40,20,28,0)');
   g.fillStyle = gr; g.fillRect(0, 0, W, Math.min(H * .22, 150));
@@ -279,6 +281,13 @@ function drawParticles() {
     ctx.globalAlpha = .28 * k; const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
     g.addColorStop(0, 'rgba(170,178,196,1)'); g.addColorStop(1, 'rgba(120,128,150,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill();
+  }
+  // slime kabarcıkları: yükselirken sallanır
+  for (const p of P) if (p.type === 'kabarcik') {
+    const k = p.life / p.max, r = 3 + p.s * 4;
+    ctx.globalAlpha = Math.min(1, k * 2) * 0.55; ctx.strokeStyle = 'rgba(190,255,220,.8)'; ctx.lineWidth = 1.2;
+    const x = p.x + Math.sin(p.life * 3 + p.s * 9) * 6; ctx.beginPath(); ctx.arc(x, p.y, r, 0, 7); ctx.stroke();
+    ctx.fillStyle = 'rgba(190,255,220,.08)'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(x - r * 0.35, p.y - r * 0.35, r * 0.22, 0, 7); ctx.fill();
   }
   // jöle damlacıkları (jole.js): normal karışım, parlak nokta
   for (const p of P) if (p.type === 'damla') {

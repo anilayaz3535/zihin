@@ -711,6 +711,27 @@ def yol_yeni(b):
     return f"1–120 aynı; sis 60 bölüm, mürekkep {o['mur']} bölüm, karışık 20 bölüm; sis açılır, mürekkep yayılır ve temizlenir (uzmanla kazanıldı), karışık kelimeyle doğru cümle; harita 180; İngilizce"
 
 @test
+def slime(b):
+    """SLIME ve renk patlaması: birbirine değen 3 aynı renk (L / köşe dahil) patlar, 2'li patlamaz; yeni karoların rengi hazır 3'lü oluşturmaz
+    (tahta hazırken grup yok); aynı renk komşular arasında jöle köprüsü, sürüklemede sakız ipliği hatasız çizilir."""
+    s = Sayfa(b)
+    r = s.js("""(() => { const K = (ci, o) => Object.assign({ ci, txt: 'w', kilit: false }, o || {}); const T = { rows: 3, cols: 3, h: [[K(0), K(1), K(2)], [K(0), K(0), K(2)], [K(3), K(4), K(1)]] };
+      const L = renkGruplari(T).map(g => g.length);                       // 0 rengi: (0,0) (1,0) (1,1) → L şekli 3
+      T.h[1][1] = K(4); const iki = renkGruplari(T).length;              // 0 rengi 2'li kaldı
+      const T2 = { rows: 3, cols: 3, h: [[K(0), K(0), null], [K(1), null, null], [null, null, null]] };
+      const yasak = [0, 1, 2, 3, 4].filter(ci => renkGrupBoyu(T2, 1, 1, ci) >= 3);
+      return { L, iki, yasak, g: [0, 1].map(() => guvenliRenk(T2, 0, 2)) }; })()""")
+    esit(r['L'], [3], 'L şeklindeki 3 aynı renk grup değil'); esit(r['iki'], 0, '2 aynı renk patlıyor'); esit(r['g'][0] != 0 and r['g'][1] != 0, True, 'güvenli renk hazır 3\'lü oluşturdu')
+    s.js("dojoBaslat(rakipBul('A1-2'))"); s.js("__ff(10, 0, () => G.R && G.R.tahtaHazir && !G.T.kaskad && !tahtaMesgul())"); s.js("window.__botStep = () => {}; __ff(1.5, 0, () => false)")
+    esit(s.js('renkGruplari(G.T).length'), 0, 'tahta dururken patlamamış 3\'lü grup var')
+    # köprüler ve iplik: çizim hatasız
+    s.js("(() => { const T = G.T; const a = T.h[T.rows - 1][0], b = T.h[T.rows - 1][1]; b.ci = a.ci; })()"); s.js('draw()')
+    x, y = s.js("(() => { const k = G.T.h[G.T.rows - 2][2]; return [k.x, k.y]; })()")
+    s.pg.mouse.move(x, y); s.pg.mouse.down(); s.pg.mouse.move(x + 40, y + 10, steps=4); s.js("__ff(0.1, 0, () => false); draw()"); s.foto('slime_iplik'); s.pg.mouse.up()
+    esit(s.hatalar(), [], 'JS hatası'); s.kapat()
+    return "L şekli 3'lü patlar, 2'li patlamaz; güvenli renk; dururken grup yok; köprü ve iplik"
+
+@test
 def kilit(b):
     """KİLİTLER: yeni oyuncuda sade menü ve sıradaki özellik; ilerledikçe "YENİ!" ile açılır, tıklayınca rozet kalkar; eski oyuncuda rozet yağmuru yok;
     Bölüm Yolu yeni seviyeli bölge sınav kapısı (can harcanmaz), sınavda kalınca açılmaz, geçince Kariyer ve Bölüm Yolu açılır, sonuçtan dönüş;

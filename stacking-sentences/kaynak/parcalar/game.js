@@ -531,16 +531,25 @@ function yeniMetinler(R, n) {
   while (o.length < n) o.push(rastgeleMetin(R));
   return karistir(o);
 }
-// renk: sol iki ve üst iki karoyla 3'lü aynı renk oluşturmayan bir renk (başlangıçta hazır patlama olmasın)
+// renk: komşularıyla birlikte birbirine değen 3+ aynı renk grubu oluşturmayan bir renk (başlangıçta hazır patlama olmasın)
+// (28 Kasım 2026: patlama kuralı düz sıradan "birbirine değen grup"a geçti; renk seçimi de ona uyar)
 function guvenliRenk(T, r, c) {
-  const ayni = (a, b) => a && b && a.ci >= 0 && a.ci === b.ci;
-  const yasak = {};
-  if (c >= 2 && T.h[r][c - 1] && ayni(T.h[r][c - 1], T.h[r][c - 2])) yasak[T.h[r][c - 1].ci] = 1;
-  if (r >= 2 && T.h[r - 1][c] && ayni(T.h[r - 1][c], T.h[r - 2][c])) yasak[T.h[r - 1][c].ci] = 1;
-  if (c + 2 < T.cols && T.h[r][c + 1] && ayni(T.h[r][c + 1], T.h[r][c + 2])) yasak[T.h[r][c + 1].ci] = 1;
-  if (r + 2 < T.rows && T.h[r + 1][c] && ayni(T.h[r + 1][c], T.h[r + 2][c])) yasak[T.h[r + 1][c].ci] = 1;
-  const ok = KARO_RENK.map((x, i) => i).filter(i => !yasak[i]);
+  const ok = [];
+  for (let ci = 0; ci < KARO_RENK.length; ci++) if (renkGrupBoyu(T, r, c, ci) < 3) ok.push(ci);
   return pick(ok.length ? ok : [0, 1, 2, 3, 4]);
+}
+// (r, c) hücresine ci renginde bir karo gelse, ona değen aynı renk grubun boyu (kendisi dahil)
+function renkGrupBoyu(T, r, c, ci) {
+  const gor = new Set([r + ',' + c]), kuyruk = [[r, c]]; let n = 1;
+  while (kuyruk.length) {
+    const [a, b] = kuyruk.pop();
+    for (const [x, y] of [[a - 1, b], [a + 1, b], [a, b - 1], [a, b + 1]]) {
+      if (x < 0 || y < 0 || x >= T.rows || y >= T.cols || gor.has(x + ',' + y)) continue;
+      const k = T.h[x][y]; gor.add(x + ',' + y);
+      if (renkliMi(k) && k.ci === ci) { n++; kuyruk.push([x, y]); }
+    }
+  }
+  return n;
 }
 // Okuma bitince: karolar yukarıdan tahtaya yağar
 function tahtaDoldur(R) {
@@ -757,28 +766,28 @@ function parcaTamam(R) {
 
 /* ---------------- renk eşleşmesi, yerçekimi, yeni karolar ---------------- */
 function renkliMi(k) { return !!k && !k.kilit && !k.zincir && k.ci >= 0; }
+// birbirine değen (yan yana / alt alta, köşe ve L şekilleri dahil) 3+ aynı renk karo grupları
 function renkGruplari(T) {
-  const kosu = [];
-  const tara = (uz, al) => {
-    for (let a = 0; a < uz[0]; a++) {
-      let bas = 0;
-      for (let b = 1; b <= uz[1]; b++) {
-        const k0 = al(a, bas), k1 = b < uz[1] ? al(a, b) : null;
-        if (b < uz[1] && renkliMi(k0) && renkliMi(k1) && k0.ci === k1.ci) continue;
-        if (b - bas >= 3 && renkliMi(k0)) { const l = []; for (let i = bas; i < b; i++) l.push(al(a, i)); kosu.push(l); }
-        bas = b;
+  const gor = new Set(), gruplar = [];
+  for (let r = 0; r < T.rows; r++) for (let c = 0; c < T.cols; c++) {
+    const k0 = T.h[r][c]; if (!renkliMi(k0) || gor.has(k0)) continue;
+    const grup = [], kuyruk = [[r, c]], hucre = new Set([r + ',' + c]); gor.add(k0); grup.push(k0);
+    while (kuyruk.length) {
+      const [a, b] = kuyruk.pop();
+      for (const [x, y] of [[a - 1, b], [a + 1, b], [a, b - 1], [a, b + 1]]) {
+        if (x < 0 || y < 0 || x >= T.rows || y >= T.cols || hucre.has(x + ',' + y)) continue;
+        hucre.add(x + ',' + y); const k = T.h[x][y];
+        if (renkliMi(k) && k.ci === k0.ci) { kuyruk.push([x, y]); if (!gor.has(k)) { gor.add(k); grup.push(k); } }
       }
     }
-  };
-  tara([T.rows, T.cols], (r, c) => T.h[r][c]);
-  tara([T.cols, T.rows], (c, r) => T.h[r][c]);
-  return kosu;
+    if (grup.length >= 3) gruplar.push(grup);
+  }
+  return gruplar;
 }
 function renkPatlat(T, kosular) {
   const set = new Set(), say = new Map();
   let superRenk = -1;
-  kosular.forEach(l => { l.forEach(k => { set.add(k); say.set(k, (say.get(k) || 0) + 1); }); if (l.length >= 5) superRenk = l[0].ci; });
-  say.forEach((n, k) => { if (n > 1) superRenk = k.ci; });   // L / T biçimi
+  kosular.forEach(l => { l.forEach(k => { set.add(k); say.set(k, (say.get(k) || 0) + 1); }); if (l.length >= 6) superRenk = l[0].ci; });   // 6+ grup: SÜPER PATLAMA
   // SÜPER PATLAMA: o renkteki bütün serbest karolar
   if (superRenk >= 0) karolar(T, k => renkliMi(k) && k.ci === superRenk).forEach(k => set.add(k));
   T.dalga++;
