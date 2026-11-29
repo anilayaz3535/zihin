@@ -53,9 +53,9 @@ function akisBaslat() {
 /* ---- Baloncuk tahtası: kelimeler slime baloncuk; doğru kelimeye dokununca ona değen aynı renk baloncuklar onunla patlar,
    boşluğa yukarıdan yenileri düşer, düşüşte 3+ aynı renk değerse zincirleme patlar (×2, ×3…). Cümlenin gereken kelimeleri
    ASLA patlamaz (yalnız tuzak 'z' ve dolgu 'd' baloncuklar) → patlama cümleyi bozamaz, patladıkça tahta sadeleşir.
-   Akvaryum teması: kelimeler tropik balık, patlayan balık hava kabarcığına dönüşür.
+   Su altı teması: kelimeler parlak mücevher blok; patlayan blok su sıçratıp hava kabarcığına dönüşür.
    Her 5 doğru dokunuşta süper kabarcık (gökkuşağı yanardöner hava kabarcığı): tüm tuzakları ve en kalabalık rengin dolgularını patlatır. ---- */
-const AK_SUT0 = 5, AK_RENK = 4, AK_ZINCIR_TAVAN = 3, AK_RENKLER = ['#ff7b4a', '#ffd23f', '#3fe0c5', '#c08bff'];   // tropik balık renkleri
+const AK_SUT0 = 5, AK_RENK = 4, AK_ZINCIR_TAVAN = 3, AK_RENKLER = ['#22b4d4', '#2fb45c', '#e8473c', '#9a4fe0'];   // su altı mücevher renkleri (deniz.js ile aynı)
 const akBekle = ms => new Promise(r => setTimeout(r, window.__akHizli ? 0 : ms));
 const akHucre = (M, r, c) => M.g.find(x => x.r === r && x.c === c);
 const akPatlar = x => x.tip === 'z' || x.tip === 'd';
@@ -70,7 +70,7 @@ function akGuvenliRenk(M, r, c) {   // komşusunda olmayan renk (zincir tavanın
   const ok = [...Array(AK_RENK).keys()].filter(k => !yasak.has(k)); return ok.length ? ok[(Math.random() * ok.length) | 0] : (Math.random() * AK_RENK) | 0;
 }
 function akYeni(M, tip, t, r, c, renk) { const x = { id: ++M.sayac, tip, t: t || '', r, c, renk: renk == null ? (Math.random() * AK_RENK) | 0 : renk, el: null }; M.g.push(x); return x; }
-function akBoyut(t) { const n = t.length; return n <= 3 ? 16 : n <= 5 ? 14 : n <= 7 ? 12 : n <= 9 ? 10.5 : 9; }   // balık gövdesine tek satır sığsın
+function akBoyut(t) { const n = t.length; return n <= 3 ? 18 : n <= 5 ? 16 : n <= 7 ? 14 : n <= 9 ? 12.5 : 11; }   // bloğa tek satır sığsın (sığmazsa akCiz küçültür)
 function akCiz(M, x, dusus) {   // baloncuğu oluşturur ya da yerini günceller (top geçişi = düşüş)
   const tb = $('#ak-tahta'); if (!tb) return;
   if (!x.el) {

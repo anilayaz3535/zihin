@@ -712,26 +712,21 @@ def yol_yeni(b):
     return f"1–120 aynı; sis 60 bölüm, mürekkep {o['mur']} bölüm, karışık 20 bölüm; sis açılır, mürekkep yayılır ve temizlenir (uzmanla kazanıldı), karışık kelimeyle doğru cümle; harita 180; İngilizce"
 
 @test
-def sivi(b):
-    """SIVI SLIME (WebGL2): kurulur; tahta sıvı olarak çizilir (piksel dolu); yan yana aynı renk iki topağın arasındaki boşluk
-    sıvıyla dolar (kaynaşma), farklı renkte dolmaz; sürüklenen topak üstte; __slime2D ile 2B yedek; hata yok."""
+def deniz(b):
+    """SU ALTI TEMASI (deniz.js): oyun ekranının arka planı turkuaz deniz (üstte açık, altta kum), sıvı slime kurulmaz,
+    karolar mücevher blok olarak çizilir (karo ortası renkli, boş değil), patlama su sıçratır; hata yok."""
     s = Sayfa(b, sivi=True)
-    s.js("dojoBaslat(rakipBul('A1-2'))"); s.js("window.__botStep = () => {}"); s.js("__ff(10, 0, () => G.R && G.R.tahtaHazir && !tahtaMesgul() && !G.T.kaskad)"); s.js("__ff(0.6, 0, () => false)")
-    esit(s.js('SGL.kur() && SGL.acik()'), True, 'WebGL2 sıvı slime kurulamadı: ' + str(s.js('SGL.hata()')))
-    # alt sırada iki komşuyu aynı / farklı renk yap, aradaki boşluğun pikselini oku
-    def bosluk(ayni):
-        s.js(f"(() => {{ const T = G.T, r = T.rows - 1, a = T.h[r][0], b = T.h[r][1]; a.ci = 0; b.ci = {0 if ayni else 3}; a.zincir = b.zincir = 0; a.jel = b.jel = null; a.sil = b.sil = false; a.kilit = b.kilit = false; }})()")
-        s.js('draw()')
-        return s.js("""(() => { const T = G.T, r = T.rows - 1, a = T.h[r][0], x = Math.round((T.x + T.cw) * DPR), y = Math.round(a.y * DPR);
-          const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(cv, x, y, 1, 1, 0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data]; })()""")
-    ay, fa = bosluk(True), bosluk(False)
-    pembe = lambda px: px[0] > 85 and px[0] > px[1] + 40 and px[0] > px[2] + 15   # pembe sıvı (zemin koyu turkuaz)
-    dogru(pembe(ay), f'aynı renk iki topak kaynaşmadı (aradaki piksel {ay})')
-    dogru(not pembe(fa), f'farklı renkler kaynaştı (aradaki piksel {fa})')
-    s.foto('sivi_slime')
+    s.js("dojoBaslat(rakipBul('A1-2'))"); s.js("window.__botStep = () => {}"); s.js("__ff(10, 0, () => G.R && G.R.tahtaHazir && !tahtaMesgul() && !G.T.kaskad)"); s.js("__ff(0.6, 0, () => false); draw()")
+    esit(s.js('SGL.acik()'), False, 'sıvı slime hâlâ açık')
+    px = lambda x, y: s.js(f"(() => {{ const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(bgC, Math.round({x} * DPR), Math.round({y} * DPR), 1, 1, 0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data]; }})()")
+    ust = px(5, 5); dogru(ust[2] > 150 and ust[1] > 120 and ust[0] < 160, f'üst arka plan deniz rengi değil: {ust}')
+    alt = s.js('H') - 3; kum = px(s.js('W') / 2 + 1, alt); dogru(kum[0] > kum[2], f'altta kum yok: {kum}')
+    k = s.js("(() => { const T = G.T, k = T.h[T.rows - 1][0]; const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(cv, Math.round((k.x - T.cw * 0.3) * DPR), Math.round((k.y + T.ch * 0.25) * DPR), 1, 1, 0, 0, 1, 1); const d = [...g.getImageData(0, 0, 1, 1).data]; return { d, ci: k.ci }; })()")
+    dogru(max(k['d'][:3]) - min(k['d'][:3]) > 60, f'karo gövdesi renkli değil: {k}')
+    n0 = s.js('P.length'); s.js("suSicrat(100, 300, KARO_RENK[0], 50)"); dogru(s.js('P.length') > n0 + 10, 'su sıçraması parçacık üretmedi')
+    s.foto('deniz')
     esit(s.hatalar(), [], 'JS hatası'); s.kapat()
-    s = Sayfa(b); esit(s.js('SGL.kur()'), False, '__slime2D ile 2B yedeğe dönülmedi'); s.js("dojoBaslat(rakipBul('A1-2'))"); s.js("__ff(3, 0, () => false)"); esit(s.hatalar(), [], '2B yedekte JS hatası'); s.kapat()
-    return 'WebGL2 sıvı; aynı renk kaynaşır, farklı renk kaynaşmaz; 2B yedek'
+    return 'deniz arka planı, kum, mücevher karo, su sıçraması'
 
 @test
 def uygunsuz(b):

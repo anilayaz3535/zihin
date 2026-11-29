@@ -13,7 +13,7 @@ function renkKat(hex, k) { const n = parseInt(hex.slice(1), 16), f = v => clamp(
 function mkRng(s) { return () => (s = (s * 16807) % 2147483647, (s - 1) / 2147483646); }
 
 // Tahta karolarının renkleri: birbirine değen 3+ aynı renk karo toplu patlar (game.js renkGruplari; 6+ SÜPER PATLAMA)
-const KARO_RENK = ['#ff4f8b', '#ffc93c', '#5ee36a', '#33c7f0', '#a66bff'];   // slime renkleri (28 Kasım 2026): pembe, sarı, yeşil, turkuaz, mor
+const KARO_RENK = ['#e8473c', '#f3b52c', '#2fb45c', '#22b4d4', '#9a4fe0'];   // su altı mücevher renkleri (29 Kasım 2026): kırmızı, altın, yeşil, turkuaz, mor
 
 /* ---------------- yerleşim (kafe teması: Gemini videosundaki düzen) ----------------
    Dikey: üstte ⭐ skor + düzey (sol), sistem düğmeleri (orta), "Hedef Cümleler" halkası (sağ);
@@ -142,7 +142,7 @@ function karoSprite(text, ci, w, h, stil) {
   const c = document.createElement('canvas');
   c.width = Math.ceil((w + 2 * g) * DPR); c.height = Math.ceil((h + depth + 2 * g) * DPR);
   const x = c.getContext('2d'); x.scale(DPR, DPR);
-  const m = Math.min(w, h), r = m * .34;
+  const m = Math.min(w, h), r = m * .24;   // mücevher blok: köşeler az yuvarlak
   const kilit = stil === 'kilit', dogru = stil === 'dogru';
   const col = kilit ? '#8a7488' : dogru ? '#2fae57' : KARO_RENK[ci % KARO_RENK.length];
   /* JÖLE KARO (28 Kasım 2026): yumuşak gölge ve alt kalınlık, içten aydınlanan gövde, iç kenar ışıltısı,
@@ -195,15 +195,15 @@ function renderBG() {
   const g = bgx; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
   if (!L.in) return;
   const land = L.land;
-  slimeZemin(g);   // jole.js: oyun ekranında slime teması (menüde kafe kalır: bgC yalnız oyunda çizilir)
+  denizZemin(g);   // deniz.js: oyun ekranında su altı teması
   let gr = g.createLinearGradient(0, 0, 0, Math.min(H * .22, 150));
-  gr.addColorStop(0, 'rgba(40,20,28,.28)'); gr.addColorStop(1, 'rgba(40,20,28,0)');
+  gr.addColorStop(0, 'rgba(4,50,80,.25)'); gr.addColorStop(1, 'rgba(4,50,80,0)');
   g.fillStyle = gr; g.fillRect(0, 0, W, Math.min(H * .22, 150));
   // hata göstergesi: krem kenarlı kapsül, içinde 10 dilim
   const Gg = L.gauge;
   g.save(); g.shadowColor = 'rgba(30,10,16,.4)'; g.shadowBlur = 6;
-  rr(g, Gg.x - 3, Gg.y - 3, Gg.w + 6, Gg.h + 6, (Gg.w + 6) / 2); g.fillStyle = 'rgba(52,36,58,.85)'; g.fill(); g.restore();
-  rr(g, Gg.x - 3, Gg.y - 3, Gg.w + 6, Gg.h + 6, (Gg.w + 6) / 2); g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,236,212,.7)'; g.stroke();
+  rr(g, Gg.x - 3, Gg.y - 3, Gg.w + 6, Gg.h + 6, (Gg.w + 6) / 2); g.fillStyle = 'rgba(70,42,16,.88)'; g.fill(); g.restore();
+  rr(g, Gg.x - 3, Gg.y - 3, Gg.w + 6, Gg.h + 6, (Gg.w + 6) / 2); g.lineWidth = 2.5; g.strokeStyle = '#f3c24a'; g.stroke();
   for (let i = 1; i < HATA_MAX; i++) { g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(Gg.x + 1, Gg.y + Gg.h * i / HATA_MAX, Gg.w - 2, 1); }
   g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
   if (land) { g.font = `700 11px ${FONT}`; g.translate(Gg.x - 9, Gg.y + Gg.h * .8); g.rotate(-Math.PI / 2); kenarliYaz(g, tt('HATA'), 0, 0, '#ffd9d9', 'rgba(70,20,30,.85)', 3); }
@@ -285,9 +285,9 @@ function drawParticles() {
   // slime kabarcıkları: yükselirken sallanır
   for (const p of P) if (p.type === 'kabarcik') {
     const k = p.life / p.max, r = 3 + p.s * 4;
-    ctx.globalAlpha = Math.min(1, k * 2) * 0.55; ctx.strokeStyle = 'rgba(190,255,220,.8)'; ctx.lineWidth = 1.2;
+    ctx.globalAlpha = Math.min(1, k * 2) * 0.55; ctx.strokeStyle = 'rgba(225,250,255,.85)'; ctx.lineWidth = 1.2;
     const x = p.x + Math.sin(p.life * 3 + p.s * 9) * 6; ctx.beginPath(); ctx.arc(x, p.y, r, 0, 7); ctx.stroke();
-    ctx.fillStyle = 'rgba(190,255,220,.08)'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(x - r * 0.35, p.y - r * 0.35, r * 0.22, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(225,250,255,.1)'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(x - r * 0.35, p.y - r * 0.35, r * 0.22, 0, 7); ctx.fill();
   }
   // jöle damlacıkları (jole.js): normal karışım, parlak nokta
   for (const p of P) if (p.type === 'damla') {

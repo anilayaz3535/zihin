@@ -1061,7 +1061,7 @@
   body.akista #sys,body.akista #pow{visibility:hidden}
   #akis{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;gap:8px;
     padding:calc(8px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px));
-    background:linear-gradient(#1aa6d8 0%,#0b6fa8 38%,#06477d 75%,#05345f 100%);
+    background:var(--deniz);
     color:#effcff;font-family:Fredoka,Poppins,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
   #akis>*:not(.ak-deniz){position:relative;z-index:1}
   .ak-deniz{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
@@ -1087,7 +1087,7 @@
   .ak-noktalar i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.25)}
   .ak-noktalar i.tamam{background:#7ff0ff}.ak-noktalar i.simdi{background:#ffd23f;box-shadow:0 0 8px #ffd23f}
   .ak-puan{min-width:54px;text-align:right;font-size:22px;font-weight:700;color:#ffd23f;text-shadow:0 2px 0 rgba(0,30,60,.5)}
-  .ak-tr{width:100%;max-width:520px;text-align:center;cursor:pointer;padding:4px 6px;text-shadow:0 2px 0 rgba(0,30,70,.35)}
+  .ak-tr{width:100%;max-width:520px;text-align:center;cursor:pointer;padding:4px 6px;text-shadow:0 2px 0 rgba(0,40,80,.55),0 0 8px rgba(0,40,80,.6)}
   .ak-tr small{display:block;font-size:12px;opacity:.8}
   .ak-tr b{display:block;font-size:clamp(18px,5vw,23px);line-height:1.25}
   .ak-tr em{display:block;margin-top:3px;font-style:normal;font-size:15px;color:#c9f6ff}
@@ -1098,35 +1098,31 @@
   .ak-yuva.sira{box-shadow:inset 0 0 0 2px #ffd23f;animation:nabizK 1s ease-in-out infinite}
   .ak-yuva.dolu{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.55),transparent 38%),var(--r);color:#10233a;box-shadow:0 3px 0 rgba(0,30,60,.3);animation:akOtur .28s cubic-bezier(.3,1.6,.5,1)}
   .ak-yuva.pat{animation:akYuvaPat .4s ease-out forwards}
-  .ak-tahta{position:relative;width:min(100%,460px);flex:1 1 auto;max-height:calc(min(100vw - 24px,460px) / var(--sut) * 0.95 * var(--sat));min-height:150px;
-    border-radius:16px;background:linear-gradient(rgba(170,240,255,.22),rgba(30,120,180,.18) 70%,rgba(233,194,122,.35));
+  .ak-tahta{position:relative;width:min(100%,460px);flex:1 1 auto;max-height:calc(min(100vw - 24px,460px) / var(--sut) * 0.78 * var(--sat));min-height:150px;
+    border-radius:16px;background:linear-gradient(rgba(26,120,160,.62),rgba(6,52,86,.74));
     border:4px solid rgba(215,248,255,.7);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),inset 18px 0 30px -20px rgba(255,255,255,.5),0 8px 0 rgba(0,30,60,.35);overflow:hidden}
   .ak-b{position:absolute;left:calc(var(--x) * 100% / var(--sut));top:calc(var(--y) * 100% / var(--sat));width:calc(100% / var(--sut));height:calc(100% / var(--sat));
-    padding:5px 2px;border:0;background:none;cursor:pointer;transition:top .24s cubic-bezier(.35,1.35,.55,1);-webkit-tap-highlight-color:transparent;color:#10233a;font-family:Fredoka,Poppins,sans-serif;
+    padding:3px;border:0;background:none;cursor:pointer;transition:top .24s cubic-bezier(.35,1.35,.55,1);-webkit-tap-highlight-color:transparent;color:#10233a;font-family:Fredoka,Poppins,sans-serif;
     animation:akSalin 3s ease-in-out infinite;animation-delay:calc(var(--x) * -.41s - var(--y) * .67s)}
-  /* balık: gövde (span) + göz (::before) + kuyruk (::after) */
-  .ak-b span{position:relative;display:flex;align-items:center;justify-content:center;width:86%;height:100%;padding-left:9px;border-radius:55% 45% 45% 55% / 50% 50% 50% 50%;
-    background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.7),rgba(255,255,255,0) 32%),
-      repeating-linear-gradient(90deg,transparent 0 12px,rgba(255,255,255,.18) 12px 15px),var(--r);
-    box-shadow:0 3px 0 rgba(0,30,60,.3),inset 0 -4px 6px rgba(0,0,0,.14);font-weight:700;line-height:1;white-space:nowrap;letter-spacing:-.2px;text-align:center}
-  .ak-b span::before{content:"";position:absolute;left:10%;top:28%;width:7px;height:7px;border-radius:50%;background:#10233a;box-shadow:0 0 0 2px #fff}
-  .ak-b::after{content:"";position:absolute;right:2px;top:50%;width:16%;height:56%;transform:translateY(-50%);background:var(--r);filter:brightness(.85);
-    clip-path:polygon(0 50%,100% 0,80% 50%,100% 100%);animation:akKuyruk .5s ease-in-out infinite alternate}
-  .ak-b.d{padding:9px 6px}.ak-b.d span{opacity:.85}
-  .ak-b.z span,.ak-b.k span{outline:2px solid rgba(255,255,255,.6);outline-offset:-3px}
+  /* mücevher blok (videodaki su altı teması) */
+  .ak-b span{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 3px;border-radius:11px;
+    background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.12) 42%,rgba(255,255,255,0) 50%,rgba(0,0,0,.12)),var(--r);
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.18),0 3px 0 rgba(0,30,60,.35),0 0 8px rgba(255,255,255,.15);
+    color:#fff;font-weight:700;line-height:1;white-space:nowrap;letter-spacing:-.2px;text-align:center;
+    -webkit-text-stroke:3px rgba(0,30,50,.45);paint-order:stroke fill}
+  .ak-b.d{padding:5px 4px}.ak-b.d span{opacity:.8}
   .ak-b.s span{width:auto;height:100%;aspect-ratio:1;margin:0 auto;padding:0;border-radius:50%;
     background:radial-gradient(circle at 32% 28%,#fff 0 9%,rgba(255,255,255,.35) 14%,transparent 22%),
       radial-gradient(circle at 68% 74%,rgba(255,255,255,.45) 0 6%,transparent 12%),
       radial-gradient(circle,transparent 52%,rgba(255,255,255,.25) 64%,rgba(255,255,255,.75) 72%,transparent 74%),
       conic-gradient(from 0deg,rgba(255,111,181,.45),rgba(255,210,63,.45),rgba(63,224,197,.45),rgba(110,170,255,.45),rgba(192,139,255,.45),rgba(255,111,181,.45));
     box-shadow:0 0 14px 3px rgba(255,255,255,.55),inset 0 0 10px rgba(255,255,255,.6);outline:0;animation:akSuper 1.6s ease-in-out infinite,akYanar 3s linear infinite}
-  .ak-b.s span::before,.ak-b.s::after{display:none}
   .ak-b.s{animation:none}
   .ak-b:active span{transform:scale(.9,.86)}
   .ak-b.yanlis span{animation:akSalla .35s}
   .ak-b.tit span{animation:akTit .3s}
   .ak-b.isik span{box-shadow:0 0 0 3px #fff,0 0 18px 6px #ffd23f;animation:nabizK .7s ease-in-out 3}
-  .ak-b.pat{pointer-events:none}.ak-b.pat span,.ak-b.pat::after{animation:akPat .2s ease-out forwards}
+  .ak-b.pat{pointer-events:none}.ak-b.pat span{animation:akPat .2s ease-out forwards}
   .ak-b.ucan{position:fixed;z-index:30;padding:0;transition:transform .26s cubic-bezier(.4,0,.3,1);pointer-events:none;animation:none}
   .ak-alt{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:520px}
   .ak-kombo{font-weight:700;color:#ffd23f;font-size:18px;opacity:0;transition:opacity .2s;text-shadow:0 2px 0 rgba(0,30,60,.5)}.ak-kombo.var{opacity:1}
@@ -1159,3 +1155,15 @@
   @keyframes akArti{0%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-160%)}}
   @keyframes akDamla{0%{transform:translate(-50%,-50%) scale(.6)}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1);opacity:0}}
   @media (prefers-reduced-motion:reduce){.ak-b,.ak-b::after,.ak-deniz *{animation:none}}
+
+  /* ---------- SU ALTI TEMASI (deniz.js; 29 Kasım 2026): menüler, paneller, alt çubuk ---------- */
+  :root{--deniz:linear-gradient(115deg,transparent 0 20%,rgba(255,255,255,.1) 24%,transparent 30%,transparent 46%,rgba(255,255,255,.08) 50%,transparent 56%,transparent 70%,rgba(255,255,255,.1) 74%,transparent 80%),
+      radial-gradient(ellipse at 50% -10%,rgba(255,255,240,.45),transparent 45%),
+      radial-gradient(ellipse at 15% 105%,rgba(255,111,125,.35),transparent 30%),radial-gradient(ellipse at 85% 105%,rgba(200,107,255,.3),transparent 30%),
+      linear-gradient(#6fdcec 0%,#22a6cc 35%,#0f78a6 75%,#0a5b84 100%);
+    --mur1:#1b8fb8;--mur2:#0b557f}
+  html,body{background:#0f78a6 var(--deniz) center/cover no-repeat fixed}
+  #ov{background:radial-gradient(ellipse at center,rgba(6,60,96,.12),rgba(3,30,56,.45))}
+  .card{background:linear-gradient(rgba(22,122,166,.94),rgba(8,62,104,.95));border:2px solid #f3c24a;
+    box-shadow:0 0 24px rgba(120,230,255,.4),inset 0 0 30px rgba(200,246,255,.12)}
+  #str{background:linear-gradient(rgba(4,50,86,.55),rgba(4,40,70,.75)),var(--deniz) center/cover}

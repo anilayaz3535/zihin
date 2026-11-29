@@ -133,7 +133,7 @@ function draw() {
   const menude = G.state === 'menu';
   if (document.body.classList.contains('menude') !== menude) document.body.classList.toggle('menude', menude);   // menüde alt panel ve sistem düğmeleri gizli (CSS)
   if (G.shake) ctx.translate(rnd(-1, 1) * G.shake, rnd(-1, 1) * G.shake);
-  if (!menude) ctx.drawImage(bgC, 0, 0, W, H);
+  if (!menude) { ctx.drawImage(bgC, 0, 0, W, H); denizCanli(t); }
   drawTahta(t);
   if (!menude) drawPrompt(t); else G.promptBox = null;
   drawSure(t);
@@ -170,19 +170,19 @@ function drawTahta(t) {
   ctx.save(); ctx.shadowColor = 'rgba(30,12,20,.5)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
   rr(ctx, T.x - cp, T.y - cp, bw + 2 * cp, bh + 2 * cp, kr + cp);
   // jöle tahtası (28 Kasım 2026): koyu mor cam, üstte parıltı, açık kenar
-  const fg = ctx.createLinearGradient(0, T.y - cp, 0, T.y + bh + cp); fg.addColorStop(0, SLIME_TEMA.tahta[0]); fg.addColorStop(1, SLIME_TEMA.tahta[1]);
+  const fg = ctx.createLinearGradient(0, T.y - cp, 0, T.y + bh + cp); fg.addColorStop(0, DENIZ.tahta[0]); fg.addColorStop(1, DENIZ.tahta[1]);
   ctx.fillStyle = fg; ctx.fill(); ctx.restore();
   ctx.save(); rr(ctx, T.x - cp, T.y - cp, bw + 2 * cp, bh + 2 * cp, kr + cp); ctx.clip();
   const ust = ctx.createLinearGradient(0, T.y - cp, 0, T.y + bh * 0.25); ust.addColorStop(0, 'rgba(255,255,255,.16)'); ust.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = ust; ctx.fillRect(T.x - cp, T.y - cp, bw + 2 * cp, bh * 0.3); ctx.restore();
-  ctx.save(); rr(ctx, T.x - cp, T.y - cp, bw + 2 * cp, bh + 2 * cp, kr + cp); ctx.lineWidth = 4; ctx.strokeStyle = SLIME_TEMA.kenar; ctx.shadowColor = SLIME_TEMA.kenar; ctx.shadowBlur = 14; ctx.stroke(); ctx.restore();
+  ctx.save(); rr(ctx, T.x - cp, T.y - cp, bw + 2 * cp, bh + 2 * cp, kr + cp); ctx.lineWidth = 4; ctx.strokeStyle = DENIZ.kenar; ctx.shadowColor = DENIZ.kenar; ctx.shadowBlur = 14; ctx.stroke(); ctx.restore();
   rr(ctx, T.x - cp + 3, T.y - cp + 3, bw + 2 * cp - 6, bh + 2 * cp - 6, kr + cp - 3); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(20,8,40,.5)'; ctx.stroke();
   for (let r = 0; r < T.rows; r++) for (let c = 0; c < T.cols; c++) {
     if (T.kilitli[r][c]) continue;
     const hx = T.x + c * T.cw + bosluk, hy = T.y + r * T.ch + bosluk, hw = T.cw - 2 * bosluk, hh = T.ch - 2 * bosluk;
-    rr(ctx, hx, hy, hw, hh, kr * 0.9); ctx.fillStyle = SLIME_TEMA.hucre; ctx.fill();
+    rr(ctx, hx, hy, hw, hh, kr * 0.9); ctx.fillStyle = DENIZ.hucre; ctx.fill();
     rr(ctx, hx, hy, hw, hh * 0.4, kr * 0.9); ctx.fillStyle = 'rgba(0,10,14,.3)'; ctx.fill();
-    rr(ctx, hx, hy + hh * 0.72, hw, hh * 0.28, kr * 0.9); ctx.fillStyle = 'rgba(125,255,176,.05)'; ctx.fill();
+    rr(ctx, hx, hy + hh * 0.72, hw, hh * 0.28, kr * 0.9); ctx.fillStyle = 'rgba(200,246,255,.06)'; ctx.fill();
   }
   // etkin dizi: arkasında altın şerit, sonundaki boş yer kesik çizgili (sıradaki karo buraya)
   const z = R && !R.bitti && R.tahtaHazir ? R.zincir : null;
@@ -202,7 +202,7 @@ function drawTahta(t) {
   ctx.save(); ctx.beginPath(); ctx.rect(T.x - 6, T.y - 6, bw + 12, bh + 12); ctx.clip();
   const surukK = G.surukle ? G.surukle.k : null;
   // SIVI SLIME (slimegl.js): bütün topaklar, damlalar, patlayanlar, düşenler ve sürüklenen topakla sakız ipliği tek sıvı alanında
-  const sivi = SGL.kur();
+  const sivi = null;   // su altı teması (deniz.js): sıvı slime kapalı, karolar mücevher blok
   if (sivi) {
     const m = Math.min(T.cw, T.ch);
     for (let r = 0; r < T.rows; r++) for (let c = 0; c < T.cols; c++) {
@@ -230,13 +230,12 @@ function drawTahta(t) {
     }
     const kenarP = m * 1.6;
     SGL.ciz({ x: Math.max(0, T.x - kenarP), y: Math.max(0, T.y - kenarP), w: Math.min(W, T.x + bw + kenarP) - Math.max(0, T.x - kenarP), h: Math.min(H, T.y + bh + kenarP) - Math.max(0, T.y - kenarP) }, t, m);
-  } else slimeKopruler(T);   // jole.js: 2B yedek (aynı renk komşular arasında slime boynu)
+  }
   for (let r = 0; r < T.rows; r++) for (let c = 0; c < T.cols; c++) {
     const k = T.h[r][c]; if (!k || k === surukK || k.ci < 0 && !k.kilit) continue;
     karoCizTahta(T, k, t);
   }
   ctx.restore();
-  slimeDamlalar(T.x + kr, T.y - cp, bw - 2 * kr, t);   // jole.js: tahtanın üst kenarından sarkan slime damlaları
   // seçili karo, klavye imleci, sürükleme hedefi
   const cerceve = (h, col, kal, dash) => { if (!h) return; ctx.save(); if (dash) ctx.setLineDash(dash); ctx.lineWidth = kal; ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 10; const k = T.h[h.r] && T.h[h.r][h.c], sp = k && k.span ? k.span : 1; rr(ctx, T.x + h.c * T.cw + 1.5, T.y + h.r * T.ch + 1.5, T.cw * sp - 3, T.ch - 3, kr); ctx.stroke(); ctx.restore(); };
   if (G.secili) cerceve(G.secili, `rgba(255,255,255,${0.7 + 0.3 * Math.sin(t * 9)})`, 3);
@@ -245,15 +244,15 @@ function drawTahta(t) {
   // patlayan karolar
   for (const p of PATLAYAN) {
     const kb = karoBoyut(T, p.k), sp = karoSprite(p.k.txt, Math.max(0, p.k.ci), kb.w, kb.h, karoStil(p.k));
-    if (p.t < 0) { if (SGL.acik()) slimeYaziCiz(p.k, p.x, p.y, kb.w, kb.h, 1, 1, null, 0, t); else slimeCiz(p.k, p.x, p.y, kb.w, kb.h, 1, 1, null, 0, t); continue; }
+    if (p.t < 0) { if (SGL.acik()) slimeYaziCiz(p.k, p.x, p.y, kb.w, kb.h, 1, 1, null, 0, t); else mucevherCiz(p.k, p.x, p.y, kb.w, kb.h, 1, 1, null, 0, t); continue; }
     const k = p.t / 0.32; if (k > 1) continue;
     const renk = p.stil === 'altin' ? '#ffd23d' : KARO_RENK[Math.max(0, p.k.ci) % KARO_RENK.length];
-    if (!p.sicradi) { p.sicradi = true; if (p.stil !== 'kucuk') jelSicrat(p.x, p.y, renk, Math.max(p.w, p.h)); }
+    if (!p.sicradi) { p.sicradi = true; if (p.stil !== 'kucuk') suSicrat(p.x, p.y, renk, Math.max(p.w, p.h)); }
     // jöle patlaması: önce ezilir (0–0,25), sonra kabarcık gibi şişip söner
     const ez = k < 0.25 ? k / 0.25 : 1, sis = k < 0.25 ? 0 : (k - 0.25) / 0.75;
     const sc = p.stil === 'kucuk' ? 1 - k * 0.6 : 1 + sis * (p.stil === 'altin' ? 0.6 : 0.4);
     if (SGL.acik()) slimeYaziCiz(p.k, p.x, p.y, kb.w, kb.h, Math.max(0, 1 - sis * 1.6), sc, p.stil === 'kucuk' ? null : { s: 0, a: 0, q: 0.22 * ez * (1 - sis) }, 0, t);
-    else slimeCiz(p.k, p.x, p.y, kb.w, kb.h, 1 - sis, sc, p.stil === 'kucuk' ? null : { s: 0, a: 0, q: 0.22 * ez * (1 - sis) }, 0, t);
+    else mucevherCiz(p.k, p.x, p.y, kb.w, kb.h, 1 - sis, sc, p.stil === 'kucuk' ? null : { s: 0, a: 0, q: 0.22 * ez * (1 - sis) }, 0, t);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - k) * 0.9;
     const col = p.stil === 'altin' ? '#ffd23d' : KARO_RENK[Math.max(0, p.k.ci) % KARO_RENK.length];
     const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, Math.max(p.w, p.h) * (0.5 + k));
@@ -263,7 +262,7 @@ function drawTahta(t) {
   // önceki turdan dökülen karolar
   if (DUSEN.length) {
     ctx.save(); ctx.beginPath(); ctx.rect(I.x, I.y, I.w, I.h); ctx.clip();
-    for (const k of DUSEN) { if (k.ci < 0) continue; const s = karoBoyut(T, k); if (SGL.acik()) slimeYaziCiz(k, k.x, k.y, s.w, s.h, Math.max(0, 1 - k.dt * 0.8), 1, null, 0, t); else slimeCiz(k, k.x, k.y, s.w, s.h, Math.max(0, 1 - k.dt * 0.8), 1, null, 0, t); }
+    for (const k of DUSEN) { if (k.ci < 0) continue; const s = karoBoyut(T, k); if (SGL.acik()) slimeYaziCiz(k, k.x, k.y, s.w, s.h, Math.max(0, 1 - k.dt * 0.8), 1, null, 0, t); else mucevherCiz(k, k.x, k.y, s.w, s.h, Math.max(0, 1 - k.dt * 0.8), 1, null, 0, t); }
     ctx.restore();
   }
   ctx.restore();
@@ -272,9 +271,9 @@ function karoCizTahta(T, k, t) {
   const s = karoBoyut(T, k), sp = karoSprite(k.txt, Math.max(0, k.ci), s.w, s.h, karoStil(k));
   const a = k.sil ? 0.3 : 1;
   if (SGL.acik()) slimeYaziCiz(k, k.x, k.y, s.w, s.h, a, k.olcek, k.jel, 0, t);   // sıvı gövde slimegl.js'te çizildi; burada yazı
-  else slimeCiz(k, k.x, k.y, s.w, s.h, a, k.olcek, k.jel, 0, t);   // jole.js: 2B slime topağı
+  else mucevherCiz(k, k.x, k.y, s.w, s.h, a, k.olcek, k.jel, 0, t);   // jole.js: 2B slime topağı
   const x0 = k.x - s.w / 2, y0 = k.y - s.h / 2;
-  const kenar = (col, kal, alfa) => slimeKontur(k, k.x, k.y, s.w, s.h, k.olcek, t, col, kal, alfa);
+  const kenar = (col, kal, alfa) => mucevherKontur(k, k.x, k.y, s.w, s.h, k.olcek, col, kal, alfa);
   // alt seviyede sıradaki kelimenin karosu hafifçe parlar (game.js kolaylik().isik)
   const R = G.R;
   if (R && R.tip === 'kur' && R.tahtaHazir && !R.bitti && !k.zincir && !k.kilit && kolaylik().isik && k.txt === hedefDizi(R)[R.zincir ? R.zincir.k : 0]) kenar('#fff3a0', 3, 0.45 + 0.3 * Math.sin(t * 4));
@@ -306,9 +305,9 @@ function drawSurukle() {
   const x = s.rx == null ? s.x : s.rx, y = s.ry == null ? s.y : s.ry, egim = jelAz ? 0 : clamp((s.x - x) * 0.006, -0.28, 0.28);
   if (SGL.acik()) { slimeYaziCiz(k, x, y - Math.min(18, T.ch * 0.25), b.w, b.h, 0.97, 1.14, s.jel, 0, G.t); return; }   // sıvı gövde ve iplik tahtada çizildi
   // sakız ipliği: karonun eski yerinden parmaktaki karoya (jole.js)
-  if (k.ci >= 0 && !k.kilit) { ctx.save(); ctx.beginPath(); ctx.rect(L.in.x, L.in.y, L.in.w, L.in.h); ctx.clip(); slimeIplik(k.x, k.y, x, y - Math.min(18, T.ch * 0.25), Math.min(T.cw, T.ch), slimeRenk(k)); ctx.restore(); }
+  if (false) { ctx.save(); ctx.beginPath(); ctx.rect(L.in.x, L.in.y, L.in.w, L.in.h); ctx.clip(); slimeIplik(k.x, k.y, x, y - Math.min(18, T.ch * 0.25), Math.min(T.cw, T.ch), slimeRenk(k)); ctx.restore(); }
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 10;
-  slimeCiz(k, x, y - Math.min(18, T.ch * 0.25), b.w, b.h, 0.97, 1.14, s.jel, egim, G.t); ctx.restore();
+  mucevherCiz(k, x, y - Math.min(18, T.ch * 0.25), b.w, b.h, 0.97, 1.14, s.jel, egim, G.t); ctx.restore();
 }
 // ipucu: parlayan karodan hedef yere kayan el
 function drawIpucu(t) {
