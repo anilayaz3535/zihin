@@ -38,15 +38,16 @@ function dizJeton(n, x, y) {
 
 /* ---------------- kutucukların yeri: tahtanın hemen altı ---------------- */
 function dizSatirSayisi(n, gen) { return n > 1 && gen / n < 40 ? 2 : 1; }
+const dizKutuH = sat => Math.round(clamp(L.stripH * (sat > 1 ? 1 : 1.2), sat > 1 ? 28 : 32, sat > 1 ? 38 : 46));   // iki sıra kutucuk biraz daha alçak
 function dizRezerv(R) {   // engine.js tahtaAlani: kutucuklara ayrılan yükseklik
   if (!dizTurMu(R)) return 0;
-  const I = L.in, n = Math.max(...R.hedef.parcalar.map(p => p.dizi.length)), h = Math.round(clamp(L.stripH * 1.2, 32, 46));
-  return dizSatirSayisi(n, I.w - 8) * (h + 6) + 8;
+  const I = L.in, n = Math.max(...R.hedef.parcalar.map(p => p.dizi.length)), sat = dizSatirSayisi(n, I.w - 8), h = dizKutuH(sat);
+  return sat * (h + 6) + 8;
 }
 function dizGeo(R) {
   const T = G.T; if (!T || !R || !R.diz) return null;
   const n = R.diz.faz === 'bonus' ? R.diz.bonus.length + R.diz.bonusGitti : R.diz.yuva.length;
-  const x0 = T.x, gen = T.cols * T.cw, h = Math.round(clamp(L.stripH * 1.2, 32, 46)), sat = dizSatirSayisi(n, gen), ss = Math.ceil(n / sat);
+  const x0 = T.x, gen = T.cols * T.cw, sat = dizSatirSayisi(n, gen), h = dizKutuH(sat), ss = Math.ceil(n / sat);
   const bos = 5, w = Math.min(h * 3.2, (gen - bos * (ss - 1)) / Math.max(1, ss)), y0 = T.y + T.rows * T.ch + 10;
   const kutu = [];
   for (let i = 0; i < n; i++) {

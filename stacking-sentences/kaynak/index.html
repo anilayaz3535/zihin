@@ -6871,15 +6871,16 @@ function dizJeton(n, x, y) {
 
 /* ---------------- kutucukların yeri: tahtanın hemen altı ---------------- */
 function dizSatirSayisi(n, gen) { return n > 1 && gen / n < 40 ? 2 : 1; }
+const dizKutuH = sat => Math.round(clamp(L.stripH * (sat > 1 ? 1 : 1.2), sat > 1 ? 28 : 32, sat > 1 ? 38 : 46));   // iki sıra kutucuk biraz daha alçak
 function dizRezerv(R) {   // engine.js tahtaAlani: kutucuklara ayrılan yükseklik
   if (!dizTurMu(R)) return 0;
-  const I = L.in, n = Math.max(...R.hedef.parcalar.map(p => p.dizi.length)), h = Math.round(clamp(L.stripH * 1.2, 32, 46));
-  return dizSatirSayisi(n, I.w - 8) * (h + 6) + 8;
+  const I = L.in, n = Math.max(...R.hedef.parcalar.map(p => p.dizi.length)), sat = dizSatirSayisi(n, I.w - 8), h = dizKutuH(sat);
+  return sat * (h + 6) + 8;
 }
 function dizGeo(R) {
   const T = G.T; if (!T || !R || !R.diz) return null;
   const n = R.diz.faz === 'bonus' ? R.diz.bonus.length + R.diz.bonusGitti : R.diz.yuva.length;
-  const x0 = T.x, gen = T.cols * T.cw, h = Math.round(clamp(L.stripH * 1.2, 32, 46)), sat = dizSatirSayisi(n, gen), ss = Math.ceil(n / sat);
+  const x0 = T.x, gen = T.cols * T.cw, sat = dizSatirSayisi(n, gen), h = dizKutuH(sat), ss = Math.ceil(n / sat);
   const bos = 5, w = Math.min(h * 3.2, (gen - bos * (ss - 1)) / Math.max(1, ss)), y0 = T.y + T.rows * T.ch + 10;
   const kutu = [];
   for (let i = 0; i < n; i++) {
@@ -7120,7 +7121,8 @@ function tahtaAlani(R) {
   const uzun = tahtaUzunKelime(R);   // yassı karoya sığmayan uzun kelime varsa karolar uzun kalır (kelime dik yazılır)
   if (kabukVar()) {   // dikey: Türkçe kutusu inci istiridyenin içinde (deniz.js)
     let geo = kabukGeo(ph), top = geo.sy + geo.sh + 4 + SURE_H + 8, bh = I.y + I.h - 5 - top - koc - dz;
-    const enAzBH = Math.max(I.h * (H < 700 ? 0.5 : 0.38), 3 * 30);   // kısa ekranda tahtaya daha çok yer   // tahtaya en az bu kadar yer kalır; istiridye gerekirse küçülür
+    const uzunCumle = R && (R.hedef || R.tip === 'sav') && tahtaBoyut(R) > 8;   // uzun cümle: karolar dik yazıya yer bulsun
+    const enAzBH = Math.max(I.h * (H < 700 ? 0.5 : uzunCumle ? 0.48 : 0.38), 3 * 30);   // kısa ekranda tahtaya daha çok yer   // tahtaya en az bu kadar yer kalır; istiridye gerekirse küçülür
     if (bh < enAzBH) { geo = kabukGeo(ph, geo.sh - (enAzBH - bh)); top = geo.sy + geo.sh + 4 + SURE_H + 8; bh = I.y + I.h - 5 - top - koc - dz; }
     return { ph: geo.A.h, geo, top, bw: I.w - 8, bh: Math.max(bh, 3 * 22), uzun };
   }
