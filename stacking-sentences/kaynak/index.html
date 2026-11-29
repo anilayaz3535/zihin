@@ -3952,7 +3952,7 @@ const BOLUM_CUMLE = 18, KOLAY_BANT = ['İlk adımlar', 'Isınma', 'Gelişme', 'Z
   C.rivals.forEach(r => {
     const genel = SEVIYELER.indexOf(r.lvl) >= 0;
     if (!genel) { yeni.push(r); return; }
-    if (tamam[r.lvl]) { if (!r.karma) gizli.push(r); return; }
+    if (tamam[r.lvl]) return;   // seviyenin bölümleri ilk karşılaşmada topluca işlendi
     tamam[r.lvl] = true;
     const eski = C.rivals.filter(x => x.lvl === r.lvl), sinav = eski.filter(x => x.karma), kaynak = eski.filter(x => !x.karma && (C.sentences[x.id] || []).length);
     const liste = [], gor = {};
