@@ -22,7 +22,7 @@ window.__sweep = function (parca = 0, toplam = 1) {   // büyük taramayı parç
     drawPrompt(0); drawTahta(0);
     return T;
   };
-  for (const r of C.rivals.filter(benim)) {
+  for (const r of C.rivals.filter(r => !r.kolay).filter(benim)) {   // kolaydan zora bölümler aynı cümlelerin yeniden dizilişi: bir kez sayılır
     if (r.karma) continue;
     const list = cumleler(r.id);
     if (!list.length) add('rival-no-sentences', r.id);
@@ -74,7 +74,7 @@ window.__sweep = function (parca = 0, toplam = 1) {   // büyük taramayı parç
   }
   // sav items
   D.kelime = null;
-  for (const r of C.rivals.filter(r => !r.karma).slice(0, 400).filter(benim)) {
+  for (const r of C.rivals.filter(r => !r.karma && !r.kolay).slice(0, 400).filter(benim)) {
     D.r = r; D.li = seviyeZor(r.lvl); D.kullanilan = {}; D.kullanilanHata = {};
     for (let k = 0; k < 6; k++) {
       let m; try { m = savunmaMaddesi(); } catch (e) { add('sav-exception', r.id + ' ' + e.message); continue; }

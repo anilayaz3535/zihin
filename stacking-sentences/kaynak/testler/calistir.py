@@ -393,26 +393,14 @@ def online(b):
         B.pg.tap('#os-cik'); B.pg.wait_for_timeout(200); B.pg.fill('#o-kod', '0000'); B.pg.tap('#o-katil')
         B.pg.wait_for_function("ekran === 'online' && !!document.querySelector('.uyari')", timeout=30000)
         esit(A.hatalar(), [], 'JS hataları A'); esit(B.hatalar(), [], 'JS hataları B')
-        # STRATEJİ: oda, aynı tahta, tur sonuçları karşıya gider, maç sonucu iki telefonda tutarlı
-        A.js('kayit.strRehber = true; odadanCik(); onlineModAc("strateji")'); B.js('kayit.strRehber = true; odadanCik(); onlineModAc("strateji")'); A.pg.wait_for_timeout(300)
-        A.pg.tap('#o-lvl button[data-l="B1"]'); A.pg.tap('#o-kur'); A.pg.wait_for_function("Ag.durum() === 'acik'", timeout=15000)
+        # ikinci oda (online artık tek oyun: strateji odası yok): emoji denemesi için iki telefon yeniden maçta
+        A.js('odadanCik(); onlineModAc("hiz")'); B.js('odadanCik(); onlineModAc("hiz")'); A.pg.wait_for_timeout(300)
+        A.pg.tap('#o-kur'); A.pg.wait_for_function("Ag.durum() === 'acik'", timeout=15000)
         kod2 = A.js('OD.kod'); B.pg.fill('#o-kod', kod2); B.pg.tap('#o-katil')
-        B.pg.wait_for_function('!!OD.rakip && OD.mod === "strateji"', timeout=20000); A.pg.wait_for_function('!!OD.rakip', timeout=5000)
-        A.pg.tap('#oda-basla'); B.pg.wait_for_function('!!STR', timeout=10000)
-        esit(A.js('[STR.lvl, STR.tohum, JSON.stringify(STR.cum)]'), B.js('[STR.lvl, STR.tohum, JSON.stringify(STR.cum)]'), 'strateji maç bilgisi')
-        for p in (A, B): p.pg.tap('#st-basla')
-        esit(A.js('JSON.stringify(STR.R.T.h.map(k => k && k.txt + k.ci))'), B.js('JSON.stringify(STR.R.T.h.map(k => k && k.txt + k.ci))'), 'iki telefonda aynı tahta')
-        for tur in range(3):
-            A.js(STR_OYNA % 'true'); B.js(STR_OYNA % ('false' if tur == 1 else 'true'))
-            for p in (A, B): p.pg.wait_for_function(f'STR.tur === {tur} && STR.rakipS[{tur}] && STR.ben[{tur}] && document.getElementById("st-panel").classList.contains("acik") && !!document.getElementById("st-devam")', timeout=20000)
-            for p in (A, B): p.pg.tap('#st-devam')
-        for p in (A, B): p.pg.wait_for_function("ekran === 'strSonuc'", timeout=10000)
-        sa, sb = A.js('[STR.karar.k, STR.ben.map(x => x.puan), STR.rakipS.map(x => x.puan)]'), B.js('[STR.karar.k, STR.ben.map(x => x.puan), STR.rakipS.map(x => x.puan)]')
-        A.foto('online_strateji_A')
-        esit((sa[1], sa[2]), (sb[2], sb[1]), 'iki telefonda tur puanları: ' + json.dumps([A.js('STR.ben'), B.js('STR.ben')], ensure_ascii=False))
-        esit({sa[0], sb[0]}, {'kazandin', 'kaybettin'}, 'strateji maç sonucu')
+        B.pg.wait_for_function('!!OD.rakip', timeout=20000); A.pg.wait_for_function('!!OD.rakip', timeout=5000)
+        A.pg.tap('#oda-basla'); B.pg.wait_for_function("D && D.online && G.state === 'playing'", timeout=10000)
         # hazır emoji: A gönderir, B'de rakip balonu çıkar; susturunca gelmez; geçersiz emoji yok sayılır
-        A.pg.wait_for_function("getComputedStyle(document.getElementById('emo-btn')).display !== 'none'", timeout=3000)   # sonuç ekranında emoji düğmesi
+        A.pg.wait_for_function("getComputedStyle(document.getElementById('emo-btn')).display !== 'none'", timeout=8000)   # maçta emoji düğmesi
         A.js('EM.son = 0; emoGonder(3)'); B.pg.wait_for_function("!!document.querySelector('.emo-ucan.rakip')", timeout=8000)
         esit(B.js("document.querySelector('.emo-ucan.rakip b').textContent"), '🔥', 'gelen emoji')
         B.js('EM.sessiz = emoMac(); document.querySelectorAll(".emo-ucan").forEach(e => e.remove())'); A.js('EM.son = 0; emoGonder(1)'); B.pg.wait_for_timeout(1500)
