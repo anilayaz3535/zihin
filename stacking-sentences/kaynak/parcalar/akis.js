@@ -54,7 +54,7 @@ function akisBaslat() {
    boşluğa yukarıdan yenileri düşer, düşüşte 3+ aynı renk değerse zincirleme patlar (×2, ×3…). Cümlenin gereken kelimeleri
    ASLA patlamaz (yalnız tuzak 'z' ve dolgu 'd' baloncuklar) → patlama cümleyi bozamaz, patladıkça tahta sadeleşir.
    Akvaryum teması: kelimeler tropik balık, patlayan balık hava kabarcığına dönüşür.
-   Her 5 doğru dokunuşta balon balığı 🐡 (süper): tüm tuzakları ve en kalabalık rengin dolgularını patlatır. ---- */
+   Her 5 doğru dokunuşta süper kabarcık (gökkuşağı yanardöner hava kabarcığı): tüm tuzakları ve en kalabalık rengin dolgularını patlatır. ---- */
 const AK_SUT0 = 5, AK_RENK = 4, AK_ZINCIR_TAVAN = 3, AK_RENKLER = ['#ff7b4a', '#ffd23f', '#3fe0c5', '#c08bff'];   // tropik balık renkleri
 const akBekle = ms => new Promise(r => setTimeout(r, window.__akHizli ? 0 : ms));
 const akHucre = (M, r, c) => M.g.find(x => x.r === r && x.c === c);
@@ -75,7 +75,7 @@ function akCiz(M, x, dusus) {   // baloncuğu oluşturur ya da yerini günceller
   const tb = $('#ak-tahta'); if (!tb) return;
   if (!x.el) {
     const b = document.createElement('button'); b.className = 'ak-b ' + x.tip; b.setAttribute('lang', 'en'); b.dataset.id = x.id;
-    b.innerHTML = x.tip === 's' ? '<span>🐡</span>' : `<span style="font-size:${akBoyut(x.t)}px">${esc(x.t)}</span>`;
+    b.innerHTML = x.tip === 's' ? '<span></span>' : `<span style="font-size:${akBoyut(x.t)}px">${esc(x.t)}</span>`;
     b.style.setProperty('--r', AK_RENKLER[x.renk]); b.style.setProperty('--x', x.c); b.style.setProperty('--y', dusus == null ? x.r : dusus);
     b.onclick = () => akisDokun(x); tb.appendChild(b); x.el = b;
     const sp = b.firstChild; for (let f = akBoyut(x.t); x.tip !== 's' && f > 8 && sp.scrollWidth > sp.clientWidth + 1; f -= 0.5) sp.style.fontSize = f + 'px';
@@ -215,13 +215,14 @@ async function akDus(M, zincir) {   // yerçekimi: sütunlarda aşağı kaydır,
 function akSuperVer(M) {
   const d = M.g.filter(x => x.tip === 'd'); if (!d.length) return;
   const x = d[(Math.random() * d.length) | 0]; x.tip = 's'; if (x.el) { x.el.remove(); x.el = null; } akCiz(M, x);
-  Ses.cal('yukselis', { ses: 0.45 }); akYazi(tt('BALON BALIĞI!'));
+  Ses.cal('yukselis', { ses: 0.45 }); akYazi(tt('SÜPER KABARCIK!'));
 }
 async function akSuper(M, x) {   // tüm tuzaklar + en kalabalık rengin dolguları
   const say = {}; M.g.forEach(y => { if (y.tip === 'd') say[y.renk] = (say[y.renk] || 0) + 1; });
   const renk = +Object.keys(say).sort((a, b) => say[b] - say[a])[0];
   const pat = [x].concat(M.g.filter(y => y !== x && (y.tip === 'z' || (y.tip === 'd' && y.renk === renk))));
   M.super++; Ses.cal('patlama', { ses: 0.6 }); Yerel.titret('orta');
+  if (x.el) { const [cx, cy] = akMerkez(x.el); akDamla(cx, cy, '#fff', 16); }
   await akPatlat(M, pat, 2);
   await akZincir(M, 3);
 }

@@ -910,7 +910,7 @@ DIL_SOZLUK.en = {
 "SONRAKİ ▶": "NEXT ▶",
 "Çık": "Exit",
 "ZİNCİR ×{n}!": "CHAIN ×{n}!",
-"BALON BALIĞI!": "PUFFERFISH!",
+"SÜPER KABARCIK!": "SUPER BUBBLE!",
 "patlama": "pops",
 "en uzun zincir": "longest chain",
 "jeton": "coins",
