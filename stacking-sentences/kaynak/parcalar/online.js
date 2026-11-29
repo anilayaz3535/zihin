@@ -220,7 +220,7 @@ function odaAra() {
 
 /* ---------------- maç ---------------- */
 function onlineCumleler(lvl) {
-  const rl = seviyeRakipleri(lvl).filter(cumleliMi), out = [], gor = {};
+  const rl = seviyeHavuzlari(lvl).filter(cumleliMi), out = [], gor = {};
   const enUzun = { A1: 6, A2: 8, B1: 9, B2: 10, C1: 11, C2: 12 }[lvl] || 9;
   for (let n = 0; n < 400 && out.length < ONLINE_CUMLE; n++) {
     const s = pick(cumleler(pick(rl).id)), k = s && s.kaynak + ':' + s.i;

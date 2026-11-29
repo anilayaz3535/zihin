@@ -39,7 +39,7 @@ function yolBolum(no) {
   const bi = Math.min(YOL_BOLGE.length - 1, Math.floor((no - 1) / YOL_BOLUM_BOLGE)), B = YOL_BOLGE[bi], sira = (no - 1) % YOL_BOLUM_BOLGE;
   const r = tohumluRastgele('yol:' + no), zor = no <= 5 ? 'ilk' : YOL_DALGA[sira];   // ilk 5 bölüm: çok kolay ve gösterişli (yeni oyuncu hemen kazanır)
   // cümle: bölgenin seviyesinden kısa bir cümle (3–6 kelime; B1'de 4–7)
-  const [en, ek] = no <= 5 ? [3, 4] : bi >= 4 ? [4, 7] : [3, 6], rl = seviyeRakipleri(B.lvl).filter(cumleliMi);
+  const [en, ek] = no <= 5 ? [3, 4] : bi >= 4 ? [4, 7] : [3, 6], rl = seviyeHavuzlari(B.lvl).filter(cumleliMi);
   let s = null;
   for (let d = 0; d < 400 && !s; d++) { const h = cumleler(rl[Math.floor(r() * rl.length)].id); const c = h[Math.floor(r() * h.length)]; if (c && c.w.length >= en && c.w.length <= ek && !c.w.some(w => [...w[0]].length > 11) && !(bi >= 6 && yolCumleKullanildi(no, c.en))) s = c; }
   // hedef türü: bölgenin ilk bölümü yeni mekaniği tanıtır, sonra bölgenin hedef döngüsü

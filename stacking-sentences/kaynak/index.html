@@ -2463,6 +2463,10 @@ DIL_SOZLUK.en = {
 "Çekiç Balığı": "Hammerhead",
 "Pembe Yunus": "Pink Dolphin",
 "Altın Balina": "Golden Whale",
+"İlk adımlar": "First steps",
+"Gelişme": "Building up",
+"Zorlaşıyor": "Getting harder",
+"Ustalık": "Mastery",
 "jeton": "coins",
 "dolu": "full",
 "Dükkân": "Shop",
@@ -3864,9 +3868,68 @@ const SEVIYE = {}; (C.seviyeler || []).forEach(s => { SEVIYE[s.code] = s; });
 function seviyeZor(l) { const s = SEVIYE[l]; return s ? s.zor : Math.max(0, SEVIYELER.indexOf(l)); }
 function seviyeYol(l) { const s = SEVIYE[l]; return s ? s.yol : 'genel'; }
 function seviyeAd(l) { const s = SEVIYE[l]; return s ? s.ad : l; }
+/* ---------------- KOLAYDAN ZORA KARİYER (29 Kasım 2026, kullanıcı isteği) ----------------
+   "Oyun çok zor. A1 çocukların bile oynayabileceği düzeyden A1'in gerçekten tamamlandığı düzeye gitsin; diğer seviyeler de
+   en basitten en zora." Genel seviyelerde (A1–C2) Kariyer bölümleri yeniden kurulur:
+   · Seviyenin bütün cümleleri (seviye sınavı hariç bütün bölümlerden) zorluk puanına göre sıralanır:
+     kelime sayısı + kelime uzunluğu + nadir kelime + soru / olumsuz / virgül / kesme işareti.
+   · Sıralı liste BOLUM_CUMLE'lik bölümlere bölünür: "{L}-a1", "{L}-a2"… (A1'de ~40 bölüm). Her bölümün adim'ı (0 → 1) seviye
+     içindeki yeridir; game.js kolaylik() / planYap / sureHesapla bunu kullanır (başta küçük tahta, tuzak yok, parlayan karo,
+     uzun süre, "hatayı bul" yok; seviye sonunda o seviyenin tam zorluğu). Her 6. bölüm usta (bir tur fazla).
+   · Bölümün dünyası / kuralı / dersi, cümlelerinin çoğunun geldiği eski bölümden alınır; ders seviye yolunda ilk geçtiği yerde açılır.
+   · Seviye sınavı ({L}-U) sonda kalır. Eski bölümler gizlenir ama çalışır (eski kayıtlar, tekrar kuyruğu, testler).
+   · Bölüm Yolu, strateji, Günün Görevi ve online eski bölümlerden cümle alır (seviyeHavuzlari): bulmacalar değişmez. */
+const BOLUM_CUMLE = 18, KOLAY_BANT = ['İlk adımlar', 'Isınma', 'Gelişme', 'Zorlaşıyor', 'Ustalık'];
+(function kolaydanZora() {
+  if (!C.rivals.length) return;
+  const sayac = {}; Object.keys(C.sentences).forEach(id => (C.sentences[id] || []).forEach(t => tokenle(t[1]).forEach(w => { const k = w.toLowerCase(); sayac[k] = (sayac[k] || 0) + 1; })));
+  const zorluk = t => {
+    const w = tokenle(t[1]); let p = w.length;
+    w.forEach(x => { p += Math.max(0, x.length - 5) * 0.12; if ((sayac[x.toLowerCase()] || 0) < 6) p += 0.45; });
+    if (/\?/.test(t[1])) p += 0.5;
+    if (/\b(not|never|no)\b|n't/i.test(t[1])) p += 0.6;
+    if (/[,;:]/.test(t[1])) p += 0.8;
+    if (/'(s|re|ve|ll|d|m)\b/i.test(t[1])) p += 0.3;
+    return p;
+  };
+  const yeni = [], gizli = [], tamam = {};
+  C.rivals.forEach(r => {
+    const genel = SEVIYELER.indexOf(r.lvl) >= 0;
+    if (!genel) { yeni.push(r); return; }
+    if (tamam[r.lvl]) { if (!r.karma) gizli.push(r); return; }
+    tamam[r.lvl] = true;
+    const eski = C.rivals.filter(x => x.lvl === r.lvl), sinav = eski.filter(x => x.karma), kaynak = eski.filter(x => !x.karma && (C.sentences[x.id] || []).length);
+    const liste = [], gor = {};
+    kaynak.forEach(x => (C.sentences[x.id] || []).forEach(t => { const k = t[1].toLowerCase(); if (gor[k]) return; gor[k] = 1; liste.push({ t, r: x, p: zorluk(t) }); }));
+    liste.sort((a, b) => a.p - b.p || a.t[1].length - b.t[1].length || (a.t[1] < b.t[1] ? -1 : 1));
+    const n = Math.max(1, Math.round(liste.length / BOLUM_CUMLE)), dersGordu = {}, dersSira = [];
+    for (let i = 0; i < n; i++) {
+      const parca = liste.slice(Math.floor(i * liste.length / n), Math.floor((i + 1) * liste.length / n));
+      const say = {}; parca.forEach(c => { say[c.r.id] = (say[c.r.id] || 0) + 1; });
+      const bas = RAKIP_ESKI(kaynak, Object.keys(say).sort((a, b) => say[b] - say[a])[0]);
+      const adim = n > 1 ? i / (n - 1) : 1, id = r.lvl + '-a' + (i + 1);
+      const dersAday = []; Object.keys(say).filter(k => say[k] >= parca.length * 0.2).sort((x, y) => say[y] - say[x]).forEach(k => (RAKIP_ESKI(kaynak, k).ders || []).forEach(d => { if (dersAday.indexOf(d) < 0) dersAday.push(d); }));
+      dersAday.forEach(d => { if (!dersGordu[d]) { dersGordu[d] = 1; dersSira.push(d); } });
+      const ders = dersSira.splice(0, 1);   // bölümde ilk kez geçen konuların dersi: bölüm başına en çok bir ders (çocuklar için yavaş)
+      C.sentences[id] = parca.map(c => c.t);
+      yeni.push({ id, lvl: r.lvl, name: bas.name, color: bas.color, title: bas.title, world: bas.world.replace(/ · \d+$/, ''), tag: bas.tag, rule: bas.rule,
+        n: Math.min(6, Math.floor(adim * 7)), bolge: tt0(KOLAY_BANT[Math.min(KOLAY_BANT.length - 1, Math.floor(adim * KOLAY_BANT.length))]), usta: i % 6 === 5 || i === n - 1 ? 1 : 0,
+        ders, adim: Math.round(adim * 1000) / 1000, kolay: true, kaynakBolum: bas.id });
+    }
+    sinav.forEach(x => yeni.push(x));
+    eski.filter(x => !x.karma).forEach(x => { x.gizli = true; gizli.push(x); });
+  });
+  C.rivalsEski = C.rivals.slice();
+  C.rivals = yeni.concat(gizli);
+  function RAKIP_ESKI(l, id) { return l.find(x => x.id === id) || l[0]; }
+  function tt0(s) { return s; }   // bölge adları ekranda tt() ile çevrilir
+})();
 const RAKIP_DIZIN = {}; C.rivals.forEach((r, i) => { r.sira = i; RAKIP_DIZIN[r.id] = r; });
 const seviyeOnbellek = {};
-function seviyeRakipleri(l) { return seviyeOnbellek[l] || (seviyeOnbellek[l] = C.rivals.filter(r => r.lvl === l)); }
+function seviyeRakipleri(l) { return seviyeOnbellek[l] || (seviyeOnbellek[l] = C.rivals.filter(r => r.lvl === l && !r.gizli)); }
+// Bölüm Yolu, strateji, Günün Görevi, online: kolaydan zora düzenden önceki bölümler (içerikleri ve sırası değişmesin)
+const havuzOnbellek = {};
+function seviyeHavuzlari(l) { return havuzOnbellek[l] || (havuzOnbellek[l] = (C.rivalsEski || C.rivals).filter(r => r.lvl === l)); }
 function rakipBul(id) { return RAKIP_DIZIN[id] || null; }
 function sonrakiRakip(r) {
   const l = seviyeRakipleri(r.lvl), i = l.indexOf(r);
@@ -4287,7 +4350,7 @@ function tmBagla(kap) {
   kap.querySelectorAll('.tm-ac').forEach(b => { b.onclick = () => { const k = b.nextSibling; const ac = k.style.display === 'none'; k.style.display = ac ? 'block' : 'none'; b.textContent = ac ? 'Gizle' : 'Türkçe mantığıyla gör'; }; });
 }
 function dersMetni(m) { return esc(m).replace(/\{([^}]*)\}/g, '<em>$1</em>'); }
-function dersVarMi(r) { return !!r && !r.karma && cumleliMi(r) && ((r.ders && r.ders.length) || r.rule); }
+function dersVarMi(r) { return !!r && !r.karma && cumleliMi(r) && (r.kolay ? !!(r.ders && r.ders.length) : ((r.ders && r.ders.length) || r.rule)); }   // kolaydan zora bölümlerde ders yalnız yeni konu ilk geçtiğinde
 
 /* ---------------- seviye testi: uyarlanır, 14 soru ---------------- */
 const ST_SORU = 14, ST_AD = { A1: 'Başlangıç', A2: 'Temel', B1: 'Orta', B2: 'İyi', C1: 'İleri', C2: 'Uzman' };
@@ -5310,14 +5373,37 @@ const HATA_MAX = 10;   // hata göstergesi: her yanlış hamle ve dolan süre bi
    tuzak: cümle başına en çok tuzak kelime (am yerine is…) · celOlas: dolguda tuzak oranı · satir: tahtanın en çok satırı
    ipucuSn: sıradaki doğru hamle bu kadar saniye takılınca kendiliğinden gösterilir · hataKat: yanlış hamle göstergeyi bu kadar doldurur
    isik: sıradaki kelimenin karosu hafifçe parlar. Seviye testi ve SEVİYE SINAVI'nda yardım yok (seviye hak edilir). */
-const KOLAYLIK = [   // dengeli (kullanıcı: "çok da kolay olmasın, ideal bir kolaylık"): parlama yok, ipucu geç gelir
-  { tuzak: 3, celOlas: 0.15, satir: 6, ipucuSn: 8, hataKat: 0.75, isik: false },   // A1
-  { tuzak: 4, celOlas: 0.2, satir: 6, ipucuSn: 10, hataKat: 0.85, isik: false },   // A2
-  { tuzak: 6, celOlas: 0.25, satir: 7, ipucuSn: 14, hataKat: 0.9, isik: false },   // B1
-  { tuzak: 99, celOlas: 0.3, satir: 7, ipucuSn: 0, hataKat: 1, isik: false },      // B2 ve üstü: eskisi gibi
+const KOLAYLIK = [   // seviyenin SONUNDAKİ yardım (29 Kasım 2026: genel olarak kolaylaştırıldı)
+  { tuzak: 2, celOlas: 0.12, satir: 5, ipucuSn: 8, hataKat: 0.7, isik: false },     // A1
+  { tuzak: 3, celOlas: 0.16, satir: 6, ipucuSn: 10, hataKat: 0.75, isik: false },   // A2
+  { tuzak: 4, celOlas: 0.2, satir: 6, ipucuSn: 12, hataKat: 0.8, isik: false },     // B1
+  { tuzak: 6, celOlas: 0.24, satir: 7, ipucuSn: 15, hataKat: 0.85, isik: false },   // B2
+  { tuzak: 8, celOlas: 0.27, satir: 7, ipucuSn: 18, hataKat: 0.9, isik: false },    // C1
+  { tuzak: 99, celOlas: 0.3, satir: 7, ipucuSn: 0, hataKat: 1, isik: false },       // C2
+];
+// seviyenin BAŞINDAKİ yardım (kolaydan zora bölümler, ogretim.js r.adim = 0): A1'in ilk bölümleri çocuklar için
+const KOLAY_BAS = [
+  { tuzak: 0, celOlas: 0, satir: 3, ipucuSn: 4, hataKat: 0.35, isik: true },        // A1: küçük tahta, tuzak yok, sıradaki karo parlar
+  { tuzak: 1, celOlas: 0.04, satir: 4, ipucuSn: 5, hataKat: 0.45, isik: true },     // A2
+  { tuzak: 1, celOlas: 0.08, satir: 4, ipucuSn: 6, hataKat: 0.5, isik: false },     // B1
+  { tuzak: 2, celOlas: 0.1, satir: 5, ipucuSn: 7, hataKat: 0.55, isik: false },     // B2
+  { tuzak: 3, celOlas: 0.12, satir: 5, ipucuSn: 8, hataKat: 0.6, isik: false },     // C1
+  { tuzak: 4, celOlas: 0.15, satir: 6, ipucuSn: 10, hataKat: 0.65, isik: false },   // C2
 ];
 const ZOR = { tuzak: 99, celOlas: 0.3, satir: 7, ipucuSn: 0, hataKat: 1, isik: false };
-function kolaylik() { if (!D || D.st || (D.r && D.r.usta === 2) || D.ilkCumle) return ZOR; return KOLAYLIK[clamp(D.li | 0, 0, KOLAYLIK.length - 1)]; }
+// bölümün seviye içindeki yeri (0 → 1): başlangıçtan seviye sonuna yumuşak geçiş; parlayan karo yalnız ilk %20
+function adimKolaylik(li, a) {
+  const b = KOLAY_BAS[li], s = KOLAYLIK[li], k = clamp(a, 0, 1), e = k * k * (3 - 2 * k);
+  const ip = s.ipucuSn ? Math.round(lerp(b.ipucuSn, s.ipucuSn, e)) : (k >= 0.9 ? 0 : Math.round(lerp(b.ipucuSn, b.ipucuSn * 3, e)));
+  return { tuzak: s.tuzak >= 99 && k >= 0.9 ? 99 : Math.round(lerp(b.tuzak, Math.min(s.tuzak, 10), e)), celOlas: lerp(b.celOlas, s.celOlas, e), satir: Math.round(lerp(b.satir, s.satir, e)),
+    ipucuSn: ip, hataKat: lerp(b.hataKat, s.hataKat, e), isik: b.isik && k < 0.2 };
+}
+function kolaylik() {
+  if (!D || D.st || (D.r && D.r.usta === 2) || D.ilkCumle) return ZOR;
+  const li = clamp(D.li | 0, 0, KOLAYLIK.length - 1);
+  if (D.r && D.r.adim != null) return D.kolayOn || (D.kolayOn = adimKolaylik(li, D.r.adim));
+  return KOLAYLIK[li];
+}
 let D = null;          // açık bölüm oturumu
 const ZAM = [];        // oyun saatine bağlı zamanlayıcılar (duraklatınca durur)
 function sonra(s, f) { ZAM.push({ t: s, f }); }
@@ -5399,7 +5485,14 @@ function tekrarDinle() {
   if (R.bekle && !R.tahtaHazir && !R.bitti) okuBekle(R, R.prompt.ses, R.okuMax); else R.prompt.ses();
 }
 function birKez(f) { let ok = false; return () => { if (ok) return; ok = true; f(); }; }
-function planYap(r) { const nK = r.usta === 2 ? 6 : r.usta ? 5 : 4, p = []; for (let i = 0; i < nK; i++) { p.push('kur'); if (i < nK - 1) p.push('sav'); } return p; }
+// tur planı: cümle kurma (kur) ve hatayı bul (sav). Kolaydan zora bölümlerde başta yalnız cümle kurma (5 tur), "hatayı bul"
+// seviye ilerledikçe gelir; seviye sınavı ve eski bölümler eskisi gibi
+function planYap(r) {
+  if (r.adim == null || r.usta === 2) { const nK = r.usta === 2 ? 6 : r.usta ? 5 : 4, p = []; for (let i = 0; i < nK; i++) { p.push('kur'); if (i < nK - 1) p.push('sav'); } return p; }
+  const a = r.adim, nK = (a < 0.3 ? 5 : 4) + (r.usta ? 1 : 0), nS = a < 0.2 ? 0 : a < 0.45 ? 1 : a < 0.7 ? 2 : nK - 1, p = [];
+  for (let i = 0; i < nK; i++) { p.push('kur'); if (i < nK - 1 && Math.floor((i + 1) * nS / (nK - 1)) > Math.floor(i * nS / (nK - 1))) p.push('sav'); }
+  return p;
+}
 // opt: { kelime: paket } · { antrenman: kuyruk } · { st: true } · { online: {...} } · { devam: yarım bölüm kaydı } · { ilkCumle: cümle } (ilk.js) · { gunluk: görev } (gorev.js)
 // olaylarda bölümün türü
 function bolumModu() { return !D ? null : D.ilkCumle ? 'ilk' : D.online ? 'online' : D.st ? 'test' : D.antrenman ? 'antrenman' : D.gunluk ? 'gunluk' : D.kelime ? 'kelime' : 'bolum'; }
@@ -6197,7 +6290,8 @@ function sureHesapla(R) {
   if (R.tip === 'kur') s = 12 + hedefDizi(R).length * clamp(7 - li * 0.5, 4.2, 7);
   else if (R.tip === 'sav') s = 14 + R.m.tokens.length * 1.6;
   else s = 9 + hedefTumu(R).length * clamp(2.8 - li * 0.15, 1.9, 2.8);
-  return Math.round(s * (D.hizKat || 1) * SURE_KAT);
+  const bol = D.r && D.r.adim != null && !D.st ? 1 + 0.7 * (1 - D.r.adim) : 1;   // kolaydan zora: seviyenin başında süre bol
+  return Math.round(s * bol * (D.hizKat || 1) * SURE_KAT);
 }
 function sureTik(dt) {
   const R = G.R; if (!R || R.bitti || !R.tahtaHazir || !R.sure || (typeof dzAcik !== 'undefined' && dzAcik)) return;
@@ -7685,7 +7779,7 @@ function odaAra() {
 
 /* ---------------- maç ---------------- */
 function onlineCumleler(lvl) {
-  const rl = seviyeRakipleri(lvl).filter(cumleliMi), out = [], gor = {};
+  const rl = seviyeHavuzlari(lvl).filter(cumleliMi), out = [], gor = {};
   const enUzun = { A1: 6, A2: 8, B1: 9, B2: 10, C1: 11, C2: 12 }[lvl] || 9;
   for (let n = 0; n < 400 && out.length < ONLINE_CUMLE; n++) {
     const s = pick(cumleler(pick(rl).id)), k = s && s.kaynak + ':' + s.i;
@@ -8042,7 +8136,7 @@ function profilsizAc() { if (ilkGosterilsinMi()) ilkKarsila(); else profilYeniAc
 
 // Rehber cümlesi: ilk bölümün 3 (yoksa 4) kelimelik ilk cümlesi
 function ilkCumleSec() {
-  const r = seviyeRakipleri('A1')[0], l = r ? cumleler(r.id) : [];
+  const r = seviyeHavuzlari('A1')[0], l = r ? cumleler(r.id) : [];
   return l.find(s => s.w.length === 3) || l.find(s => s.w.length === 4) || l.slice().sort((a, b) => a.w.length - b.w.length)[0] || null;
 }
 
@@ -8700,7 +8794,7 @@ function tohumluRastgele(metin) {
 function gorevSeviye() { return sonAcikSeviye(); }
 function gorevHazirla(gun, lvl) {
   const r = tohumluRastgele(gun + ':' + lvl);
-  const kaynaklar = seviyeRakipleri(lvl).filter(cumleliMi), liste = [], alinan = {};
+  const kaynaklar = seviyeHavuzlari(lvl).filter(cumleliMi), liste = [], alinan = {};
   for (let n = 0; kaynaklar.length && liste.length < GOREV_CUMLE && n < 400; n++) {
     const h = cumleler(kaynaklar[Math.floor(r() * kaynaklar.length)].id);
     if (!h.length) continue;
@@ -8873,7 +8967,7 @@ let STR = null;   // açık maç
 const strKucuk = t => String(t).toLowerCase().replace(/[^a-zçğıöşü0-9']/gi, '');
 function strCumleler(lvl, r) {
   r = r || Math.random;
-  const [en, ek] = STR_ARALIK[lvl] || [4, 8], rl = seviyeRakipleri(lvl).filter(cumleliMi), out = [], gor = {};
+  const [en, ek] = STR_ARALIK[lvl] || [4, 8], rl = seviyeHavuzlari(lvl).filter(cumleliMi), out = [], gor = {};
   for (let n = 0; n < 600 && out.length < STR_TUR && rl.length; n++) {
     const h = cumleler(rl[Math.floor(r() * rl.length)].id); if (!h.length) continue;
     const s = h[Math.floor(r() * h.length)], k = s.kaynak + ':' + s.i;
@@ -8900,7 +8994,7 @@ function strTahta(s, lvl, tohum, o) {
   s.w.forEach((w, k) => [w[1], w[2]].forEach(c => { if (c && !kul.has(strKucuk(c))) adaylar.push({ c, k }); }));
   karistir_(adaylar).forEach(a => { if (karolar_.length - n >= tuzakN || kul.has(strKucuk(a.c))) return; kul.add(strKucuk(a.c)); karolar_.push({ id: ++id, txt: a.c, ci: hr[a.k], k: -1, cel: true, of: a.k }); });
   // dolgu kelimeler: aynı seviyenin başka cümlelerinden; renkler toplamı dengeler
-  const havuz = [], rl = seviyeRakipleri(lvl).filter(cumleliMi);
+  const havuz = [], rl = seviyeHavuzlari(lvl).filter(cumleliMi);
   for (let d = 0; d < 80 && havuz.length < 160; d++) { const h = cumleler(al(rl).id); const c = h.length && al(h); if (c) c.w.forEach(w => { const t = w[0], kk = strKucuk(t); if (kk && !kul.has(kk) && [...t].length <= 8 && !/[.,!?]/.test(t)) { kul.add(kk); havuz.push(t === 'I' ? t : t.toLowerCase()); } }); }
   const say = [0, 0, 0, 0]; karolar_.forEach(k => say[k.ci]++);
   while (karolar_.length < karoN) {
@@ -9649,7 +9743,7 @@ function yolBolum(no) {
   const bi = Math.min(YOL_BOLGE.length - 1, Math.floor((no - 1) / YOL_BOLUM_BOLGE)), B = YOL_BOLGE[bi], sira = (no - 1) % YOL_BOLUM_BOLGE;
   const r = tohumluRastgele('yol:' + no), zor = no <= 5 ? 'ilk' : YOL_DALGA[sira];   // ilk 5 bölüm: çok kolay ve gösterişli (yeni oyuncu hemen kazanır)
   // cümle: bölgenin seviyesinden kısa bir cümle (3–6 kelime; B1'de 4–7)
-  const [en, ek] = no <= 5 ? [3, 4] : bi >= 4 ? [4, 7] : [3, 6], rl = seviyeRakipleri(B.lvl).filter(cumleliMi);
+  const [en, ek] = no <= 5 ? [3, 4] : bi >= 4 ? [4, 7] : [3, 6], rl = seviyeHavuzlari(B.lvl).filter(cumleliMi);
   let s = null;
   for (let d = 0; d < 400 && !s; d++) { const h = cumleler(rl[Math.floor(r() * rl.length)].id); const c = h[Math.floor(r() * h.length)]; if (c && c.w.length >= en && c.w.length <= ek && !c.w.some(w => [...w[0]].length > 11) && !(bi >= 6 && yolCumleKullanildi(no, c.en))) s = c; }
   // hedef türü: bölgenin ilk bölümü yeni mekaniği tanıtır, sonra bölgenin hedef döngüsü
@@ -10343,6 +10437,24 @@ function ozellikSiradakiHtml() {
 Olay.dinle('kayitYuklendi', () => {
   const a = kayit && kayit.ayar; if (!a || a.ingGecis) return;
   a.ingCumle = true; a.ingCumleSecildi = true; a.ingGecis = true;   // yalnız bellekte; sonraki kayıtta yazılır
+});
+
+/* ---------------- kolaydan zora Kariyer'e geçiş (29 Kasım 2026; ogretim.js kolaydanZora) ----------------
+   Eski bölümlerde ilerlemesi olan oyuncu baştan başlamasın: her seviyede geçtiği eski bölüm oranı kadar yeni bölüm açılır ve
+   o bölümlere eski yıldızlarının ortalaması verilir; seviye sınavını geçtiyse seviyenin bütün bölümleri açılır. Bir kez çalışır. */
+Olay.dinle('kayitYuklendi', () => {
+  const k = kayit; if (!k || k.kolayGoc || !k.yildiz || !k.acik) return;
+  k.kolayGoc = true;   // yalnız bellekte işaret; sonraki kayıtta yazılır
+  SEVIYELER.forEach(L => {
+    const eski = seviyeHavuzlari(L).filter(r => !r.karma), yeni = seviyeRakipleri(L).filter(r => !r.karma);
+    if (!eski.length || !yeni.length) return;
+    const gecilen = eski.filter(r => k.yildiz[r.id]), sinav = k.yildiz[L + '-U'], acikti = eski.some(r => k.acik[r.id]) || sinav;
+    if (!acikti) return;
+    const n = sinav ? yeni.length : Math.round(yeni.length * gecilen.length / eski.length);
+    const ort = gecilen.length ? Math.max(1, Math.round(gecilen.reduce((t, r) => t + k.yildiz[r.id], 0) / gecilen.length)) : 1;
+    yeni.forEach((r, i) => { if (i <= n) k.acik[r.id] = true; if (i < n && !k.yildiz[r.id]) k.yildiz[r.id] = ort; });
+    const u = seviyeRakipleri(L).find(r => r.karma); if (u && (sinav || n >= yeni.length)) k.acik[u.id] = true;
+  });
 });
 
 /* =====================================================================
@@ -11076,7 +11188,7 @@ function demo() {
   Object.assign(G, { state: 'menu', combo: 0, ofke: false, slowT: 0, sweep: -1, duz: null, flash: 0, shake: 0, score: 0, shown: 0, gauge: 0, hata: 0, secili: null, surukle: null, ipucu: null, jokerHazir: false });
   Ses.yogunluk(0, true);
   P.length = 0; POP.length = 0; BAN.length = 0; PATLAYAN.length = 0; DUSEN.length = 0;
-  const s = cumleler(seviyeRakipleri('A1')[0].id).find(x => x.w.length >= 5 && x.w.length <= 6) || cumleler(seviyeRakipleri('A1')[0].id)[0];
+  const s = cumleler(seviyeHavuzlari('A1')[0].id).find(x => x.w.length >= 5 && x.w.length <= 6) || cumleler(seviyeHavuzlari('A1')[0].id)[0];
   G.T = null; vitrinTahta(s);
   DUSEN.length = 0;
 }

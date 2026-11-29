@@ -21,14 +21,37 @@ const HATA_MAX = 10;   // hata göstergesi: her yanlış hamle ve dolan süre bi
    tuzak: cümle başına en çok tuzak kelime (am yerine is…) · celOlas: dolguda tuzak oranı · satir: tahtanın en çok satırı
    ipucuSn: sıradaki doğru hamle bu kadar saniye takılınca kendiliğinden gösterilir · hataKat: yanlış hamle göstergeyi bu kadar doldurur
    isik: sıradaki kelimenin karosu hafifçe parlar. Seviye testi ve SEVİYE SINAVI'nda yardım yok (seviye hak edilir). */
-const KOLAYLIK = [   // dengeli (kullanıcı: "çok da kolay olmasın, ideal bir kolaylık"): parlama yok, ipucu geç gelir
-  { tuzak: 3, celOlas: 0.15, satir: 6, ipucuSn: 8, hataKat: 0.75, isik: false },   // A1
-  { tuzak: 4, celOlas: 0.2, satir: 6, ipucuSn: 10, hataKat: 0.85, isik: false },   // A2
-  { tuzak: 6, celOlas: 0.25, satir: 7, ipucuSn: 14, hataKat: 0.9, isik: false },   // B1
-  { tuzak: 99, celOlas: 0.3, satir: 7, ipucuSn: 0, hataKat: 1, isik: false },      // B2 ve üstü: eskisi gibi
+const KOLAYLIK = [   // seviyenin SONUNDAKİ yardım (29 Kasım 2026: genel olarak kolaylaştırıldı)
+  { tuzak: 2, celOlas: 0.12, satir: 5, ipucuSn: 8, hataKat: 0.7, isik: false },     // A1
+  { tuzak: 3, celOlas: 0.16, satir: 6, ipucuSn: 10, hataKat: 0.75, isik: false },   // A2
+  { tuzak: 4, celOlas: 0.2, satir: 6, ipucuSn: 12, hataKat: 0.8, isik: false },     // B1
+  { tuzak: 6, celOlas: 0.24, satir: 7, ipucuSn: 15, hataKat: 0.85, isik: false },   // B2
+  { tuzak: 8, celOlas: 0.27, satir: 7, ipucuSn: 18, hataKat: 0.9, isik: false },    // C1
+  { tuzak: 99, celOlas: 0.3, satir: 7, ipucuSn: 0, hataKat: 1, isik: false },       // C2
+];
+// seviyenin BAŞINDAKİ yardım (kolaydan zora bölümler, ogretim.js r.adim = 0): A1'in ilk bölümleri çocuklar için
+const KOLAY_BAS = [
+  { tuzak: 0, celOlas: 0, satir: 3, ipucuSn: 4, hataKat: 0.35, isik: true },        // A1: küçük tahta, tuzak yok, sıradaki karo parlar
+  { tuzak: 1, celOlas: 0.04, satir: 4, ipucuSn: 5, hataKat: 0.45, isik: true },     // A2
+  { tuzak: 1, celOlas: 0.08, satir: 4, ipucuSn: 6, hataKat: 0.5, isik: false },     // B1
+  { tuzak: 2, celOlas: 0.1, satir: 5, ipucuSn: 7, hataKat: 0.55, isik: false },     // B2
+  { tuzak: 3, celOlas: 0.12, satir: 5, ipucuSn: 8, hataKat: 0.6, isik: false },     // C1
+  { tuzak: 4, celOlas: 0.15, satir: 6, ipucuSn: 10, hataKat: 0.65, isik: false },   // C2
 ];
 const ZOR = { tuzak: 99, celOlas: 0.3, satir: 7, ipucuSn: 0, hataKat: 1, isik: false };
-function kolaylik() { if (!D || D.st || (D.r && D.r.usta === 2) || D.ilkCumle) return ZOR; return KOLAYLIK[clamp(D.li | 0, 0, KOLAYLIK.length - 1)]; }
+// bölümün seviye içindeki yeri (0 → 1): başlangıçtan seviye sonuna yumuşak geçiş; parlayan karo yalnız ilk %20
+function adimKolaylik(li, a) {
+  const b = KOLAY_BAS[li], s = KOLAYLIK[li], k = clamp(a, 0, 1), e = k * k * (3 - 2 * k);
+  const ip = s.ipucuSn ? Math.round(lerp(b.ipucuSn, s.ipucuSn, e)) : (k >= 0.9 ? 0 : Math.round(lerp(b.ipucuSn, b.ipucuSn * 3, e)));
+  return { tuzak: s.tuzak >= 99 && k >= 0.9 ? 99 : Math.round(lerp(b.tuzak, Math.min(s.tuzak, 10), e)), celOlas: lerp(b.celOlas, s.celOlas, e), satir: Math.round(lerp(b.satir, s.satir, e)),
+    ipucuSn: ip, hataKat: lerp(b.hataKat, s.hataKat, e), isik: b.isik && k < 0.2 };
+}
+function kolaylik() {
+  if (!D || D.st || (D.r && D.r.usta === 2) || D.ilkCumle) return ZOR;
+  const li = clamp(D.li | 0, 0, KOLAYLIK.length - 1);
+  if (D.r && D.r.adim != null) return D.kolayOn || (D.kolayOn = adimKolaylik(li, D.r.adim));
+  return KOLAYLIK[li];
+}
 let D = null;          // açık bölüm oturumu
 const ZAM = [];        // oyun saatine bağlı zamanlayıcılar (duraklatınca durur)
 function sonra(s, f) { ZAM.push({ t: s, f }); }
@@ -110,7 +133,14 @@ function tekrarDinle() {
   if (R.bekle && !R.tahtaHazir && !R.bitti) okuBekle(R, R.prompt.ses, R.okuMax); else R.prompt.ses();
 }
 function birKez(f) { let ok = false; return () => { if (ok) return; ok = true; f(); }; }
-function planYap(r) { const nK = r.usta === 2 ? 6 : r.usta ? 5 : 4, p = []; for (let i = 0; i < nK; i++) { p.push('kur'); if (i < nK - 1) p.push('sav'); } return p; }
+// tur planı: cümle kurma (kur) ve hatayı bul (sav). Kolaydan zora bölümlerde başta yalnız cümle kurma (5 tur), "hatayı bul"
+// seviye ilerledikçe gelir; seviye sınavı ve eski bölümler eskisi gibi
+function planYap(r) {
+  if (r.adim == null || r.usta === 2) { const nK = r.usta === 2 ? 6 : r.usta ? 5 : 4, p = []; for (let i = 0; i < nK; i++) { p.push('kur'); if (i < nK - 1) p.push('sav'); } return p; }
+  const a = r.adim, nK = (a < 0.3 ? 5 : 4) + (r.usta ? 1 : 0), nS = a < 0.2 ? 0 : a < 0.45 ? 1 : a < 0.7 ? 2 : nK - 1, p = [];
+  for (let i = 0; i < nK; i++) { p.push('kur'); if (i < nK - 1 && Math.floor((i + 1) * nS / (nK - 1)) > Math.floor(i * nS / (nK - 1))) p.push('sav'); }
+  return p;
+}
 // opt: { kelime: paket } · { antrenman: kuyruk } · { st: true } · { online: {...} } · { devam: yarım bölüm kaydı } · { ilkCumle: cümle } (ilk.js) · { gunluk: görev } (gorev.js)
 // olaylarda bölümün türü
 function bolumModu() { return !D ? null : D.ilkCumle ? 'ilk' : D.online ? 'online' : D.st ? 'test' : D.antrenman ? 'antrenman' : D.gunluk ? 'gunluk' : D.kelime ? 'kelime' : 'bolum'; }
@@ -908,7 +938,8 @@ function sureHesapla(R) {
   if (R.tip === 'kur') s = 12 + hedefDizi(R).length * clamp(7 - li * 0.5, 4.2, 7);
   else if (R.tip === 'sav') s = 14 + R.m.tokens.length * 1.6;
   else s = 9 + hedefTumu(R).length * clamp(2.8 - li * 0.15, 1.9, 2.8);
-  return Math.round(s * (D.hizKat || 1) * SURE_KAT);
+  const bol = D.r && D.r.adim != null && !D.st ? 1 + 0.7 * (1 - D.r.adim) : 1;   // kolaydan zora: seviyenin başında süre bol
+  return Math.round(s * bol * (D.hizKat || 1) * SURE_KAT);
 }
 function sureTik(dt) {
   const R = G.R; if (!R || R.bitti || !R.tahtaHazir || !R.sure || (typeof dzAcik !== 'undefined' && dzAcik)) return;

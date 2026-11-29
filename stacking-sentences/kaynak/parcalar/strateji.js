@@ -26,7 +26,7 @@ let STR = null;   // açık maç
 const strKucuk = t => String(t).toLowerCase().replace(/[^a-zçğıöşü0-9']/gi, '');
 function strCumleler(lvl, r) {
   r = r || Math.random;
-  const [en, ek] = STR_ARALIK[lvl] || [4, 8], rl = seviyeRakipleri(lvl).filter(cumleliMi), out = [], gor = {};
+  const [en, ek] = STR_ARALIK[lvl] || [4, 8], rl = seviyeHavuzlari(lvl).filter(cumleliMi), out = [], gor = {};
   for (let n = 0; n < 600 && out.length < STR_TUR && rl.length; n++) {
     const h = cumleler(rl[Math.floor(r() * rl.length)].id); if (!h.length) continue;
     const s = h[Math.floor(r() * h.length)], k = s.kaynak + ':' + s.i;
@@ -53,7 +53,7 @@ function strTahta(s, lvl, tohum, o) {
   s.w.forEach((w, k) => [w[1], w[2]].forEach(c => { if (c && !kul.has(strKucuk(c))) adaylar.push({ c, k }); }));
   karistir_(adaylar).forEach(a => { if (karolar_.length - n >= tuzakN || kul.has(strKucuk(a.c))) return; kul.add(strKucuk(a.c)); karolar_.push({ id: ++id, txt: a.c, ci: hr[a.k], k: -1, cel: true, of: a.k }); });
   // dolgu kelimeler: aynı seviyenin başka cümlelerinden; renkler toplamı dengeler
-  const havuz = [], rl = seviyeRakipleri(lvl).filter(cumleliMi);
+  const havuz = [], rl = seviyeHavuzlari(lvl).filter(cumleliMi);
   for (let d = 0; d < 80 && havuz.length < 160; d++) { const h = cumleler(al(rl).id); const c = h.length && al(h); if (c) c.w.forEach(w => { const t = w[0], kk = strKucuk(t); if (kk && !kul.has(kk) && [...t].length <= 8 && !/[.,!?]/.test(t)) { kul.add(kk); havuz.push(t === 'I' ? t : t.toLowerCase()); } }); }
   const say = [0, 0, 0, 0]; karolar_.forEach(k => say[k.ci]++);
   while (karolar_.length < karoN) {

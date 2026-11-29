@@ -52,7 +52,7 @@ function demo() {
   Object.assign(G, { state: 'menu', combo: 0, ofke: false, slowT: 0, sweep: -1, duz: null, flash: 0, shake: 0, score: 0, shown: 0, gauge: 0, hata: 0, secili: null, surukle: null, ipucu: null, jokerHazir: false });
   Ses.yogunluk(0, true);
   P.length = 0; POP.length = 0; BAN.length = 0; PATLAYAN.length = 0; DUSEN.length = 0;
-  const s = cumleler(seviyeRakipleri('A1')[0].id).find(x => x.w.length >= 5 && x.w.length <= 6) || cumleler(seviyeRakipleri('A1')[0].id)[0];
+  const s = cumleler(seviyeHavuzlari('A1')[0].id).find(x => x.w.length >= 5 && x.w.length <= 6) || cumleler(seviyeHavuzlari('A1')[0].id)[0];
   G.T = null; vitrinTahta(s);
   DUSEN.length = 0;
 }

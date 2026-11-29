@@ -81,3 +81,21 @@ Olay.dinle('kayitYuklendi', () => {
   const a = kayit && kayit.ayar; if (!a || a.ingGecis) return;
   a.ingCumle = true; a.ingCumleSecildi = true; a.ingGecis = true;   // yalnız bellekte; sonraki kayıtta yazılır
 });
+
+/* ---------------- kolaydan zora Kariyer'e geçiş (29 Kasım 2026; ogretim.js kolaydanZora) ----------------
+   Eski bölümlerde ilerlemesi olan oyuncu baştan başlamasın: her seviyede geçtiği eski bölüm oranı kadar yeni bölüm açılır ve
+   o bölümlere eski yıldızlarının ortalaması verilir; seviye sınavını geçtiyse seviyenin bütün bölümleri açılır. Bir kez çalışır. */
+Olay.dinle('kayitYuklendi', () => {
+  const k = kayit; if (!k || k.kolayGoc || !k.yildiz || !k.acik) return;
+  k.kolayGoc = true;   // yalnız bellekte işaret; sonraki kayıtta yazılır
+  SEVIYELER.forEach(L => {
+    const eski = seviyeHavuzlari(L).filter(r => !r.karma), yeni = seviyeRakipleri(L).filter(r => !r.karma);
+    if (!eski.length || !yeni.length) return;
+    const gecilen = eski.filter(r => k.yildiz[r.id]), sinav = k.yildiz[L + '-U'], acikti = eski.some(r => k.acik[r.id]) || sinav;
+    if (!acikti) return;
+    const n = sinav ? yeni.length : Math.round(yeni.length * gecilen.length / eski.length);
+    const ort = gecilen.length ? Math.max(1, Math.round(gecilen.reduce((t, r) => t + k.yildiz[r.id], 0) / gecilen.length)) : 1;
+    yeni.forEach((r, i) => { if (i <= n) k.acik[r.id] = true; if (i < n && !k.yildiz[r.id]) k.yildiz[r.id] = ort; });
+    const u = seviyeRakipleri(L).find(r => r.karma); if (u && (sinav || n >= yeni.length)) k.acik[u.id] = true;
+  });
+});

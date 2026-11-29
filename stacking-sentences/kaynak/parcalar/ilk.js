@@ -23,7 +23,7 @@ function profilsizAc() { if (ilkGosterilsinMi()) ilkKarsila(); else profilYeniAc
 
 // Rehber cümlesi: ilk bölümün 3 (yoksa 4) kelimelik ilk cümlesi
 function ilkCumleSec() {
-  const r = seviyeRakipleri('A1')[0], l = r ? cumleler(r.id) : [];
+  const r = seviyeHavuzlari('A1')[0], l = r ? cumleler(r.id) : [];
   return l.find(s => s.w.length === 3) || l.find(s => s.w.length === 4) || l.slice().sort((a, b) => a.w.length - b.w.length)[0] || null;
 }
 

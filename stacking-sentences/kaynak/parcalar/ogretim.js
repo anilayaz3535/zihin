@@ -19,9 +19,68 @@ const SEVIYE = {}; (C.seviyeler || []).forEach(s => { SEVIYE[s.code] = s; });
 function seviyeZor(l) { const s = SEVIYE[l]; return s ? s.zor : Math.max(0, SEVIYELER.indexOf(l)); }
 function seviyeYol(l) { const s = SEVIYE[l]; return s ? s.yol : 'genel'; }
 function seviyeAd(l) { const s = SEVIYE[l]; return s ? s.ad : l; }
+/* ---------------- KOLAYDAN ZORA KARİYER (29 Kasım 2026, kullanıcı isteği) ----------------
+   "Oyun çok zor. A1 çocukların bile oynayabileceği düzeyden A1'in gerçekten tamamlandığı düzeye gitsin; diğer seviyeler de
+   en basitten en zora." Genel seviyelerde (A1–C2) Kariyer bölümleri yeniden kurulur:
+   · Seviyenin bütün cümleleri (seviye sınavı hariç bütün bölümlerden) zorluk puanına göre sıralanır:
+     kelime sayısı + kelime uzunluğu + nadir kelime + soru / olumsuz / virgül / kesme işareti.
+   · Sıralı liste BOLUM_CUMLE'lik bölümlere bölünür: "{L}-a1", "{L}-a2"… (A1'de ~40 bölüm). Her bölümün adim'ı (0 → 1) seviye
+     içindeki yeridir; game.js kolaylik() / planYap / sureHesapla bunu kullanır (başta küçük tahta, tuzak yok, parlayan karo,
+     uzun süre, "hatayı bul" yok; seviye sonunda o seviyenin tam zorluğu). Her 6. bölüm usta (bir tur fazla).
+   · Bölümün dünyası / kuralı / dersi, cümlelerinin çoğunun geldiği eski bölümden alınır; ders seviye yolunda ilk geçtiği yerde açılır.
+   · Seviye sınavı ({L}-U) sonda kalır. Eski bölümler gizlenir ama çalışır (eski kayıtlar, tekrar kuyruğu, testler).
+   · Bölüm Yolu, strateji, Günün Görevi ve online eski bölümlerden cümle alır (seviyeHavuzlari): bulmacalar değişmez. */
+const BOLUM_CUMLE = 18, KOLAY_BANT = ['İlk adımlar', 'Isınma', 'Gelişme', 'Zorlaşıyor', 'Ustalık'];
+(function kolaydanZora() {
+  if (!C.rivals.length) return;
+  const sayac = {}; Object.keys(C.sentences).forEach(id => (C.sentences[id] || []).forEach(t => tokenle(t[1]).forEach(w => { const k = w.toLowerCase(); sayac[k] = (sayac[k] || 0) + 1; })));
+  const zorluk = t => {
+    const w = tokenle(t[1]); let p = w.length;
+    w.forEach(x => { p += Math.max(0, x.length - 5) * 0.12; if ((sayac[x.toLowerCase()] || 0) < 6) p += 0.45; });
+    if (/\?/.test(t[1])) p += 0.5;
+    if (/\b(not|never|no)\b|n't/i.test(t[1])) p += 0.6;
+    if (/[,;:]/.test(t[1])) p += 0.8;
+    if (/'(s|re|ve|ll|d|m)\b/i.test(t[1])) p += 0.3;
+    return p;
+  };
+  const yeni = [], gizli = [], tamam = {};
+  C.rivals.forEach(r => {
+    const genel = SEVIYELER.indexOf(r.lvl) >= 0;
+    if (!genel) { yeni.push(r); return; }
+    if (tamam[r.lvl]) { if (!r.karma) gizli.push(r); return; }
+    tamam[r.lvl] = true;
+    const eski = C.rivals.filter(x => x.lvl === r.lvl), sinav = eski.filter(x => x.karma), kaynak = eski.filter(x => !x.karma && (C.sentences[x.id] || []).length);
+    const liste = [], gor = {};
+    kaynak.forEach(x => (C.sentences[x.id] || []).forEach(t => { const k = t[1].toLowerCase(); if (gor[k]) return; gor[k] = 1; liste.push({ t, r: x, p: zorluk(t) }); }));
+    liste.sort((a, b) => a.p - b.p || a.t[1].length - b.t[1].length || (a.t[1] < b.t[1] ? -1 : 1));
+    const n = Math.max(1, Math.round(liste.length / BOLUM_CUMLE)), dersGordu = {}, dersSira = [];
+    for (let i = 0; i < n; i++) {
+      const parca = liste.slice(Math.floor(i * liste.length / n), Math.floor((i + 1) * liste.length / n));
+      const say = {}; parca.forEach(c => { say[c.r.id] = (say[c.r.id] || 0) + 1; });
+      const bas = RAKIP_ESKI(kaynak, Object.keys(say).sort((a, b) => say[b] - say[a])[0]);
+      const adim = n > 1 ? i / (n - 1) : 1, id = r.lvl + '-a' + (i + 1);
+      const dersAday = []; Object.keys(say).filter(k => say[k] >= parca.length * 0.2).sort((x, y) => say[y] - say[x]).forEach(k => (RAKIP_ESKI(kaynak, k).ders || []).forEach(d => { if (dersAday.indexOf(d) < 0) dersAday.push(d); }));
+      dersAday.forEach(d => { if (!dersGordu[d]) { dersGordu[d] = 1; dersSira.push(d); } });
+      const ders = dersSira.splice(0, 1);   // bölümde ilk kez geçen konuların dersi: bölüm başına en çok bir ders (çocuklar için yavaş)
+      C.sentences[id] = parca.map(c => c.t);
+      yeni.push({ id, lvl: r.lvl, name: bas.name, color: bas.color, title: bas.title, world: bas.world.replace(/ · \d+$/, ''), tag: bas.tag, rule: bas.rule,
+        n: Math.min(6, Math.floor(adim * 7)), bolge: tt0(KOLAY_BANT[Math.min(KOLAY_BANT.length - 1, Math.floor(adim * KOLAY_BANT.length))]), usta: i % 6 === 5 || i === n - 1 ? 1 : 0,
+        ders, adim: Math.round(adim * 1000) / 1000, kolay: true, kaynakBolum: bas.id });
+    }
+    sinav.forEach(x => yeni.push(x));
+    eski.filter(x => !x.karma).forEach(x => { x.gizli = true; gizli.push(x); });
+  });
+  C.rivalsEski = C.rivals.slice();
+  C.rivals = yeni.concat(gizli);
+  function RAKIP_ESKI(l, id) { return l.find(x => x.id === id) || l[0]; }
+  function tt0(s) { return s; }   // bölge adları ekranda tt() ile çevrilir
+})();
 const RAKIP_DIZIN = {}; C.rivals.forEach((r, i) => { r.sira = i; RAKIP_DIZIN[r.id] = r; });
 const seviyeOnbellek = {};
-function seviyeRakipleri(l) { return seviyeOnbellek[l] || (seviyeOnbellek[l] = C.rivals.filter(r => r.lvl === l)); }
+function seviyeRakipleri(l) { return seviyeOnbellek[l] || (seviyeOnbellek[l] = C.rivals.filter(r => r.lvl === l && !r.gizli)); }
+// Bölüm Yolu, strateji, Günün Görevi, online: kolaydan zora düzenden önceki bölümler (içerikleri ve sırası değişmesin)
+const havuzOnbellek = {};
+function seviyeHavuzlari(l) { return havuzOnbellek[l] || (havuzOnbellek[l] = (C.rivalsEski || C.rivals).filter(r => r.lvl === l)); }
 function rakipBul(id) { return RAKIP_DIZIN[id] || null; }
 function sonrakiRakip(r) {
   const l = seviyeRakipleri(r.lvl), i = l.indexOf(r);
@@ -442,7 +501,7 @@ function tmBagla(kap) {
   kap.querySelectorAll('.tm-ac').forEach(b => { b.onclick = () => { const k = b.nextSibling; const ac = k.style.display === 'none'; k.style.display = ac ? 'block' : 'none'; b.textContent = ac ? 'Gizle' : 'Türkçe mantığıyla gör'; }; });
 }
 function dersMetni(m) { return esc(m).replace(/\{([^}]*)\}/g, '<em>$1</em>'); }
-function dersVarMi(r) { return !!r && !r.karma && cumleliMi(r) && ((r.ders && r.ders.length) || r.rule); }
+function dersVarMi(r) { return !!r && !r.karma && cumleliMi(r) && (r.kolay ? !!(r.ders && r.ders.length) : ((r.ders && r.ders.length) || r.rule)); }   // kolaydan zora bölümlerde ders yalnız yeni konu ilk geçtiğinde
 
 /* ---------------- seviye testi: uyarlanır, 14 soru ---------------- */
 const ST_SORU = 14, ST_AD = { A1: 'Başlangıç', A2: 'Temel', B1: 'Orta', B2: 'İyi', C1: 'İleri', C2: 'Uzman' };

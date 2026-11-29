@@ -20,7 +20,7 @@ function tohumluRastgele(metin) {
 function gorevSeviye() { return sonAcikSeviye(); }
 function gorevHazirla(gun, lvl) {
   const r = tohumluRastgele(gun + ':' + lvl);
-  const kaynaklar = seviyeRakipleri(lvl).filter(cumleliMi), liste = [], alinan = {};
+  const kaynaklar = seviyeHavuzlari(lvl).filter(cumleliMi), liste = [], alinan = {};
   for (let n = 0; kaynaklar.length && liste.length < GOREV_CUMLE && n < 400; n++) {
     const h = cumleler(kaynaklar[Math.floor(r() * kaynaklar.length)].id);
     if (!h.length) continue;
