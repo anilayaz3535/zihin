@@ -533,6 +533,10 @@ python3 testler/calistir.py modlar dil # yalnız seçilenler
 - Eski oyuncu: kilit.js kolayGocu — geçilen eski bölüm oranı kadar yeni bölüm açılır + eski yıldız ortalaması; seviye sınavını geçenin seviyesi tamamen açık. Bir kez (kayit.kolayGoc).
 - Test: kolay.
 
+## Ana ekranda akvaryum, duraklatta çıkışlar (29 Kasım 2026)
+- Ana menüde KARİYER ve ONLINE'ın altında 🐠 AKVARYUMUM (baştan açık; balık hakkı varken nabız gibi atar; tür / balık sayısı, aç uyarısı).
+- Duraklat: DEVAM · 💾 KAYDET VE ÇIK (Kariyer) · ✖ KAYDETMEDEN ÇIK (yarım bölüm kaydı silinir, bölüm baştan) · 🏠 ANA MENÜ (kaydedip açılış ekranına; yarım bölüm Kariyer'de bekler).
+
 ## Yayınlama
 
 - Tek dosya: kökteki `index.html` (ya da `kaynak/tek/index.html`) herhangi bir yerde açılır.

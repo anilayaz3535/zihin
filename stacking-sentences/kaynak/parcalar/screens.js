@@ -109,7 +109,7 @@ function acilisAc() {
   // kademeli açılma (kilit.js): kilitli özellik görünmez; yeni açılan "YENİ!" rozetiyle gelir
   const yeniler = ozellikYeniler(), ac = id => ozellikAcik(id);
   const kis = (id, i, ad, alt, nokta, cls) => { const oz = id.slice(2), yeni = yeniler.indexOf(oz) >= 0; return ac(oz) ? `<button class="kisayol ${cls || ''}${yeni ? ' yeni-acildi' : ''}" id="${id}"><i>${i}</i><b>${ad}</b><small>${alt}</small>${yeni ? `<em class="yeni">${tt('YENİ!')}</em>` : nokta ? `<em>${nokta === true ? '' : nokta}</em>` : ''}</button>` : ''; };
-  const kisSay = ['akv', 'cark', 'sandik', 'etk', 'gorev', 'rozet'].filter(ac).length;
+  const kisSay = ['cark', 'sandik', 'etk', 'gorev', 'rozet'].filter(ac).length;
   // ana menü (28 Kasım 2026): iki ana yol KARİYER (A1 → C2) ve ONLINE (Hız · Strateji); Bölüm Yolu küçük bağlantı
   const kl = SEVIYE[kayit.sonLvl] && seviyeAcikMi(kayit.sonLvl) ? kayit.sonLvl : sonAcikSeviye(), ks = siradakiBolum('cumle', kl);
   const kariyerAlt = y ? tt('Yarım bölüm: ') + yarimYazi(y) : ks ? tt('{l} · Sıradaki: {b}', { l: kl, b: esc(ks.world) }) : tt('A1 → C2 dersler');
@@ -117,7 +117,6 @@ function acilisAc() {
     <div class="ac-ust">${logoHtml('sm')}<button class="profil-mini" id="a-prof"><span class="avatar">${harfi(p.ad)}</span><span><b>${esc(p.ad)}</b><small>${esc(oz.lvl)} · ⭐ ${kayit.xp}</small></span></button></div>
     ${gunlukHtml()}
     <div class="kisayollar" style="grid-template-columns:repeat(${Math.max(1, kisSay)},minmax(0,1fr))${kisSay ? '' : ';display:none'}">
-      ${kis('a-akv', '🐠', tt('Akvaryum'), akv().bekleyen ? '🎣 ×' + akv().bekleyen : akvTurSay() + '/' + BALIKLAR.length, !!akv().bekleyen || (akvAdet() > 0 && !gorevBugunTamam() && akvAclik() >= 1), akv().bekleyen ? 'hazir' : '')}
       ${kis('a-cark', '🎡', tt('Çark'), tt(carkHazir() ? 'Bedava!' : 'Yarın'), carkHazir(), carkHazir() ? 'hazir' : '')}
       ${kis('a-sandik', '🎁', tt('Sandık'), sHazir ? tt('AÇ!') : sAc ? sandikSure(sandikKalan(sAc)) : kayit.sandik.slot.length + '/' + SANDIK_YUVA, sHazir || false, sHazir ? 'hazir' : '')}
       ${kis('a-etk', T.i, tt('Etkinlik'), etkKalanYaz(), etkHazir || false, etkHazir ? 'hazir' : '')}
@@ -126,6 +125,7 @@ function acilisAc() {
     </div>
     <button class="ana-buyuk kariyer" id="a-kariyer"><i>🏆</i><span><b>${tt('KARİYER')}</b><small>${kariyerAlt}</small></span><em>▶</em></button>
     <button class="ana-buyuk online" id="a-online"><i>🏁</i><span><b>${tt('ONLINE')}</b><small>${tt('⚡ Hız · 🧠 Strateji')}</small></span><em>▶</em></button>
+    <button class="ana-buyuk akvaryum${akv().bekleyen ? ' hazir' : ''}" id="a-akv"><i>🐠</i><span><b>${tt('AKVARYUMUM')}</b><small>${akv().bekleyen ? '🎣 ' + tt('{n} balık tutma hakkın var!', { n: akv().bekleyen }) : akvAdet() ? tt('{n} / {t} tür', { n: akvTurSay(), t: BALIKLAR.length }) + ' · ' + tt('{n} balık', { n: akvAdet() }) + (akvAclik() >= 1 && !gorevBugunTamam() ? ' · 😟 ' + tt('aç') : '') : tt('Bölüm bitir, balık tut!')}</small></span><em>▶</em></button>
     <button class="harita-link" id="a-yol">🧩 ${tt('Bölüm Yolu · strateji bulmacaları')} · ⭐ ${yolYildizToplam()}</button>
     ${ozellikSiradakiHtml()}
     <div class="row"><button class="sec" id="a-ayar">${tt('⚙ Ayarlar')}</button><button class="sec" id="a-nas">${tt('? Nasıl')}</button></div>
@@ -511,8 +511,9 @@ function showPause() {
     ${D && D.online ? '<p class="aciklama kucuk" style="text-align:center">' + tt('Online maçta süre durmaz; rakibin oynamaya devam ediyor.') + '</p>' : ''}
     <button class="big" id="p-devam">${tt('DEVAM')}</button>
     <div class="row">${dersR ? '<button class="sec" id="p-ders">' + tt('📖 DERSİ GÖR') + '</button>' : ''}<button class="sec" id="p-nas">${tt('NASIL OYNANIR?')}</button><button class="sec" id="p-ayar">${tt('⚙ AYARLAR')}</button></div>
-    <div class="row"><button class="sec" id="p-cik">${cik}</button></div>
-    ${yarimKaydedilir() ? '<p class="aciklama kucuk" style="text-align:center">' + tt('Çıkarsan Kariyer’de “Kaldığın yerden” ile bu turdan devam edersin.') + '</p>' : ''}
+    <div class="row"><button class="sec" id="p-cik">${cik}</button>${yarimKaydedilir() ? `<button class="sec" id="p-kaydetme">${tt('✖ KAYDETMEDEN ÇIK')}</button>` : ''}</div>
+    <div class="row"><button class="sec" id="p-menu">${tt('🏠 ANA MENÜ')}</button></div>
+    ${yarimKaydedilir() ? '<p class="aciklama kucuk" style="text-align:center">' + tt('Kaydedip çıkarsan Kariyer’de “Kaldığın yerden” ile bu turdan devam edersin. Kaydetmeden çıkarsan bölüm baştan başlar.') + '</p>' : ''}
     <div class="keys">${tt(KEYS)}</div>`, '', 'pause');
   $('#p-devam').onclick = togglePause;
   if (dersR) $('#p-ders').onclick = () => dersAc(dersR, () => togglePause(), null);
@@ -525,6 +526,10 @@ function showPause() {
     kaydet(); haritaAc(l);
     if (kayitli) not(tt('Kaydedildi. “Kaldığın yerden” ile devam edebilirsin.'));
   };
+  // kaydetmeden çık: yarım bölüm kaydı silinir (bölüm sonra baştan başlar); kazanılan XP ve kelimeler yine kayıtlı
+  const kc = $('#p-kaydetme'); if (kc) kc.onclick = () => { const l = D && D.r && SEVIYE[D.r.lvl] ? D.r.lvl : null; yarimSil(); kaydet(); haritaAc(l); not(tt('Kaydetmeden çıkıldı. Bölüm baştan başlayacak.')); };
+  // ana menü: oyun kaydedilir (yarım bölüm Kariyer'de bekler), açılış ekranına dönülür
+  $('#p-menu').onclick = () => { if (D && D.online) odadanCik(); kaydet(); acilisAc(); };
 }
 function togglePause() {
   if (G.state === 'playing') {

@@ -57,7 +57,6 @@ const OZELLIK = [   // Kariyer ve Online baştan açık; ilerleme = Kariyer böl
   { id: 'cark', i: '🎡', ad: 'Günlük çark', ne: () => yolGecilen() + kariyerGecilen(), hedef: 3, sart: '3 bölüm geç' },
   { id: 'rozet', i: '🏅', ad: 'Rozetler', ne: () => rozetSay(), hedef: 1, sart: 'İlk rozetini kazan' },
   { id: 'etk', i: '🏆', ad: 'Haftalık etkinlik', ne: () => yolGecilen() + kariyerGecilen(), hedef: 6, sart: '6 bölüm geç' },
-  { id: 'akv', i: '🐠', ad: 'Akvaryum', ne: () => akvAdet() + (akv().bekleyen || 0) + (akv().toplam || 0), hedef: 1, sart: 'Bir bölüm bitir, balık tut' },
   { id: 'sandik', i: '🎁', ad: 'Sandıklar', ne: () => (kayit.sandik.slot.length ? 1 : yolGecilen()), hedef: 1, sart: 'Bölüm Yolu’nda bir bölüm geç' },
 ];
 function ozellikAcik(id) { if (hepsiAcik()) return true; const o = OZELLIK.find(x => x.id === id); return !o || o.ne() >= o.hedef; }

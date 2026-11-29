@@ -185,7 +185,7 @@ def gorev(b):
     s.pg.tap('#a-gorev'); s.js('__ff(900, 0.03, () => G.state !== "playing" && ekran === "sonuc")'); esit(s.js('kayit.gorev.seri'), 1, 'seri yeniden başladı'); esit(s.js('kayit.gorev.enUzun'), 2, 'en uzun görev serisi')
     # duraklat → çık ana menüye
     s.pg.tap('#s-harita'); s.pg.wait_for_timeout(200); esit(s.js('ekran'), 'acilis', 'ANA MENÜ')
-    s.pg.tap('#a-gorev'); s.js('__ff(6, 0, () => false)'); s.js('dzAcik && dzAcik.kapat()'); s.pg.tap('#pauseBtn'); s.pg.wait_for_timeout(200); s.pg.tap('#p-cik'); s.pg.wait_for_timeout(200)
+    s.pg.tap('#a-gorev'); s.js('__ff(6, 0, () => false)'); s.js('dzAcik && dzAcik.kapat(); G.state === "playing" && togglePause()'); s.pg.wait_for_timeout(200); s.pg.tap('#p-cik'); s.pg.wait_for_timeout(200)
     esit(s.js('ekran'), 'acilis', 'görevden çıkınca açılış')
     # bozuk görev kaydı onarılır
     s.js("kayit = kayitDuzelt(Object.assign({}, kayit, {gorev: {son: 'dün', seri: -3, gunler: {x: 1}}, rozet: {a: 'b', cumle1: 5}}), bosKayit()).k")
@@ -1460,7 +1460,7 @@ def akvaryum(b):
     s.js("Olay.yay('bolumBitti', { mod: 'bolum', kazandi: true }); Olay.yay('bolumBitti', { mod: 'yol', kazandi: true })"); esit(s.js('kayit.akvaryum.bekleyen'), 2, 'bölüm hakkı')
     s.js('acilisAc()'); s.pg.wait_for_timeout(200)
     dogru(s.js("!!document.querySelector('#a-akv.hazir')"), 'menüde Akvaryum kısayolu (hazır) yok')
-    s.pg.tap('#a-akv'); esit(s.js('ekran'), 'akvaryum', 'akvaryum ekranı')
+    s.pg.tap('#a-akv', force=True); esit(s.js('ekran'), 'akvaryum', 'akvaryum ekranı')   # hazırken düğme nabız gibi atar
     s.pg.tap('[data-balik]', force=True); s.pg.wait_for_function("document.getElementById('balik-ov') && document.getElementById('balik-ov').classList.contains('vurdu')", timeout=3000)
     s.foto('balik-tut'); s.pg.tap('#bt-cek', force=True); s.pg.wait_for_timeout(300)
     dogru(s.js("document.getElementById('balik-ov').classList.contains('tuttu')"), 'balık kartı açılmadı'); s.foto('balik-kart')
@@ -1488,7 +1488,17 @@ def akvaryum(b):
     esit(r, '{"b":{"balon":2},"bekleyen":9,"toplam":0,"ilk":null,"kontrol":null,"kayip":0}', 'bozuk akvaryum kaydı')
     s.js('Yerel.geri()'); esit(s.js('ekran'), 'acilis', 'geri tuşu akvaryumdan menüye')
     esit(s.hatalar(), [], 'JS hataları'); s.kapat()
-    return 'hak, balık tutma, şans oranları, boy akvaryumları, yem / açlık, kayıt'
+    # yeni oyuncu (kilitler açık değil): ana ekranda AKVARYUMUM baştan var, boş akvaryum açılır
+    s = Sayfa(b, hepsi=False); s.js('acilisAc()'); s.pg.wait_for_timeout(200)
+    dogru(s.js("!!document.getElementById('a-akv')"), 'yeni oyuncuda ana ekranda akvaryum yok'); s.pg.tap('#a-akv'); esit(s.js('ekran'), 'akvaryum', 'yeni oyuncu akvaryumu açamadı')
+    # duraklat: kaydet ve çık / kaydetmeden çık / ana menü
+    s.js("dojoBaslat(seviyeRakipleri('A1')[0]); window.__botStep = () => {}; __ff(8, 0, () => false); dzAcik && dzAcik.kapat(); togglePause()")
+    dogru(s.js("!!document.getElementById('p-kaydetme') && !!document.getElementById('p-menu')"), 'duraklatta yeni çıkışlar yok'); dogru(s.js('!!yarimOku()'), 'yarım kayıt yok')
+    s.pg.tap('#p-kaydetme'); s.pg.wait_for_timeout(200); esit((s.js('ekran'), s.js('!!yarimOku()')), ('harita', False), 'kaydetmeden çık')
+    s.js("dojoBaslat(seviyeRakipleri('A1')[0]); __ff(8, 0, () => false); dzAcik && dzAcik.kapat(); togglePause()"); s.pg.tap('#p-menu'); s.pg.wait_for_timeout(200)
+    esit((s.js('ekran'), s.js('G.state'), s.js('!!yarimOku()')), ('acilis', 'menu', True), 'duraklattan ana menü (yarım kayıt bekler)')
+    esit(s.hatalar(), [], 'JS hataları (yeni oyuncu)'); s.kapat()
+    return 'hak, balık tutma, şans oranları, boy akvaryumları, yem / açlık, kayıt; ana ekranda akvaryum; duraklatta kaydetmeden çık ve ana menü'
 
 @test
 def kolay(b):
