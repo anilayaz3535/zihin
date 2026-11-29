@@ -1327,6 +1327,19 @@
   @keyframes dizSalla{0%,100%{transform:translateX(-50%)}25%{transform:translateX(calc(-50% - 7px))}75%{transform:translateX(calc(-50% + 7px))}}
   @keyframes dizNabiz{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.06)}}
   body.menude .diz-btn{display:none!important}
+  /* kısa ekran: sonuç ekranının düğmeleri (BALIK TUT, SONRAKİ) kaydırmadan görünsün */
+  @media (max-height:760px){.card .pen-dip{position:sticky;bottom:-18px;z-index:2;margin:10px -18px -18px;padding:10px 14px 12px;background:linear-gradient(rgba(8,62,104,0),rgba(8,62,104,.97) 22%)}
+    .card .pen-dip .big.balik-tut{margin-bottom:6px;padding-top:9px;padding-bottom:9px}}
+  body.port #bIlY{font-size:min(15px,calc(var(--bh,200px) * .1));white-space:nowrap}
+  body.port #pow .rozet-b b{font-size:min(16px,calc(var(--bh,200px) * .1))}
+  /* ilk kez anlatım baloncuğu ve sade başlangıç (diz.js) */
+  #rehber-balon{position:fixed;left:50%;transform:translate(-50%,8px);z-index:9;display:flex;align-items:flex-start;gap:8px;width:max-content;padding:10px 14px;border-radius:16px;
+    background:linear-gradient(#fffaf0,#f3dfc2);color:#5b3a24;border:2.5px solid #f3c24a;box-shadow:0 8px 20px rgba(0,30,60,.45);font:600 15.5px/1.32 Fredoka,Poppins,sans-serif;
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+  #rehber-balon.show{opacity:1;transform:translate(-50%,0)}   /* dokunuşlar alttaki düğmelere geçer; kendiliğinden kapanır */
+  #rehber-balon i{font-style:normal;font-size:20px;line-height:1.1}
+  body.menude #rehber-balon{display:none}
+  body.sade #pow{display:none}
 </style>
 </head>
 <body class="port">
@@ -2626,6 +2639,19 @@ DIL_SOZLUK.en = {
 "Yeni kelime önce bir <b>kartta</b> gösterilir; dinlemek için yazıya dokun. Sonra o kelimenin <b>harflerine</b> sırayla dokunursun; harfler kutucuklara uçar, sonra <b>HAZIRIM</b>’a basarsın. Bazen Türkçesini, bazen İngilizcesini, bazen de cümledeki <b>boşluğa</b> gelen kelimeyi kurarsın. Ne yapacağın her seferinde <b>sesli söylenir</b>.": "A new word is first shown on a <b>card</b>; tap the text to hear it. Then you tap its <b>letters</b> in order; they fly into the boxes, then you press <b>READY</b>. Sometimes you build the Turkish, sometimes the English, sometimes the word for the <b>gap</b> in a sentence. What to do is always <b>said aloud</b>.",
 "Her turun bir <b>süresi</b> var; süre Türkçe yazının altındaki çubukta azalır. Cümlede olmayan kelimeye dokunursan, cümle yanlış çıkarsa ya da süre biterse soldaki <b class=\"red\">hata göstergesi</b> dolar. Gösterge tamamen dolarsa <b>oyun biter</b>. Cümleyi doğru kurunca gösterge biraz <b>boşalır</b>.": "Each round has a <b>time limit</b>; it runs down in the bar under the Turkish text. If you tap a word that isn't in the sentence, get the sentence wrong or run out of time, the <b class=\"red\">mistake meter</b> on the left fills. If it fills up completely, <b>the game is over</b>. Building a sentence correctly empties it a little.",
 "Cümle doğruysa <b>PATLATMA BONUSU</b> başlar: kutucuklardaki renkli bloklar sırayla tahtaya konur; koymak istediğin karoya dokun. Aynı renkten <b>3 karo</b> birbirine değerse <b>patlar</b> ve her patlama <b>🪙 jeton</b> kazandırır; zincirleme patlamada daha çok. Patlamalar <b>💣 CÜMLE BOMBASI</b> halkasını da doldurur.": "If the sentence is right, the <b>POP BONUS</b> starts: the colored blocks in the boxes go onto the board one by one; tap the tile where you want to put each one. When <b>3 tiles</b> of the same color touch, they <b>pop</b> and every pop earns <b>🪙 coins</b>, even more in a chain. Pops also fill the <b>💣 SENTENCE BOMB</b> ring.",
+"Türkçe cümlenin İngilizcesini kur: kelimelere sırayla dokun, alttaki kutucuklara uçarlar.": "Build the English of the Turkish sentence: tap the words in order and they fly into the boxes below.",
+"Kutucuklar doldu. Sıra doğru mu? HAZIRIM’a bas.": "The boxes are full. Is the order right? Press READY.",
+"Yanlış kelime koyduysan kutucuktaki kelimeye dokun, tahtaya geri döner.": "If you put a wrong word, tap it in its box and it goes back to the board.",
+"Bu kelime cümlede yok. Sadece cümlenin kelimelerine dokun.": "This word is not in the sentence. Only tap the words of the sentence.",
+"Sıra yanlıştı. Doğrusu yukarıda yazıyor; bir sonrakinde dikkat!": "The order was wrong. The correct sentence is shown above; be careful next time!",
+"Aferin! Renkli bloğu bir karoya koy. Aynı renkten 3 tane yan yana gelirse patlar, jeton kazanırsın.": "Well done! Put the colored block on a tile. When 3 of the same color touch, they pop and you earn coins.",
+"Alttaki cümlede bir hata var. Yanlış kelimeye dokun, sonra tahtadan doğrusuna dokun. Fazla kelimeyse sadece ona dokun.": "The sentence below has a mistake. Tap the wrong word, then tap the right one on the board. If a word is extra, just tap it.",
+"Kelimenin harflerine sırayla dokun, sonra HAZIRIM’a bas.": "Tap the letters of the word in order, then press READY.",
+"Yeni kelime! Kartı oku, sonra harflerine sırayla dokun.": "New word! Read the card, then tap its letters in order.",
+"Soldaki tüp hata göstergesi: yanlış yaptıkça dolar, tamamen dolarsa bölüm biter. Altındaki sayı kalan süre.": "The tube on the left is the mistake meter: it fills with mistakes, and if it fills up the level ends. The number below is the time left.",
+"Alttaki YAVAŞ süreyi yavaşlatır, JOKER bir kelimenin Türkçesini gösterir. Kullanmak için dokun.": "SLOW below slows the timer, JOKER shows the Turkish of a word. Tap to use them.",
+"CÜMLE BOMBASI hazır! Dokun: işe yaramayan karolar patlar.": "SENTENCE BOMB is ready! Tap it: useless tiles pop.",
+"Şimdi tahtadan doğru kelimeye dokun": "Now tap the right word on the board",
 "jeton": "coins",
 "dolu": "full",
 "Dükkân": "Shop",
@@ -3116,7 +3142,7 @@ function layout() {
     rs.setProperty('--sh', Math.round(clamp((ph - 20 - 56 - 30 - 24) / 2, 24, 46)) + 'px');
   } else {
     const pad = 8, pT = pad + E.t, pL = pad + E.l, pR = pad + E.r;
-    const hudH = Math.round(clamp(H * .072, 50, 64)), botH = Math.round(clamp(Math.min(W * .55, H * .25), 130, 240));   // alt panel: videodaki görsel (oranı korunur)
+    const hudH = Math.round(clamp(H * .072, 50, 64)), botH = document.body.classList.contains('sade') ? 6 : Math.round(clamp(Math.min(W * .55, H * (H < 700 ? .165 : .25)), 96, 240));   // sade başlangıçta alt panel yok (diz.js)   // alt panel: videodaki görsel (oranı korunur)
     const inY = pT + hudH + 16, inX = pL + 18, inB = H - botH - E.b - 6;   // +16: Türkçe şeridin üstündeki konu sekmesi düzey etiketine değmesin
     o.in = { x: inX, y: inY, w: W - inX - pR, h: inB - inY };
     o.gauge = { x: pL + 1, y: inY + o.in.h * .2, w: 9, h: o.in.h * .8 - 4 };
@@ -3177,7 +3203,7 @@ function karoYaziOlc(text, w, h) {
   const tek = [...text].length === 1;
   const iw = w - Math.max(5, w * .14), ih = h - Math.max(5, h * .14);
   const fsH = Math.min(h * (tek ? .62 : .44), iw / w100), fsV = Math.min(w * .56, ih / w100);
-  const dikey = !tek && fsH < 11 && fsV > fsH * 1.15;
+  const dikey = !tek && h > w * 1.02 && fsH < 11 && fsV > fsH * 1.15;   // yassı karoda yazı dikey dönmez
   return { dikey, fs: Math.max(6, Math.floor(dikey ? fsV : fsH)) };
 }
 // stil: 'n' renkli karo · 'kilit' hatalı cümlenin sabit karosu · 'dogru' düzeltilmiş sabit karo
@@ -3788,10 +3814,13 @@ function resimKapla(g, im, x, y, w, h) {   // object-fit: cover
 const KABUK_IC = { x: 0.15, y: 0.22, w: 0.70, h: 0.45 };
 const kabukVar = () => !L.land;
 function kabukGenislik() { const I = L.in; return Math.min(I.w - 8, (W - 14) * KABUK_IC.w); }
-function kabukGeo(ph) {   // ph: yazının istediği yükseklik → istiridye ve yazı alanı
+function kabukGeo(ph, tavan) {   // ph: yazının istediği yükseklik → istiridye ve yazı alanı · tavan: en çok yükseklik (tahtaya yer kalsın)
   const I = L.in, yw = kabukGenislik(), sw = yw / KABUK_IC.w;
-  const enAz = sw * (H < 700 ? 0.5 : 0.58), enCok = sw * 0.82;
-  const sh = clamp(ph / KABUK_IC.h, enAz, enCok), sx = W / 2 - sw / 2, sy = I.y - 6;
+  const enAz = sw * (H < 700 ? 0.5 : 0.58), enCok = sw * 0.86;
+  let sh = clamp((ph + 6) / KABUK_IC.h, enAz, enCok); if (tavan != null) sh = Math.min(sh, tavan);   // +6: yazıya küçük pay
+  const sx = W / 2 - sw / 2, sy = I.y - 6;
+  // kısa ekran (telefonda tarayıcı çubukları açık): istiridye sığmıyorsa düz krem kutu, tam genişlik
+  if (sh < sw * 0.45) { const h = Math.max(L.stripH * 1.6, Math.min(sh, ph));   /* düz kutu yazı kadar; kalan yer tahtanın */ return { duz: true, sx: I.x + 4, sy: I.y + 2, sw: I.w - 8, sh: h, A: { x: I.x + 4, y: I.y + 2, w: I.w - 8, h } }; }
   return { sx, sy, sw, sh, A: { x: sx + sw * KABUK_IC.x, y: sy + sh * KABUK_IC.y, w: yw, h: sh * KABUK_IC.h } };
 }
 function kabukCiz(geo, t) {
@@ -4055,7 +4084,7 @@ const BOLUM_CUMLE = 18, KOLAY_BANT = ['İlk adımlar', 'Isınma', 'Gelişme', 'Z
   C.rivals.forEach(r => {
     const genel = SEVIYELER.indexOf(r.lvl) >= 0;
     if (!genel) { yeni.push(r); return; }
-    if (tamam[r.lvl]) { if (!r.karma) gizli.push(r); return; }
+    if (tamam[r.lvl]) return;   // seviyenin bölümleri ilk karşılaşmada topluca işlendi
     tamam[r.lvl] = true;
     const eski = C.rivals.filter(x => x.lvl === r.lvl), sinav = eski.filter(x => x.karma), kaynak = eski.filter(x => !x.karma && (C.sentences[x.id] || []).length);
     const liste = [], gor = {};
@@ -6244,9 +6273,15 @@ function dokun(h) {
     if (G.secili) { const s = G.secili; G.secili = null; hamle(s, h); return; }
     if (R.m.tip === 'sira') { G.secili = { r: h.r, c: h.c }; Ses.cal('al', { ses: 0.5 }); return; }
     if (!R.duzelt) { savSil(K); return; }
+    // dokunarak düzeltme (29 Kasım 2026): önce yanlış kelimeye, sonra tahtadan doğrusuna dokun
+    G.secili = { r: h.r, c: h.c }; Ses.cal('al', { ses: 0.5 });
     const p = karoMerkez(K);
-    popup(tt('Doğru karoyu sürükleyip yanlışın üstüne bırak'), p.x, p.y - T.ch * 0.8, '#ffcf8a', Math.round(L.bh * 0.5), 1.4);
+    popup(tt('Şimdi tahtadan doğru kelimeye dokun'), p.x, p.y - T.ch * 0.8, '#ffcf8a', Math.round(L.bh * 0.5), 1.4);
     return;
+  }
+  if (R.tip === 'sav' && G.secili && R.duzelt && !K.kilit) {   // seçili yanlış kelime + tahtadaki karo → düzeltme
+    const S = T.h[G.secili.r] && T.h[G.secili.r][G.secili.c], s = G.secili;
+    if (S && S.kilit) { G.secili = null; hamle(h, s); return; }
   }
   if (G.secili) { const s = G.secili; G.secili = null; if (s.r === h.r && s.c === h.c) return; hamle(s, h); return; }
   if (K.kilit) return;
@@ -6450,7 +6485,7 @@ function bekleyenTik(dt) {
 // tur süresi: oyuncu isteğiyle 3 katı (ör. 5 kelimelik A1 cümlesi 47 → 141 sn, 6 harfli kelime 26 → 78 sn)
 const SURE_KAT = 3;
 function sureHesapla(R) {
-  if (D.ilkCumle || R.tip === 'tanis') return 0;
+  if (D.ilkCumle || R.tip === 'tanis' || sadeMi()) return 0;   // sade başlangıçta (diz.js) süre yok
   const li = D.li; let s;
   if (R.tip === 'kur') s = 12 + hedefDizi(R).length * clamp(7 - li * 0.5, 4.2, 7);
   else if (R.tip === 'sav') s = 14 + R.m.tokens.length * 1.6;
@@ -6555,7 +6590,7 @@ function hataYap(yer, mesaj, kuralMetni, renk) {
   gostergeEkle(1);
 }
 function gostergeEkle(n) {
-  if (!D || D.ilkCumle || D.st) return;   // rehberli ilk cümlede ve seviye testinde gösterge yok
+  if (!D || D.ilkCumle || D.st || sadeMi()) return;   // rehberli ilk cümlede, seviye testinde ve sade başlangıçta gösterge yok
   G.hata = clamp(Math.round((G.hata + (n > 0 ? n * kolaylik().hataKat : n)) * 100) / 100, 0, HATA_MAX);   // alt seviyelerde yanlış hamle göstergeyi daha az doldurur
   if (n > 0 && G.hata >= HATA_MAX) gameOver();
 }
@@ -6776,7 +6811,8 @@ function updatePowUI(got) {
   const cb = $('#cB'); if (cb) cb.textContent = G.bombs + '/' + MAXP.bombs;
   if (got) {
     const b = got === 'bomb' ? bomba : kutular.find(x => x.dataset.k === got); if (b) { b.classList.remove('got'); void b.offsetWidth; b.classList.add('got'); }
-    const y = $('#yeniYetenek'); if (y) { y.classList.remove('acik'); void y.offsetWidth; y.classList.add('acik'); clearTimeout(y.__t); y.__t = setTimeout(() => y.classList.remove('acik'), 2200); }
+    const y = $('#yeniYetenek'); if (y && G.R && G.R.tahtaHazir) {   // oyun içinde kazanılınca (bölüm başındaki hediye güçlerde değil)
+ y.classList.remove('acik'); void y.offsetWidth; y.classList.add('acik'); clearTimeout(y.__t); y.__t = setTimeout(() => y.classList.remove('acik'), 2200); }
   }
 }
 function denyPow(k, msg) {
@@ -6971,15 +7007,16 @@ function dizJeton(n, x, y) {
 
 /* ---------------- kutucukların yeri: tahtanın hemen altı ---------------- */
 function dizSatirSayisi(n, gen) { return n > 1 && gen / n < 40 ? 2 : 1; }
+const dizKutuH = sat => Math.round(clamp(L.stripH * (sat > 1 ? 1 : 1.2), sat > 1 ? 28 : 32, sat > 1 ? 38 : 46));   // iki sıra kutucuk biraz daha alçak
 function dizRezerv(R) {   // engine.js tahtaAlani: kutucuklara ayrılan yükseklik
   if (!dizTurMu(R)) return 0;
-  const I = L.in, n = Math.max(...R.hedef.parcalar.map(p => p.dizi.length)), h = Math.round(clamp(L.stripH * 1.2, 32, 46));
-  return dizSatirSayisi(n, I.w - 8) * (h + 6) + 8;
+  const I = L.in, n = Math.max(...R.hedef.parcalar.map(p => p.dizi.length)), sat = dizSatirSayisi(n, I.w - 8), h = dizKutuH(sat);
+  return sat * (h + 6) + 8;
 }
 function dizGeo(R) {
   const T = G.T; if (!T || !R || !R.diz) return null;
   const n = R.diz.faz === 'bonus' ? R.diz.bonus.length + R.diz.bonusGitti : R.diz.yuva.length;
-  const x0 = T.x, gen = T.cols * T.cw, h = Math.round(clamp(L.stripH * 1.2, 32, 46)), sat = dizSatirSayisi(n, gen), ss = Math.ceil(n / sat);
+  const x0 = T.x, gen = T.cols * T.cw, sat = dizSatirSayisi(n, gen), h = dizKutuH(sat), ss = Math.ceil(n / sat);
   const bos = 5, w = Math.min(h * 3.2, (gen - bos * (ss - 1)) / Math.max(1, ss)), y0 = T.y + T.rows * T.ch + 10;
   const kutu = [];
   for (let i = 0; i < n; i++) {
@@ -6999,6 +7036,7 @@ function dizDokun(R, h) {
     K.err = 0.9; Ses.cal('geri', { ses: 0.6 });
     const p = karoMerkez(K);
     if (D.ilkCumle || R.nazik) { if (D.ilkCumle) ilkUyar(tt('Bu kelime cümlede yok. Parlayan kelimeye dokun.')); else popup(tt('Bu harf kelimede yok'), p.x, p.y - T.ch * 0.7, '#ffcf8a', Math.round(L.bh * 0.55), 1.1); return; }
+    rehberT = 0; rehberBos = 0; rehberGoster('tuzak');
     hataYap({ x: p.x, y: p.y, txt: K.txt }, tt(R.hedef.tur === 'harf' ? 'BU HARF YOK!' : 'BU KELİME YOK!'), R.tip === 'kur' ? tt('"{k}" bu cümleye girmez.', { k: K.txt }) : '');
     if (R.tip === 'kur') cumleHataKaydi(R, K.txt, dizSiradaki(R) || '', tt('"{k}" bu cümleye girmez.', { k: K.txt }));
     else testHatasi(K.txt);
@@ -7077,7 +7115,7 @@ function dizDogru(R, orta) {
   banner(tt('PATLATMA BONUSU!'), tt('Bloğu koymak istediğin karoya dokun'), '#ffd23d', 1.8);
 }
 function dizYanlis(R, orta, yazi, need) {
-  R.bitti = true; R.diz.faz = 'bitti';
+  R.bitti = true; R.diz.faz = 'bitti'; rehberT = 0; rehberBos = 0; rehberGoster('yanlis');
   const metin = R.tip === 'kur' ? yazi.join(' ') : yazi.join(''), dogruMetin = R.tip === 'kur' ? need.join(' ') : need.join('');
   hataYap({ x: orta.x, y: orta.y, txt: metin }, tt(R.tip === 'kur' ? 'CÜMLE YANLIŞ!' : 'KELİME YANLIŞ!'), '');
   gostergeEkle(1);   // yanlış cümle: toplam 2 dilim
@@ -7145,6 +7183,11 @@ function dizTik(dt) {
   const R = G.R; if (!R || !R.diz || G.state !== 'playing') return;
   [].concat(R.diz.yuva, R.diz.bonus || []).forEach(K => { if (K && K.ucus) K.ucus.t += dt; });
   if (R.diz.hazirBekle && !tahtaMesgul()) dizHazir();
+  // güvenlik: gereken bir parça tahtada kalmadıysa (renk patlaması vb.) yukarıdan getirilir
+  if (R.diz.faz === 'diz' && R.tahtaHazir && !R.bitti) {
+    R.diz.eksikT = (R.diz.eksikT || 0) + dt;
+    if (R.diz.eksikT > 1.2 && !tahtaMesgul() && G.T && !G.T.kaskad) { R.diz.eksikT = 0; const e = eksikGerekenler(R); if (e.length && eksikleriGetir(R, e)) kaskadBaslat(); }
+  }
   if (R.diz.faz === 'bonus') {
     R.diz.bonusT += dt;
     if ((!R.diz.bonus.length && !tahtaMesgul() && !(G.T && G.T.kaskad)) || R.diz.bonusT > DIZ_BONUS_SN) dizBonusBitir(R);
@@ -7202,6 +7245,67 @@ function dizDugme(id, yazi, f) {
 }
 
 /* =====================================================================
+   İLK KEZ ANLATIM ve SADE BAŞLANGIÇ (29 Kasım 2026, kullanıcı: "oynatanlar oyunu anlamıyor, çok karmaşık")
+   · Her yeni şey ilk karşılaşıldığı anda tek cümleyle, bir kez anlatılır (tahtanın altında krem baloncuk, dokununca kapanır).
+     Görülenler kayit.ipucuGor'da tutulur. Rehberli ilk cümlede (ilk.js kendi koçu var) gösterilmez.
+   · SADE BAŞLANGIÇ: A1'in ilk 3 bölümünde süre, hata tüpü ve alt panel (bomba, yavaş, joker) yok; yalnız "dokun ve HAZIRIM".
+     4. bölümde hepsi gelir ve kısaca anlatılır.
+   ===================================================================== */
+const sadeMi = () => !!(D && D.r && D.r.kolay && D.r.lvl === 'A1' && D.r.adim < 0.06 && !D.online && !D.st && !D.ilkCumle && !D.kelime && !D.gunluk);
+const ILKKEZ = {
+  kur: 'Türkçe cümlenin İngilizcesini kur: kelimelere sırayla dokun, alttaki kutucuklara uçarlar.',
+  hazirim: 'Kutucuklar doldu. Sıra doğru mu? HAZIRIM’a bas.',
+  geri: 'Yanlış kelime koyduysan kutucuktaki kelimeye dokun, tahtaya geri döner.',
+  tuzak: 'Bu kelime cümlede yok. Sadece cümlenin kelimelerine dokun.',
+  yanlis: 'Sıra yanlıştı. Doğrusu yukarıda yazıyor; bir sonrakinde dikkat!',
+  bonus: 'Aferin! Renkli bloğu bir karoya koy. Aynı renkten 3 tane yan yana gelirse patlar, jeton kazanırsın.',
+  sav: 'Alttaki cümlede bir hata var. Yanlış kelimeye dokun, sonra tahtadan doğrusuna dokun. Fazla kelimeyse sadece ona dokun.',
+  harf: 'Kelimenin harflerine sırayla dokun, sonra HAZIRIM’a bas.',
+  tanis: 'Yeni kelime! Kartı oku, sonra harflerine sırayla dokun.',
+  gosterge: 'Soldaki tüp hata göstergesi: yanlış yaptıkça dolar, tamamen dolarsa bölüm biter. Altındaki sayı kalan süre.',
+  guc: 'Alttaki YAVAŞ süreyi yavaşlatır, JOKER bir kelimenin Türkçesini gösterir. Kullanmak için dokun.',
+  bomba: 'CÜMLE BOMBASI hazır! Dokun: işe yaramayan karolar patlar.',
+};
+let rehberEl = null, rehberT = 0, rehberBos = 0;
+function rehberGoster(id) {
+  if (!kayit || !D || D.ilkCumle) return false;
+  const g = kayit.ipucuGor || (kayit.ipucuGor = {});
+  if (g[id] || rehberT > 0 || rehberBos > 0) return false;
+  g[id] = 1; kaydet();
+  if (!rehberEl) { rehberEl = document.createElement('div'); rehberEl.id = 'rehber-balon'; rehberEl.setAttribute('role', 'status'); rehberEl.onclick = () => { rehberT = 0; rehberEl.classList.remove('show'); }; document.body.appendChild(rehberEl); }
+  rehberEl.innerHTML = `<i>💡</i><span>${esc(tt(ILKKEZ[id]))}</span>`;
+  rehberEl.classList.add('show'); rehberT = 5.5 + ILKKEZ[id].length * 0.02; Ses.cal('tik', { ses: 0.4, hiz: 1.3 });
+  return true;
+}
+// her kare (engine.js update): sıradaki ilk-kez anlatımı ve baloncuğun yeri; sade başlangıç
+function rehberTik(dt) {
+  const sade = G.state !== 'menu' && sadeMi();
+  if (document.body.classList.contains('sade') !== sade) { document.body.classList.toggle('sade', sade); layout(); }
+  if (rehberT > 0) { rehberT -= dt; if (rehberT <= 0 && rehberEl) { rehberEl.classList.remove('show'); rehberBos = 1; } }
+  else if (rehberBos > 0) rehberBos -= dt;
+  if (rehberEl && rehberT > 0) {
+    const R = G.R, g = R && R.diz ? dizGeo(R) : null, T = G.T, alt = g ? g.alt + 6 : T ? T.y + T.rows * T.ch + 8 : H * 0.6;
+    if (L.land && L.sev) {   // yatay: sol sütunda, skorun altında (tahtanın ve düğmelerin üstüne binmez)
+      Object.assign(rehberEl.style, { left: L.skor.x + 'px', top: Math.round(L.sev.y + L.sev.h + 12) + 'px', maxWidth: Math.round(L.skor.w) + 'px', transform: 'none' });
+    } else {   // dikey: kutucukların altında; yer yoksa Türkçe kutusunun üstünde
+      Object.assign(rehberEl.style, { left: '', transform: '', top: Math.round(alt + 70 > H ? L.in.y + 4 : alt) + 'px', maxWidth: Math.round(Math.min(W - 16, 460)) + 'px' });
+    }
+  }
+  const R = G.R; if (G.state !== 'playing' || !R || !D || D.ilkCumle || !R.tahtaHazir || R.bitti || (typeof dzAcik !== 'undefined' && dzAcik) || tahtaMesgul()) return;
+  if (R.diz && R.diz.faz === 'bonus') { rehberGoster('bonus'); return; }
+  if (R.diz && dizTamamMi(R)) { rehberGoster('hazirim'); return; }
+  if (R.tip === 'sav') { rehberGoster('sav'); return; }
+  if (R.tip === 'tanis') { rehberGoster('tanis'); return; }
+  if (R.tip === 'test') { rehberGoster('harf'); return; }
+  if (R.tip === 'kur' && rehberGoster('kur')) return;
+  if (R.diz && dizDolu(R) >= 2 && rehberGoster('geri')) return;
+  if (sade) return;
+  if (rehberGoster('gosterge')) return;
+  if (G.bombs > 0 && rehberGoster('bomba')) return;
+  if (G.jokers + G.slows > 0) rehberGoster('guc');
+}
+
+/* =====================================================================
    TAHTA YERLEŞİMİ
    Kuyunun üstünde Türkçe hedef kutusu, altında süre çubuğu, onun altında karo tahtası.
    Sütun sayısı hedefe göre (game.js tahtaBoyut: cümlenin kelime / kelimenin harf sayısı, en az 6): hedefin
@@ -7212,18 +7316,28 @@ const SURE_H = 10;
 function tahtaAlani(R) {
   const I = L.in, ph = promptYuksekligi(R), koc = D && D.ilkCumle ? Math.round(clamp(L.stripH * 1.5, 44, 60)) : 0;
   const dz = dizRezerv(R);   // diz.js: tahtanın altındaki kutucuklar
+  const uzun = tahtaUzunKelime(R);   // yassı karoya sığmayan uzun kelime varsa karolar uzun kalır (kelime dik yazılır)
   if (kabukVar()) {   // dikey: Türkçe kutusu inci istiridyenin içinde (deniz.js)
-    const geo = kabukGeo(ph), top = geo.sy + geo.sh + 4 + SURE_H + 8;
-    return { ph: geo.A.h, geo, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc - dz };
+    let geo = kabukGeo(ph), top = geo.sy + geo.sh + 4 + SURE_H + 8, bh = I.y + I.h - 5 - top - koc - dz;
+    const uzunCumle = R && (R.tip === 'kur' || R.tip === 'sav') && tahtaBoyut(R) > 8;   // harf turunda değil (harf karosu dik yazı istemez)   // uzun cümle: karolar dik yazıya yer bulsun
+    const enAzBH = Math.max(I.h * (H < 700 ? 0.5 : uzunCumle ? 0.48 : 0.36), 3 * 30);   // kısa ekranda tahtaya daha çok yer   // tahtaya en az bu kadar yer kalır; istiridye gerekirse küçülür
+    if (bh < enAzBH) { geo = kabukGeo(ph, geo.sh - (enAzBH - bh)); top = geo.sy + geo.sh + 4 + SURE_H + 8; bh = I.y + I.h - 5 - top - koc - dz; }
+    return { ph: geo.A.h, geo, top, bw: I.w - 8, bh: Math.max(bh, 3 * 22), uzun };
   }
   const top = I.y + 5 + ph + 6 + SURE_H + 8;
-  return { ph, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc - dz };
+  return { ph, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc - dz, uzun };
 }
-function hucreBoyu(cols, rows, A) { const cw = A.bw / cols; let ch = A.bh / rows; if (cols <= 6) ch = Math.min(ch, cw * (L.land ? 1.3 : 0.74)); return { cw, ch }; }   // dikeyde videodaki gibi yassı mücevher bloklar
+function tahtaUzunKelime(R) {
+  if (!R || L.land || !L.in || (!R.hedef && R.tip !== 'sav')) return false;
+  const cols = tahtaBoyut(R); if (cols > 6) return false;
+  const cw = (L.in.w - 8) / cols, yazilar = R.tip === 'sav' ? (R.m.tokens || []).concat(R.duzelt ? [R.duzelt] : []) : hedefTumu(R).concat(R.cel || []);
+  return yazilar.some(x => karoYaziOlc(x, cw * 0.93, cw * 0.74 * 0.93).fs < 10);
+}
+function hucreBoyu(cols, rows, A) { const cw = A.bw / cols; let ch = A.bh / rows; if (L.land) { if (cols <= 6) ch = Math.min(ch, cw * 1.3); } else if (cols <= 6 && !A.uzun) ch = Math.min(ch, cw * 0.74); return { cw, ch }; }   // çok sütunlu tahtada karo uzun kalır: uzun kelime dik yazılır (okunur)   // dikeyde videodaki gibi yassı mücevher bloklar
 // Satır sayısı: hedefin (ve tuzakların) en uzun kelimesi karoda en büyük yazıyla okunacak şekilde seçilir;
 // yazı yeterince büyükse (12 px) çok satır tercih edilir. Çok sütunlu tahtada karolar uzar, kelime dikey yazılır.
 function tahtaSatir(cols, R) {
-  const A = tahtaAlani(R), enAz = R && R.tip === 'sav' && R.satir ? R.m.tokens.length + 2 : 3, enCok = Math.max(enAz, L.land ? 5 : R && R.tip === 'kur' ? kolaylik().satir : 7);   // alt seviyede küçük tahta
+  const A = tahtaAlani(R), enAz = R && R.tip === 'sav' && R.satir ? R.m.tokens.length + 2 : 3, enCok = Math.max(enAz, Math.min(L.land ? 5 : R && R.tip === 'kur' ? kolaylik().satir : 7, Math.floor(A.bh / 26)));   // karo en az ~26 px yüksek   // alt seviyede küçük tahta
   const yazilar = !R ? [] : R.tip === 'sav' ? (R.satir ? [] : R.m.tokens).concat(R.duzelt ? [R.duzelt] : []) : hedefTumu(R).concat(R.cel || []);
   let best = enCok, bestP = -1;
   for (let r = enAz; r <= enCok; r++) {
@@ -7275,7 +7389,7 @@ function update(dt) {
     if (R && !R.bitti) {
       R.t += dt;
       if (!R.tahtaHazir && !R.bekle) { G.spawnT -= dt; if (G.spawnT <= 0) tahtaDoldur(R); }
-      sureTik(dt); bekleyenTik(dt); yardimTik(dt); dizTik(dt);
+      sureTik(dt); bekleyenTik(dt); yardimTik(dt); dizTik(dt); rehberTik(dt);
     }
   } else if (G.state === 'dying') {
     G.dieT += dt;
@@ -7589,17 +7703,18 @@ function promptYuksekligi(R) {
 }
 function drawPrompt(t) {
   const R = G.R, A = L.promptAlan; if (!R || !R.prompt || !A || !G.T) { G.promptBox = null; return; }
-  const p = R.prompt, I = L.in;
+  let p = R.prompt; const I = L.in;
   ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   let k = 1, d;
   for (;;) { d = promptDuzen(R, p, A.w, k); if (d.h <= A.h || k <= 0.6) break; k -= 0.05; }
+  if (d.h > A.h && p.ornek) { p = Object.assign({}, p, { ornek: null }); k = 1; for (;;) { d = promptDuzen(R, p, A.w, k); if (d.h <= A.h || k <= 0.6) break; k -= 0.05; } }   // yer yoksa örnek cümle gizlenir
   const { usF, usL, anaF, altF, anaL, altL, ornL, ornTrL, ilerH, ingF, ingL } = d;
   const bx = A.x, by = A.y, bw = A.w, h = A.h;
   G.promptBox = { x: bx, y: by, w: bw, h };
   // krem Türkçe şerit (videodaki gibi); kenar rengi turun türünü ve sonucu gösterir
   const kenar = p.sonuc === 'ok' ? '#2fae57' : p.sonuc === 'hata' ? '#e0473e' : R.tip === 'sav' ? '#e0675e' : p.kart ? '#2fae57' : Konus.konusuyor ? '#e39a2d' : '#c99a6b';
   const cx = bx + bw / 2, kab = A.kabuk;
-  if (kab) {   // inci istiridye (deniz.js); okunurken iç kenarı parlar
+  if (kab && !kab.duz) {   // inci istiridye (deniz.js); okunurken iç kenarı parlar
     kabukCiz(kab, t);
     if (Konus.konusuyor || p.sonuc) { ctx.save(); ctx.globalAlpha = p.sonuc ? 0.55 : 0.3 + 0.2 * Math.sin(t * 8); rr(ctx, bx - 6, by - 4, bw + 12, h + 8, 18); ctx.lineWidth = 3; ctx.strokeStyle = p.sonuc ? kenar : '#ffbc1f'; ctx.stroke(); ctx.restore(); }
   } else {
@@ -7833,7 +7948,7 @@ function drawHUD(t) {
   ctx.font = `600 ${fitTxt(alt + ':', ic * 0.95, Math.round(rad * 0.25), 600)}px ${FONT}`; kenarliYaz(ctx, alt + ':', rx, ry - rad * 0.06, '#ffffff', 'rgba(30,16,26,.7)', 2.5);
   ctx.font = `700 ${fitTxt(say, ic * 0.85, Math.round(rad * 0.42))}px ${FONT}`; kenarliYaz(ctx, say, rx, ry + rad * 0.34, '#ffffff', 'rgba(30,16,26,.8)', 3);
   // hata göstergesi (solda); dikeyde videodaki gösterge (deniz.js)
-  if (!land) { denizGosterge(t); ctx.restore(); return; }
+  if (!land) { if (!document.body.classList.contains('sade')) denizGosterge(t); ctx.restore(); return; }   // sade başlangıçta hata tüpü yok
   const Gg = L.gauge, r = G.gaugeShown, fh = Gg.h * r;
   if (fh > 0) {
     const col = r < 0.5 ? '#ffbc1f' : r < 0.78 ? '#ff7a3c' : '#f2453d';
