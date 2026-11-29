@@ -733,6 +733,43 @@ def sivi(b):
     return 'WebGL2 sıvı; aynı renk kaynaşır, farklı renk kaynaşmaz; 2B yedek'
 
 @test
+def uygunsuz(b):
+    """ÇOCUKLARA UYGUNLUK: oyunda gösterilen ve sesli okunan hiçbir metinde küfür / argo / hakaret yok (çocuklar oynuyor).
+    Taranan: sesli yönergeler (hazır ses listesi), tur yönergeleri, strateji alıştırması, "Nasıl oynanır?", bütün arayüz yazıları (Türkçe ve
+    İngilizce), 9.000+ cümle (Türkçe ve İngilizce), kelime kartları ve çeldiricileri. Türkçe metin telefonun okuyacağı hâliyle taranır:
+    İngilizce "am" Türkçe sesle "em" okunur (audio.js telaffuz), okunuşta "am" kalmamalı."""
+    s = Sayfa(b)
+    r = s.js(r"""(() => {
+      const TR_TAM = new Set(['am', 'amk', 'aq', 'oç', 'piç', 'lan', 'bok', 'boktan', 'göt', 'götü', 'sik', 'sikik', 'siktir', 'orospu', 'yarrak', 'taşak', 'kahpe',
+        'pezevenk', 'ibne', 'gavat', 'kaltak', 'sürtük', 'salak', 'gerizekalı', 'şerefsiz', 'ahmak', 'dangalak', 'kancık', 'keriz', 'avanak', 'hıyar']);
+      const TR_ON = ['amına', 'amını', 'amcık', 'siktir', 'sikey', 'sikim', 'orospu', 'yarra', 'pezeven', 'göt ver', 'ananı', 'ananın am'];
+      const EN_TAM = new Set(['fuck', 'fucking', 'fucked', 'shit', 'shitty', 'bitch', 'damn', 'damned', 'asshole', 'bastard', 'slut', 'whore', 'dick', 'idiot', 'crap', 'piss', 'pissed', 'wtf']);
+      const kel = m => (String(m).toLocaleLowerCase('tr-TR').match(/[\p{L}]+/gu) || []);
+      const bul = (m, tr) => { const o = [], l = String(m).toLocaleLowerCase('tr-TR');
+        for (const w of kel(m)) { if (tr && TR_TAM.has(w)) o.push(w); if (EN_TAM.has(w)) o.push(w); }
+        if (tr) TR_ON.forEach(p => { if (new RegExp('(^|[^\\p{L}])' + p, 'u').test(l)) o.push(p); }); return o; };
+      // Türkçe metin telefonun okuyacağı hâliyle taranır ("am" → "em", audio.js telaffuz): ekranda "am" yazması sorun değil
+      const sorun = [], bak = (yer, m, tr) => { const b = bul(tr ? Konus.telaffuz(m) : m, tr); if (b.length) sorun.push(yer + ': ' + b.join(',') + ' · ' + String(m).slice(0, 90)); };
+      Object.keys(window.YONERGE_SES || {}).forEach(m => bak('sesli yönerge', m, true));
+      Object.values(YONERGE).forEach(y => { bak('tur yönergesi', y.e, true); bak('tur yönergesi', y.k, true); });
+      REHBER.forEach(a => bak('strateji alıştırması', a.m, true));
+      SLIDES.forEach(x => { bak('nasıl oynanır', x.t, true); bak('nasıl oynanır', x.txt, true); });
+      Object.entries(DIL_SOZLUK.en).forEach(([t, e]) => { bak('arayüz (tr)', t, true); bak('arayüz (en)', e, false); });
+      for (const id in C.sentences) cumleler(id).forEach(x => { bak('cümle tr ' + id, x.tr, true); bak('cümle en ' + id, x.en, false); });
+      let kart = 0;
+      (C.packs || []).forEach(p => paketKelimeleri(p.id).forEach(w => { kart++; bak('kelime ' + p.id, w.en, false); bak('kelime anlamı ' + p.id, w.tr, true); (w.d || []).forEach(d => bak('çeldirici ' + p.id, d, false)); }));
+      return { sorun, kart, cumle: Object.values(C.sentences).reduce((a, l) => a + l.length, 0) };
+    })()""")
+    esit(r['sorun'], [], 'uygunsuz kelime')
+    esit(s.js("['I am happy.', '“am”i çek.', 'Am I late?', 'akşam', 'amaç', 'ama', 'Ben amcamı aradım.'].map(Konus.telaffuz)"),
+         ['I em happy.', '“em”i çek.', 'em I late?', 'akşam', 'amaç', 'ama', 'Ben amcamı aradım.'], 'telaffuz: "am" → "em", Türkçe kelimelere dokunulmaz')
+    s.kapat(); s = Sayfa(b, init=[SAHTE_SES]); s.pg.mouse.click(5, 5)
+    s.js("__soz.length = 0; yonergeSoyle(REHBER.find(a => a.id === 'am').m, { ham: true })"); s.pg.wait_for_function('__soz.length > 0', timeout=5000)
+    dogru('“em”i çek' in s.js('__soz[0]') and not __import__('re').search(r'(?<![\w])am(?![\w])', s.js('__soz[0]')), 'telefonun sesine "am" gitti: ' + s.js('__soz[0]'))
+    esit(s.hatalar(), [], 'JS hatası'); s.kapat()
+    return f"sesli yönergeler, arayüz, {r['cumle']} cümle, {r['kart']} kelime kartı ve çeldiricileri temiz"
+
+@test
 def hazirses(b):
     """HAZIR YÖNERGE SESİ: sabit yönerge önce ses/yonergeler/*.mp3'ten çalar (telefonun sesi kullanılmaz), başladı / bitti haber verir;
     dinamik metin telefonun sesine gider; dosya yoksa telefonun sesine döner; sus() keser; oyunun turda okuduğu yönerge listede birebir var;

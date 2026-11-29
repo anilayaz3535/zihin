@@ -529,11 +529,16 @@ const Konus = (function () {
     } catch (e) { h.dus(); }
     return true;
   }
+  /* TELAFFUZ (29 Kasım 2026, kullanıcı isteği): Türkçe sesle okunan metinde tek başına geçen İngilizce "am" (yardımcı fiil) "em" diye okunur;
+     Türkçe ses "am"ı Türkçe gibi okuyunca kaba bir kelimeye benziyordu (çocuklar oynuyor). Ekrandaki yazı değişmez. "akşam", "amaç" gibi
+     kelimelere dokunulmaz. */
+  function telaffuz(metin) { return String(metin).replace(/(^|[^\p{L}])am(?![\p{L}])/giu, (m, a) => a + 'em'); }
   function soyle(metin, o) {
     o = o || {};
     const tr = o.dil === 'tr';
     if (!metin || !(o.zorla || (tr ? kayit.ayar.trSes !== false : kayit.ayar.ses))) return false;
     if (tr && !o.ttsZorla && hazirEl) { const f = hazirDosya(metin); if (f) return hazirCal(metin, f, o); }   // sabit yönerge: hazır ses
+    if (tr) metin = telaffuz(metin);   // telefonun Türkçe sesi için
     if (!o.sira) hazirDur();
     if (!var_) return false;
     if (yerli) return yerliSoyle(metin, o, tr);
@@ -581,7 +586,7 @@ const Konus = (function () {
   function sus() { hazirDur(); if (yerli) { try { yerli.stop(); } catch (x) { } yerliKes(); } else if (var_) { try { speechSynthesis.cancel(); } catch (e) { } } tok++; Konus.konusuyor = false; Ses.kis(false); }
   function bilgi() { if (yerli) return { var: true, say: 2, en: 'en-US', tr: 'tr-TR', acildi: true, yerli: true }; if (var_ && !sesSay) sec(); return { var: var_, say: sesSay, en: ses ? ses.name + ' (' + ses.lang + ')' : '', tr: sesTr ? sesTr.name + ' (' + sesTr.lang + ')' : '', acildi }; }
   function baslamaSuresi() { return calisti[sonDil] ? 4 : (sonDil === 'tr' ? sesTr : ses) ? 3 : 1.8; }
-  return { ac, soyle, tr, trVar, hazir, sus, bilgi, baslamaSuresi, konusuyor: false };
+  return { ac, soyle, tr, trVar, hazir, sus, bilgi, baslamaSuresi, telaffuz, konusuyor: false };
 })();
 let sesBasladi = false, konusKilit = 0;
 function sesAc() { if (sesBasladi) { Ses.uyan(); return; } sesBasladi = true; Ses.baslat(); }

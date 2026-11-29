@@ -29,7 +29,7 @@ JS = """(() => {
     // 4) strateji alıştırması (koç adımları)
     REHBER.forEach((a, i) => o.push(['rehber-' + (i + 1), tt(a.m)]));
   } finally { yonergeSoyle = eski; }
-  return o.map(([ad, metin]) => ({ dosya: ad + '.mp3', metin }));
+  return o.map(([ad, metin]) => Konus.telaffuz(metin) !== metin ? { dosya: ad + '.mp3', metin, okunus: Konus.telaffuz(metin) } : { dosya: ad + '.mp3', metin });   // okunus: seslendirilecek hâl ("am" → "em")
 })()"""
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None)

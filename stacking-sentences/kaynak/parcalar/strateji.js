@@ -679,7 +679,7 @@ const REHBER = [
   { t: 'bilgi', m: 'Gördün mü? Bıraktığın yerdeki karolar sağa kaydı ve boşluğu doldurdu. Şimdi “I” yanındaki ve altındaki mavilerle bir grup oldu.' },
   { t: 'tasi', a: 18, b: 16, m: 'Şimdi parlayan yeşil karoyu “happy”nin yanına getir.' },
   { t: 'sec', id: 'I', kutu: 0, m: 'Tahta hazır! Şimdi cümlenin kelimelerini sırayla kutulara çek. Önce “I”.' },
-  { t: 'sec', id: 'am', kutu: 1, m: 'Dikkat: sarı “are” bir tuzak! “Ben mutluyum” = “I am happy”. “am”i çek.' },
+  { t: 'sec', id: 'am', kutu: 1, m: 'Dikkat: sarı “are” bir tuzak! “Ben mutluyum” = “I am happy”. “am”i çek.' },   // Türkçe seste "am" → "em" okunur (audio.js telaffuz)
   { t: 'sec', id: 'happy', kutu: 2, m: 'Son kelime: “happy”.' },
   { t: 'bomba', m: 'Hepsi hazır. 💣 BOMBA’ya bas!' },
   { t: 'son', m: 'Süper! Seçtiğin kelimeler ve onlara değen aynı renkler birlikte patladı. Ne kadar çok aynı renk toplarsan o kadar çok puan. Ama önce cümle doğru olmalı: doğru cümle her zaman kazanır!' },

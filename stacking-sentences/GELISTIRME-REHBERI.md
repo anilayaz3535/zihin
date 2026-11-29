@@ -344,6 +344,11 @@ Candy Crush tarzı tek kişilik bulmaca haritası; oyuncuyu "bir bölüm daha" i
 - Gönderilen emoji kendi avatarının, gelen emoji rakibin avatarının yanında uçar (`.emo-ucan`, rakipte adıyla). Gönderme 1,5 sn'de bir (`EMO_ARALIK`), gelenler en çok 0,8 sn'de bir gösterilir.
 - Bilgisayar rakip ara sıra karşılık verir (`emoBotTepki`, olasılık %45; testte `window.__emoBotOlasilik`): oyuncunun emojisine, tur / maç sonucuna, HIZ'da cümle bitirince.
 
+### Çocuklara uygunluk (29 Kasım 2026, kullanıcı isteği: "çocuklar oynayacak, küfür / argo seslendirilmemeli")
+- **Telaffuz** (audio.js `Konus.telaffuz`): Türkçe sesle okunan metinde tek başına geçen İngilizce **"am"** (yardımcı fiil) **"em"** diye okunur ("“am”i çek" → "“em”i çek", "I am happy" → "I em happy"). Ekrandaki yazı değişmez; "akşam", "amaç", "ama" gibi Türkçe kelimelere dokunulmaz. Hazır ses listesinde dönüşen metinler `okunus` alanıyla yazılır, `uret.py` onu seslendirir. Kullanıcının kaydındaki "am" diye okunan `rehber-6.mp3` silindi (yeniden kaydedilene kadar telefonun sesi).
+- **Uygunsuz kelimeler** (ogretim.js `UYGUNSUZ_KELIME`): "damn" (lanet olsun) ve "idiot" (salak / ahmak) kelime paketlerinden ve çeldiricilerden çıkarılır (içerik dosyası değişmez, kayıtlar bozulmasın diye asıl sıra korunur). "stupid / dumb / fool" (aptal), "drunk" (sarhoş) ders kitabı kelimesi olarak kaldı.
+- Test `uygunsuz`: sesli yönergeler, tur yönergeleri, strateji alıştırması, "Nasıl oynanır?", bütün arayüz yazıları (Türkçe ve İngilizce), 9.000+ cümle ve kelime kartları küfür / argo / hakaret listesine karşı taranır; Türkçe metin telefonun okuyacağı hâliyle (am → em). Yeni içerik eklenirken bu test geçmeli.
+
 ### Hazır yönerge sesleri (29 Kasım 2026, kullanıcı isteği)
 - Sesli okunan **sabit** yönergeler (32: 12 tur yönergesi, 2 göster/gizle sorusu, 9 "Nasıl oynanır?" sayfası, 9 strateji alıştırması adımı) Edge sesiyle (tr-TR-AhmetNeural) `ses/yonergeler/<ad>.mp3` olarak çalınır. Dinamik metinler (cümleler, {kelime}, {ad}) ve İngilizce arayüz telefonun sesiyle (speechSynthesis / yerel okuma) okunur.
 - `araclar/yonerge-liste.py` metinleri oyunun kendisinden çıkarır → `ses/yonergeler/liste.json` ve `parcalar/yonerge-ses.js` (`window.YONERGE_SES`: metin → dosya). Yönerge metni değişince yeniden çalıştırılır.

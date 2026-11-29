@@ -56,15 +56,18 @@ const paketOnbellek = {}, seviyePaketOnbellek = {};
 function paketBul(id) { return PAKET_DIZIN[id] || null; }
 function seviyePaketleri(l) { return seviyePaketOnbellek[l] || (seviyePaketOnbellek[l] = (C.packs || []).filter(p => p.lvl === l)); }
 // kelime: [İngilizce, Türkçe, tür, "çeldirici1|çeldirici2", örnek ("dojo:sıra" ya da "en§tr")]
+/* UYGUN OLMAYAN KELİMELER (29 Kasım 2026, kullanıcı isteği: çocuklar oynuyor, küfür / argo seslendirilmemeli):
+   bu kelimeler kelime paketlerinden ve çeldiricilerden çıkarılır (içerik dosyası değişmez). Test: 'uygunsuz'. */
+const UYGUNSUZ_KELIME = new Set(['damn', 'idiot']);
 function paketKelimeleri(id) {
   if (paketOnbellek[id]) return paketOnbellek[id];
-  const out = ((C.words || {})[id] || []).map((q, i) => {
+  const out = ((C.words || {})[id] || []).map((q, i) => [q, i]).filter(([q]) => !UYGUNSUZ_KELIME.has(String(q[0]).toLowerCase())).map(([q, i]) => {   // i: içerikteki asıl sıra (kayıtlar bozulmasın)
     // "duş almak · ifade", "öğrenmek · fiil öbeği": sondaki tür etiketi anlamdan ayrılıp türe yazılır.
     // Etiket anlamın içinde kalırsa "Türkçesini bul" sorusunda çeldirici çıkmıyor ya da doğru cevabı ele veriyordu.
     let tr = q[1] || '', pos = q[2] || '';
     const j = tr.lastIndexOf(' · ');
     if (j > 0) { const et = tr.slice(j + 3).trim(); tr = tr.slice(0, j).trim(); if (et && (!pos || et.indexOf(pos) >= 0)) pos = et; }
-    return { en: q[0], tr, pos, d: q[3] ? q[3].split('|') : [], ornekRef: q[4] || '', pid: id, i, k: q[0].toLowerCase() };
+    return { en: q[0], tr, pos, d: q[3] ? q[3].split('|').filter(x => !UYGUNSUZ_KELIME.has(x.toLowerCase())) : [], ornekRef: q[4] || '', pid: id, i, k: q[0].toLowerCase() };
   });
   paketOnbellek[id] = out;
   return out;

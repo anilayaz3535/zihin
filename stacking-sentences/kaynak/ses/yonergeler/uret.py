@@ -18,7 +18,7 @@ async def main():
         yol = os.path.join(KLASOR, x['dosya'])
         if not hepsi and os.path.exists(yol) and os.path.getsize(yol) > 0:
             continue
-        await edge_tts.Communicate(x['metin'], SES, rate='+0%').save(yol)
+        await edge_tts.Communicate(x.get('okunus', x['metin']), SES, rate='+0%').save(yol)   # okunus: "am" → "em" gibi düzeltilmiş okunuş
         n += 1
         print('✓', x['dosya'], '·', x['metin'][:60])
     print(f'{n} dosya üretildi ({len(liste)} yönerge, ses: {SES})')
