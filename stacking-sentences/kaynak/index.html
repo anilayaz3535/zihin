@@ -7119,7 +7119,7 @@ function tahtaAlani(R) {
   const top = I.y + 5 + ph + 6 + SURE_H + 8;
   return { ph, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc - dz };
 }
-function hucreBoyu(cols, rows, A) { const cw = A.bw / cols; let ch = A.bh / rows; if (L.land) { if (cols <= 6) ch = Math.min(ch, cw * 1.3); } else ch = Math.min(ch, cw * (cols <= 6 ? 0.74 : 1)); return { cw, ch }; }   // dikeyde videodaki gibi yassı mücevher bloklar
+function hucreBoyu(cols, rows, A) { const cw = A.bw / cols; let ch = A.bh / rows; if (L.land) { if (cols <= 6) ch = Math.min(ch, cw * 1.3); } else if (cols <= 6) ch = Math.min(ch, cw * 0.74); return { cw, ch }; }   // çok sütunlu tahtada karo uzun kalır: uzun kelime dik yazılır (okunur)   // dikeyde videodaki gibi yassı mücevher bloklar
 // Satır sayısı: hedefin (ve tuzakların) en uzun kelimesi karoda en büyük yazıyla okunacak şekilde seçilir;
 // yazı yeterince büyükse (12 px) çok satır tercih edilir. Çok sütunlu tahtada karolar uzar, kelime dikey yazılır.
 function tahtaSatir(cols, R) {

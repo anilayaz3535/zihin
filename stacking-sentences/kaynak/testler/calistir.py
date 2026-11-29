@@ -1537,15 +1537,22 @@ def diz(b):
         need = s.js('hedefDizi(G.R)'); sira = list(range(len(need)))
         if ters: sira = sira[::-1]
         for i in sira:
-            s.js(f"(() => {{ const t = hedefDizi(G.R)[{i}], k = karolar(G.T, q => q.txt === t && !q.dus && G.R.diz.yuva.indexOf(q) < 0)[0]; dokun({{ r: k.r, c: k.c }}); }})()"); s.js('__ff(0.3, 0, () => false)'); s.js('__ff(3, 0, () => !tahtaMesgul())')
+            for _ in range(30):   # karo yukarıdan inmekte olabilir
+                if s.js(f"(() => {{ const t = hedefDizi(G.R)[{i}], k = karolar(G.T, q => q.txt === t && !q.dus && G.R.diz.yuva.indexOf(q) < 0)[0]; if (!k || tahtaMesgul()) return false; dokun({{ r: k.r, c: k.c }}); return true; }})()"): break
+                s.js('__ff(0.4, 0, () => false)')
+            s.js('__ff(0.3, 0, () => false)'); s.js('__ff(3, 0, () => !tahtaMesgul())')
     basla("seviyeRakipleri('A1')[6]")
+    s.js('__ff(3, 0, () => !tahtaMesgul())')
     j0 = s.js('kayit.jeton = 50'); g0 = s.js('G.hata')
-    tuz = s.js("(() => { const k = karolar(G.T, q => dizKalan(G.R).indexOf(q.txt) < 0)[0]; dokun({ r: k.r, c: k.c }); return [dizDolu(G.R), G.hata]; })()")
+    tuz = s.js("(() => { const k = karolar(G.T, q => !q.dus && dizKalan(G.R).indexOf(q.txt) < 0)[0]; dokun({ r: k.r, c: k.c }); return [dizDolu(G.R), G.hata]; })()")
     dogru(tuz[0] == 0 and tuz[1] > g0, f'tuzak: kutucuğa gitti ya da gösterge dolmadı {tuz}')
     s.js('__ff(0.6, 0, () => !tahtaMesgul())'); doldur()
     dogru(s.js('dizTamamMi(G.R)') and s.js("getComputedStyle(document.getElementById('diz-hazir')).display !== 'none'"), 'HAZIRIM görünmüyor')
     s.js("dizYuvaGeri(G.R, 0)"); esit(s.js('dizDolu(G.R)'), len(s.js('hedefDizi(G.R)')) - 1, 'kutucuktan geri dönmedi'); s.js('__ff(0.6, 0, () => !tahtaMesgul())')
-    s.js("(() => { const t = hedefDizi(G.R)[0], k = karolar(G.T, q => q.txt === t && !q.dus && G.R.diz.yuva.indexOf(q) < 0)[0]; dokun({ r: k.r, c: k.c }); })()"); s.js('__ff(0.5, 0, () => !tahtaMesgul())')
+    for _ in range(30):
+        if s.js("(() => { const i = dizSiradakiIndeks(G.R), t = hedefDizi(G.R)[i], k = karolar(G.T, q => q.txt === t && !q.dus && G.R.diz.yuva.indexOf(q) < 0)[0]; if (!k || tahtaMesgul()) return false; dokun({ r: k.r, c: k.c }); return true; })()"): break
+        s.js('__ff(0.4, 0, () => false)')
+    s.js('__ff(0.3, 0, () => false)'); s.js('__ff(3, 0, () => !tahtaMesgul())')
     s.foto('diz_hazir'); s.js("document.getElementById('diz-hazir').click()")
     esit((s.js('G.R.diz.faz'), s.js('kayit.jeton')), ('bonus', 55), 'doğru HAZIRIM: +5 jeton ve bonus')
     for _ in range(20):
