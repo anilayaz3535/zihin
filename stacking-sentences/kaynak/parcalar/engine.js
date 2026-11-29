@@ -9,16 +9,23 @@ const SURE_H = 10;
 function tahtaAlani(R) {
   const I = L.in, ph = promptYuksekligi(R), koc = D && D.ilkCumle ? Math.round(clamp(L.stripH * 1.5, 44, 60)) : 0;
   const dz = dizRezerv(R);   // diz.js: tahtanın altındaki kutucuklar
+  const uzun = tahtaUzunKelime(R);   // yassı karoya sığmayan uzun kelime varsa karolar uzun kalır (kelime dik yazılır)
   if (kabukVar()) {   // dikey: Türkçe kutusu inci istiridyenin içinde (deniz.js)
     let geo = kabukGeo(ph), top = geo.sy + geo.sh + 4 + SURE_H + 8, bh = I.y + I.h - 5 - top - koc - dz;
-    const enAzBH = Math.max(I.h * 0.38, 3 * 30);   // tahtaya en az bu kadar yer kalır; istiridye gerekirse küçülür
+    const enAzBH = Math.max(I.h * (H < 700 ? 0.5 : 0.38), 3 * 30);   // kısa ekranda tahtaya daha çok yer   // tahtaya en az bu kadar yer kalır; istiridye gerekirse küçülür
     if (bh < enAzBH) { geo = kabukGeo(ph, geo.sh - (enAzBH - bh)); top = geo.sy + geo.sh + 4 + SURE_H + 8; bh = I.y + I.h - 5 - top - koc - dz; }
-    return { ph: geo.A.h, geo, top, bw: I.w - 8, bh: Math.max(bh, 3 * 22) };
+    return { ph: geo.A.h, geo, top, bw: I.w - 8, bh: Math.max(bh, 3 * 22), uzun };
   }
   const top = I.y + 5 + ph + 6 + SURE_H + 8;
-  return { ph, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc - dz };
+  return { ph, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc - dz, uzun };
 }
-function hucreBoyu(cols, rows, A) { const cw = A.bw / cols; let ch = A.bh / rows; if (L.land) { if (cols <= 6) ch = Math.min(ch, cw * 1.3); } else if (cols <= 6) ch = Math.min(ch, cw * 0.74); return { cw, ch }; }   // çok sütunlu tahtada karo uzun kalır: uzun kelime dik yazılır (okunur)   // dikeyde videodaki gibi yassı mücevher bloklar
+function tahtaUzunKelime(R) {
+  if (!R || L.land || !L.in || (!R.hedef && R.tip !== 'sav')) return false;
+  const cols = tahtaBoyut(R); if (cols > 6) return false;
+  const cw = (L.in.w - 8) / cols, yazilar = R.tip === 'sav' ? (R.m.tokens || []).concat(R.duzelt ? [R.duzelt] : []) : hedefTumu(R).concat(R.cel || []);
+  return yazilar.some(x => karoYaziOlc(x, cw * 0.93, cw * 0.74 * 0.93).fs < 10);
+}
+function hucreBoyu(cols, rows, A) { const cw = A.bw / cols; let ch = A.bh / rows; if (L.land) { if (cols <= 6) ch = Math.min(ch, cw * 1.3); } else if (cols <= 6 && !A.uzun) ch = Math.min(ch, cw * 0.74); return { cw, ch }; }   // çok sütunlu tahtada karo uzun kalır: uzun kelime dik yazılır (okunur)   // dikeyde videodaki gibi yassı mücevher bloklar
 // Satır sayısı: hedefin (ve tuzakların) en uzun kelimesi karoda en büyük yazıyla okunacak şekilde seçilir;
 // yazı yeterince büyükse (12 px) çok satır tercih edilir. Çok sütunlu tahtada karolar uzar, kelime dikey yazılır.
 function tahtaSatir(cols, R) {
