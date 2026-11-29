@@ -344,6 +344,12 @@ Candy Crush tarzı tek kişilik bulmaca haritası; oyuncuyu "bir bölüm daha" i
 - Gönderilen emoji kendi avatarının, gelen emoji rakibin avatarının yanında uçar (`.emo-ucan`, rakipte adıyla). Gönderme 1,5 sn'de bir (`EMO_ARALIK`), gelenler en çok 0,8 sn'de bir gösterilir.
 - Bilgisayar rakip ara sıra karşılık verir (`emoBotTepki`, olasılık %45; testte `window.__emoBotOlasilik`): oyuncunun emojisine, tur / maç sonucuna, HIZ'da cümle bitirince.
 
+### Hazır yönerge sesleri (29 Kasım 2026, kullanıcı isteği)
+- Sesli okunan **sabit** yönergeler (32: 12 tur yönergesi, 2 göster/gizle sorusu, 9 "Nasıl oynanır?" sayfası, 9 strateji alıştırması adımı) Edge sesiyle (tr-TR-AhmetNeural) `ses/yonergeler/<ad>.mp3` olarak çalınır. Dinamik metinler (cümleler, {kelime}, {ad}) ve İngilizce arayüz telefonun sesiyle (speechSynthesis / yerel okuma) okunur.
+- `araclar/yonerge-liste.py` metinleri oyunun kendisinden çıkarır → `ses/yonergeler/liste.json` ve `parcalar/yonerge-ses.js` (`window.YONERGE_SES`: metin → dosya). Yönerge metni değişince yeniden çalıştırılır.
+- `ses/yonergeler/uret.py` .mp3'leri üretir: `pip install edge-tts` sonra `python3 stacking-sentences/kaynak/ses/yonergeler/uret.py` (yalnız eksikler; `--hepsi` hepsini). **Bu bulut ortamında üretilemez** (speech.platform.bing.com ağ kuralıyla kapalı ve WebSocket proxy'den geçmiyor): internete açık bir bilgisayarda çalıştırılıp dosyalar depoya eklenir.
+- Çalma (audio.js `Konus`): `soyle()` Türkçe metin `YONERGE_SES`'teyse `hazirCal` → tek `<audio>` (ilk dokunuşta sessiz parçayla açılır: iOS), müzik kısılır, `basladi` / `bitti` haber verilir; dosya yok / çalınamazsa (`yokSes`) aynı metin telefonun sesiyle okunur; `sus()` keser. Tek dosya sürümü .mp3'leri `SES_VERI['y/<ad>']` olarak gömer; uygulama (www) `ses/yonergeler/`i kopyalar. Test: `hazirses`.
+
 ### Kolaylık: alt seviyelerde yardım (28 Kasım 2026, kullanıcı isteği "basit seviyede bile zorlanıyorum")
 - `KOLAYLIK` (game.js) `D.li`'ye göre (A1, A2, B1, B2+), dengeli (kullanıcı: "çok da kolay olmasın"): cümle başına en çok tuzak kelime 3 / 4 / 6 / hepsi; dolguda tuzak oranı %15 / 20 / 25 / 30; tahta en çok 6 / 6 / 7 / 7 satır; takılınca otomatik ipucu 8 / 10 / 14 sn / yok (`yardimTik`, doğru hamlede sayaç sıfır); yanlış hamle göstergeyi 0,75 / 0,85 / 0,9 / 1 dilim doldurur. Sıradaki kelime parlaması (`isik`) kapalı (çok kolaylaştırıyordu).
 - Seviye testi, SEVİYE SINAVI ve rehberli ilk cümle `ZOR` (yardım yok; seviye hak edilir).

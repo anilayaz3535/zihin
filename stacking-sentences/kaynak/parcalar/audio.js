@@ -472,16 +472,69 @@ const Konus = (function () {
   }
   if (var_ && !yerli) { sec(); try { speechSynthesis.addEventListener ? speechSynthesis.addEventListener('voiceschanged', sec) : (speechSynthesis.onvoiceschanged = sec); } catch (e) { } setTimeout(sec, 500); setTimeout(sec, 2000); }
   function ac() {
+    hazirKilitAc();
     if (!var_ || yerli) return;
     if (!sesSay) sec();
     try { speechSynthesis.cancel(); if (speechSynthesis.paused) speechSynthesis.resume(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'tr-TR'; tut.push(u); speechSynthesis.speak(u); acildi = true; } catch (e) { }
   }
   function kisBitir(t) { if (t === tok) { Konus.konusuyor = false; Ses.kis(false); } }
   function basla(sure) { const t = ++tok; Konus.konusuyor = true; Ses.kis(true); clearTimeout(kisT); kisT = setTimeout(() => kisBitir(t), sure); return t; }
+  /* HAZIR SES (28 Kasım 2026): sesli okunan SABİT yönergeler (yonerge-ses.js'teki metinler) önce ses/yonergeler/*.mp3'ten
+     (Edge tr-TR-AhmetNeural) çalınır; dosya yoksa, çalınamazsa ya da metin dinamikse ({kelime}, {ad}) telefonun sesi (speechSynthesis /
+     yerel okuma) kullanılır. iOS'ta zamanlayıcıdan başlatılan ses engellenmesin diye tek bir <audio> ilk dokunuşta açılır, hep o kullanılır.
+     Tek dosya sürümünde .mp3'ler SES_VERI içine gömülüdür ('y/<ad>'). Müzik okurken kısılır (basla / kisBitir), sus() keser. */
+  const hazirEl = typeof Audio !== 'undefined' ? new Audio() : null, yokSes = new Set(), hazirSira = [];
+  const SESSIZ = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABAAAAlgAenp6enp6enp6enp6enp6enp6enp6enp6pqampqampqampqampqampqampqampqamptPT09PT09PT09PT09PT09PT09PT09PT09P/////////////////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCcQAAAAAAAAJY+/rsqgAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
+  let hazirAktif = null, hazirAcik = false;
+  if (hazirEl) hazirEl.preload = 'auto';
+  function hazirDosya(metin) { const f = window.YONERGE_SES && window.YONERGE_SES[metin]; return f && !yokSes.has(f) ? f : null; }
+  function hazirKaynak(f) { const g = window.SES_VERI && window.SES_VERI['y/' + f.replace(/\.mp3$/, '')]; return g ? 'data:audio/mpeg;base64,' + g : 'ses/yonergeler/' + f; }
+  function hazirKilitAc() {   // ilk dokunuşta (Konus.ac): sessiz bir parça çalıp durdurur; sonraki çalmalar dokunuş beklemez
+    if (!hazirEl || hazirAcik) return; hazirAcik = true;
+    try { hazirEl.src = SESSIZ; const p = hazirEl.play(); if (p && p.then) p.then(() => { if (!hazirAktif) hazirEl.pause(); }, () => { hazirAcik = false; }); } catch (e) { hazirAcik = false; }
+  }
+  function hazirDur() {   // çalan hazır sesi keser (onun 'bitti'si çağrılır), sıradakileri atar
+    hazirSira.length = 0;
+    const h = hazirAktif; hazirAktif = null;
+    if (h) { try { hazirEl.pause(); } catch (e) { } h.son(); }
+  }
+  function hazirCal(metin, f, o) {
+    if (o.sira && hazirAktif) { hazirSira.push(() => hazirCal(metin, f, Object.assign({}, o, { sira: false }))); return true; }
+    hazirDur();
+    if (yerli) { try { yerli.stop(); } catch (e) { } yerliKes(); } else if (var_) { try { speechSynthesis.cancel(); } catch (e) { } }   // üst üste binmesin
+    const t2 = basla(4000 + metin.length * 120);
+    let bitti = false, basladi = false;
+    const h = {
+      son: () => {
+        if (bitti) return; bitti = true; kisBitir(t2);
+        hazirEl.onended = hazirEl.onerror = hazirEl.onplaying = null;
+        const fb = o.bitti; o.bitti = null; if (fb) { try { fb(); } catch (e) { } }
+        if (hazirAktif === h) hazirAktif = null;
+        const s = hazirSira.shift(); if (s) s();
+      },
+      dus: () => {   // dosya yok / çalınamadı: telefonun sesine dön (başlamadıysa)
+        yokSes.add(f); window.__hazirDusen = (window.__hazirDusen || 0) + 1;
+        if (bitti) return;
+        if (basladi) { h.son(); return; }
+        bitti = true; kisBitir(t2); hazirEl.onended = hazirEl.onerror = hazirEl.onplaying = null; if (hazirAktif === h) hazirAktif = null;
+        soyle(metin, Object.assign({}, o, { ttsZorla: true }));
+      }
+    };
+    hazirAktif = h;
+    hazirEl.onended = h.son; hazirEl.onerror = h.dus;
+    hazirEl.onplaying = () => { if (basladi) return; basladi = true; calisti.tr = true; window.__hazirCalan = f; if (o.basladi) { try { o.basladi(); } catch (e) { } } };
+    try {
+      hazirEl.src = hazirKaynak(f); hazirEl.currentTime = 0;
+      const p = hazirEl.play(); if (p && p.catch) p.catch(e => { if (hazirAktif === h && (!e || e.name !== 'AbortError')) h.dus(); });
+    } catch (e) { h.dus(); }
+    return true;
+  }
   function soyle(metin, o) {
     o = o || {};
     const tr = o.dil === 'tr';
     if (!metin || !(o.zorla || (tr ? kayit.ayar.trSes !== false : kayit.ayar.ses))) return false;
+    if (tr && !o.ttsZorla && hazirEl) { const f = hazirDosya(metin); if (f) return hazirCal(metin, f, o); }   // sabit yönerge: hazır ses
+    if (!o.sira) hazirDur();
     if (!var_) return false;
     if (yerli) return yerliSoyle(metin, o, tr);
     if (!sesSay) sec();
@@ -525,7 +578,7 @@ const Konus = (function () {
   function tr(metin, o) { o = o || {}; o.dil = 'tr'; return soyle(metin, o); }
   function trVar() { return var_ && kayit.ayar.trSes !== false; }
   function hazir() { return var_ && !!kayit.ayar.ses; }
-  function sus() { if (yerli) { try { yerli.stop(); } catch (x) { } yerliKes(); } else if (var_) { try { speechSynthesis.cancel(); } catch (e) { } } tok++; Konus.konusuyor = false; Ses.kis(false); }
+  function sus() { hazirDur(); if (yerli) { try { yerli.stop(); } catch (x) { } yerliKes(); } else if (var_) { try { speechSynthesis.cancel(); } catch (e) { } } tok++; Konus.konusuyor = false; Ses.kis(false); }
   function bilgi() { if (yerli) return { var: true, say: 2, en: 'en-US', tr: 'tr-TR', acildi: true, yerli: true }; if (var_ && !sesSay) sec(); return { var: var_, say: sesSay, en: ses ? ses.name + ' (' + ses.lang + ')' : '', tr: sesTr ? sesTr.name + ' (' + sesTr.lang + ')' : '', acildi }; }
   function baslamaSuresi() { return calisti[sonDil] ? 4 : (sonDil === 'tr' ? sesTr : ses) ? 3 : 1.8; }
   return { ac, soyle, tr, trVar, hazir, sus, bilgi, baslamaSuresi, konusuyor: false };

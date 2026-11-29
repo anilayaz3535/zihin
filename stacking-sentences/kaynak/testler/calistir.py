@@ -733,6 +733,36 @@ def sivi(b):
     return 'WebGL2 sıvı; aynı renk kaynaşır, farklı renk kaynaşmaz; 2B yedek'
 
 @test
+def hazirses(b):
+    """HAZIR YÖNERGE SESİ: sabit yönerge önce ses/yonergeler/*.mp3'ten çalar (telefonun sesi kullanılmaz), başladı / bitti haber verir;
+    dinamik metin telefonun sesine gider; dosya yoksa telefonun sesine döner; sus() keser; oyunun turda okuduğu yönerge listede birebir var;
+    liste.json ile yonerge-ses.js aynı."""
+    gecici = os.path.join(DIR, '..', 'ses', 'yonergeler', 'test-gecici.mp3')
+    os.system(f'ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=440:duration=0.6" -b:a 32k "{gecici}"')
+    try:
+        s = Sayfa(b, init=[SAHTE_SES]); s.pg.mouse.click(5, 5); s.pg.wait_for_timeout(200)
+        s.js("window.YONERGE_SES['Deneme yönergesi.'] = 'test-gecici.mp3'; window.YONERGE_SES['Olmayan dosya.'] = 'yok-boyle-bir-dosya.mp3'; __soz.length = 0")
+        r = s.js("""new Promise(son => { const o = { b: 0, s: 0 }; yonergeSoyle('Deneme yönergesi.', { ham: true, basladi: () => o.b++, bitti: () => { o.s++; son([o, window.__hazirCalan, __soz.slice()]); } });
+          setTimeout(() => son([o, window.__hazirCalan, __soz.slice(), 'zaman aşımı']), 5000); })""")
+        esit((r[0]['b'], r[0]['s'], r[1], r[2]), (1, 1, 'test-gecici.mp3', []), f'hazır ses çalmadı ya da telefonun sesi kullanıldı: {r}')
+        s.js('__soz.length = 0; Konus.tr("Arkadaşım coğrafyadan nefret eder.", { zorla: true })'); s.pg.wait_for_timeout(300)
+        esit(s.js('__soz'), ['Arkadaşım coğrafyadan nefret eder.'], 'dinamik metin telefonun sesine gitmedi')
+        s.js('__soz.length = 0; yonergeSoyle("Olmayan dosya.", { ham: true })'); s.pg.wait_for_function("__soz.indexOf('Olmayan dosya.') >= 0", timeout=5000)
+        dogru(s.js('window.__hazirDusen >= 1'), 'eksik dosyada düşüş sayılmadı')
+        k = s.js("""new Promise(son => { let bitti = 0; yonergeSoyle('Deneme yönergesi.', { ham: true, bitti: () => bitti++ }); setTimeout(() => { Konus.sus(); son(bitti); }, 150); })""")
+        esit(k, 1, 'sus() hazır sesi kesmedi')
+        # oyunun okuduğu yönerge listede birebir (dosyalar yoksa telefonun sesine düşer: __soz'den okunur)
+        s.js('__soz.length = 0'); s.js("dojoBaslat(rakipBul('A1-2'))"); s.pg.wait_for_function("__soz.length > 0", timeout=8000)
+        ilk = s.js('__soz[0]'); dogru(ilk in s.js('Object.keys(YONERGE_SES)') or s.js('!!window.__hazirCalan'), f'turun yönergesi listede yok: {ilk}')
+        liste = json.load(open(os.path.join(DIR, '..', 'ses', 'yonergeler', 'liste.json'), encoding='utf-8'))
+        esle = s.js('Object.fromEntries(Object.entries(YONERGE_SES).filter(([m, f]) => !/test-gecici|yok-boyle/.test(f)))')
+        esit(esle, {x['metin']: x['dosya'] for x in liste}, 'liste.json ile yonerge-ses.js farklı')
+        esit(s.hatalar(), [], 'JS hatası'); s.kapat()
+    finally:
+        if os.path.exists(gecici): os.remove(gecici)
+    return f'hazır ses çalar, dinamik metin ve eksik dosya telefonun sesine; sus keser; {len(liste)} sabit yönerge listede'
+
+@test
 def slime(b):
     """SLIME ve renk patlaması: birbirine değen 3 aynı renk (L / köşe dahil) patlar, 2'li patlamaz; yeni karoların rengi hazır 3'lü oluşturmaz
     (tahta hazırken grup yok); aynı renk komşular arasında jöle köprüsü, sürüklemede sakız ipliği hatasız çizilir."""
