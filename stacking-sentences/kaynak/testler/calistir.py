@@ -1457,7 +1457,7 @@ def akis(b):
     dogru(s.js("!!document.getElementById('a-akis')"), 'AKIŞ düğmesi yok')
     yildiz0 = s.js("JSON.stringify(kayit.yildiz || {})"); xp0 = s.js('kayit.xp')
     s.pg.tap('#a-akis'); s.pg.wait_for_timeout(600)
-    dogru(s.js("!!AK && document.querySelectorAll('#ak-tahta .ak-b').length === AK.satir * 5"), 'tahta dolu değil')
+    dogru(s.js("!!AK && document.querySelectorAll('#ak-tahta .ak-b').length === AK.satir * AK.sut"), 'tahta dolu değil')
     dogru(s.js("AK.need.every(t => AK.g.some(x => x.tip === 'k' && x.t === t))"), 'gereken kelimeler tahtada yok')
     s.foto('akis-tahta')
     # yanlış: tuzak varsa ona dokun
@@ -1492,7 +1492,7 @@ def akis(b):
        const z0 = M.g.filter(y => y.tip === 'z').length; await akisDokun(x);
        if (M.g.some(y => y.tip === 'z')) return 'tuzak kaldı';
        if (!M.need.every(t => M.g.some(y => y.tip === 'k' && y.t === t))) return 'kelime patladı';
-       if (M.g.length !== M.satir * 5) return 'tahta eksik ' + M.g.length;
+       if (M.g.length !== M.satir * M.sut) return 'tahta eksik ' + M.g.length;
        const gor = new Set(); for (const y of M.g.filter(akPatlar)) if (akGrup(M, y, akPatlar).length >= 3) return 'patlamamış küme';
        return 'ok'; })()""")
     esit(r, 'ok', 'süper baloncuk')

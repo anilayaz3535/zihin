@@ -55,7 +55,7 @@ function akisBaslat() {
    ASLA patlamaz (yalnız tuzak 'z' ve dolgu 'd' baloncuklar) → patlama cümleyi bozamaz, patladıkça tahta sadeleşir.
    Akvaryum teması: kelimeler tropik balık, patlayan balık hava kabarcığına dönüşür.
    Her 5 doğru dokunuşta balon balığı 🐡 (süper): tüm tuzakları ve en kalabalık rengin dolgularını patlatır. ---- */
-const AK_SUTUN = 5, AK_RENK = 4, AK_ZINCIR_TAVAN = 3, AK_RENKLER = ['#ff7b4a', '#ffd23f', '#3fe0c5', '#c08bff'];   // tropik balık renkleri
+const AK_SUT0 = 5, AK_RENK = 4, AK_ZINCIR_TAVAN = 3, AK_RENKLER = ['#ff7b4a', '#ffd23f', '#3fe0c5', '#c08bff'];   // tropik balık renkleri
 const akBekle = ms => new Promise(r => setTimeout(r, window.__akHizli ? 0 : ms));
 const akHucre = (M, r, c) => M.g.find(x => x.r === r && x.c === c);
 const akPatlar = x => x.tip === 'z' || x.tip === 'd';
@@ -70,7 +70,7 @@ function akGuvenliRenk(M, r, c) {   // komşusunda olmayan renk (zincir tavanın
   const ok = [...Array(AK_RENK).keys()].filter(k => !yasak.has(k)); return ok.length ? ok[(Math.random() * ok.length) | 0] : (Math.random() * AK_RENK) | 0;
 }
 function akYeni(M, tip, t, r, c, renk) { const x = { id: ++M.sayac, tip, t: t || '', r, c, renk: renk == null ? (Math.random() * AK_RENK) | 0 : renk, el: null }; M.g.push(x); return x; }
-function akBoyut(t) { const n = t.length; return n <= 4 ? 17 : n <= 7 ? 15 : n <= 10 ? 13 : 11; }
+function akBoyut(t) { const n = t.length; return n <= 3 ? 16 : n <= 5 ? 14 : n <= 7 ? 12 : n <= 9 ? 10.5 : 9; }   // balık gövdesine tek satır sığsın
 function akCiz(M, x, dusus) {   // baloncuğu oluşturur ya da yerini günceller (top geçişi = düşüş)
   const tb = $('#ak-tahta'); if (!tb) return;
   if (!x.el) {
@@ -78,6 +78,7 @@ function akCiz(M, x, dusus) {   // baloncuğu oluşturur ya da yerini günceller
     b.innerHTML = x.tip === 's' ? '<span>🐡</span>' : `<span style="font-size:${akBoyut(x.t)}px">${esc(x.t)}</span>`;
     b.style.setProperty('--r', AK_RENKLER[x.renk]); b.style.setProperty('--x', x.c); b.style.setProperty('--y', dusus == null ? x.r : dusus);
     b.onclick = () => akisDokun(x); tb.appendChild(b); x.el = b;
+    const sp = b.firstChild; for (let f = akBoyut(x.t); x.tip !== 's' && f > 8 && sp.scrollWidth > sp.clientWidth + 1; f -= 0.5) sp.style.fontSize = f + 'px';
     if (dusus != null) { void b.offsetWidth; }
   }
   x.el.style.setProperty('--x', x.c); x.el.style.setProperty('--y', x.r);
@@ -86,16 +87,17 @@ function akTahtaKur(M) {
   const s = M.s, tuzak = [];
   s.w.forEach(o => [o[1], o[2]].forEach(t => { if (t && M.need.indexOf(t) < 0 && tuzak.indexOf(t) < 0) tuzak.push(t); }));
   const kel = M.need.map(t => ['k', t]).concat(karistir(tuzak).slice(0, AKIS_TUZAK[M.li]).map(t => ['z', t]));
-  M.satir = Math.max(4, Math.ceil((kel.length + 4) / AK_SUTUN)); M.g = [];
-  const hucreler = karistir([...Array(M.satir * AK_SUTUN).keys()]);
-  kel.forEach(([tip, t], i) => akYeni(M, tip, t, (hucreler[i] / AK_SUTUN) | 0, hucreler[i] % AK_SUTUN));
-  hucreler.slice(kel.length).forEach(h => akYeni(M, 'd', '', (h / AK_SUTUN) | 0, h % AK_SUTUN));
+  M.sut = kel.some(([, t]) => t.length >= 9) ? 4 : AK_SUT0;   // uzun kelimede balıklar geniş olsun
+  M.satir = Math.max(4, Math.ceil((kel.length + 4) / M.sut)); M.g = [];
+  const hucreler = karistir([...Array(M.satir * M.sut).keys()]);
+  kel.forEach(([tip, t], i) => akYeni(M, tip, t, (hucreler[i] / M.sut) | 0, hucreler[i] % M.sut));
+  hucreler.slice(kel.length).forEach(h => akYeni(M, 'd', '', (h / M.sut) | 0, h % M.sut));
   // başlangıçta kendiliğinden patlayacak (3+ aynı renk dolgu/tuzak) küme olmasın
   for (let tur = 0; tur < 30; tur++) {
     const kume = M.g.filter(akPatlar).map(x => akGrup(M, x, akPatlar)).find(g => g.length >= 3); if (!kume) break;
     kume[1].renk = akGuvenliRenk(M, kume[1].r, kume[1].c);
   }
-  const tb = $('#ak-tahta'); tb.innerHTML = ''; tb.style.setProperty('--sat', M.satir); tb.style.setProperty('--sut', AK_SUTUN);
+  const tb = $('#ak-tahta'); tb.innerHTML = ''; tb.style.setProperty('--sat', M.satir); tb.style.setProperty('--sut', M.sut);
   M.g.slice().sort((a, b) => b.r - a.r).forEach((x, i) => akCiz(M, x, x.r - M.satir - 1));
 }
 function akisSiradaki() {
@@ -197,7 +199,7 @@ async function akisDokun(x) {
   if (M.k >= M.need.length) akisCumleBitti();
 }
 async function akDus(M, zincir) {   // yerçekimi: sütunlarda aşağı kaydır, boşluğa üstten yeni dolgu baloncuk düşür
-  for (let c = 0; c < AK_SUTUN; c++) {
+  for (let c = 0; c < M.sut; c++) {
     const sut = M.g.filter(x => x.c === c).sort((a, b) => b.r - a.r);
     sut.forEach((x, i) => { x.r = M.satir - 1 - i; });
     const eksik = M.satir - sut.length;
