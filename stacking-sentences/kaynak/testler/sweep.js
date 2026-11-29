@@ -17,7 +17,9 @@ window.__sweep = function (parca = 0, toplam = 1) {   // büyük taramayı parç
     (R.hedef ? [].concat(...R.hedef.parcalar.map(p => p.dizi)) : []).concat(R.cel || []).forEach(x => { const b = karoBoyut(T, { span: 1 }); enKucuk = Math.min(enKucuk, karoYaziOlc(x, b.w, b.h).fs); });
     if (enKucuk < 8) add('karo-yazi-kucuk(<8)', etiket + ' ' + enKucuk + ' ' + metin);
     const p = R.dinle && R.s ? Object.assign({}, R.prompt, { alt: R.s.tr }) : R.prompt;
-    ctx.save(); const d = promptDuzen(R, p, I.w - 8, 0.6); ctx.restore();
+    ctx.save(); let d = promptDuzen(R, p, L.promptAlan.w, 0.6);   // kutunun gerçek genişliği (istiridye / düz kutu)
+    if (d.h > L.promptAlan.h + 0.5 && p.ornek) d = promptDuzen(R, Object.assign({}, p, { ornek: null }), L.promptAlan.w, 0.6);   // oyun gibi: yer yoksa örnek cümle gizlenir
+    ctx.restore();
     if (d.h > L.promptAlan.h + 0.5) add('prompt-sigmiyor-' + etiket, Math.round(d.h - L.promptAlan.h) + 'px ' + metin);
     drawPrompt(0); drawTahta(0);
     return T;

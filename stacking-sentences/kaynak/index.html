@@ -7045,6 +7045,11 @@ function dizTik(dt) {
   const R = G.R; if (!R || !R.diz || G.state !== 'playing') return;
   [].concat(R.diz.yuva, R.diz.bonus || []).forEach(K => { if (K && K.ucus) K.ucus.t += dt; });
   if (R.diz.hazirBekle && !tahtaMesgul()) dizHazir();
+  // güvenlik: gereken bir parça tahtada kalmadıysa (renk patlaması vb.) yukarıdan getirilir
+  if (R.diz.faz === 'diz' && R.tahtaHazir && !R.bitti) {
+    R.diz.eksikT = (R.diz.eksikT || 0) + dt;
+    if (R.diz.eksikT > 1.2 && !tahtaMesgul() && G.T && !G.T.kaskad) { R.diz.eksikT = 0; const e = eksikGerekenler(R); if (e.length && eksikleriGetir(R, e)) kaskadBaslat(); }
+  }
   if (R.diz.faz === 'bonus') {
     R.diz.bonusT += dt;
     if ((!R.diz.bonus.length && !tahtaMesgul() && !(G.T && G.T.kaskad)) || R.diz.bonusT > DIZ_BONUS_SN) dizBonusBitir(R);
