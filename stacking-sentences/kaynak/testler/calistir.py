@@ -361,7 +361,7 @@ def dokunma(b):
         esit(s.js('dizDolu(G.R)'), 1, f'{vw}x{vh} dokununca kutucuğa gitmedi')
         g = s.js("(() => { const g = dizGeo(G.R), k = g.kutu[0], pw = document.getElementById('pow').getBoundingClientRect(); return { x: k.x + k.w / 2, y: k.y + k.h / 2, alt: g.alt, ust: L.land ? innerHeight : pw.top }; })()")
         dogru(g['alt'] <= g['ust'] + 1, f'{vw}x{vh} kutucuklar alt panelin altında: {g}')
-        s.js('__ff(0.6, 0, () => !tahtaMesgul())'); s.pg.touchscreen.tap(g['x'], g['y']); s.pg.wait_for_timeout(100)
+        s.js('__ff(0.3, 0, () => false)'); s.js('__ff(4, 0, () => !tahtaMesgul())'); s.pg.touchscreen.tap(g['x'], g['y']); s.pg.wait_for_timeout(100)
         esit(s.js('dizDolu(G.R)'), 0, f'{vw}x{vh} kutucuğa dokununca geri dönmedi')
         esit(s.hatalar(), [], 'JS hataları'); s.kapat()
     return '3 ekran boyutunda düğmeler, tahta ve kutucuklar doğru; dokun → kutucuk, kutucuk → tahta'

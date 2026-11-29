@@ -316,7 +316,11 @@ function rehberTik(dt) {
   else if (rehberBos > 0) rehberBos -= dt;
   if (rehberEl && rehberT > 0) {
     const R = G.R, g = R && R.diz ? dizGeo(R) : null, T = G.T, alt = g ? g.alt + 6 : T ? T.y + T.rows * T.ch + 8 : H * 0.6;
-    rehberEl.style.top = Math.round(Math.min(alt, H - 90)) + 'px'; rehberEl.style.maxWidth = Math.round(Math.min(W - 16, 460)) + 'px';
+    if (L.land && L.sev) {   // yatay: sol sütunda, skorun altında (tahtanın ve düğmelerin üstüne binmez)
+      Object.assign(rehberEl.style, { left: L.skor.x + 'px', top: Math.round(L.sev.y + L.sev.h + 12) + 'px', maxWidth: Math.round(L.skor.w) + 'px', transform: 'none' });
+    } else {   // dikey: kutucukların altında; yer yoksa Türkçe kutusunun üstünde
+      Object.assign(rehberEl.style, { left: '', transform: '', top: Math.round(alt + 70 > H ? L.in.y + 4 : alt) + 'px', maxWidth: Math.round(Math.min(W - 16, 460)) + 'px' });
+    }
   }
   const R = G.R; if (G.state !== 'playing' || !R || !D || D.ilkCumle || !R.tahtaHazir || R.bitti || (typeof dzAcik !== 'undefined' && dzAcik) || tahtaMesgul()) return;
   if (R.diz && R.diz.faz === 'bonus') { rehberGoster('bonus'); return; }

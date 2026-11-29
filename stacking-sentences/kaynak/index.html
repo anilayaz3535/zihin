@@ -7176,7 +7176,11 @@ function rehberTik(dt) {
   else if (rehberBos > 0) rehberBos -= dt;
   if (rehberEl && rehberT > 0) {
     const R = G.R, g = R && R.diz ? dizGeo(R) : null, T = G.T, alt = g ? g.alt + 6 : T ? T.y + T.rows * T.ch + 8 : H * 0.6;
-    rehberEl.style.top = Math.round(Math.min(alt, H - 90)) + 'px'; rehberEl.style.maxWidth = Math.round(Math.min(W - 16, 460)) + 'px';
+    if (L.land && L.sev) {   // yatay: sol sütunda, skorun altında (tahtanın ve düğmelerin üstüne binmez)
+      Object.assign(rehberEl.style, { left: L.skor.x + 'px', top: Math.round(L.sev.y + L.sev.h + 12) + 'px', maxWidth: Math.round(L.skor.w) + 'px', transform: 'none' });
+    } else {   // dikey: kutucukların altında; yer yoksa Türkçe kutusunun üstünde
+      Object.assign(rehberEl.style, { left: '', transform: '', top: Math.round(alt + 70 > H ? L.in.y + 4 : alt) + 'px', maxWidth: Math.round(Math.min(W - 16, 460)) + 'px' });
+    }
   }
   const R = G.R; if (G.state !== 'playing' || !R || !D || D.ilkCumle || !R.tahtaHazir || R.bitti || (typeof dzAcik !== 'undefined' && dzAcik) || tahtaMesgul()) return;
   if (R.diz && R.diz.faz === 'bonus') { rehberGoster('bonus'); return; }
@@ -7206,7 +7210,7 @@ function tahtaAlani(R) {
   const uzun = tahtaUzunKelime(R);   // yassı karoya sığmayan uzun kelime varsa karolar uzun kalır (kelime dik yazılır)
   if (kabukVar()) {   // dikey: Türkçe kutusu inci istiridyenin içinde (deniz.js)
     let geo = kabukGeo(ph), top = geo.sy + geo.sh + 4 + SURE_H + 8, bh = I.y + I.h - 5 - top - koc - dz;
-    const uzunCumle = R && (R.hedef || R.tip === 'sav') && tahtaBoyut(R) > 8;   // uzun cümle: karolar dik yazıya yer bulsun
+    const uzunCumle = R && (R.tip === 'kur' || R.tip === 'sav') && tahtaBoyut(R) > 8;   // harf turunda değil (harf karosu dik yazı istemez)   // uzun cümle: karolar dik yazıya yer bulsun
     const enAzBH = Math.max(I.h * (H < 700 ? 0.5 : uzunCumle ? 0.48 : 0.38), 3 * 30);   // kısa ekranda tahtaya daha çok yer   // tahtaya en az bu kadar yer kalır; istiridye gerekirse küçülür
     if (bh < enAzBH) { geo = kabukGeo(ph, geo.sh - (enAzBH - bh)); top = geo.sy + geo.sh + 4 + SURE_H + 8; bh = I.y + I.h - 5 - top - koc - dz; }
     return { ph: geo.A.h, geo, top, bw: I.w - 8, bh: Math.max(bh, 3 * 22), uzun };
