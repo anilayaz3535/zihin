@@ -42,13 +42,14 @@ def profil_js(pid='t', ad='Test', ek=''):
 
 class Sayfa:
     """Bir telefon gibi davranan tarayıcı sayfası; JS hatalarını toplar."""
-    def __init__(self, b, w=390, h=844, profil=True, pid='t', ad='Test', init=(), dpr=1, hepsi=True, sivi=False):
+    def __init__(self, b, w=390, h=844, profil=True, pid='t', ad='Test', init=(), dpr=1, hepsi=True, sivi=False, hazir=False):
         self.ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dpr, is_mobile=True, has_touch=True)
         self.pg = self.ctx.new_page(); self.errs = []
         # Google Fonts'a internet olmayabilir: testler her yerde aynı sonucu versin diye boş CSS döndürülür
         self.ctx.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=''))
         self.pg.on('pageerror', lambda e: self.errs.append(str(e)))
         self.pg.on('console', lambda m: self.errs.append(m.text) if m.type == 'error' and 'ERR_TUNNEL' not in m.text and 'Failed to load' not in m.text and 'ERR_NAME' not in m.text else None)
+        if not hazir: self.pg.add_init_script('window.__hazirSesYok = true;')   # hazır yönerge sesleri (gerçek .mp3, saniyelerce sürer) ayrı testte (hazirses)
         if not sivi: self.pg.add_init_script('window.__slime2D = true;')   # bu makinede WebGL işlemcide taklit edilir, çok yavaş: sıvı slime ayrı testte (sivi)
         if hepsi: self.pg.add_init_script('window.__hepsiAcik = true;')   # kilit.js: seviye ve özellik kilitleri ayrı testte (kilit)
         for s in init: self.pg.add_init_script(s)
@@ -777,7 +778,7 @@ def hazirses(b):
     gecici = os.path.join(DIR, '..', 'ses', 'yonergeler', 'test-gecici.mp3')
     os.system(f'ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=440:duration=0.6" -b:a 32k "{gecici}"')
     try:
-        s = Sayfa(b, init=[SAHTE_SES]); s.pg.mouse.click(5, 5); s.pg.wait_for_timeout(200)
+        s = Sayfa(b, init=[SAHTE_SES], hazir=True); s.pg.mouse.click(5, 5); s.pg.wait_for_timeout(200)
         s.js("window.YONERGE_SES['Deneme yönergesi.'] = 'test-gecici.mp3'; window.YONERGE_SES['Olmayan dosya.'] = 'yok-boyle-bir-dosya.mp3'; __soz.length = 0")
         r = s.js("""new Promise(son => { const o = { b: 0, s: 0 }; yonergeSoyle('Deneme yönergesi.', { ham: true, basladi: () => o.b++, bitti: () => { o.s++; son([o, window.__hazirCalan, __soz.slice()]); } });
           setTimeout(() => son([o, window.__hazirCalan, __soz.slice(), 'zaman aşımı']), 5000); })""")

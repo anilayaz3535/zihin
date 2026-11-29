@@ -487,7 +487,7 @@ const Konus = (function () {
   const SESSIZ = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABAAAAlgAenp6enp6enp6enp6enp6enp6enp6enp6pqampqampqampqampqampqampqampqamptPT09PT09PT09PT09PT09PT09PT09PT09P/////////////////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCcQAAAAAAAAJY+/rsqgAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
   let hazirAktif = null, hazirAcik = false;
   if (hazirEl) hazirEl.preload = 'auto';
-  function hazirDosya(metin) { const f = window.YONERGE_SES && window.YONERGE_SES[metin]; return f && !yokSes.has(f) ? f : null; }
+  function hazirDosya(metin) { if (window.__hazirSesYok) return null; const f = window.YONERGE_SES && window.YONERGE_SES[metin]; return f && !yokSes.has(f) ? f : null; }   // __hazirSesYok: test kancası
   function hazirKaynak(f) { const g = window.SES_VERI && window.SES_VERI['y/' + f.replace(/\.mp3$/, '')]; return g ? 'data:audio/mpeg;base64,' + g : 'ses/yonergeler/' + f; }
   function hazirKilitAc() {   // ilk dokunuşta (Konus.ac): sessiz bir parça çalıp durdurur; sonraki çalmalar dokunuş beklemez
     if (!hazirEl || hazirAcik) return; hazirAcik = true;
