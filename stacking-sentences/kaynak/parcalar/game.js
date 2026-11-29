@@ -732,9 +732,15 @@ function dokun(h) {
     if (G.secili) { const s = G.secili; G.secili = null; hamle(s, h); return; }
     if (R.m.tip === 'sira') { G.secili = { r: h.r, c: h.c }; Ses.cal('al', { ses: 0.5 }); return; }
     if (!R.duzelt) { savSil(K); return; }
+    // dokunarak düzeltme (29 Kasım 2026): önce yanlış kelimeye, sonra tahtadan doğrusuna dokun
+    G.secili = { r: h.r, c: h.c }; Ses.cal('al', { ses: 0.5 });
     const p = karoMerkez(K);
-    popup(tt('Doğru karoyu sürükleyip yanlışın üstüne bırak'), p.x, p.y - T.ch * 0.8, '#ffcf8a', Math.round(L.bh * 0.5), 1.4);
+    popup(tt('Şimdi tahtadan doğru kelimeye dokun'), p.x, p.y - T.ch * 0.8, '#ffcf8a', Math.round(L.bh * 0.5), 1.4);
     return;
+  }
+  if (R.tip === 'sav' && G.secili && R.duzelt && !K.kilit) {   // seçili yanlış kelime + tahtadaki karo → düzeltme
+    const S = T.h[G.secili.r] && T.h[G.secili.r][G.secili.c], s = G.secili;
+    if (S && S.kilit) { G.secili = null; hamle(h, s); return; }
   }
   if (G.secili) { const s = G.secili; G.secili = null; if (s.r === h.r && s.c === h.c) return; hamle(s, h); return; }
   if (K.kilit) return;
@@ -938,7 +944,7 @@ function bekleyenTik(dt) {
 // tur süresi: oyuncu isteğiyle 3 katı (ör. 5 kelimelik A1 cümlesi 47 → 141 sn, 6 harfli kelime 26 → 78 sn)
 const SURE_KAT = 3;
 function sureHesapla(R) {
-  if (D.ilkCumle || R.tip === 'tanis') return 0;
+  if (D.ilkCumle || R.tip === 'tanis' || sadeMi()) return 0;   // sade başlangıçta (diz.js) süre yok
   const li = D.li; let s;
   if (R.tip === 'kur') s = 12 + hedefDizi(R).length * clamp(7 - li * 0.5, 4.2, 7);
   else if (R.tip === 'sav') s = 14 + R.m.tokens.length * 1.6;
@@ -1043,7 +1049,7 @@ function hataYap(yer, mesaj, kuralMetni, renk) {
   gostergeEkle(1);
 }
 function gostergeEkle(n) {
-  if (!D || D.ilkCumle || D.st) return;   // rehberli ilk cümlede ve seviye testinde gösterge yok
+  if (!D || D.ilkCumle || D.st || sadeMi()) return;   // rehberli ilk cümlede, seviye testinde ve sade başlangıçta gösterge yok
   G.hata = clamp(Math.round((G.hata + (n > 0 ? n * kolaylik().hataKat : n)) * 100) / 100, 0, HATA_MAX);   // alt seviyelerde yanlış hamle göstergeyi daha az doldurur
   if (n > 0 && G.hata >= HATA_MAX) gameOver();
 }

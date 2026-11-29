@@ -67,6 +67,7 @@ function dizDokun(R, h) {
     K.err = 0.9; Ses.cal('geri', { ses: 0.6 });
     const p = karoMerkez(K);
     if (D.ilkCumle || R.nazik) { if (D.ilkCumle) ilkUyar(tt('Bu kelime cümlede yok. Parlayan kelimeye dokun.')); else popup(tt('Bu harf kelimede yok'), p.x, p.y - T.ch * 0.7, '#ffcf8a', Math.round(L.bh * 0.55), 1.1); return; }
+    rehberT = 0; rehberBos = 0; rehberGoster('tuzak');
     hataYap({ x: p.x, y: p.y, txt: K.txt }, tt(R.hedef.tur === 'harf' ? 'BU HARF YOK!' : 'BU KELİME YOK!'), R.tip === 'kur' ? tt('"{k}" bu cümleye girmez.', { k: K.txt }) : '');
     if (R.tip === 'kur') cumleHataKaydi(R, K.txt, dizSiradaki(R) || '', tt('"{k}" bu cümleye girmez.', { k: K.txt }));
     else testHatasi(K.txt);
@@ -145,7 +146,7 @@ function dizDogru(R, orta) {
   banner(tt('PATLATMA BONUSU!'), tt('Bloğu koymak istediğin karoya dokun'), '#ffd23d', 1.8);
 }
 function dizYanlis(R, orta, yazi, need) {
-  R.bitti = true; R.diz.faz = 'bitti';
+  R.bitti = true; R.diz.faz = 'bitti'; rehberT = 0; rehberBos = 0; rehberGoster('yanlis');
   const metin = R.tip === 'kur' ? yazi.join(' ') : yazi.join(''), dogruMetin = R.tip === 'kur' ? need.join(' ') : need.join('');
   hataYap({ x: orta.x, y: orta.y, txt: metin }, tt(R.tip === 'kur' ? 'CÜMLE YANLIŞ!' : 'KELİME YANLIŞ!'), '');
   gostergeEkle(1);   // yanlış cümle: toplam 2 dilim
@@ -272,4 +273,61 @@ function dizDugme(id, yazi, f) {
   if (!b) { b = document.createElement('button'); b.id = id; b.className = 'diz-btn'; b.style.display = 'none'; b.onclick = () => { sesAc(); f(); }; document.body.appendChild(b); }
   if (b.textContent !== yazi) b.textContent = yazi;
   return b;
+}
+
+/* =====================================================================
+   İLK KEZ ANLATIM ve SADE BAŞLANGIÇ (29 Kasım 2026, kullanıcı: "oynatanlar oyunu anlamıyor, çok karmaşık")
+   · Her yeni şey ilk karşılaşıldığı anda tek cümleyle, bir kez anlatılır (tahtanın altında krem baloncuk, dokununca kapanır).
+     Görülenler kayit.ipucuGor'da tutulur. Rehberli ilk cümlede (ilk.js kendi koçu var) gösterilmez.
+   · SADE BAŞLANGIÇ: A1'in ilk 3 bölümünde süre, hata tüpü ve alt panel (bomba, yavaş, joker) yok; yalnız "dokun ve HAZIRIM".
+     4. bölümde hepsi gelir ve kısaca anlatılır.
+   ===================================================================== */
+const sadeMi = () => !!(D && D.r && D.r.kolay && D.r.lvl === 'A1' && D.r.adim < 0.06 && !D.online && !D.st && !D.ilkCumle && !D.kelime && !D.gunluk);
+const ILKKEZ = {
+  kur: 'Türkçe cümlenin İngilizcesini kur: kelimelere sırayla dokun, alttaki kutucuklara uçarlar.',
+  hazirim: 'Kutucuklar doldu. Sıra doğru mu? HAZIRIM’a bas.',
+  geri: 'Yanlış kelime koyduysan kutucuktaki kelimeye dokun, tahtaya geri döner.',
+  tuzak: 'Bu kelime cümlede yok. Sadece cümlenin kelimelerine dokun.',
+  yanlis: 'Sıra yanlıştı. Doğrusu yukarıda yazıyor; bir sonrakinde dikkat!',
+  bonus: 'Aferin! Renkli bloğu bir karoya koy. Aynı renkten 3 tane yan yana gelirse patlar, jeton kazanırsın.',
+  sav: 'Alttaki cümlede bir hata var. Yanlış kelimeye dokun, sonra tahtadan doğrusuna dokun. Fazla kelimeyse sadece ona dokun.',
+  harf: 'Kelimenin harflerine sırayla dokun, sonra HAZIRIM’a bas.',
+  tanis: 'Yeni kelime! Kartı oku, sonra harflerine sırayla dokun.',
+  gosterge: 'Soldaki tüp hata göstergesi: yanlış yaptıkça dolar, tamamen dolarsa bölüm biter. Altındaki sayı kalan süre.',
+  guc: 'Alttaki YAVAŞ süreyi yavaşlatır, JOKER bir kelimenin Türkçesini gösterir. Kullanmak için dokun.',
+  bomba: 'CÜMLE BOMBASI hazır! Dokun: işe yaramayan karolar patlar.',
+};
+let rehberEl = null, rehberT = 0, rehberBos = 0;
+function rehberGoster(id) {
+  if (!kayit || !D || D.ilkCumle) return false;
+  const g = kayit.ipucuGor || (kayit.ipucuGor = {});
+  if (g[id] || rehberT > 0 || rehberBos > 0) return false;
+  g[id] = 1; kaydet();
+  if (!rehberEl) { rehberEl = document.createElement('div'); rehberEl.id = 'rehber-balon'; rehberEl.setAttribute('role', 'status'); rehberEl.onclick = () => { rehberT = 0; rehberEl.classList.remove('show'); }; document.body.appendChild(rehberEl); }
+  rehberEl.innerHTML = `<i>💡</i><span>${esc(tt(ILKKEZ[id]))}</span>`;
+  rehberEl.classList.add('show'); rehberT = 5.5 + ILKKEZ[id].length * 0.02; Ses.cal('tik', { ses: 0.4, hiz: 1.3 });
+  return true;
+}
+// her kare (engine.js update): sıradaki ilk-kez anlatımı ve baloncuğun yeri; sade başlangıç
+function rehberTik(dt) {
+  const sade = G.state !== 'menu' && sadeMi();
+  if (document.body.classList.contains('sade') !== sade) { document.body.classList.toggle('sade', sade); layout(); }
+  if (rehberT > 0) { rehberT -= dt; if (rehberT <= 0 && rehberEl) { rehberEl.classList.remove('show'); rehberBos = 1; } }
+  else if (rehberBos > 0) rehberBos -= dt;
+  if (rehberEl && rehberT > 0) {
+    const R = G.R, g = R && R.diz ? dizGeo(R) : null, T = G.T, alt = g ? g.alt + 6 : T ? T.y + T.rows * T.ch + 8 : H * 0.6;
+    rehberEl.style.top = Math.round(Math.min(alt, H - 90)) + 'px'; rehberEl.style.maxWidth = Math.round(Math.min(W - 16, 460)) + 'px';
+  }
+  const R = G.R; if (G.state !== 'playing' || !R || !D || D.ilkCumle || !R.tahtaHazir || R.bitti || (typeof dzAcik !== 'undefined' && dzAcik) || tahtaMesgul()) return;
+  if (R.diz && R.diz.faz === 'bonus') { rehberGoster('bonus'); return; }
+  if (R.diz && dizTamamMi(R)) { rehberGoster('hazirim'); return; }
+  if (R.tip === 'sav') { rehberGoster('sav'); return; }
+  if (R.tip === 'tanis') { rehberGoster('tanis'); return; }
+  if (R.tip === 'test') { rehberGoster('harf'); return; }
+  if (R.tip === 'kur' && rehberGoster('kur')) return;
+  if (R.diz && dizDolu(R) >= 2 && rehberGoster('geri')) return;
+  if (sade) return;
+  if (rehberGoster('gosterge')) return;
+  if (G.bombs > 0 && rehberGoster('bomba')) return;
+  if (G.jokers + G.slows > 0) rehberGoster('guc');
 }

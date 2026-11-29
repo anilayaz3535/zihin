@@ -68,7 +68,7 @@ function layout() {
     rs.setProperty('--sh', Math.round(clamp((ph - 20 - 56 - 30 - 24) / 2, 24, 46)) + 'px');
   } else {
     const pad = 8, pT = pad + E.t, pL = pad + E.l, pR = pad + E.r;
-    const hudH = Math.round(clamp(H * .072, 50, 64)), botH = Math.round(clamp(Math.min(W * .55, H * (H < 700 ? .165 : .25)), 96, 240));   // alt panel: videodaki görsel (oranı korunur)
+    const hudH = Math.round(clamp(H * .072, 50, 64)), botH = document.body.classList.contains('sade') ? 6 : Math.round(clamp(Math.min(W * .55, H * (H < 700 ? .165 : .25)), 96, 240));   // sade başlangıçta alt panel yok (diz.js)   // alt panel: videodaki görsel (oranı korunur)
     const inY = pT + hudH + 16, inX = pL + 18, inB = H - botH - E.b - 6;   // +16: Türkçe şeridin üstündeki konu sekmesi düzey etiketine değmesin
     o.in = { x: inX, y: inY, w: W - inX - pR, h: inB - inY };
     o.gauge = { x: pL + 1, y: inY + o.in.h * .2, w: 9, h: o.in.h * .8 - 4 };

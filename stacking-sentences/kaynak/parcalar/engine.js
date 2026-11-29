@@ -82,7 +82,7 @@ function update(dt) {
     if (R && !R.bitti) {
       R.t += dt;
       if (!R.tahtaHazir && !R.bekle) { G.spawnT -= dt; if (G.spawnT <= 0) tahtaDoldur(R); }
-      sureTik(dt); bekleyenTik(dt); yardimTik(dt); dizTik(dt);
+      sureTik(dt); bekleyenTik(dt); yardimTik(dt); dizTik(dt); rehberTik(dt);
     }
   } else if (G.state === 'dying') {
     G.dieT += dt;
@@ -641,7 +641,7 @@ function drawHUD(t) {
   ctx.font = `600 ${fitTxt(alt + ':', ic * 0.95, Math.round(rad * 0.25), 600)}px ${FONT}`; kenarliYaz(ctx, alt + ':', rx, ry - rad * 0.06, '#ffffff', 'rgba(30,16,26,.7)', 2.5);
   ctx.font = `700 ${fitTxt(say, ic * 0.85, Math.round(rad * 0.42))}px ${FONT}`; kenarliYaz(ctx, say, rx, ry + rad * 0.34, '#ffffff', 'rgba(30,16,26,.8)', 3);
   // hata göstergesi (solda); dikeyde videodaki gösterge (deniz.js)
-  if (!land) { denizGosterge(t); ctx.restore(); return; }
+  if (!land) { if (!document.body.classList.contains('sade')) denizGosterge(t); ctx.restore(); return; }   // sade başlangıçta hata tüpü yok
   const Gg = L.gauge, r = G.gaugeShown, fh = Gg.h * r;
   if (fh > 0) {
     const col = r < 0.5 ? '#ffbc1f' : r < 0.78 ? '#ff7a3c' : '#f2453d';
