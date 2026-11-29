@@ -17,7 +17,7 @@ window.__botStep = function (errRate) {
   window.__botT = (window.__botT || 0) + 0.05; if (window.__botT < 0.3) return; window.__botT = 0;
   const h = (Math.random() < errRate && yanlisHamle(R)) || ipucuHamle(R);
   if (!h) return;   // eksik karo birazdan yukarıdan inecek
-  if (h.dokun) dokun(h.dokun); else hamle(h.a, h.b);
+  if (h.hazir) dizHazir(); else if (h.yuvaGeri != null) dizYuvaGeri(R, h.yuvaGeri); else if (h.dokun) dokun(h.dokun); else hamle(h.a, h.b);   // diz.js: dokun-diz, HAZIRIM
 };
 // fast-forward simulated time with bot playing
 window.__ff = function (sec, errRate, stopWhen) {

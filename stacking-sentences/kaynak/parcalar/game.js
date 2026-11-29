@@ -474,6 +474,7 @@ function turTanis(it) {
 function turBaslat(R) {
   yarimKaydet(R);   // her tur başında: profil tekrar açılınca bu turdan devam edilir
   G.R = R; R.hata = 0; R.bitti = false; R.t = 0; R.tahtaHazir = false; R.zMax = 0; R.capa = null; R.sonKaro = null; R.zincir = null;
+  dizKur(R); if (R.diz && R.prompt) R.prompt.ilerleme = false;   // diz.js: dokun-diz kutucukları (harf ilerlemesi kutucuklarda görünür)
   G.spawnT = R.ilkBekle || 0.6; G.duz = null; G.sweep = -1; G.secili = null; G.surukle = null; G.ipucu = null; G.jokerHazir = false;
   D.tur++; D.hizKat = Math.max(0.8, D.hizKat * 0.985);
   Olay.yay('turBasladi', { tip: R.tip, no: D.tur });
@@ -562,7 +563,8 @@ function savDolgu(R) {
 function eksikGerekenler(R) {
   const T = G.T; if (!R || !T || R.bitti) return [];
   if (R.tip === 'sav') return R.duzelt && !karolar(T, k => !k.kilit && k.txt === R.duzelt).length ? [R.duzelt] : [];
-  const need = hedefDizi(R), z = R.zincir, kalan = need.slice(z ? z.k : 0), say = {};
+  if (R.diz && R.diz.faz !== 'diz') return [];
+  const need = hedefDizi(R), z = R.zincir, kalan = R.diz ? dizKalan(R) : need.slice(z ? z.k : 0), say = {};
   kalan.forEach(x => { say[x] = (say[x] || 0) + 1; });
   (R.bekleyen || []).forEach(b => { if (say[b.txt]) say[b.txt]--; });
   karolar(T, k => !k.kilit && !k.zincir).forEach(k => { if (say[k.txt]) say[k.txt]--; });
@@ -657,7 +659,7 @@ function degistir(T, a, b) { const A = T.h[a.r][a.c], B = T.h[b.r][b.c]; T.h[a.r
 /* ---------------- dizi (zincir): hedefin satırda soldan sağa dizilmiş başı ----------------
    Etkin dizi: en az 2 karo, ya da oyuncunun kendi koyduğu ilk karo (çapa). En uzun olan; eşitse son oynananı içeren. */
 function zincirBul(R) {
-  const T = G.T, need = hedefDizi(R), n = need.length; if (!T || !n || !R.tahtaHazir) return null;
+  const T = G.T, need = hedefDizi(R), n = need.length; if (!T || !n || !R.tahtaHazir || R.diz) return null;
   let best = null;
   for (let r = 0; r < T.rows; r++) for (let c0 = 0; c0 + n <= T.cols; c0++) {
     let k = 0;
@@ -694,6 +696,7 @@ function hamle(a, b) {
   if (!A) return false;
   G.secili = null;
   if (R.tip === 'sav') return savHamle(A, B, a, b);
+  if (R.diz) return false;   // diz.js: sürükleme yok, dokunma var
   if (A.kilit || !B || B.kilit || T.kilitli[b.r][b.c]) return false;
   const need = hedefDizi(R), n = need.length;
   let z = R.zincir;
@@ -724,6 +727,7 @@ function dokun(h) {
   const K = T.h[h.r][h.c]; if (!K) return;
   if (G.jokerHazir && !K.kilit) { jokerKullan(K); return; }
   if (tahtaMesgul()) return;
+  if (R.diz) { dizDokun(R, h); return; }   // diz.js: dokun → kutucuğa
   if (R.tip === 'sav' && K.kilit) {
     if (G.secili) { const s = G.secili; G.secili = null; hamle(s, h); return; }
     if (R.m.tip === 'sira') { G.secili = { r: h.r, c: h.c }; Ses.cal('al', { ses: 0.5 }); return; }
@@ -846,6 +850,7 @@ function renkPatlat(T, kosular) {
   if (T.dalga >= 2) { popup(tt('ZİNCİRLEME KOMBO!'), mx, my - f * 0.2, '#3dff7a', f, 1.4); popup(tt('KOMBO x{n}', { n: T.dalga + 1 }), mx, my + f * 0.9, '#ffffff', Math.round(f * 0.9), 1.4); Ses.cal('zincir', { ses: 0.7, hiz: 1 + T.dalga * 0.06 }); }
   else if (superRenk < 0) popup(tt('POP!'), mx, my - f * 0.3, KARO_RENK[[...set][0].ci], f, 1.1);
   popup('+' + pts, mx, my + f * 1.8, '#ffe066', Math.round(f * 0.7), 1.2);
+  dizBonusPatladi(set.size, T.dalga, mx, my);   // diz.js: patlatma bonusunda jeton
   Ses.cal('pop', { ses: 0.8, hiz: 1 + Math.min(4, T.dalga) * 0.05 });
 }
 // sütunlarda karolar aşağı düşer; sabit hücreler (hatalı cümle, etkin dizi) zemin gibidir
@@ -942,7 +947,7 @@ function sureHesapla(R) {
   return Math.round(s * bol * (D.hizKat || 1) * SURE_KAT);
 }
 function sureTik(dt) {
-  const R = G.R; if (!R || R.bitti || !R.tahtaHazir || !R.sure || (typeof dzAcik !== 'undefined' && dzAcik)) return;
+  const R = G.R; if (!R || R.bitti || !R.tahtaHazir || !R.sure || (typeof dzAcik !== 'undefined' && dzAcik) || (R.diz && R.diz.faz !== 'diz')) return;
   R.sureKalan -= dt * (G.slowT > 0 ? 0.45 : 1);
   const s = Math.ceil(R.sureKalan);
   if (s <= 5 && s > 0 && s !== R.sureUyari) { R.sureUyari = s; Ses.cal('saat', { ses: 0.5, hiz: s <= 2 ? 1.25 : 1 }); }
@@ -950,14 +955,14 @@ function sureTik(dt) {
 }
 // takılan oyuncuya sıradaki doğru hamle kendiliğinden gösterilir (kolaylik().ipucuSn)
 function yardimTik(dt) {
-  const R = G.R, sn = kolaylik().ipucuSn; if (!sn || !R || R.bitti || !R.tahtaHazir || R.tip !== 'kur' || G.ipucu || tahtaMesgul() || G.surukle) return;
+  const R = G.R, sn = kolaylik().ipucuSn; if (!sn || !R || R.bitti || !R.tahtaHazir || R.tip !== 'kur' || (R.diz && R.diz.faz !== 'diz') || G.ipucu || tahtaMesgul() || G.surukle) return;
   R.bosT = (R.bosT || 0) + dt;
   if (R.bosT >= sn) { R.bosT = 0; ipucuGoster(R, 3); }
 }
 function sureDoldu(R) {
   const T = G.T, yer = { x: T.x + T.cols * T.cw / 2, y: T.y + T.rows * T.ch * 0.35, txt: '' };
   if (R.tip === 'sav') { savKacirdi(R, null, null, true); return; }
-  const need = hedefDizi(R), dogru = need[R.zincir ? R.zincir.k : 0];
+  const need = hedefDizi(R), dogru = R.diz ? (dizSiradaki(R) || need[0]) : need[R.zincir ? R.zincir.k : 0];
   if (R.tip === 'kur') { const kr = tt('Sıradaki kelime: "{d}"', { d: dogru }); hataYap(yer, tt('SÜRE DOLDU!'), kr, '#ff9a3c'); cumleHataKaydi(R, '(süre doldu)', dogru, kr); }
   else {
     hataYap(yer, tt('SÜRE DOLDU!'), tt('Sıradaki harf: "{d}"', { d: dogru }), '#ff9a3c'); testHatasi('(süre doldu)');
@@ -980,6 +985,7 @@ function ipucuHamle(R) {
     const A = karolar(T, k => !k.kilit && k.txt === R.duzelt)[0];
     return A ? { a: konum(A), b: konum(hedef) } : null;
   }
+  if (R.diz) return dizIpucu(R);
   const need = hedefDizi(R), n = need.length, z = R.zincir;
   if (z) {
     const uc = { r: z.r, c: z.c0 + z.k };
@@ -1008,6 +1014,7 @@ function yanlisHamle(R) {
     const A = karolar(T, k => !k.kilit)[0];
     return diger && A ? { a: konum(A), b: konum(diger) } : null;
   }
+  if (R.diz) return dizYanlisHamle(R);
   const z = R.zincir, need = hedefDizi(R); if (!z) return null;
   const uc = { r: z.r, c: z.c0 + z.k }, A = enYakin(karolar(T, k => !k.kilit && !k.zincir && k.txt !== need[z.k] && !(k.r === uc.r && k.c === uc.c)), uc);
   return A ? { a: konum(A), b: uc } : null;

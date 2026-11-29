@@ -8,12 +8,13 @@
 const SURE_H = 10;
 function tahtaAlani(R) {
   const I = L.in, ph = promptYuksekligi(R), koc = D && D.ilkCumle ? Math.round(clamp(L.stripH * 1.5, 44, 60)) : 0;
+  const dz = dizRezerv(R);   // diz.js: tahtanın altındaki kutucuklar
   if (kabukVar()) {   // dikey: Türkçe kutusu inci istiridyenin içinde (deniz.js)
     const geo = kabukGeo(ph), top = geo.sy + geo.sh + 4 + SURE_H + 8;
-    return { ph: geo.A.h, geo, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc };
+    return { ph: geo.A.h, geo, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc - dz };
   }
   const top = I.y + 5 + ph + 6 + SURE_H + 8;
-  return { ph, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc };
+  return { ph, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc - dz };
 }
 function hucreBoyu(cols, rows, A) { const cw = A.bw / cols; let ch = A.bh / rows; if (cols <= 6) ch = Math.min(ch, cw * (L.land ? 1.3 : 0.74)); return { cw, ch }; }   // dikeyde videodaki gibi yassı mücevher bloklar
 // Satır sayısı: hedefin (ve tuzakların) en uzun kelimesi karoda en büyük yazıyla okunacak şekilde seçilir;
@@ -71,7 +72,7 @@ function update(dt) {
     if (R && !R.bitti) {
       R.t += dt;
       if (!R.tahtaHazir && !R.bekle) { G.spawnT -= dt; if (G.spawnT <= 0) tahtaDoldur(R); }
-      sureTik(dt); bekleyenTik(dt); yardimTik(dt);
+      sureTik(dt); bekleyenTik(dt); yardimTik(dt); dizTik(dt);
     }
   } else if (G.state === 'dying') {
     G.dieT += dt;
@@ -140,6 +141,7 @@ function draw() {
   if (G.shake) ctx.translate(rnd(-1, 1) * G.shake, rnd(-1, 1) * G.shake);
   if (!menude) { ctx.drawImage(bgC, 0, 0, W, H); denizCanli(t); }
   drawTahta(t);
+  drawDiz(t);
   if (!menude) drawPrompt(t); else G.promptBox = null;
   drawSure(t);
   drawStatus(t);
@@ -427,7 +429,7 @@ function drawPrompt(t) {
     y += 4;
     ctx.save(); ctx.strokeStyle = 'rgba(160,110,70,.4)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx + bw * 0.22, y); ctx.lineTo(bx + bw * 0.78, y); ctx.stroke(); ctx.restore();
     y += 4;
-    const dizi = hedefDizi(R), kk = R.bitti ? dizi.length : (R.zincir ? R.zincir.k : 0);
+    const dizi = hedefDizi(R), kk = R.bitti ? dizi.length : R.diz ? dizDolu(R) : (R.zincir ? R.zincir.k : 0);
     ctx.font = `700 ${ingF}px ${FONT}`; const bos = ctx.measureText(' ').width;
     ingL.forEach(sat => {
       y += ingF * 0.65;
@@ -741,7 +743,7 @@ window.addEventListener('keydown', e => {
 });
 // sürüklenebilir karo: serbest karolar; sıra hatası turunda hatalı cümlenin karoları da
 function suruklenebilir(h) {
-  const R = G.R, T = G.T; if (!h || !R || !T || G.state !== 'playing' || !R.tahtaHazir || R.bitti) return null;
+  const R = G.R, T = G.T; if (!h || !R || !T || G.state !== 'playing' || !R.tahtaHazir || R.bitti || R.diz) return null;
   const k = T.h[h.r][h.c]; if (!k) return null;
   if (k.kilit) return R.tip === 'sav' && R.m.tip === 'sira' ? k : null;
   return k;
@@ -786,6 +788,7 @@ function birak(e, iptal) {
   if (G.state !== 'playing' || Math.hypot(x - d.x0, y - d.y0) > 16) return;
   const pb = G.promptBox;
   if (pb && x >= pb.x && x <= pb.x + pb.w && y >= pb.y - 4 && y <= pb.y + pb.h + 4 && G.R && G.R.prompt && G.R.prompt.ses) { tekrarDinle(); return; }
+  if (dizNoktaDokun(x, y)) return;   // diz.js: kutucuğa dokunma
   const h = hucreBul(x, y); if (h) { G.imlec = h; dokun(h); }
 }
 cv.addEventListener('pointerup', e => birak(e));

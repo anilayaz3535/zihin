@@ -333,12 +333,13 @@ function onlineKararVer(k, neden) {
 
 /* ---------------- ekranlar ---------------- */
 const ONLINE_MOD = {
-  hiz: { i: '⚡', ad: 'HIZ', alt: 'Aynı cümleleri önce kuran kazanır', kural: 'İkiniz de aynı {n} cümleyi kendi telefonunda kurarsın. Önce bitiren kazanır; hata göstergesi dolan kaybeder.' },
+  hiz: { i: '🏁', ad: 'ONLINE', alt: 'Aynı cümleleri önce kuran kazanır', kural: 'İkiniz de aynı {n} cümleyi kurarsınız: kelimelere sırayla dokun, HAZIRIM’a bas. Önce bitiren kazanır; hata göstergesi dolan kaybeder.' },
   strateji: { i: '🧠', ad: 'STRATEJİ', alt: 'Renkleri diz, doğru kelimeleri seç, büyük patlamayı yap', kural: 'Aynı tahta, aynı cümle, sınırlı hamle. Aynı renkleri kelimelerin yanına topla, doğru kelimeleri kutulara çek ve bombala. Doğru cümle her zaman kazanır; ikiniz de doğruysa çok patlatan kazanır. 3 tur.' },
 };
 // online giriş: önce mod seçimi; bir moddan geri dönülünce (uyarıyla) o modun ekranı
+// 29 Kasım 2026 (kullanıcı isteği): Online tek oyun — Hız ve Strateji seçimi kaldırıldı; doğrudan seviye ve eşleşme ekranı
 function onlineAc(uyari) {
-  if (onlineSonMod) { onlineModAc(onlineSonMod, uyari); return; }
+  onlineModAc('hiz', uyari); return;
   if (G.state !== 'menu') demo();
   Ses.muzik('menu'); Konus.sus();
   const ben = aktifProfil() ? aktifProfil().ad : tt('Sen'), m = kayit.istat.online || 0, g = kayit.istat.onlineGalibiyet || 0;
@@ -360,7 +361,7 @@ function onlineAc(uyari) {
 }
 const LVL_RENK = { A1: '#3cbb4a', A2: '#2b91ea', B1: '#ffbc1f', B2: '#ff8a2a', C1: '#f2453d', C2: '#b04fd8' };
 function onlineModAc(mod, uyari) {
-  mod = mod === 'strateji' ? 'strateji' : 'hiz'; onlineSonMod = mod;
+  mod = 'hiz'; onlineSonMod = mod;
   if (G.state !== 'menu') demo();
   Ses.muzik('menu'); Konus.sus();
   if (SEVIYELER.indexOf(onlineSecLvl) < 0 || !seviyeHak(onlineSecLvl)) onlineSecLvl = sonAcikSeviye();   // yalnız hak edilen seviyeler (kilit.js)
@@ -370,7 +371,7 @@ function onlineModAc(mod, uyari) {
     ${uyari ? `<p class="uyari">${esc(uyari)}</p>` : ''}
     <div class="bolum">${tt('Seviyen')}</div>
     <div class="lvl-karolar" id="o-lvl">${SEVIYELER.map(l => `<button data-l="${l}" class="${l === lvl ? 'secili' : ''}${seviyeHak(l) ? '' : ' kilitli'}" style="--r:${LVL_RENK[l]}"${seviyeHak(l) ? '' : ` aria-label="${l} 🔒"`}>${seviyeHak(l) ? l : '🔒'}</button>`).join('')}</div>
-    <p class="lvl-ad">${esc(seviyeAd(lvl))} · ${tt('rakibin de bu seviyeden olur')}</p>
+    <p class="lvl-ad">${esc(tt(seviyeAd(lvl)))} · ${tt('rakibin de bu seviyeden olur')}</p>
     <button class="big hizli-btn" id="o-hizli">${tt('🎲 HIZLI EŞLEŞ')}<small>${tt('Bu seviyede bekleyen biriyle')}</small></button>
     <div class="secenek-ikili">
       <button class="secenek" id="o-bot"><i>🤖</i><b>${tt('Bilgisayar')}</b><small>${tt('Hemen oyna')}</small></button>
@@ -379,7 +380,7 @@ function onlineModAc(mod, uyari) {
     <div class="kod-satir"><input id="o-kod" class="giris kod" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="${tt('Kod')}" autocomplete="off"><button class="sec" id="o-katil">${tt('KATIL')}</button></div>
     ${mod === 'strateji' ? `<button class="sec genis-btn" id="o-yol">${tt('🧩 Bölüm Yolu · tek kişilik bulmacalar')} · ⭐ ${yolYildizToplam()}</button><button class="sec genis-btn" id="o-rehber">${tt('📘 Nasıl oynanır? (alıştırma)')}</button>` : ''}
     <p class="aciklama kucuk">${tt('İkiniz de internete bağlı olmalısınız. Bağlantı ücretsiz genel sunucular üzerinden kurulur; bazen bağlanmak birkaç saniye sürebilir.')}</p>`, '', 'online');
-  $('#o-geri').onclick = () => { onlineSonMod = null; onlineAc(); };
+  $('#o-geri').onclick = () => { onlineSonMod = null; acilisAc(); };
   const oy = $('#o-yol'); if (oy) oy.onclick = () => { sesAc(); Ses.cal('tik', { ses: 0.5 }); yolHaritaAc(); };
   card.querySelectorAll('#o-lvl button').forEach(b => b.onclick = () => { if (!seviyeHak(b.dataset.l)) { Ses.cal('geri', { ses: 0.4 }); not(tt('{l} için önce {s} Seviye Sınavı’nı geç (Kariyer ya da Bölüm Yolu).', { l: b.dataset.l, s: sinavSeviye(b.dataset.l) })); return; } onlineSecLvl = b.dataset.l; Ses.cal('tik', { ses: 0.4 }); onlineModAc(mod); });
   $('#o-hizli').onclick = () => { sesAc(); eslesmeBaslat(mod, lvl); };

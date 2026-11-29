@@ -34,7 +34,7 @@ function ilkKarsila() {
   Ses.muzik('menu'); Konus.sus();
   goster(`<div class="ilk-karsila">${logoHtml('')}
     <div class="sub">${tt('HOŞ GELDİN!')}</div>
-    <p class="aciklama ortali">${tt('İngilizceyi cümle kurarak öğren: Türkçesini duy, İngilizce kelime karolarını tahtada sırayla yan yana diz.')}</p>
+    <p class="aciklama ortali">${tt('İngilizceyi cümle kurarak öğren: Türkçesini duy, İngilizce kelimelere sırayla dokun, HAZIRIM’a bas.')}</p>
     <button class="big" id="ilk-bas">${tt('İLK CÜMLENİ KUR ▶')}</button>
     <p class="aciklama kucuk ortali">${tt('Yaklaşık yarım dakika sürer. Sesin açık olsun.')}</p>
     <div class="skip" id="ilk-gec">${tt('Rehberi geç, profil aç ›')}</div></div>`, '', 'ilkKarsila');
@@ -65,11 +65,12 @@ function ilkTik(dt) {
     if (R.tahtaHazir) {
       if (d.sonAdim !== d.adim) { d.sonAdim = d.adim; d.bekleT = 0; d.ipucu = false; d.uyariT = 0; }   // yeni kelime: eski uyarı silinir
       d.bekleT += dt;
-      const need = hedefDizi(R), k = R.zincir ? R.zincir.k : 1, kelime = need[Math.min(k, need.length - 1)];
+      const need = hedefDizi(R), k = R.diz ? dizDolu(R) : (R.zincir ? R.zincir.k : 1), kelime = need[Math.min(k, need.length - 1)];
       const ipucu = d.adim === 0 || d.ipucu || d.bekleT > 2.5;
       if (ipucu && !G.surukle) { const h = ipucuHamle(R); if (h) G.ipucu = { h, t: 0.3, R }; }
-      if (d.adim === 0) m = tt('“{k}” kelimesini tut ve parlayan yere sürükle.', { k: kelime });
-      else m = ipucu ? tt('İpucu: “{k}” kelimesini dizinin sağına sürükle.', { k: kelime }) : tt('Sıradaki kelime hangisi? Onu dizinin sağına sürükle.');
+      if (R.diz && dizTamamMi(R)) m = tt('Cümlen hazır! HAZIRIM düğmesine bas.');   // diz.js: dokun-diz
+      else if (d.adim === 0) m = tt('“{k}” kelimesine dokun: aşağıdaki kutucuğa uçar.', { k: kelime });
+      else m = ipucu ? tt('İpucu: “{k}” kelimesine dokun.', { k: kelime }) : tt('Sıradaki kelime hangisi? Ona dokun.');
     } else if (d.adim === 0) m = tt('Önce Türkçesini dinle. Sonra İngilizcesini kelime kelime kuracaksın.');
   }
   if (d.uyariT > 0 && m) m = d.uyari;
@@ -81,7 +82,7 @@ function ilkKocYaz(m) {
   const el = document.getElementById('koc'); if (!el) return;
   if (el.dataset.m !== m) { el.dataset.m = m; el.textContent = m; el.classList.toggle('show', !!m); }
   if (!m) return;
-  const T = G.T, alt = T ? T.y + T.rows * T.ch + 8 : L.in.y + L.in.h * 0.8;
+  const T = G.T, g = G.R && G.R.diz ? dizGeo(G.R) : null, alt = g ? g.alt + 6 : T ? T.y + T.rows * T.ch + 8 : L.in.y + L.in.h * 0.8;
   el.style.top = Math.round(alt) + 'px';
   el.style.maxWidth = Math.round(Math.min(L.in.w - 8, W - 16)) + 'px';
 }

@@ -537,6 +537,16 @@ python3 testler/calistir.py modlar dil # yalnız seçilenler
 - Ana menüde KARİYER ve ONLINE'ın altında 🐠 AKVARYUMUM (baştan açık; balık hakkı varken nabız gibi atar; tür / balık sayısı, aç uyarısı).
 - Duraklat: DEVAM · 💾 KAYDET VE ÇIK (Kariyer) · ✖ KAYDETMEDEN ÇIK (yarım bölüm kaydı silinir, bölüm baştan) · 🏠 ANA MENÜ (kaydedip açılış ekranına; yarım bölüm Kariyer'de bekler).
 
+## Dokun-diz, HAZIRIM ve patlatma bonusu (diz.js) — 29 Kasım 2026
+- Kullanıcı isteği: cümlede ve kelimede altta kutucuklar; doğru parçaya dokununca kutucuğa fırlar; sonunda HAZIRIM; yanlışsa jeton kaybı; doğruysa renkli bloklarla patlatıp jeton çoğaltma. Online'da Hız ve Strateji kalktı: Online tek oyun (aynı dokun-diz yarışı).
+- kur / test (harf) / tanis turlarında R.diz: { yuva, faz: diz → bonus → bitti }. Sürükleme kapalı (hamle / suruklenebilir); hatayı bul (sav) eskisi gibi.
+- Cümlede olmayan karo uçmaz, sallanır, gösterge +1 (rehber ve tanışmada cezasız). Dolu kutucuğa dokununca karo tahtaya döner.
+- HAZIRIM: doğru → +5 🪙 (DIZ_JETON), puan, olaylar (dogruHamle her parça, cumleTamam), sonra PATLATMA BONUSU: bloklar sırayla dokunulan karonun yerine konur, 3+ aynı renk değince patlar, patlayan her karo +1 🪙 × zincir (renkPatlat → dizBonusPatladi); bloklar bitince ya da BİTİR (en çok 25 sn) tur kapanır.
+  Yanlış → −3 🪙 (0'ın altına inmez), gösterge +2, doğrusu gösterilir, tur biter (bonus yok). Rehber, seviye testi ve tanışmada jeton ve bonus yok.
+- Online: onlineAc doğrudan seviye / eşleşme ekranı; strateji motoru Bölüm Yolu'nda yaşıyor (botMacBaslat('strateji') testlerde).
+- Bot (testler/bot.js) ipucuHamle'den {dokun} / {hazir} / {yuvaGeri} / {bonus} alır. Test: diz.
+- Sesli yönerge metni ("İngilizce kelimeleri sırayla yan yana diz") kullanıcının kendi ses kaydı olduğu için değiştirilmedi.
+
 ## Yayınlama
 
 - Tek dosya: kökteki `index.html` (ya da `kaynak/tek/index.html`) herhangi bir yerde açılır.

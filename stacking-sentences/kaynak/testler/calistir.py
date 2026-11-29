@@ -351,15 +351,20 @@ def dokunma(b):
         dogru(r['n'] >= 6, f'{vw}x{vh} düğmeler görünmüyor ({r["n"]})')
         esit(r['disari'], [], f'{vw}x{vh} ekran dışında'); esit(r['ortulu'], [], f'{vw}x{vh} ortası başka düğmenin altında')
         esit((r['cak'], r['tahta']), ([], True), f'{vw}x{vh} tahta düğmelerin altında ya da ekran dışında')
-        # sürükleme ve dokun-dokun: oyunun hamle işlevi bu iki hücreyle çağrılır
-        s.js("window.__hamleler = []; (() => { const o = hamle; window.hamle = (a, b) => { __hamleler.push([a, b]); return o(a, b); }; })(); G.R.sure = 0")
-        x1, y1 = s.js(f'{HUCRE}({{r: 0, c: 0}})'); x2, y2 = s.js(f'{HUCRE}({{r: 1, c: 2}})')
-        s.pg.mouse.move(x1, y1); s.pg.mouse.down(); s.pg.mouse.move(x2, y2, steps=5); s.pg.mouse.up(); s.pg.wait_for_function('!tahtaMesgul()', timeout=4000)
-        x3, y3 = s.js(f'{HUCRE}({{r: 2, c: 1}})'); x4, y4 = s.js(f'{HUCRE}({{r: 0, c: 3}})')
-        s.pg.touchscreen.tap(x3, y3); s.pg.touchscreen.tap(x4, y4)
-        esit(s.js('__hamleler.map(h => [h[0].r, h[0].c, h[1].r, h[1].c])'), [[0, 0, 1, 2], [2, 1, 0, 3]], f'{vw}x{vh} sürükleme / dokun-dokun')
+        # dokun-diz (diz.js): cümlenin kelimesine dokununca kutucuğa uçar; kutucuğa dokununca tahtaya döner; kutucuklar ekranda ve düğmelerin üstünde
+        s.js("G.R.sure = 0; window.__botStep = () => {}")   # bot oynamasın: kutucukları test dolduruyor
+        for _ in range(40):
+            h = s.js("(() => { const h = dizIpucu(G.R); return h && h.dokun && !tahtaMesgul() ? h.dokun : null; })()")
+            if h: break
+            s.js('__ff(0.3, 0, () => false)')
+        x1, y1 = s.js(f"{HUCRE}({{r: {h['r']}, c: {h['c']}}})"); s.pg.touchscreen.tap(x1, y1); s.pg.wait_for_timeout(100)
+        esit(s.js('dizDolu(G.R)'), 1, f'{vw}x{vh} dokununca kutucuğa gitmedi')
+        g = s.js("(() => { const g = dizGeo(G.R), k = g.kutu[0], pw = document.getElementById('pow').getBoundingClientRect(); return { x: k.x + k.w / 2, y: k.y + k.h / 2, alt: g.alt, ust: L.land ? innerHeight : pw.top }; })()")
+        dogru(g['alt'] <= g['ust'] + 1, f'{vw}x{vh} kutucuklar alt panelin altında: {g}')
+        s.js('__ff(0.6, 0, () => !tahtaMesgul())'); s.pg.touchscreen.tap(g['x'], g['y']); s.pg.wait_for_timeout(100)
+        esit(s.js('dizDolu(G.R)'), 0, f'{vw}x{vh} kutucuğa dokununca geri dönmedi')
         esit(s.hatalar(), [], 'JS hataları'); s.kapat()
-    return '3 ekran boyutunda düğmeler ve tahta doğru; sürükleme ve dokun-dokun hamle yapıyor'
+    return '3 ekran boyutunda düğmeler, tahta ve kutucuklar doğru; dokun → kutucuk, kutucuk → tahta'
 
 @test
 def online(b):
@@ -370,9 +375,9 @@ def online(b):
         S = json.dumps(['ws://127.0.0.1:18931/mqtt', 'ws://127.0.0.1:18932/mqtt'])
         A = Sayfa(b, pid='pa', ad='Ayşe', init=[f'window.TE_SUNUCULAR = {S};'])
         B = Sayfa(b, pid='pb', ad='Ali', init=[f'window.TE_SUNUCULAR = {S};'])
-        A.pg.tap('#a-online'); A.pg.tap('#o-hiz'); A.pg.tap('#o-kur'); A.pg.wait_for_function("Ag.durum() === 'acik'", timeout=15000)
+        A.pg.tap('#a-online'); A.pg.tap('#o-kur'); A.pg.wait_for_function("Ag.durum() === 'acik'", timeout=15000)
         kod = A.js('OD.kod')
-        B.pg.tap('#a-online'); B.pg.tap('#o-hiz'); B.pg.fill('#o-kod', kod); B.pg.tap('#o-katil')
+        B.pg.tap('#a-online'); B.pg.fill('#o-kod', kod); B.pg.tap('#o-katil')
         B.pg.wait_for_function('!!OD.rakip', timeout=20000); A.pg.wait_for_function('!!OD.rakip', timeout=5000)
         esit(A.js('OD.rakip.ad'), 'Ali', 'ev sahibi rakibi'); esit(B.js('OD.rakip.ad'), 'Ayşe', 'misafir rakibi')
         for p, e in ((A, 0.05), (B, 0.3)): p.js(f"window.__bt = setInterval(() => __botStep({e}), 40); 0")
@@ -429,9 +434,9 @@ def online(b):
         esit((A.js('D.r.lvl'), B.js('D.r.lvl')), ('A1', 'A1'), 'farklı seviyeler: maç düşük seviyede')
         esit(A.js('JSON.stringify(D.online.liste)'), B.js('JSON.stringify(D.online.liste)'), 'genişleyen eşleşmede cümle listesi')
         # kimse gelmezse bilgisayara karşı kendiliğinden başlar (test için 3 sn)
-        B.js("odadanCik(); kayit.strRehber = true; window.__esBotSn = 3; onlineModAc('strateji')"); B.pg.wait_for_timeout(200); B.pg.tap('#o-hizli')
+        B.js("odadanCik(); window.__esBotSn = 3; onlineModAc('hiz')"); B.pg.wait_for_timeout(200); B.pg.tap('#o-hizli')
         B.pg.wait_for_function("ekran === 'eslesme' && /bilgisayar|computer/i.test(document.getElementById('es-not').textContent)", timeout=3000)
-        B.pg.wait_for_function('!!STR && STR.rakip.bot', timeout=8000); esit(B.js('ES.aktif'), False, 'eşleşme durmadı')
+        B.pg.wait_for_function('!!(D && D.online && OD.bot)', timeout=8000); esit(B.js('ES.aktif'), False, 'eşleşme durmadı')
         esit(A.hatalar(), [], 'JS hataları A (geniş eşleşme)'); esit(B.hatalar(), [], 'JS hataları B (bilgisayara geçiş)')
         A.kapat(); B.kapat()
         return f'oda {kod}: A {ka}, B {kb}; yanlış kod uyarısı; strateji odası {kod2}: {sa[0]} / {sb[0]}, puanlar {sa[1]} – {sa[2]}; hızlı eşleşme A2 tamam; A1 × B1 beklendikçe A1 seviyesinde eşleşti; kimse gelmeyince bilgisayara geçti'
@@ -477,7 +482,7 @@ def strateji(b):
       const p = strPatlamaPlani(T, ['A']); return [p.adimlar[0].hucreler.sort(), p.adimlar[0].puan, strDogruMu(T, [T.h[6]]), strDogruMu(T, [T.h[7]])]; })()""")
     esit(bp, [[3, 6, 7], 30, True, False], 'bomba patlaması ve doğruluk')
     # bilgisayara karşı maç (ekrandan)
-    s.js('acilisAc()'); s.pg.tap('#a-online'); s.pg.tap('#o-strateji'); s.pg.tap('#o-lvl button[data-l="A1"]'); s.pg.tap('#o-bot')
+    s.js("acilisAc(); botMacBaslat('strateji', 'A1')"); s.pg.wait_for_timeout(300)   # strateji online'dan kalktı (motor Bölüm Yolu'nda)
     dogru(s.js('!!STR && STR.rakip.bot'), 'bilgisayar maçı açılmadı'); s.foto('strateji_kural'); s.pg.tap('#st-basla')
     esit(s.js('STR.R.hamle'), s.js('STR.R.T.n + 6'), 'hamle hakkı')
     # sürükle: karoyu boş olmayan bir hücreye
@@ -536,7 +541,7 @@ def strateji_rehber(b):
     kayma, tuzak uyarısı, kutular, bomba; bitince kurallar kartı ve maç; bir daha açılmaz (kalıcı); strateji ekranından yeniden açılır, Geç ile döner; İngilizce."""
     s = Sayfa(b)
     esit(s.js('kayit.strRehber'), False, 'yeni oyuncuda alıştırma görülmüş')
-    s.pg.tap('#a-online'); s.pg.tap('#o-strateji'); s.pg.tap('#o-bot'); s.pg.wait_for_timeout(300)
+    s.js("botMacBaslat('strateji', sonAcikSeviye())"); s.pg.wait_for_timeout(300)   # strateji online'dan kalktı
     dogru(s.js('!!(STR && STR.R && STR.R.rehber)') and s.js("!!document.querySelector('.st-koc')"), 'ilk maçta alıştırma açılmadı'); s.foto('rehber_1')
     esit(s.js('strTasiOyuncu(23, 2)'), False, 'bilgi adımında taşıma yapıldı')
     s.pg.tap('#rh-ileri'); s.pg.wait_for_timeout(450)
@@ -566,8 +571,8 @@ def strateji_rehber(b):
     esit(s.js('kayit.strRehber'), True, 'alıştırma kalıcı değil')
     s.js("botMacBaslat('strateji', 'A2')"); dogru(s.js("!!document.getElementById('st-basla') && !document.querySelector('.st-koc')"), 'alıştırma ikinci kez açıldı')
     # strateji ekranından yeniden; Geç ile geri
-    s.js("strKapat(); onlineModAc('strateji')"); s.pg.tap('#o-rehber'); dogru(s.js("!!document.querySelector('.st-koc')"), 'Nasıl oynanır alıştırmayı açmadı')
-    s.pg.tap('#rh-gec'); s.pg.wait_for_timeout(200); esit((s.js('STR'), s.js('ekran')), (None, 'online'), 'Geç ile strateji ekranına dönüş')
+    s.js("strKapat(); strRehberTek()"); dogru(s.js("!!document.querySelector('.st-koc')"), 'Nasıl oynanır alıştırmayı açmadı')   # online'da strateji yok: alıştırma doğrudan
+    s.pg.tap('#rh-gec'); s.pg.wait_for_timeout(200); esit(s.js('STR'), None, 'Geç ile alıştırmadan çıkış')
     # İngilizce: bütün koç yazılarının çevirisi var
     eksik = s.js("REHBER.filter(a => !(a.m in DIL_SOZLUK.en)).map(a => a.m)"); esit(eksik, [], 'çevirisi olmayan koç yazısı')
     esit(s.hatalar(), [], 'JS hataları'); s.kapat()
@@ -1153,7 +1158,7 @@ def olcum(b):
 def hiz_bot(b):
     """HIZ: seviye seçimi ve bilgisayara karşı maç: seçilen seviyenin cümleleri, bilgisayar cümleleri zamanla bitirir, karar ve sonuç ekranı."""
     s = Sayfa(b)
-    s.pg.tap('#a-online'); s.pg.tap('#o-hiz'); s.pg.tap('#o-lvl button[data-l="B1"]'); s.pg.tap('#o-bot')
+    s.pg.tap('#a-online'); s.pg.tap('#o-lvl button[data-l="B1"]'); s.pg.tap('#o-bot')
     esit((s.js('D.online && D.r.lvl'), s.js('OD.bot')), ('B1', True), 'B1 bilgisayar maçı')
     dogru(all(s.js('D.online.liste.map(a => sAl(a).kaynak.indexOf("B1") === 0)')), 'cümleler B1 değil')
     r = s.js('__ff(900, 0.05, () => !!(D.online.benim || D.online.karar))'); dogru(r['done'], 'maç bitmedi')
@@ -1225,7 +1230,7 @@ def dil(b):
     s.pg.reload(); s.bekle(); esit(s.js('arayuzDili'), 'en', 'dil kalıcı değil'); s.kapat()
     m, h = ekranlari_topla(b, 'en')
     esit(h, [], 'JS hataları (İngilizce)')
-    beklenen = {'acilis': ['CAREER', 'ONLINE', '⚙ Settings', 'Level Path'], 'profil': ['💾 SAVE GAME'], 'online': ['SPEED', 'STRATEGY', 'PLAY ›'], 'online_hiz': ['Create room', 'JOIN', '🎲 QUICK MATCH'], 'online_strateji': ['STRATEGY', 'Computer'],
+    beklenen = {'acilis': ['CAREER', 'ONLINE', '⚙ Settings', 'Level Path'], 'profil': ['💾 SAVE GAME'], 'online': ['ONLINE', 'Create room', 'JOIN'], 'online_hiz': ['Create room', 'JOIN', '🎲 QUICK MATCH'],
                 'kariyer_duraklat': ['PAUSED', 'RESUME'], 'kariyer_sonuc': ['SCORE', 'CAREER'], 'nasil_1': ['HOW TO PLAY?', 'GOAL'],
                 'tuval': ['SCORE:', 'GOAL', 'Sentences', 'BUILD THE SENTENCE · Put the English'], 'ilk_karsila': ['BUILD YOUR FIRST SENTENCE'],
                 'ilk_sonuc': ['FIRST SENTENCE DONE!', 'SAVE AND CONTINUE'], 'ilk_hedef': ['YOUR DAILY GOAL', 'Casual · 20 XP']}
@@ -1530,6 +1535,58 @@ def kolay(b):
     return ', '.join(f"{x['L']} {x['n']}" for x in r) + ' bölüm; A1 3 kelimeyle başlar; yardım kademeli; ilerleme taşındı'
 
 @test
+def diz(b):
+    """DOKUN-DİZ ve HAZIRIM: cümlenin kelimesine dokununca kutucuğa uçar, tuzağa dokununca uçmaz (gösterge dolar); kutucuğa dokununca geri döner;
+    doğru HAZIRIM +5 jeton ve PATLATMA BONUSU (bloklar tahtaya, patlayan her karo jeton, bloklar bitince tur biter); yanlış sıra −3 jeton,
+    gösterge 2 dilim, doğrusu gösterilir, bonus yok; kelime paketinde harflerle aynı; Online tek oyun (Hız / Strateji seçimi yok)."""
+    s = Sayfa(b)
+    def basla(r):
+        s.js(f"window.__botStepOrj = window.__botStepOrj || window.__botStep; dojoBaslat({r}); window.__botStep = () => {{}}"); s.js("__ff(12, 0, () => G.R && G.R.tahtaHazir && !tahtaMesgul() && G.R.diz)")
+        for _ in range(60):   # eksik kelime yukarıdan inebilir
+            if not s.js("dizKalan(G.R).some(t => !karolar(G.T, k => k.txt === t && !k.dus).length)"): break
+            s.js('__ff(0.5, 0, () => false)')
+    def doldur(ters=False):
+        need = s.js('hedefDizi(G.R)'); sira = list(range(len(need)))
+        if ters: sira = sira[::-1]
+        for i in sira:
+            s.js(f"(() => {{ const t = hedefDizi(G.R)[{i}], k = karolar(G.T, q => q.txt === t && !q.dus && G.R.diz.yuva.indexOf(q) < 0)[0]; dokun({{ r: k.r, c: k.c }}); }})()"); s.js('__ff(0.3, 0, () => false)'); s.js('__ff(3, 0, () => !tahtaMesgul())')
+    basla("seviyeRakipleri('A1')[6]")
+    j0 = s.js('kayit.jeton = 50'); g0 = s.js('G.hata')
+    tuz = s.js("(() => { const k = karolar(G.T, q => dizKalan(G.R).indexOf(q.txt) < 0)[0]; dokun({ r: k.r, c: k.c }); return [dizDolu(G.R), G.hata]; })()")
+    dogru(tuz[0] == 0 and tuz[1] > g0, f'tuzak: kutucuğa gitti ya da gösterge dolmadı {tuz}')
+    s.js('__ff(0.6, 0, () => !tahtaMesgul())'); doldur()
+    dogru(s.js('dizTamamMi(G.R)') and s.js("getComputedStyle(document.getElementById('diz-hazir')).display !== 'none'"), 'HAZIRIM görünmüyor')
+    s.js("dizYuvaGeri(G.R, 0)"); esit(s.js('dizDolu(G.R)'), len(s.js('hedefDizi(G.R)')) - 1, 'kutucuktan geri dönmedi'); s.js('__ff(0.6, 0, () => !tahtaMesgul())')
+    s.js("(() => { const t = hedefDizi(G.R)[0], k = karolar(G.T, q => q.txt === t && !q.dus && G.R.diz.yuva.indexOf(q) < 0)[0]; dokun({ r: k.r, c: k.c }); })()"); s.js('__ff(0.5, 0, () => !tahtaMesgul())')
+    s.foto('diz_hazir'); s.js("document.getElementById('diz-hazir').click()")
+    esit((s.js('G.R.diz.faz'), s.js('kayit.jeton')), ('bonus', 55), 'doğru HAZIRIM: +5 jeton ve bonus')
+    for _ in range(20):
+        h = s.js("G.R && G.R.diz && G.R.diz.faz === 'bonus' && !tahtaMesgul() ? dizIpucu(G.R) : null")
+        if h: s.js(f"dokun({json.dumps(h['bonus'])})")
+        s.js('__ff(0.8, 0, () => false)')
+        if s.js("!G.R || !G.R.diz || G.R.diz.faz !== 'bonus'"): break
+    s.foto('diz_bonus')
+    dogru(s.js("!G.R.diz || G.R.diz.faz !== 'bonus'"), 'bonus bitmedi'); dogru(s.js('kayit.jeton') >= 55, 'bonus jetonu')
+    # yanlış sıra
+    s.js("__ff(30, 0, () => { if (dzAcik) dzAcik.kapat(); return G.R && G.R.tahtaHazir && G.R.diz && G.R.diz.faz === 'diz' && G.R.tip === 'kur' && dizDolu(G.R) === 0 && !tahtaMesgul(); })")
+    if s.js("G.R && G.R.tip === 'kur' && G.R.diz && G.R.diz.faz === 'diz' && new Set(hedefDizi(G.R)).size > 1"):
+        for _ in range(60):
+            if not s.js("dizKalan(G.R).some(t => !karolar(G.T, k => k.txt === t && !k.dus).length)"): break
+            s.js('__ff(0.5, 0, () => false)')
+        j1 = s.js('kayit.jeton'); g1 = s.js('G.hata'); doldur(ters=True)
+        s.js("document.getElementById('diz-hazir').click()")
+        dogru(s.js('kayit.jeton') == max(0, j1 - 3) and s.js('G.hata') > g1 and s.js('G.R.bitti') and s.js("G.R.diz.faz") == 'bitti', 'yanlış sıra: −3 jeton, gösterge, tur biter')
+        dogru(s.js('!!G.duz'), 'doğrusu gösterilmedi')
+    # kelime paketi: harfler
+    s.js("dojoBaslat(seviyePaketleri('A1')[0], { kelime: seviyePaketleri('A1')[0] }); window.__botStep = window.__botStepOrj")
+    esit(s.js("__ff(400, 0, () => G.state !== 'playing')")['done'], True, 'kelime paketi bitmedi (bot dokun-diz)')
+    # online tek oyun
+    s.js('acilisAc()'); s.pg.tap('#a-online'); s.pg.wait_for_timeout(200)
+    dogru(s.js("ekran === 'online' && !document.getElementById('o-strateji') && !!document.getElementById('o-bot')"), 'online tek oyun değil')
+    esit(s.hatalar(), [], 'JS hataları'); s.kapat()
+    return 'dokun → kutucuk, tuzak, geri alma, HAZIRIM +5, bonus, yanlış −3, harfler, online tek oyun'
+
+@test
 def tek(b):
     """Kökteki tek dosya (index.html) son kaynaktan üretilmiş ve sesleri, içeriği içeriyor."""
     sonuc = subprocess.run(['sh', os.path.join(KAYNAK, 'build-tek.sh')], capture_output=True, text=True)
@@ -1652,47 +1709,46 @@ def surukle(s, a, b):
 @test
 def ilk(b):
     """İlk 60 saniye: profil yokken rehberli ilk cümle; karolar hızlı gelir, ilk kelime sol başta hazırdır, el işareti yol gösterir;
-    yanlış kelimeyi dizinin sonuna koymak cezasız engellenir; sürükleyerek ve iki karoya dokunarak yerleştirilir; ilk XP isimle açılan profile geçer;
+    cümlede olmayan kelimeye dokunmak cezasız engellenir; dokunarak kutucuklara dizilir, HAZIRIM; ilk XP isimle açılan profile geçer;
     günlük hedef; çıkış, geri ve eski kayıt yolları."""
     s = Sayfa(b, 360, 640, profil=False, init=ELLE)
     esit(s.js('ekran'), 'ilkKarsila', 'A: hiç profil yokken ilk ekran')
     s.foto('ilk_1_karsila')
     t0, ilk_sn = ilk_bas(s)
     dogru(ilk_sn <= 8, f'A: karolar {ilk_sn} sn sonra geldi')
-    r = s.js("""({ icerik: cumleler(seviyeRakipleri('A1')[0].id).includes(G.R.s), n: hedefDizi(G.R).length, mod: bolumModu(), bas: G.T.h[G.T.rows - 2][0].txt, ilk: hedefDizi(G.R)[0],
-      capa: G.T.h[G.T.rows - 2][0].id === G.R.capa, zincir: G.R.zincir && G.R.zincir.k, tr: karolar(G.T).some(k => /[çğıöşüÇĞİÖŞÜ]/.test(k.txt)), sure: G.R.sure, cel: G.R.cel.length })""")
+    r = s.js("""({ icerik: cumleler(seviyeRakipleri('A1')[0].id).includes(G.R.s), n: hedefDizi(G.R).length, mod: bolumModu(), diz: !!G.R.diz, dolu: dizDolu(G.R),
+      tr: karolar(G.T).some(k => /[çğıöşüÇĞİÖŞÜ]/.test(k.txt)), sure: G.R.sure, cel: G.R.cel.length })""")
     dogru(r['icerik'] and r['n'] in (3, 4), f'A: cümle ilk bölümün kısa bir cümlesi değil: {r}')
-    esit((r['bas'] == r['ilk'], r['capa'], r['zincir'], r['mod'], r['sure'], r['cel'], r['tr']), (True, True, 1, 'ilk', 0, 0, False), 'A: ilk kelime sol başta hazır; süre, tuzak ve Türkçe karo yok')
-    sat = s.js('G.T.rows - 2')
-    # B) el işareti hemen: sıradaki kelimeden dizinin sonuna; koç yol gösterir, Türkçe cümleyi kapatmaz
+    esit((r['diz'], r['dolu'], r['mod'], r['sure'], r['cel'], r['tr']), (True, 0, 'ilk', 0, 0, False), 'A: dokun-diz kutucukları boş; süre, tuzak ve Türkçe karo yok')
+    # B) el işareti hemen: sıradaki kelimeye dokun; koç yol gösterir, Türkçe cümleyi kapatmaz
     s.js('__adim(1)')
-    ip = s.js('G.ipucu && G.ipucu.h'); dogru(ip and ip.get('a') and ip.get('b'), f'B: el işareti yok: {ip}')
-    esit((s.js(f"G.T.h[{ip['a']['r']}][{ip['a']['c']}].txt"), ip['b']), (s.js('hedefDizi(G.R)[1]'), {'r': sat, 'c': 1}), 'B: el işareti sıradaki kelimeyi göstermiyor')
-    dogru('kelimesini tut' in s.js(KOC), 'B: koç yazısı yok'); dogru(s.js("document.getElementById('koc').classList.contains('show')"), 'B: koç görünmüyor')
+    ip = s.js('G.ipucu && G.ipucu.h'); dogru(ip and ip.get('dokun'), f'B: el işareti yok: {ip}')
+    esit(s.js(f"G.T.h[{ip['dokun']['r']}][{ip['dokun']['c']}].txt"), s.js('hedefDizi(G.R)[0]'), 'B: el işareti sıradaki kelimeyi göstermiyor')
+    dogru('dokun' in s.js(KOC), 'B: koç yazısı yok'); dogru(s.js("document.getElementById('koc').classList.contains('show')"), 'B: koç görünmüyor')
     pb = s.js('G.promptBox'); kr = s.js("document.getElementById('koc').getBoundingClientRect().toJSON()")
     dogru(kr['top'] >= pb['y'] + pb['h'], f'B: koç Türkçe cümleyi kapatıyor: {kr} {pb}')
     s.foto('ilk_2_el')
-    # C) yanlış kelimeyi dizinin sonuna koymak engellenir: karo geri seker; ceza, gösterge, hata defteri yok
-    yan = s.js("(() => { const k = karolar(G.T, q => !q.zincir && q.txt !== hedefDizi(G.R)[1])[0]; return { r: k.r, c: k.c }; })()")
-    surukle(s, yan, {'r': sat, 'c': 1}); s.js('__adim(0.6)')
-    esit(s.js('G.R.zincir.k'), 1, 'C: yanlış kelime diziye girdi'); dogru('buraya gelmez' in s.js(KOC), 'C: uyarı yok')
+    # C) cümlede olmayan kelimeye dokunmak cezasız engellenir: kutucuğa gitmez; ceza, gösterge, hata defteri yok
+    yan = s.js("(() => { const k = karolar(G.T, q => hedefDizi(G.R).indexOf(q.txt) < 0)[0]; return { r: k.r, c: k.c }; })()")
+    x, y = s.js(f'{HUCRE}({json.dumps(yan)})'); s.pg.touchscreen.tap(x, y); s.js('__adim(0.6)')
+    esit(s.js('dizDolu(G.R)'), 0, 'C: yanlış kelime kutucuğa gitti'); dogru('cümlede yok' in s.js(KOC), 'C: uyarı yok')
     esit((s.js('D.istat.yanlis'), s.js('G.hata'), s.js('kayit.tekrar.length'), s.js('D.hatalar.length')), (0, 0, 0, 0), 'C: ceza verildi')
-    # D) doğru kelimeyi sürükleyince dizi uzar
-    ip = s.js('ipucuHamle(G.R)'); surukle(s, ip['a'], ip['b']); s.js('__adim(0.4)')
-    esit((s.js('G.R.zincir && G.R.zincir.k'), s.js('D.istat.dogru')), (2, 1), 'D: sürükleyerek yerleşmedi')
+    # D) doğru kelimeye dokununca kutucuğa uçar
+    ip = s.js('ipucuHamle(G.R)'); x, y = s.js(f"{HUCRE}({json.dumps(ip['dokun'])})"); s.pg.touchscreen.tap(x, y); s.js('__adim(0.4)')
+    esit(s.js('dizDolu(G.R)'), 1, 'D: dokununca kutucuğa gitmedi')
     # E) sonraki kelime: önce el işareti yok (oyuncu düşünür), 2,5 sn sonra gelir
     n = r['n']
     if n > 2:
         s.js('__adim(0.5)')
         dogru('Sıradaki kelime' in s.js(KOC) and not s.js('!!G.ipucu'), 'E: ikinci kelimede hemen ipucu verildi')
         s.js('__adim(2.4)'); dogru('İpucu' in s.js(KOC) and s.js('!!G.ipucu'), 'E: 2,5 sn sonra ipucu yok')
-    # F) kalan kelimeler iki karoya sırayla dokunarak (dokun-dokun)
-    for _ in range(4):
-        if not s.js("ekran !== 'ilkSonuc' && !!G.R && !G.R.bitti"): break
+    # F) kalan kelimeler dokunarak; sonra HAZIRIM
+    for _ in range(8):
         ip = s.js('ipucuHamle(G.R)')
-        for h in (ip['a'], ip['b']):
-            x, y = s.js(f'{HUCRE}({json.dumps(h)})'); s.pg.touchscreen.tap(x, y); s.js('__adim(0.1)')
-        s.js('__adim(0.5)')
+        if not ip or ip.get('hazir'): break
+        x, y = s.js(f"{HUCRE}({json.dumps(ip['dokun'])})"); s.pg.touchscreen.tap(x, y); s.js('__adim(0.6)')
+    dogru('HAZIRIM' in s.js(KOC) and s.js("getComputedStyle(document.getElementById('diz-hazir')).display !== 'none'"), 'F: HAZIRIM görünmüyor')
+    s.js("document.getElementById('diz-hazir').click()")
     dogru(s.js("__adim(6, () => !!dzAcik)") and 'happy' in s.js("document.getElementById('dizilis').innerText"), 'F: İngilizce dizilişi kartı çıkmadı')
     s.pg.tap('#dizilis')
     dogru(s.js("__adim(20, () => ekran === 'ilkSonuc')"), 'F: sonuç ekranı açılmadı')
@@ -1718,7 +1774,7 @@ def ilk(b):
     # I) hızlı oynayan biri: karolar yağdıktan sonra sonuç ekranına kadar
     s = Sayfa(b, 390, 844, profil=False, init=ELLE)
     t0, _ = ilk_bas(s)
-    hizli = s.js("""__adim(60, () => { if (dzAcik) dzAcik.kapat(); if (G.R && !G.R.bitti && hamleSerbest()) { const h = ipucuHamle(G.R); if (h) hamle(h.a, h.b); }
+    hizli = s.js("""__adim(60, () => { if (dzAcik) dzAcik.kapat(); if (G.R && !G.R.bitti && hamleSerbest()) { const h = ipucuHamle(G.R); if (h && h.hazir) dizHazir(); else if (h && h.dokun) dokun(h.dokun); }
                     return ekran === 'ilkSonuc'; })""")
     dogru(hizli and hizli - t0 <= 30, f'I: rehberli cümle {hizli and hizli - t0} sn sürdü'); sure = round(hizli - t0, 1)
     # J) duraklat → çık: karşılamaya döner; rehberi geç → isim formu → geri: karşılama; Escape karşılamada bir şey yapmaz
@@ -1734,7 +1790,7 @@ def ilk(b):
     s = Sayfa(b)
     esit(s.js('ekran'), 'acilis', 'K: profil varken açılış'); s.js('profilSil(profiller.aktif); profilsizAc()'); esit(s.js('ekran'), 'ilkKarsila', 'K: son profil silinince')
     esit(s.hatalar(), [], 'K: JS hataları'); s.kapat()
-    return f'karolar {ilk_sn:.1f} sn sonra yağdı; hızlı oyuncu {sure} sn\'de bitirdi; engeller cezasız; sürükleme ve dokun-dokun; +6 XP profile geçti; hedef 20 → halka 6/20'
+    return f'karolar {ilk_sn:.1f} sn sonra yağdı; hızlı oyuncu {sure} sn\'de bitirdi; engeller cezasız; dokun-diz ve HAZIRIM; +6 XP profile geçti; hedef 20 → halka 6/20'
 
 # ---------------------------------------------------------------- ünite haritası (harita.js)
 # A1: ilk ünite (6 bölüm) bitmiş, 2. ünitede 2 bölüm bitmiş, 3. bölüm sıradaki; ilk paket yarı öğrenilmiş, ikinci açık

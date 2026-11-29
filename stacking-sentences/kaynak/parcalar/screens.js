@@ -124,7 +124,7 @@ function acilisAc() {
       ${kis('a-rozet', '🏅', tt('Rozet'), rozetSay() + '/' + ROZETLER.length, false, '')}
     </div>
     <button class="ana-buyuk kariyer" id="a-kariyer"><i>🏆</i><span><b>${tt('KARİYER')}</b><small>${kariyerAlt}</small></span><em>▶</em></button>
-    <button class="ana-buyuk online" id="a-online"><i>🏁</i><span><b>${tt('ONLINE')}</b><small>${tt('⚡ Hız · 🧠 Strateji')}</small></span><em>▶</em></button>
+    <button class="ana-buyuk online" id="a-online"><i>🏁</i><span><b>${tt('ONLINE')}</b><small>${tt('Cümle yarışı · arkadaşınla ya da rakiple')}</small></span><em>▶</em></button>
     <button class="ana-buyuk akvaryum${akv().bekleyen ? ' hazir' : ''}" id="a-akv"><i>🐠</i><span><b>${tt('AKVARYUMUM')}</b><small>${akv().bekleyen ? '🎣 ' + tt('{n} balık tutma hakkın var!', { n: akv().bekleyen }) : akvAdet() ? tt('{n} / {t} tür', { n: akvTurSay(), t: BALIKLAR.length }) + ' · ' + tt('{n} balık', { n: akvAdet() }) + (akvAclik() >= 1 && !gorevBugunTamam() ? ' · 😟 ' + tt('aç') : '') : tt('Bölüm bitir, balık tut!')}</small></span><em>▶</em></button>
     <button class="harita-link" id="a-yol">🧩 ${tt('Bölüm Yolu · strateji bulmacaları')} · ⭐ ${yolYildizToplam()}</button>
     ${ozellikSiradakiHtml()}
@@ -569,27 +569,27 @@ const SLIDES = [
       ${MG(6, MK('HOT', 0) + MK('ICE', 3) + MK('TEA', 4) + MK('SHE', 2) + MK('COLD', 1) + MK('MILK', 0) +
         MK('I', 3, 'z') + MK('DRINK', 2, 'z') + MK('HOT', 1, 'z') + MK('COFFEE', 4, 'gel', '--dx:-40px;--dy:-29px') + MK('AND', 0) + MK('WATER', 2) +
         MK('DRANK', 1) + MK('SUGAR', 3) + MK('CUP', 0) + MK('IS', 4) + MK('FAST', 2) + MK('YOU', 1), 34)}`,
-    txt: `Önce ne yapacağın kısaca sesli söylenir ve Türkçe cümle yazılır. Sonra tahtaya İngilizce kelime karoları düşer. Doğru kelimeyi <b>parmağınla tut ve sürükle</b>. Kelimeleri bir sırada <b>soldan sağa</b>, yan yana diz. Doğru dizdiklerin <b class="gold">altın</b> gibi parlar. Cümle bitince karolar <b>patlar</b>. Türkçe yazıya dokunursan sesli dinlersin.` },
+    txt: `Önce ne yapacağın kısaca sesli söylenir ve Türkçe cümle yazılır. Sonra tahtaya İngilizce kelime karoları düşer. Cümlenin kelimelerine <b>sırayla dokun</b>: her biri tahtanın altındaki <b>kutucuğa</b> uçar. Yanlış sıraya koyduğun kelimeye kutucukta dokunursan geri döner. Kutucuklar dolunca <b class="gold">HAZIRIM</b>’a bas. Doğruysa <b>🪙 jeton</b> kazanırsın, yanlışsa jeton kaybedersin. Türkçe yazıya dokunursan sesli dinlersin.` },
   { t: 'TUZAK KELİMELER', demo: `<div class="dtr" style="top:6px">“Ben sıcak kahve içerim.”</div>
       ${MG(4, MK('I', 3, 'z') + MK('DRINKS', 0, 'sek', '--dx:44px') + MK('COFFEE', 4) + MK('AM', 1), 44)}
       <div class="p3" style="top:96px;color:#ffb0b8;text-shadow:0 0 8px #ff3048">YANLIŞ KELİME!</div>`,
-    txt: `Tahtada <b>tuzak</b> kelimeler de var. Örneğin <i>drink</i> yerine <i>drinks</i>. Yanlış kelimeyi koyarsan karo <b>geri seker</b> ve doğrusu anlatılır. Bazı kelimeler biraz sonra <b>yukarıdan düşer</b>; bulamazsan biraz bekle.` },
+    txt: `Tahtada <b>tuzak</b> kelimeler de var. Örneğin <i>drink</i> yerine <i>drinks</i>. Cümlede olmayan bir kelimeye dokunursan kutucuğa gitmez, <b>sallanır</b> ve hata göstergesi biraz dolar. Bazı kelimeler biraz sonra <b>yukarıdan düşer</b>; bulamazsan biraz bekle.` },
   { t: 'HATAYI BUL', demo: `${MG(4, MK('GOES', 2, 'gel', '--dx:46px;--dy:-34px') + MK('TEA', 0) + MK('RUN', 3) + MK('CAT', 4), 22)}
       ${MG(4, MK('SHE', 0, 'k') + MK('GO', 0, 'k') + MK('TO', 0, 'k') + MK('SCHOOL', 0, 'k'), 86)}`,
     txt: `Bazen tahtanın altında <b>yanlışı olan</b> bir İngilizce cümle durur. Doğru kelimeyi tahtada bul ve <b>yanlış kelimenin üstüne sürükle</b>. Cümlede fazladan bir kelime varsa o kelimeye <b>dokun</b>.` },
   { t: 'KELİME PAKETLERİ', demo: `<div class="ctxt" style="top:4px;color:#ffe48a;font-size:16px">“raf” · isim</div>
       ${MG(6, MK('S', 3, 'z') + MK('H', 1, 'z') + MK('E', 4, 'z') + MK('L', 2, 'gel', '--dx:0px;--dy:30px') + MK('K', 0) + MK('A', 3) +
         MK('O', 1) + MK('T', 2) + MK('R', 0) + MK('F', 4) + MK('N', 3) + MK('I', 2), 34)}`,
-    txt: `Yeni kelime önce bir <b>kartta</b> gösterilir; dinlemek için yazıya dokun. Sonra o kelimenin <b>harflerini</b> tahtada bulup soldan sağa yan yana dizersin. Bazen Türkçesini, bazen İngilizcesini, bazen de cümledeki <b>boşluğa</b> gelen kelimeyi dizersin. Ne yapacağın her seferinde <b>sesli söylenir</b>.` },
+    txt: `Yeni kelime önce bir <b>kartta</b> gösterilir; dinlemek için yazıya dokun. Sonra o kelimenin <b>harflerine</b> sırayla dokunursun; harfler kutucuklara uçar, sonra <b>HAZIRIM</b>’a basarsın. Bazen Türkçesini, bazen İngilizcesini, bazen de cümledeki <b>boşluğa</b> gelen kelimeyi kurarsın. Ne yapacağın her seferinde <b>sesli söylenir</b>.` },
   { t: 'SÜRE VE HATA GÖSTERGESİ', demo: `<div class="ctxt" style="top:10px;color:#9feeff;font-size:14px">⏱ SÜRE</div><div class="mbar" style="top:34px;--c:#3dff7a"><u></u></div>
       <div class="ctxt" style="top:62px;color:#ffb0b8;font-size:14px">HATA GÖSTERGESİ</div><div class="mbar" style="top:86px;--c:#ff4d5e"><u style="animation-direction:reverse"></u></div>
       <div class="ctxt" style="top:110px;color:#ff6b78;font-size:12px">DOLARSA OYUN BİTER</div>`,
-    txt: `Her turun bir <b>süresi</b> var; süre Türkçe yazının altındaki çubukta azalır. Yanlış karo koyarsan ya da süre biterse soldaki <b class="red">hata göstergesi</b> biraz dolar. Gösterge tamamen dolarsa <b>oyun biter</b>. Cümleyi doğru bitirince gösterge biraz <b>boşalır</b>.` },
+    txt: `Her turun bir <b>süresi</b> var; süre Türkçe yazının altındaki çubukta azalır. Cümlede olmayan kelimeye dokunursan, cümle yanlış çıkarsa ya da süre biterse soldaki <b class="red">hata göstergesi</b> dolar. Gösterge tamamen dolarsa <b>oyun biter</b>. Cümleyi doğru kurunca gösterge biraz <b>boşalır</b>.` },
   { t: 'RENK PATLAMASI', demo: `${MG(5, MK('CAT', 3) + MK('RUN', 0, 'pt') + MK('BIG', 0, 'pt') + MK('SUN', 0, 'pt') + MK('YES', 4) +
         MK('DOG', 1) + MK('AND', 2) + MK('TEA', 4) + MK('BUT', 3) + MK('NOW', 1), 24)}
       <div class="ctxt" style="top:92px;color:#3dff7a;font-size:18px">ZİNCİRLEME KOMBO!</div>
       <div class="pill" style="--c:#ff7a3c;left:50%;bottom:6px;margin-left:-74px">💣 CÜMLE BOMBASI</div>`,
-    txt: `Aynı renkten <b>3 karo</b> yan yana ya da alt alta gelirse <b>patlar</b> ve puan kazandırır. Üstteki karolar aşağı düşer, yenileri gelir. Patlamalar sol alttaki <b>💣 CÜMLE BOMBASI</b> düğmesinin halkasını doldurur. Halka dolunca düğmeye dokun: işe yaramayan karolar patlar.` },
+    txt: `Cümle doğruysa <b>PATLATMA BONUSU</b> başlar: kutucuklardaki renkli bloklar sırayla tahtaya konur; koymak istediğin karoya dokun. Aynı renkten <b>3 karo</b> birbirine değerse <b>patlar</b> ve her patlama <b>🪙 jeton</b> kazandırır; zincirleme patlamada daha çok. Patlamalar <b>💣 CÜMLE BOMBASI</b> halkasını da doldurur.` },
   { t: 'KOMBO, JOKER, GÜÇLER', demo: `<div class="pill" style="--c:#ff8a2a;left:50%;top:12px;margin-left:-70px;font-size:16px">ATEŞ · 10 · x4</div>
       <div class="pill" style="--c:#4dc3ff;left:4%;bottom:22px">⏳ YAVAŞ</div><div class="pill pj" style="--c:#ffd23d;left:50%;bottom:22px;margin-left:-44px">🃏 JOKER</div><div class="pill" style="--c:#ff7a3c;right:4%;bottom:22px">💣 BOMBA</div>`,
     txt: `Art arda doğru karo koydukça <b>KOMBO</b> artar ve daha çok puan alırsın. Seri uzayınca ödül kazanırsın: ⏳ <b>YAVAŞ</b> süreyi yavaşlatır, 🃏 <b>JOKER</b> bir karonun Türkçesini gösterir. Ödüller alttaki <b>kutularda</b> durur; kullanmak için kutuya dokun.` },
