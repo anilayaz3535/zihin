@@ -13,7 +13,7 @@ function tahtaAlani(R) {
   if (kabukVar()) {   // dikey: Türkçe kutusu inci istiridyenin içinde (deniz.js)
     let geo = kabukGeo(ph), top = geo.sy + geo.sh + 4 + SURE_H + 8, bh = I.y + I.h - 5 - top - koc - dz;
     const uzunCumle = R && (R.tip === 'kur' || R.tip === 'sav') && tahtaBoyut(R) > 8;   // harf turunda değil (harf karosu dik yazı istemez)   // uzun cümle: karolar dik yazıya yer bulsun
-    const enAzBH = Math.max(I.h * (H < 700 ? 0.5 : uzunCumle ? 0.48 : 0.38), 3 * 30);   // kısa ekranda tahtaya daha çok yer   // tahtaya en az bu kadar yer kalır; istiridye gerekirse küçülür
+    const enAzBH = Math.max(I.h * (H < 700 ? 0.5 : uzunCumle ? 0.48 : 0.36), 3 * 30);   // kısa ekranda tahtaya daha çok yer   // tahtaya en az bu kadar yer kalır; istiridye gerekirse küçülür
     if (bh < enAzBH) { geo = kabukGeo(ph, geo.sh - (enAzBH - bh)); top = geo.sy + geo.sh + 4 + SURE_H + 8; bh = I.y + I.h - 5 - top - koc - dz; }
     return { ph: geo.A.h, geo, top, bw: I.w - 8, bh: Math.max(bh, 3 * 22), uzun };
   }

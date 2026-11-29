@@ -8,7 +8,8 @@ window.__sweep = function (parca = 0, toplam = 1) {   // büyük taramayı parç
   D = { r: C.rivals[0], li: 0, n: 0, istat: { cumle: 0, kusursuz: 0, yanlis: 0, dogru: 0, sav: 0, savOk: 0, test: 0, testOk: 0 }, hatalar: [], kullanilan: {}, tekrarKullanilan: {}, kullanilanHata: {}, hizKat: 1, tur: 0 };
   // tahta ölçüsü: sütun sayısı hedefe yetiyor mu, en küçük karo yazısı, Türkçe kutusu sığıyor mu
   const olc = (R, etiket, metin) => {
-    G.R = R; tahtaKur(R);
+    G.R = R; dizKur(R); if (R.diz && R.prompt) R.prompt = Object.assign({}, R.prompt, { ilerleme: false });   // oyundaki gibi (turBaslat): harf ilerlemesi kutucuklarda
+    tahtaKur(R);
     const T = G.T, I = L.in;
     out.enUzun.sutun = Math.max(out.enUzun.sutun, T.cols);
     if (R.hedef) R.hedef.parcalar.forEach(p => { if (p.dizi.length > T.cols) add('tahta-tasma', etiket + ' ' + metin); });

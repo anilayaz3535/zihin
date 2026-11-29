@@ -3707,8 +3707,8 @@ const kabukVar = () => !L.land;
 function kabukGenislik() { const I = L.in; return Math.min(I.w - 8, (W - 14) * KABUK_IC.w); }
 function kabukGeo(ph, tavan) {   // ph: yazının istediği yükseklik → istiridye ve yazı alanı · tavan: en çok yükseklik (tahtaya yer kalsın)
   const I = L.in, yw = kabukGenislik(), sw = yw / KABUK_IC.w;
-  const enAz = sw * (H < 700 ? 0.5 : 0.58), enCok = sw * 0.82;
-  let sh = clamp(ph / KABUK_IC.h, enAz, enCok); if (tavan != null) sh = Math.min(sh, tavan);
+  const enAz = sw * (H < 700 ? 0.5 : 0.58), enCok = sw * 0.86;
+  let sh = clamp((ph + 6) / KABUK_IC.h, enAz, enCok); if (tavan != null) sh = Math.min(sh, tavan);   // +6: yazıya küçük pay
   const sx = W / 2 - sw / 2, sy = I.y - 6;
   // kısa ekran (telefonda tarayıcı çubukları açık): istiridye sığmıyorsa düz krem kutu, tam genişlik
   if (sh < sw * 0.45) { const h = Math.max(L.stripH * 1.6, Math.min(sh, ph));   /* düz kutu yazı kadar; kalan yer tahtanın */ return { duz: true, sx: I.x + 4, sy: I.y + 2, sw: I.w - 8, sh: h, A: { x: I.x + 4, y: I.y + 2, w: I.w - 8, h } }; }
@@ -7211,7 +7211,7 @@ function tahtaAlani(R) {
   if (kabukVar()) {   // dikey: Türkçe kutusu inci istiridyenin içinde (deniz.js)
     let geo = kabukGeo(ph), top = geo.sy + geo.sh + 4 + SURE_H + 8, bh = I.y + I.h - 5 - top - koc - dz;
     const uzunCumle = R && (R.tip === 'kur' || R.tip === 'sav') && tahtaBoyut(R) > 8;   // harf turunda değil (harf karosu dik yazı istemez)   // uzun cümle: karolar dik yazıya yer bulsun
-    const enAzBH = Math.max(I.h * (H < 700 ? 0.5 : uzunCumle ? 0.48 : 0.38), 3 * 30);   // kısa ekranda tahtaya daha çok yer   // tahtaya en az bu kadar yer kalır; istiridye gerekirse küçülür
+    const enAzBH = Math.max(I.h * (H < 700 ? 0.5 : uzunCumle ? 0.48 : 0.36), 3 * 30);   // kısa ekranda tahtaya daha çok yer   // tahtaya en az bu kadar yer kalır; istiridye gerekirse küçülür
     if (bh < enAzBH) { geo = kabukGeo(ph, geo.sh - (enAzBH - bh)); top = geo.sy + geo.sh + 4 + SURE_H + 8; bh = I.y + I.h - 5 - top - koc - dz; }
     return { ph: geo.A.h, geo, top, bw: I.w - 8, bh: Math.max(bh, 3 * 22), uzun };
   }
