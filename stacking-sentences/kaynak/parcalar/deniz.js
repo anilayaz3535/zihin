@@ -116,10 +116,13 @@ function resimKapla(g, im, x, y, w, h) {   // object-fit: cover
 const KABUK_IC = { x: 0.15, y: 0.22, w: 0.70, h: 0.45 };
 const kabukVar = () => !L.land;
 function kabukGenislik() { const I = L.in; return Math.min(I.w - 8, (W - 14) * KABUK_IC.w); }
-function kabukGeo(ph) {   // ph: yazının istediği yükseklik → istiridye ve yazı alanı
+function kabukGeo(ph, tavan) {   // ph: yazının istediği yükseklik → istiridye ve yazı alanı · tavan: en çok yükseklik (tahtaya yer kalsın)
   const I = L.in, yw = kabukGenislik(), sw = yw / KABUK_IC.w;
   const enAz = sw * (H < 700 ? 0.5 : 0.58), enCok = sw * 0.82;
-  const sh = clamp(ph / KABUK_IC.h, enAz, enCok), sx = W / 2 - sw / 2, sy = I.y - 6;
+  let sh = clamp(ph / KABUK_IC.h, enAz, enCok); if (tavan != null) sh = Math.min(sh, tavan);
+  const sx = W / 2 - sw / 2, sy = I.y - 6;
+  // kısa ekran (telefonda tarayıcı çubukları açık): istiridye sığmıyorsa düz krem kutu, tam genişlik
+  if (sh < sw * 0.45) { const h = Math.max(L.stripH * 1.6, Math.min(sh, ph));   /* düz kutu yazı kadar; kalan yer tahtanın */ return { duz: true, sx: I.x + 4, sy: I.y + 2, sw: I.w - 8, sh: h, A: { x: I.x + 4, y: I.y + 2, w: I.w - 8, h } }; }
   return { sx, sy, sw, sh, A: { x: sx + sw * KABUK_IC.x, y: sy + sh * KABUK_IC.y, w: yw, h: sh * KABUK_IC.h } };
 }
 function kabukCiz(geo, t) {

@@ -68,7 +68,7 @@ function layout() {
     rs.setProperty('--sh', Math.round(clamp((ph - 20 - 56 - 30 - 24) / 2, 24, 46)) + 'px');
   } else {
     const pad = 8, pT = pad + E.t, pL = pad + E.l, pR = pad + E.r;
-    const hudH = Math.round(clamp(H * .072, 50, 64)), botH = Math.round(clamp(Math.min(W * .55, H * .25), 130, 240));   // alt panel: videodaki görsel (oranı korunur)
+    const hudH = Math.round(clamp(H * .072, 50, 64)), botH = Math.round(clamp(Math.min(W * .55, H * (H < 700 ? .2 : .25)), 100, 240));   // alt panel: videodaki görsel (oranı korunur)
     const inY = pT + hudH + 16, inX = pL + 18, inB = H - botH - E.b - 6;   // +16: Türkçe şeridin üstündeki konu sekmesi düzey etiketine değmesin
     o.in = { x: inX, y: inY, w: W - inX - pR, h: inB - inY };
     o.gauge = { x: pL + 1, y: inY + o.in.h * .2, w: 9, h: o.in.h * .8 - 4 };
@@ -129,7 +129,7 @@ function karoYaziOlc(text, w, h) {
   const tek = [...text].length === 1;
   const iw = w - Math.max(5, w * .14), ih = h - Math.max(5, h * .14);
   const fsH = Math.min(h * (tek ? .62 : .44), iw / w100), fsV = Math.min(w * .56, ih / w100);
-  const dikey = !tek && fsH < 11 && fsV > fsH * 1.15;
+  const dikey = !tek && h > w * 1.15 && fsH < 11 && fsV > fsH * 1.15;   // yassı karoda yazı dikey dönmez
   return { dikey, fs: Math.max(6, Math.floor(dikey ? fsV : fsH)) };
 }
 // stil: 'n' renkli karo · 'kilit' hatalı cümlenin sabit karosu · 'dogru' düzeltilmiş sabit karo

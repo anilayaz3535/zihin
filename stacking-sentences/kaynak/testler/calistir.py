@@ -731,7 +731,7 @@ def deniz(b):
     esit(s.js("[...document.querySelectorAll('#pow .slot')].map(b => b.dataset.k)"), ['slow', 'joker'], 'YAVAŞ / JOKER düğmeleri')
     esit(s.js("document.getElementById('cB').textContent"), str(s.js('G.bombs')) + '/' + str(s.js('MAXP.bombs')), 'bomba sayacı')
     s.js("G.jokers = 0; updatePowUI(); useJoker()"); dogru(s.js("!document.querySelector('#pow .slot.joker').classList.contains('dolu')"), 'joker yokken düğme soluk değil')
-    s.js("G.jokers = 1; updatePowUI('joker')"); dogru(s.js("document.getElementById('yeniYetenek').classList.contains('acik')"), 'YENİ YETENEK baloncuğu çıkmadı')
+    s.js("G.R = G.R || { tahtaHazir: true }; G.R.tahtaHazir = true; G.jokers = 1; updatePowUI('joker')"); dogru(s.js("document.getElementById('yeniYetenek').classList.contains('acik')"), 'YENİ YETENEK baloncuğu çıkmadı')
     k = s.js("(() => { const T = G.T, k = T.h[T.rows - 1][0]; const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(cv, Math.round((k.x - T.cw * 0.3) * DPR), Math.round((k.y + T.ch * 0.25) * DPR), 1, 1, 0, 0, 1, 1); const d = [...g.getImageData(0, 0, 1, 1).data]; return { d, ci: k.ci }; })()")
     dogru(max(k['d'][:3]) - min(k['d'][:3]) > 60, f'karo gövdesi renkli değil: {k}')
     n0 = s.js('P.length'); s.js("suSicrat(100, 300, KARO_RENK[0], 50)"); dogru(s.js('P.length') > n0 + 10, 'su sıçraması parçacık üretmedi')

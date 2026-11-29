@@ -1264,7 +1264,8 @@ function updatePowUI(got) {
   const cb = $('#cB'); if (cb) cb.textContent = G.bombs + '/' + MAXP.bombs;
   if (got) {
     const b = got === 'bomb' ? bomba : kutular.find(x => x.dataset.k === got); if (b) { b.classList.remove('got'); void b.offsetWidth; b.classList.add('got'); }
-    const y = $('#yeniYetenek'); if (y) { y.classList.remove('acik'); void y.offsetWidth; y.classList.add('acik'); clearTimeout(y.__t); y.__t = setTimeout(() => y.classList.remove('acik'), 2200); }
+    const y = $('#yeniYetenek'); if (y && G.R && G.R.tahtaHazir) {   // oyun içinde kazanılınca (bölüm başındaki hediye güçlerde değil)
+ y.classList.remove('acik'); void y.offsetWidth; y.classList.add('acik'); clearTimeout(y.__t); y.__t = setTimeout(() => y.classList.remove('acik'), 2200); }
   }
 }
 function denyPow(k, msg) {

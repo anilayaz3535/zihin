@@ -9,7 +9,7 @@ window.__botInstall = function () {
 };
 // Bot, oyuncu gibi tahtada karo taşır (oyunun hamle / dokun işlevleriyle, dokunmayla aynı yol).
 // Doğru hamleyi oyunun ipucu işlevi verir; errRate olasılığıyla dizinin sonuna yanlış karo koyar.
-window.__botStep = function (errRate) {
+window.__botStepOrj = window.__botStep = function (errRate) {
   if (G.state !== 'playing') return;
   // İngilizce dizilişi kartı: oyuncu gibi 1 sn okuyup kapatır (testin kendisi kartı denetleyecekse window.__dzElle = true)
   if (typeof dzAcik !== 'undefined' && dzAcik && !window.__dzElle) { window.__dzT = (window.__dzT || 0) + 0.05; if (window.__dzT >= 1) { window.__dzT = 0; dzAcik.kapat(); } return; }

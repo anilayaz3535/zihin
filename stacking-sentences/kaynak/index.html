@@ -1327,6 +1327,9 @@
   @keyframes dizSalla{0%,100%{transform:translateX(-50%)}25%{transform:translateX(calc(-50% - 7px))}75%{transform:translateX(calc(-50% + 7px))}}
   @keyframes dizNabiz{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.06)}}
   body.menude .diz-btn{display:none!important}
+  /* kısa ekran: sonuç ekranının düğmeleri (BALIK TUT, SONRAKİ) kaydırmadan görünsün */
+  @media (max-height:760px){.card .pen-dip{position:sticky;bottom:-18px;z-index:2;margin:10px -18px -18px;padding:10px 14px 12px;background:linear-gradient(rgba(8,62,104,0),rgba(8,62,104,.97) 22%)}
+    .card .pen-dip .big.balik-tut{margin-bottom:6px;padding-top:9px;padding-bottom:9px}}
 </style>
 </head>
 <body class="port">
@@ -3007,7 +3010,7 @@ function layout() {
     rs.setProperty('--sh', Math.round(clamp((ph - 20 - 56 - 30 - 24) / 2, 24, 46)) + 'px');
   } else {
     const pad = 8, pT = pad + E.t, pL = pad + E.l, pR = pad + E.r;
-    const hudH = Math.round(clamp(H * .072, 50, 64)), botH = Math.round(clamp(Math.min(W * .55, H * .25), 130, 240));   // alt panel: videodaki görsel (oranı korunur)
+    const hudH = Math.round(clamp(H * .072, 50, 64)), botH = Math.round(clamp(Math.min(W * .55, H * (H < 700 ? .2 : .25)), 100, 240));   // alt panel: videodaki görsel (oranı korunur)
     const inY = pT + hudH + 16, inX = pL + 18, inB = H - botH - E.b - 6;   // +16: Türkçe şeridin üstündeki konu sekmesi düzey etiketine değmesin
     o.in = { x: inX, y: inY, w: W - inX - pR, h: inB - inY };
     o.gauge = { x: pL + 1, y: inY + o.in.h * .2, w: 9, h: o.in.h * .8 - 4 };
@@ -3068,7 +3071,7 @@ function karoYaziOlc(text, w, h) {
   const tek = [...text].length === 1;
   const iw = w - Math.max(5, w * .14), ih = h - Math.max(5, h * .14);
   const fsH = Math.min(h * (tek ? .62 : .44), iw / w100), fsV = Math.min(w * .56, ih / w100);
-  const dikey = !tek && fsH < 11 && fsV > fsH * 1.15;
+  const dikey = !tek && h > w * 1.15 && fsH < 11 && fsV > fsH * 1.15;   // yassı karoda yazı dikey dönmez
   return { dikey, fs: Math.max(6, Math.floor(dikey ? fsV : fsH)) };
 }
 // stil: 'n' renkli karo · 'kilit' hatalı cümlenin sabit karosu · 'dogru' düzeltilmiş sabit karo
@@ -3679,10 +3682,13 @@ function resimKapla(g, im, x, y, w, h) {   // object-fit: cover
 const KABUK_IC = { x: 0.15, y: 0.22, w: 0.70, h: 0.45 };
 const kabukVar = () => !L.land;
 function kabukGenislik() { const I = L.in; return Math.min(I.w - 8, (W - 14) * KABUK_IC.w); }
-function kabukGeo(ph) {   // ph: yazının istediği yükseklik → istiridye ve yazı alanı
+function kabukGeo(ph, tavan) {   // ph: yazının istediği yükseklik → istiridye ve yazı alanı · tavan: en çok yükseklik (tahtaya yer kalsın)
   const I = L.in, yw = kabukGenislik(), sw = yw / KABUK_IC.w;
   const enAz = sw * (H < 700 ? 0.5 : 0.58), enCok = sw * 0.82;
-  const sh = clamp(ph / KABUK_IC.h, enAz, enCok), sx = W / 2 - sw / 2, sy = I.y - 6;
+  let sh = clamp(ph / KABUK_IC.h, enAz, enCok); if (tavan != null) sh = Math.min(sh, tavan);
+  const sx = W / 2 - sw / 2, sy = I.y - 6;
+  // kısa ekran (telefonda tarayıcı çubukları açık): istiridye sığmıyorsa düz krem kutu, tam genişlik
+  if (sh < sw * 0.45) { const h = Math.max(L.stripH * 1.6, Math.min(sh, ph));   /* düz kutu yazı kadar; kalan yer tahtanın */ return { duz: true, sx: I.x + 4, sy: I.y + 2, sw: I.w - 8, sh: h, A: { x: I.x + 4, y: I.y + 2, w: I.w - 8, h } }; }
   return { sx, sy, sw, sh, A: { x: sx + sw * KABUK_IC.x, y: sy + sh * KABUK_IC.y, w: yw, h: sh * KABUK_IC.h } };
 }
 function kabukCiz(geo, t) {
@@ -6667,7 +6673,8 @@ function updatePowUI(got) {
   const cb = $('#cB'); if (cb) cb.textContent = G.bombs + '/' + MAXP.bombs;
   if (got) {
     const b = got === 'bomb' ? bomba : kutular.find(x => x.dataset.k === got); if (b) { b.classList.remove('got'); void b.offsetWidth; b.classList.add('got'); }
-    const y = $('#yeniYetenek'); if (y) { y.classList.remove('acik'); void y.offsetWidth; y.classList.add('acik'); clearTimeout(y.__t); y.__t = setTimeout(() => y.classList.remove('acik'), 2200); }
+    const y = $('#yeniYetenek'); if (y && G.R && G.R.tahtaHazir) {   // oyun içinde kazanılınca (bölüm başındaki hediye güçlerde değil)
+ y.classList.remove('acik'); void y.offsetWidth; y.classList.add('acik'); clearTimeout(y.__t); y.__t = setTimeout(() => y.classList.remove('acik'), 2200); }
   }
 }
 function denyPow(k, msg) {
@@ -7104,17 +7111,19 @@ function tahtaAlani(R) {
   const I = L.in, ph = promptYuksekligi(R), koc = D && D.ilkCumle ? Math.round(clamp(L.stripH * 1.5, 44, 60)) : 0;
   const dz = dizRezerv(R);   // diz.js: tahtanın altındaki kutucuklar
   if (kabukVar()) {   // dikey: Türkçe kutusu inci istiridyenin içinde (deniz.js)
-    const geo = kabukGeo(ph), top = geo.sy + geo.sh + 4 + SURE_H + 8;
-    return { ph: geo.A.h, geo, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc - dz };
+    let geo = kabukGeo(ph), top = geo.sy + geo.sh + 4 + SURE_H + 8, bh = I.y + I.h - 5 - top - koc - dz;
+    const enAzBH = Math.max(I.h * 0.38, 3 * 30);   // tahtaya en az bu kadar yer kalır; istiridye gerekirse küçülür
+    if (bh < enAzBH) { geo = kabukGeo(ph, geo.sh - (enAzBH - bh)); top = geo.sy + geo.sh + 4 + SURE_H + 8; bh = I.y + I.h - 5 - top - koc - dz; }
+    return { ph: geo.A.h, geo, top, bw: I.w - 8, bh: Math.max(bh, 3 * 22) };
   }
   const top = I.y + 5 + ph + 6 + SURE_H + 8;
   return { ph, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc - dz };
 }
-function hucreBoyu(cols, rows, A) { const cw = A.bw / cols; let ch = A.bh / rows; if (cols <= 6) ch = Math.min(ch, cw * (L.land ? 1.3 : 0.74)); return { cw, ch }; }   // dikeyde videodaki gibi yassı mücevher bloklar
+function hucreBoyu(cols, rows, A) { const cw = A.bw / cols; let ch = A.bh / rows; if (L.land) { if (cols <= 6) ch = Math.min(ch, cw * 1.3); } else ch = Math.min(ch, cw * (cols <= 6 ? 0.74 : 1)); return { cw, ch }; }   // dikeyde videodaki gibi yassı mücevher bloklar
 // Satır sayısı: hedefin (ve tuzakların) en uzun kelimesi karoda en büyük yazıyla okunacak şekilde seçilir;
 // yazı yeterince büyükse (12 px) çok satır tercih edilir. Çok sütunlu tahtada karolar uzar, kelime dikey yazılır.
 function tahtaSatir(cols, R) {
-  const A = tahtaAlani(R), enAz = R && R.tip === 'sav' && R.satir ? R.m.tokens.length + 2 : 3, enCok = Math.max(enAz, L.land ? 5 : R && R.tip === 'kur' ? kolaylik().satir : 7);   // alt seviyede küçük tahta
+  const A = tahtaAlani(R), enAz = R && R.tip === 'sav' && R.satir ? R.m.tokens.length + 2 : 3, enCok = Math.max(enAz, Math.min(L.land ? 5 : R && R.tip === 'kur' ? kolaylik().satir : 7, Math.floor(A.bh / 26)));   // karo en az ~26 px yüksek   // alt seviyede küçük tahta
   const yazilar = !R ? [] : R.tip === 'sav' ? (R.satir ? [] : R.m.tokens).concat(R.duzelt ? [R.duzelt] : []) : hedefTumu(R).concat(R.cel || []);
   let best = enCok, bestP = -1;
   for (let r = enAz; r <= enCok; r++) {
@@ -7480,17 +7489,18 @@ function promptYuksekligi(R) {
 }
 function drawPrompt(t) {
   const R = G.R, A = L.promptAlan; if (!R || !R.prompt || !A || !G.T) { G.promptBox = null; return; }
-  const p = R.prompt, I = L.in;
+  let p = R.prompt; const I = L.in;
   ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   let k = 1, d;
   for (;;) { d = promptDuzen(R, p, A.w, k); if (d.h <= A.h || k <= 0.6) break; k -= 0.05; }
+  if (d.h > A.h && p.ornek) { p = Object.assign({}, p, { ornek: null }); k = 1; for (;;) { d = promptDuzen(R, p, A.w, k); if (d.h <= A.h || k <= 0.6) break; k -= 0.05; } }   // yer yoksa örnek cümle gizlenir
   const { usF, usL, anaF, altF, anaL, altL, ornL, ornTrL, ilerH, ingF, ingL } = d;
   const bx = A.x, by = A.y, bw = A.w, h = A.h;
   G.promptBox = { x: bx, y: by, w: bw, h };
   // krem Türkçe şerit (videodaki gibi); kenar rengi turun türünü ve sonucu gösterir
   const kenar = p.sonuc === 'ok' ? '#2fae57' : p.sonuc === 'hata' ? '#e0473e' : R.tip === 'sav' ? '#e0675e' : p.kart ? '#2fae57' : Konus.konusuyor ? '#e39a2d' : '#c99a6b';
   const cx = bx + bw / 2, kab = A.kabuk;
-  if (kab) {   // inci istiridye (deniz.js); okunurken iç kenarı parlar
+  if (kab && !kab.duz) {   // inci istiridye (deniz.js); okunurken iç kenarı parlar
     kabukCiz(kab, t);
     if (Konus.konusuyor || p.sonuc) { ctx.save(); ctx.globalAlpha = p.sonuc ? 0.55 : 0.3 + 0.2 * Math.sin(t * 8); rr(ctx, bx - 6, by - 4, bw + 12, h + 8, 18); ctx.lineWidth = 3; ctx.strokeStyle = p.sonuc ? kenar : '#ffbc1f'; ctx.stroke(); ctx.restore(); }
   } else {

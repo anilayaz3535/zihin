@@ -10,17 +10,19 @@ function tahtaAlani(R) {
   const I = L.in, ph = promptYuksekligi(R), koc = D && D.ilkCumle ? Math.round(clamp(L.stripH * 1.5, 44, 60)) : 0;
   const dz = dizRezerv(R);   // diz.js: tahtanın altındaki kutucuklar
   if (kabukVar()) {   // dikey: Türkçe kutusu inci istiridyenin içinde (deniz.js)
-    const geo = kabukGeo(ph), top = geo.sy + geo.sh + 4 + SURE_H + 8;
-    return { ph: geo.A.h, geo, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc - dz };
+    let geo = kabukGeo(ph), top = geo.sy + geo.sh + 4 + SURE_H + 8, bh = I.y + I.h - 5 - top - koc - dz;
+    const enAzBH = Math.max(I.h * 0.38, 3 * 30);   // tahtaya en az bu kadar yer kalır; istiridye gerekirse küçülür
+    if (bh < enAzBH) { geo = kabukGeo(ph, geo.sh - (enAzBH - bh)); top = geo.sy + geo.sh + 4 + SURE_H + 8; bh = I.y + I.h - 5 - top - koc - dz; }
+    return { ph: geo.A.h, geo, top, bw: I.w - 8, bh: Math.max(bh, 3 * 22) };
   }
   const top = I.y + 5 + ph + 6 + SURE_H + 8;
   return { ph, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc - dz };
 }
-function hucreBoyu(cols, rows, A) { const cw = A.bw / cols; let ch = A.bh / rows; if (cols <= 6) ch = Math.min(ch, cw * (L.land ? 1.3 : 0.74)); return { cw, ch }; }   // dikeyde videodaki gibi yassı mücevher bloklar
+function hucreBoyu(cols, rows, A) { const cw = A.bw / cols; let ch = A.bh / rows; if (L.land) { if (cols <= 6) ch = Math.min(ch, cw * 1.3); } else ch = Math.min(ch, cw * (cols <= 6 ? 0.74 : 1)); return { cw, ch }; }   // dikeyde videodaki gibi yassı mücevher bloklar
 // Satır sayısı: hedefin (ve tuzakların) en uzun kelimesi karoda en büyük yazıyla okunacak şekilde seçilir;
 // yazı yeterince büyükse (12 px) çok satır tercih edilir. Çok sütunlu tahtada karolar uzar, kelime dikey yazılır.
 function tahtaSatir(cols, R) {
-  const A = tahtaAlani(R), enAz = R && R.tip === 'sav' && R.satir ? R.m.tokens.length + 2 : 3, enCok = Math.max(enAz, L.land ? 5 : R && R.tip === 'kur' ? kolaylik().satir : 7);   // alt seviyede küçük tahta
+  const A = tahtaAlani(R), enAz = R && R.tip === 'sav' && R.satir ? R.m.tokens.length + 2 : 3, enCok = Math.max(enAz, Math.min(L.land ? 5 : R && R.tip === 'kur' ? kolaylik().satir : 7, Math.floor(A.bh / 26)));   // karo en az ~26 px yüksek   // alt seviyede küçük tahta
   const yazilar = !R ? [] : R.tip === 'sav' ? (R.satir ? [] : R.m.tokens).concat(R.duzelt ? [R.duzelt] : []) : hedefTumu(R).concat(R.cel || []);
   let best = enCok, bestP = -1;
   for (let r = enAz; r <= enCok; r++) {
@@ -386,17 +388,18 @@ function promptYuksekligi(R) {
 }
 function drawPrompt(t) {
   const R = G.R, A = L.promptAlan; if (!R || !R.prompt || !A || !G.T) { G.promptBox = null; return; }
-  const p = R.prompt, I = L.in;
+  let p = R.prompt; const I = L.in;
   ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   let k = 1, d;
   for (;;) { d = promptDuzen(R, p, A.w, k); if (d.h <= A.h || k <= 0.6) break; k -= 0.05; }
+  if (d.h > A.h && p.ornek) { p = Object.assign({}, p, { ornek: null }); k = 1; for (;;) { d = promptDuzen(R, p, A.w, k); if (d.h <= A.h || k <= 0.6) break; k -= 0.05; } }   // yer yoksa örnek cümle gizlenir
   const { usF, usL, anaF, altF, anaL, altL, ornL, ornTrL, ilerH, ingF, ingL } = d;
   const bx = A.x, by = A.y, bw = A.w, h = A.h;
   G.promptBox = { x: bx, y: by, w: bw, h };
   // krem Türkçe şerit (videodaki gibi); kenar rengi turun türünü ve sonucu gösterir
   const kenar = p.sonuc === 'ok' ? '#2fae57' : p.sonuc === 'hata' ? '#e0473e' : R.tip === 'sav' ? '#e0675e' : p.kart ? '#2fae57' : Konus.konusuyor ? '#e39a2d' : '#c99a6b';
   const cx = bx + bw / 2, kab = A.kabuk;
-  if (kab) {   // inci istiridye (deniz.js); okunurken iç kenarı parlar
+  if (kab && !kab.duz) {   // inci istiridye (deniz.js); okunurken iç kenarı parlar
     kabukCiz(kab, t);
     if (Konus.konusuyor || p.sonuc) { ctx.save(); ctx.globalAlpha = p.sonuc ? 0.55 : 0.3 + 0.2 * Math.sin(t * 8); rr(ctx, bx - 6, by - 4, bw + 12, h + 8, 18); ctx.lineWidth = 3; ctx.strokeStyle = p.sonuc ? kenar : '#ffbc1f'; ctx.stroke(); ctx.restore(); }
   } else {
