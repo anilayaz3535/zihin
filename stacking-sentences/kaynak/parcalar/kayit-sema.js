@@ -27,7 +27,7 @@ const ALANLAR = {
   acik: (x, v, c) => {
     if (!nesneMi(x)) return c.bozuk(Object.assign({}, v));
     const o = {}; for (const k in x) if (x[k]) o[k] = true;
-    o['A1-1'] = true; return o;
+    Object.keys(v || {}).forEach(k => { o[k] = true; }); return o;   // ilk bölüm (bosKayit: kolaydan zora en kolay bölüm) hep açık
   },
   yildiz: (x, v, c) => {
     if (!nesneMi(x)) return c.bozuk({});

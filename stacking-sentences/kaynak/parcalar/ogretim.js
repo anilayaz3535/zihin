@@ -43,7 +43,7 @@ const BOLUM_CUMLE = 18, KOLAY_BANT = ['İlk adımlar', 'Isınma', 'Gelişme', 'Z
     if (/'(s|re|ve|ll|d|m)\b/i.test(t[1])) p += 0.3;
     return p;
   };
-  const yeni = [], gizli = [], tamam = {};
+  const yeni = [], gizli = [], tamam = {}; C.kaynakRef = {};
   C.rivals.forEach(r => {
     const genel = SEVIYELER.indexOf(r.lvl) >= 0;
     if (!genel) { yeni.push(r); return; }
@@ -51,7 +51,7 @@ const BOLUM_CUMLE = 18, KOLAY_BANT = ['İlk adımlar', 'Isınma', 'Gelişme', 'Z
     tamam[r.lvl] = true;
     const eski = C.rivals.filter(x => x.lvl === r.lvl), sinav = eski.filter(x => x.karma), kaynak = eski.filter(x => !x.karma && (C.sentences[x.id] || []).length);
     const liste = [], gor = {};
-    kaynak.forEach(x => (C.sentences[x.id] || []).forEach(t => { const k = t[1].toLowerCase(); if (gor[k]) return; gor[k] = 1; liste.push({ t, r: x, p: zorluk(t) }); }));
+    kaynak.forEach(x => (C.sentences[x.id] || []).forEach((t, si) => { const k = t[1].toLowerCase(); if (gor[k]) return; gor[k] = 1; liste.push({ t, r: x, i: si, p: zorluk(t) }); }));
     liste.sort((a, b) => a.p - b.p || a.t[1].length - b.t[1].length || (a.t[1] < b.t[1] ? -1 : 1));
     const n = Math.max(1, Math.round(liste.length / BOLUM_CUMLE)), dersGordu = {}, dersSira = [];
     for (let i = 0; i < n; i++) {
@@ -62,7 +62,7 @@ const BOLUM_CUMLE = 18, KOLAY_BANT = ['İlk adımlar', 'Isınma', 'Gelişme', 'Z
       const dersAday = []; Object.keys(say).filter(k => say[k] >= parca.length * 0.2).sort((x, y) => say[y] - say[x]).forEach(k => (RAKIP_ESKI(kaynak, k).ders || []).forEach(d => { if (dersAday.indexOf(d) < 0) dersAday.push(d); }));
       dersAday.forEach(d => { if (!dersGordu[d]) { dersGordu[d] = 1; dersSira.push(d); } });
       const ders = dersSira.splice(0, 1);   // bölümde ilk kez geçen konuların dersi: bölüm başına en çok bir ders (çocuklar için yavaş)
-      C.sentences[id] = parca.map(c => c.t);
+      C.sentences[id] = parca.map(c => c.t); C.kaynakRef[id] = parca.map(c => c.r.id + ':' + c.i);   // hazır diziliş eski anahtarla bulunur
       yeni.push({ id, lvl: r.lvl, name: bas.name, color: bas.color, title: bas.title, world: bas.world.replace(/ · \d+$/, ''), tag: bas.tag, rule: bas.rule,
         n: Math.min(6, Math.floor(adim * 7)), bolge: tt0(KOLAY_BANT[Math.min(KOLAY_BANT.length - 1, Math.floor(adim * KOLAY_BANT.length))]), usta: i % 6 === 5 || i === n - 1 ? 1 : 0,
         ders, adim: Math.round(adim * 1000) / 1000, kolay: true, kaynakBolum: bas.id });
@@ -103,7 +103,7 @@ function cumleler(id) {
   const ham = C.sentences[id] || [];
   const out = ham.map((s, i) => {
     const t = tokenle(s[1]), d = s[2].split('~'), c = s[3] ? s[3].split(',') : [];
-    return { i, kaynak: id, tr: s[0], en: s[1], dz: s[4] || '', w: t.map((x, k) => { const o = (d[k] || '').split('|'); return [x, o[0] || '', o[1] || '']; }), c: c.length === t.length ? c : t.map(() => 'W') };
+    return { i, kaynak: id, ref: C.kaynakRef && C.kaynakRef[id] ? C.kaynakRef[id][i] : null, tr: s[0], en: s[1], dz: s[4] || '', w: t.map((x, k) => { const o = (d[k] || '').split('|'); return [x, o[0] || '', o[1] || '']; }), c: c.length === t.length ? c : t.map(() => 'W') };
   });
   cumleOnbellek[id] = out;
   return out;

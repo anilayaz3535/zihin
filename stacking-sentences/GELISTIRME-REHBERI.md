@@ -523,6 +523,16 @@ python3 testler/calistir.py modlar dil # yalnız seçilenler
 ## Akış modu kaldırıldı (29 Kasım 2026)
 - Kullanıcı isteğiyle Akış modu (akis.js, ana menü düğmesi, kayit.akisSon) tamamen çıkarıldı; eski kayıtlardaki akisSon alanına dokunulmaz.
 
+## Kolaydan zora Kariyer (ogretim.js kolaydanZora, game.js adimKolaylik) — 29 Kasım 2026
+- Kullanıcı: "oyun hâlâ çok zor; A1 çocukların bile oynayabileceği düzeyden A1'in tamamlandığı düzeye, diğerleri de en basitten en zora; bölümler uzun olabilir".
+- Genel seviyelerde (A1–C2) Kariyer bölümleri yeniden kurulur: seviyenin bütün cümleleri zorluk puanına göre (kelime sayısı, uzun / nadir kelime, soru, olumsuz, virgül, kesme) sıralanır, 18'lik bölümlere bölünür: {L}-a1 … (A1 41, A2 41, B1 79, B2 91, C1 96, C2 35) + sonda seviye sınavı {L}-U.
+- Üniteler: İlk adımlar → Isınma → Gelişme → Zorlaşıyor → Ustalık. Her 6. bölüm ve son bölüm usta. Ders yalnız yeni konu ilk geçtiğinde, bölüm başına en çok bir.
+- Yardım bölümün yerine (r.adim 0 → 1) göre KOLAY_BAS'tan KOLAYLIK'a yumuşak geçer: A1 başı 3 satırlık tahta, tuzak yok, sıradaki karo parlar (ilk %20), ipucu 4 sn, gösterge ×0,35, süre ×1,7, yalnız cümle kurma (5 tur); "hatayı bul" %20'den sonra gelir.
+- Eski bölümler gizli ama çalışır (kayıtlar, tekrar kuyruğu). Bölüm Yolu / strateji / Günün Görevi / online eski bölümlerden cümle alır (seviyeHavuzlari) → bulmacalar değişmedi (YOL_IMZA aynı).
+- Hazır diziliş yeni bölümlerde eski anahtarla bulunur (s.ref = C.kaynakRef).
+- Eski oyuncu: kilit.js kolayGocu — geçilen eski bölüm oranı kadar yeni bölüm açılır + eski yıldız ortalaması; seviye sınavını geçenin seviyesi tamamen açık. Bir kez (kayit.kolayGoc).
+- Test: kolay.
+
 ## Yayınlama
 
 - Tek dosya: kökteki `index.html` (ya da `kaynak/tek/index.html`) herhangi bir yerde açılır.

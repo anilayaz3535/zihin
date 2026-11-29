@@ -331,7 +331,7 @@ function dizilisAcikMi() { return kayit.ayar.dizilis !== false; }
 // Hazır diziliş (yapay zekâyla hazırlanıp denetlenmiş): içerikte 5. alan ya da kaynak/dizilis/dizilis.json → dizilis-hazir.js (window.NE_DIZILIS)
 function dizilisHazir(s) {
   if (s.dz) return s.dz;
-  const H = window.NE_DIZILIS, v = H && s.kaynak != null ? H[s.kaynak + ':' + s.i] : null;
+  const H = window.NE_DIZILIS, v = H && s.kaynak != null ? H[s.ref || (s.kaynak + ':' + s.i)] : null;
   return v ? v.map(q => q.join('§')).join('¦') : '';
 }
 function dizilisCumle(s) {

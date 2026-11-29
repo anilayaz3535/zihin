@@ -1037,7 +1037,7 @@ function hataYap(yer, mesaj, kuralMetni, renk) {
 }
 function gostergeEkle(n) {
   if (!D || D.ilkCumle || D.st) return;   // rehberli ilk cümlede ve seviye testinde gösterge yok
-  G.hata = clamp(G.hata + (n > 0 ? n * kolaylik().hataKat : n), 0, HATA_MAX);   // alt seviyelerde yanlış hamle göstergeyi daha az doldurur
+  G.hata = clamp(Math.round((G.hata + (n > 0 ? n * kolaylik().hataKat : n)) * 100) / 100, 0, HATA_MAX);   // alt seviyelerde yanlış hamle göstergeyi daha az doldurur
   if (n > 0 && G.hata >= HATA_MAX) gameOver();
 }
 function cumleHataKaydi(R, yanlis, dogru, kr) {

@@ -13,7 +13,8 @@
    te_kayit_v1       → profillerden önceki tek kayıt; ilk açılan profile aktarılır, yedek olarak silinmez */
 const KAYIT = 'te_kayit_v1', PROFILLER = 'te_profiller_v1', PROFIL_ON = 'te_profil_', YARIM_ON = 'te_yarim_';
 function bosKayit() {
-  return { v: 1, baslangic: null, acik: { 'A1-1': true }, yildiz: {}, kel: {}, tekrar: [], ders: {}, gorulen: {}, rehber: false, kelRehber: false,
+  const ilkBolum = (seviyeRakipleri('A1')[0] || { id: 'A1-1' }).id;   // kolaydan zora: en kolay bölüm
+  return { v: 1, baslangic: null, acik: { [ilkBolum]: true }, kolayGoc: true, yildiz: {}, kel: {}, tekrar: [], ders: {}, gorulen: {}, rehber: false, kelRehber: false,
     // ayar.ing*: İngilizceyi göster / gizle seçimi (Cümleler ve Kelimeler sekmesi; *Secildi: oyuncuya soruldu mu)
     ayar: { muzik: true, efekt: true, ses: true, trSes: true, dizilis: true, ingCumle: true, ingKelime: false, ingCumleSecildi: true, ingGecis: false, ingKelimeSecildi: false, yonergeSes: true, titresim: true, hatirlat: false }, best: 0, tutGor: false, sonLvl: 'A1', sonSekme: 'cumle', seviyeTesti: null,
     istat: { dojo: 0, zafer: 0, online: 0, onlineGalibiyet: 0 }, sonKayit: 0,

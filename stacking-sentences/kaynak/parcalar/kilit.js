@@ -85,8 +85,8 @@ Olay.dinle('kayitYuklendi', () => {
 /* ---------------- kolaydan zora Kariyer'e geçiş (29 Kasım 2026; ogretim.js kolaydanZora) ----------------
    Eski bölümlerde ilerlemesi olan oyuncu baştan başlamasın: her seviyede geçtiği eski bölüm oranı kadar yeni bölüm açılır ve
    o bölümlere eski yıldızlarının ortalaması verilir; seviye sınavını geçtiyse seviyenin bütün bölümleri açılır. Bir kez çalışır. */
-Olay.dinle('kayitYuklendi', () => {
-  const k = kayit; if (!k || k.kolayGoc || !k.yildiz || !k.acik) return;
+function kolayGocu() {
+  const k = typeof kayit !== 'undefined' && kayit; if (!k || k.kolayGoc || !k.yildiz || !k.acik) return;
   k.kolayGoc = true;   // yalnız bellekte işaret; sonraki kayıtta yazılır
   SEVIYELER.forEach(L => {
     const eski = seviyeHavuzlari(L).filter(r => !r.karma), yeni = seviyeRakipleri(L).filter(r => !r.karma);
@@ -98,4 +98,6 @@ Olay.dinle('kayitYuklendi', () => {
     yeni.forEach((r, i) => { if (i <= n) k.acik[r.id] = true; if (i < n && !k.yildiz[r.id]) k.yildiz[r.id] = ort; });
     const u = seviyeRakipleri(L).find(r => r.karma); if (u && (sinav || n >= yeni.length)) k.acik[u.id] = true;
   });
-});
+}
+Olay.dinle('kayitYuklendi', kolayGocu);
+kolayGocu();   // ilk yükleme bu dosyadan önce olur

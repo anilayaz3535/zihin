@@ -185,7 +185,7 @@ def gorev(b):
     s.pg.tap('#a-gorev'); s.js('__ff(900, 0.03, () => G.state !== "playing" && ekran === "sonuc")'); esit(s.js('kayit.gorev.seri'), 1, 'seri yeniden başladı'); esit(s.js('kayit.gorev.enUzun'), 2, 'en uzun görev serisi')
     # duraklat → çık ana menüye
     s.pg.tap('#s-harita'); s.pg.wait_for_timeout(200); esit(s.js('ekran'), 'acilis', 'ANA MENÜ')
-    s.pg.tap('#a-gorev'); s.js('__ff(6, 0, () => false)'); s.pg.tap('#pauseBtn'); s.pg.wait_for_timeout(200); s.pg.tap('#p-cik'); s.pg.wait_for_timeout(200)
+    s.pg.tap('#a-gorev'); s.js('__ff(6, 0, () => false)'); s.js('dzAcik && dzAcik.kapat()'); s.pg.tap('#pauseBtn'); s.pg.wait_for_timeout(200); s.pg.tap('#p-cik'); s.pg.wait_for_timeout(200)
     esit(s.js('ekran'), 'acilis', 'görevden çıkınca açılış')
     # bozuk görev kaydı onarılır
     s.js("kayit = kayitDuzelt(Object.assign({}, kayit, {gorev: {son: 'dün', seri: -3, gunler: {x: 1}}, rozet: {a: 'b', cumle1: 5}}), bosKayit()).k")
@@ -853,7 +853,7 @@ def kilit(b):
         return s.js('D.kazandi')
     esit(sinav(0.95), False, 'çok hatayla sınav geçildi'); esit(s.js("seviyeHak('A2')"), False, 'kalınca A2 açıldı')
     dogru('DÖN' in s.js("document.getElementById('s-yol').textContent"), 'kalınca dönüş düğmesi'); s.pg.tap('#s-yol'); esit(s.js('ekran'), 'yol', 'kalınca haritaya dönmedi')
-    esit(sinav(0), True, 'hatasız sınav geçilmedi'); esit((s.js("seviyeHak('A2')"), s.js("!!kayit.acik['A2-1']")), (True, True), 'geçince A2 açılmadı'); s.foto('kilit_gecti')
+    esit(sinav(0), True, 'hatasız sınav geçilmedi'); esit((s.js("seviyeHak('A2')"), s.js("!!kayit.acik[seviyeRakipleri('A2')[0].id]")), (True, True), 'geçince A2 açılmadı'); s.foto('kilit_gecti')
     s.pg.tap('#s-yol'); esit(s.js('ekran'), 'yolBas', 'geçince bölüm kartına dönmedi'); s.pg.tap('#y-oyna', force=True); esit(s.js('STR && STR.yol.no'), 41, 'Park açılmadı'); s.js('strCik()')
     # online: hak edilmeyen seviye kilitli
     s.js("onlineSecLvl = 'C1'; onlineModAc('hiz')"); esit(s.js("document.querySelector('#o-lvl .secili').dataset.l"), 'A2', 'hak edilmeyen seviye seçili')
@@ -1308,9 +1308,9 @@ def kayit(b):
              'seviyeTesti': {'sonuc': 'Q'}, 'gelecekAlan': {'a': 1}}
     s = Sayfa(b, profil=False, init=[tohum({'te_profiller_v1': LISTE_A, 'te_profil_pa': bozuk})])
     k = s.js('kayit')
-    esit(k['yildiz'], {'A1-1': 3, 'A1-3': 2}, 'B: yıldızlar'); esit(k['kel'], {'apple': [3, 123, 1]}, 'B: kelimeler')
+    esit({x: k['yildiz'].get(x) for x in ('A1-1', 'A1-2', 'A1-3')}, {'A1-1': 3, 'A1-2': None, 'A1-3': 2}, 'B: yıldızlar'); esit(k['kel'], {'apple': [3, 123, 1]}, 'B: kelimeler')
     esit((k['tekrar'], k['best'], k['sonLvl'], k['sonSekme'], k['seviyeTesti'], k['baslangic']), ([], 0, 'A1', 'cumle', None, 'A2'), 'B: onarılan alanlar')
-    esit((k['ayar']['muzik'], k['ayar']['efekt'], k['acik']), (True, False, {'A1-1': True}), 'B: ayar ve açık bölümler')
+    esit((k['ayar']['muzik'], k['ayar']['efekt'], k['acik']), (True, False, {'A1-a1': True}), 'B: ayar ve açık bölümler')
     esit((k['istat']['dojo'], k['gelecekAlan'], k['v']), (0, {'a': 1}, 2), 'B: istatistik, bilinmeyen alan, sürüm')
     dogru('bozuktu' in bildirim(s), 'B: oyuncuya söylenmedi'); esit(len(yedekler(s, 'te_profil_pa')), 1, 'B: yedek')
     s.pg.tap('#a-kariyer'); s.pg.wait_for_timeout(300); esit(s.js('ekran'), 'harita', 'B: kariyer açılmadı')
@@ -1323,6 +1323,7 @@ def kayit(b):
     esit((s.js('kayit.sonLvl'), s.js('kayit.ayar.muzik')), ('A1', True), 'C: varsayılanlar')
     s.js("profilSec('pb')"); k = s.js('kayit')
     for a, v in IYI_KAYIT.items():
+        if a in ('acik', 'yildiz'): esit({x: k[a].get(x) for x in v}, v, f'D: {a} korunmadı'); continue   # kolaydan zora geçişi yeni bölümleri ekler, eskiler aynen
         if a != 'v': esit(k[a], dict(v, dizilis=True, ingCumle=True, ingKelime=False, ingCumleSecildi=True, ingGecis=True, ingKelimeSecildi=False, yonergeSes=True, titresim=True, hatirlat=False) if a == 'ayar' else v, f'D: {a} korunmadı')   # yeni ayar varsayılanla eklenir, eskiler aynen
     esit((k['v'], yedekler(s, 'te_profil_pb')), (2, []), 'D: sürüm/yedek')
     esit(s.hatalar(), [], 'C/D: JS hataları'); s.kapat(); ozet.append('eski kayıt aynen')
@@ -1330,7 +1331,7 @@ def kayit(b):
     s = Sayfa(b, profil=False, init=[tohum({'te_profiller_v1': 'xx{', 'te_profil_pa': IYI_KAYIT, 'te_profil_pb': {'tutGor': True}, 'te_profil_pc': '{bozuk'})])
     esit(s.js('profiller.liste.map(p => p.id)'), ['pa', 'pb'], 'E: kurtarılan profiller')
     esit(s.js('profiller.liste.map(p => p.ad)'), ['Profil 1', 'Profil 2'], 'E: kurtarılan isimler')
-    esit((s.js('profiller.aktif'), s.js('Object.keys(kayit.yildiz).length'), s.js('profiller.eskiAktarildi')), ('pa', 2, True), 'E: aktif profil ve ilerleme')
+    esit((s.js('profiller.aktif'), s.js("['A1-1', 'A1-2'].filter(k => kayit.yildiz[k]).length"), s.js('profiller.eskiAktarildi')), ('pa', 2, True), 'E: aktif profil ve ilerleme')
     dogru('kurtarıldı' in bildirim(s), 'E: oyuncuya söylenmedi'); esit(yedekler(s, 'te_profiller_v1'), ['xx{'], 'E: liste yedeği')
     s.pg.reload(); s.bekle(); esit((bildirim(s), s.js('profiller.liste.length')), ('', 2), 'E: düzeltilmiş liste yazılmadı')
     esit(s.hatalar(), [], 'E: JS hataları'); s.kapat()
@@ -1488,6 +1489,35 @@ def akvaryum(b):
     s.js('Yerel.geri()'); esit(s.js('ekran'), 'acilis', 'geri tuşu akvaryumdan menüye')
     esit(s.hatalar(), [], 'JS hataları'); s.kapat()
     return 'hak, balık tutma, şans oranları, boy akvaryumları, yem / açlık, kayıt'
+
+@test
+def kolay(b):
+    """KOLAYDAN ZORA KARİYER: her genel seviyede bölümler cümle zorluğuna göre sıralı (ortalama kelime sayısı artar), A1 3 kelimelik
+    cümlelerle başlar; seviye sınavı sonda; yardım başta bol (küçük tahta, tuzak yok, parlama, uzun süre, hatayı bul yok), sonda seviyenin
+    zorluğu; eski ilerleme taşınır (geçilen oran kadar bölüm açılır, sınavı geçen seviye tamamen açık); Bölüm Yolu kaynakları değişmez."""
+    s = Sayfa(b)
+    r = s.js("""SEVIYELER.map(L => { const l = seviyeRakipleri(L), k = l.filter(x => !x.karma), ort = x => { const c = cumleler(x.id); return c.reduce((t, s) => t + s.w.length, 0) / c.length; };
+      const o = k.map(ort), parca = n => o.slice(Math.floor(n * o.length / 4), Math.floor((n + 1) * o.length / 4)).reduce((a, b) => a + b, 0) / Math.max(1, Math.floor(o.length / 4));
+      return { L, n: k.length, sinavSonda: !!l[l.length - 1].karma, artan: parca(0) < parca(1) && parca(1) < parca(2) && parca(2) < parca(3), ilk: Math.max(...cumleler(k[0].id).map(s => s.w.length)), adim: [k[0].adim, k[k.length - 1].adim] }; })""")
+    for x in r:
+        dogru(x['n'] >= 20 and x['sinavSonda'] and x['artan'] and x['adim'] == [0, 1], f'{x["L"]}: sıra bozuk: {x}')
+    dogru(r[0]['ilk'] <= 4, f'A1 ilk bölümde uzun cümle: {r[0]["ilk"]}')
+    k0, k1 = s.js("[adimKolaylik(0, 0), adimKolaylik(0, 1)]")
+    esit((k0['tuzak'], k0['satir'], k0['isik']), (0, 3, True), 'A1 başı yardımı'); dogru(k1['tuzak'] > k0['tuzak'] and k1['satir'] > k0['satir'] and not k1['isik'], 'A1 sonu daha zor değil')
+    esit(s.js("[planYap({ adim: 0, usta: 0 }).indexOf('sav'), planYap({ adim: 1, usta: 0 }).filter(x => x === 'sav').length]"), [-1, 3], 'hatayı bul turları')
+    # oyunda: ilk bölüm küçük tahta, tuzak yok, süre bol
+    s.js("dojoBaslat(seviyeRakipleri('A1')[0]); window.__botStep = () => {}"); s.js("__ff(10, 0, () => G.R && G.R.tahtaHazir)")
+    o = s.js("({ satir: G.T.rows, tuzak: (G.R.cel || []).length, sure: G.R.sure, n: hedefDizi(G.R).length, isik: kolaylik().isik })")
+    dogru(o['satir'] <= 3 and o['tuzak'] == 0 and o['isik'] and o['n'] <= 4, f'ilk bölüm tahtası: {o}')
+    # eski ilerleme: A1'de 20 eski bölümün 10'u geçilmiş, A2 sınavı geçilmiş
+    g = s.js("""(() => { const k = bosKayit(); delete k.kolayGoc; k.acik = {}; k.yildiz = {}; seviyeHavuzlari('A1').filter(r => !r.karma).slice(0, 10).forEach(r => { k.acik[r.id] = true; k.yildiz[r.id] = 3; });
+      k.acik['A2-U'] = true; k.yildiz['A2-U'] = 2; seviyeHavuzlari('A2').forEach(r => { k.acik[r.id] = true; }); kayit = k; kolayGocu();
+      const a1 = seviyeRakipleri('A1').filter(r => !r.karma), a2 = seviyeRakipleri('A2');
+      return { yildizli: a1.filter(r => kayit.yildiz[r.id]).length, oran: Math.round(a1.length * 10 / seviyeHavuzlari('A1').filter(r => !r.karma).length), y: kayit.yildiz[a1[0].id], a2: a2.every(r => kayit.acik[r.id]), ikinci: (kolayGocu(), a1.filter(r => kayit.yildiz[r.id]).length) }; })()""")
+    esit((g['yildizli'], g['y'], g['a2'], g['ikinci']), (g['oran'], 3, True, g['oran']), 'eski ilerleme taşıma')
+    esit(s.js("seviyeHavuzlari('A1').map(r => r.id).slice(0, 3)"), ['A1-1', 'A1-2', 'A1-3'], 'Bölüm Yolu kaynakları')
+    esit(s.hatalar(), [], 'JS hataları'); s.kapat()
+    return ', '.join(f"{x['L']} {x['n']}" for x in r) + ' bölüm; A1 3 kelimeyle başlar; yardım kademeli; ilerleme taşındı'
 
 @test
 def tek(b):
@@ -1666,7 +1696,7 @@ def ilk(b):
     s.pg.tap('#i-ad'); s.pg.keyboard.type('Ayşe'); s.pg.keyboard.press('Enter'); s.pg.wait_for_timeout(300)
     esit((s.js('ekran'), s.js('aktifProfil().ad'), s.js('kayit.xp'), s.js('bugunXp()')), ('ilkHedef', 'Ayşe', 6, 6), 'G: XP yeni profile geçmedi')
     yan = s.js("({ rehber: kayit.rehber, tutGor: kayit.tutGor, baslangic: kayit.baslangic, yildiz: kayit.yildiz, best: kayit.best, dojo: kayit.istat.dojo, zafer: kayit.istat.zafer, tekrar: kayit.tekrar.length, acik: kayit.acik, kel: Object.keys(kayit.kel).length })")
-    esit(yan, {'rehber': False, 'tutGor': False, 'baslangic': None, 'yildiz': {}, 'best': 0, 'dojo': 0, 'zafer': 0, 'tekrar': 0, 'acik': {'A1-1': True}, 'kel': 0}, 'G: rehber cümle kariyer kaydını değiştirdi')
+    esit(yan, {'rehber': False, 'tutGor': False, 'baslangic': None, 'yildiz': {}, 'best': 0, 'dojo': 0, 'zafer': 0, 'tekrar': 0, 'acik': {'A1-a1': True}, 'kel': 0}, 'G: rehber cümle kariyer kaydını değiştirdi')
     esit(s.js("JSON.parse(localStorage.getItem('te_profil_' + profiller.aktif)).xp"), 6, 'G: XP kalıcı hafızaya yazılmadı')
     s.foto('ilk_4_hedef')
     # H) günlük hedef → seviye seçimi; yeniden açılınca açılış ekranında halka 6/20
@@ -1732,7 +1762,7 @@ def harita(b):
       return out; })()""")
     kotu = {l: v for l, v in r.items() if not (v['cumle'] and v['unite'] and v['paket'] and v['grup'])}
     esit(kotu, {}, 'A: yol içerikle aynı değil')
-    esit((r['A1']['n'], r['A1']['u'], r['A1']['p']), (21, 6, 27), 'A: A1 yolu')
+    esit((r['A1']['n'], r['A1']['u'], r['A1']['p']), (42, 6, 27), 'A: A1 yolu (kolaydan zora: 41 bölüm + seviye sınavı, 5 ünite + sınav)')
     for w, h in ((360, 640), (320, 568), (844, 390)):
         s.pg.set_viewport_size({'width': w, 'height': h}); s.pg.wait_for_timeout(100); sorun = []
         for l in ('A1', 'B2', 'C1', 'TOEFL', 'LGS', 'TALK'):
@@ -1751,7 +1781,7 @@ def harita(b):
       aria: document.querySelector('.dugum.sira .top').getAttribute('aria-label'),
       gorunur: (() => { const a = document.querySelector('.dugum.sira .top').getBoundingClientRect(), c = card.getBoundingClientRect(); return a.top >= c.top && a.bottom <= c.bottom; })() }))()""")
     esit(st['unite'], ['tamam', 'aktif', 'kilit', 'kilit', 'kilit', 'kilit'], 'B: ünite durumları')
-    esit(st['ders'], [True, True, False, False, False, False], 'B: ders kısayolu')
+    esit((st['ders'][0], st['ders'][2:]), (True, [False] * 4), 'B: ders kısayolu (dersler kolaydan zora yolun ilk bölümlerinde)')
     esit((st['sira'], len(st['bitti']), st['kilit'], st['yildiz']), ([st['beklenen']], 8, st['kilitBeklenen'], [3, 2, 3, 1, 3, 3, 2, 3]), 'B: duraklar')
     dogru('sıradaki' in st['aria'] and st['gorunur'], f'B: sıradaki durak ekranda değil / erişilebilir adı yok: {st}')
     dogru('ÜNİTE 1' in s.js('card.innerText') and 'TAMAMLANDI' in s.js('card.innerText') and 'BAŞLA' in s.js("document.querySelector('.dugum.sira').innerText"), 'B: yazılar')
@@ -1760,6 +1790,7 @@ def harita(b):
     kilitli = s.js("document.querySelector('.dugum.kilit').dataset.id")
     s.pg.tap(f'.dugum[data-id="{kilitli}"] .top'); s.pg.wait_for_timeout(150)
     esit((s.js('ekran'), bildirim(s), s.js('D')), ('harita', 'Önce bir önceki bölümü bitir.', None), 'C: kilitli durak')
+    s.js("(() => { const r = rakipBul(siradakiBolum('cumle', 'A1').id); if (!dersVarMi(r)) r.ders = ['be']; })()")   # kolaydan zora: ders yalnız yeni konunun bölümünde; akışı denemek için sıradakine ders ver
     s.pg.tap('.dugum.sira .top'); s.pg.wait_for_timeout(200)
     dogru(s.js('ekran') == 'ders' and s.js("document.querySelector('.ders-dunya').textContent === rakipBul(siradakiBolum('cumle','A1').id).world"), 'C: sıradaki durak dersi açmadı')
     s.pg.tap('#d-git'); s.pg.wait_for_timeout(200); esit(s.js('D && D.r.id'), st['beklenen'], 'C: sıradaki durak başka bölüm açtı')
@@ -1787,20 +1818,22 @@ def harita(b):
     esit((s.js('D && D.r.id'), s.js('!!(D && D.kelime)')), (k['p1'], True), 'D: sıradaki paket')
     esit(s.hatalar(), [], 'B-D: JS hataları'); s.kapat()
     # E) ünite tamam: 2. ünitenin ara sınavı ilk kez kazanılınca bir kez kutlanır; tekrar oynayınca kutlanmaz; seviye sınavı seviyeyi bitirir
-    s = Sayfa(b); s.js(HARITA_ILER); s.js("const l = seviyeRakipleri('A1'); kayit.yildiz[l[8].id] = 2; kayit.acik[l[9].id] = true; kaydet()"); s.js(OLAY_KAYITCI)
+    s = Sayfa(b); s.js(HARITA_ILER)
+    u2 = s.js("(() => { const l = seviyeRakipleri('A1'), b = l.map(r => r.bolge), bas = b.indexOf(b[b.indexOf(b[0]) + l.filter(r => r.bolge === b[0]).length]); const son = b.lastIndexOf(b[bas]); return { son, ad: bolgeAd(b[bas]), sonraki: bolgeAd(b[son + 1]), n: l.length }; })()")
+    s.js(f"(() => {{ const l = seviyeRakipleri('A1'); for (let i = 0; i < {u2['son']}; i++) {{ kayit.yildiz[l[i].id] = kayit.yildiz[l[i].id] || 2; kayit.acik[l[i].id] = true; }} kayit.acik[l[{u2['son']}].id] = true; kaydet(); }})()"); s.js(OLAY_KAYITCI)
     def oyna(i):
         s.js('__olay.length = 0'); s.js(f"dojoBaslat(seviyeRakipleri('A1')[{i}])")
         r = s.js("__ff(900, 0.02, () => G.state === 'over' && ekran === 'sonuc')"); dogru(r['done'], f'E: bölüm {i} bitmedi')
         return s.js('card.innerText'), [v for a, v in s.js('__olay') if a == 'uniteTamam'], s.js('D.kazandi')
-    t, ol, kaz = oyna(9)
-    dogru(kaz, 'E: ara sınav kaybedildi (bot)')
-    dogru('ÜNİTE 2 TAMAM' in t and 'Ev ve eşyalar' in t and 'Sıradaki ünite: Okul ve günlük hayat' in t, f'E: kutlama yok: {t[:300]}')
+    t, ol, kaz = oyna(u2['son'])
+    dogru(kaz, 'E: ünitenin son bölümü kaybedildi (bot)')
+    dogru('ÜNİTE 2 TAMAM' in t and u2['ad'] in t and 'Sıradaki ünite: ' + u2['sonraki'] in t, f'E: kutlama yok: {t[:300]}')
     esit([(o['lvl'], o['unite'], o['seviyeBitti']) for o in ol], [('A1', 2, False)], 'E: uniteTamam olayı')
     s.foto('harita_2_unite_tamam')
-    t, ol, _ = oyna(9); dogru('ÜNİTE' not in t and not ol, 'E: ikinci kez kutlandı')
-    t, ol, _ = oyna(10); dogru('ÜNİTE' not in t and not ol, 'E: ünite bitmeden kutlandı')
-    s.js("seviyeRakipleri('A1').slice(0, 20).forEach(r => { kayit.yildiz[r.id] = kayit.yildiz[r.id] || 1; kayit.acik[r.id] = true; }); kayit.acik[seviyeRakipleri('A1')[20].id] = true; kaydet()")
-    t, ol, kaz = oyna(20); seviye_sonu = 'seviye sonu kutlandı' if kaz else 'seviye sınavını bot kaybetti, seviye sonu denenmedi'
+    t, ol, _ = oyna(u2['son']); dogru('ÜNİTE' not in t and not ol, 'E: ikinci kez kutlandı')
+    t, ol, _ = oyna(u2['son'] + 1); dogru('ÜNİTE' not in t and not ol, 'E: ünite bitmeden kutlandı')
+    s.js(f"seviyeRakipleri('A1').slice(0, {u2['n'] - 1}).forEach(r => {{ kayit.yildiz[r.id] = kayit.yildiz[r.id] || 1; kayit.acik[r.id] = true; }}); kayit.acik[seviyeRakipleri('A1')[{u2['n'] - 1}].id] = true; kaydet()")
+    t, ol, kaz = oyna(u2['n'] - 1); seviye_sonu = 'seviye sonu kutlandı' if kaz else 'seviye sınavını bot kaybetti, seviye sonu denenmedi'
     if kaz: dogru('A1 seviyesinin bütün üniteleri bitti!' in t and ol and ol[0]['seviyeBitti'], f'E: seviye sonu: {t[:300]}')
     s.js("haritaAc('A1')"); s.pg.wait_for_timeout(200)
     dogru(s.js("[...document.querySelectorAll('#liste .unite')].slice(0, 2).every(u => u.classList.contains('tamam'))"), 'E: haritada ünite 2 tamam değil')
@@ -1808,7 +1841,7 @@ def harita(b):
     # F) İngilizce arayüz
     s = Sayfa(b, 360, 640, init=["localStorage.setItem('te_dil', 'en')"]); s.js(HARITA_ILER); s.js("aktifYol = 'cumle'; haritaAc('A1')"); s.pg.wait_for_timeout(200)
     t = s.js('card.innerText'); a = s.js("document.querySelector('.dugum.kilit .top').getAttribute('aria-label')")
-    dogru(all(x in t for x in ('UNIT 1', '✓ COMPLETE', 'START', '6 / 6 chapters', '📖 Lesson')) and a.endswith('locked'), f'F: İngilizce eksik: {a}')
+    dogru(all(x in t for x in ('UNIT 1', '✓ COMPLETE', 'START', '8 / 8 chapters', '📖 Lesson')) and a.endswith('locked'), f'F: İngilizce eksik: {a}')
     dogru(not any(x in t for x in ('ÜNİTE', 'BAŞLA', 'TAMAMLANDI', ' bölüm')), 'F: Türkçe arayüz yazısı kaldı')
     esit(s.hatalar(), [], 'F: JS hataları'); s.kapat()
     return f"20 seviye içerikle birebir (A1: {r['A1']['u']} ünite, {r['A1']['n']} bölüm, {r['A1']['p']} paket); 3 ekranda yerleşim temiz; durumlar, dokunma, ders kısayolu, ünite kutlaması ({seviye_sonu}), İngilizce tamam"
@@ -1891,7 +1924,7 @@ def dizilis(b):
     # I) hazır diziliş (yapay zekâyla hazırlanmış, dizilis-hazir.js) otomatik eşleştirmenin önüne geçer
     h = s.js("(() => { const r = dizilisCumle(cumleler('A1-1')[0]); return { hazir: !!r.hazir, p: r.parcalar.map(p => [p.rol, p.en, p.tr]) }; })()")
     esit(h, {'hazir': True, 'p': [['S', 'I', 'Ben'], ['V', 'am going', 'gidiyorum'], ['P', 'to school', 'okula']]}, 'I: hazır diziliş')
-    kap = s.js("""(() => { const H = window.NE_DIZILIS || {}, o = {}; C.rivals.forEach(r => (C.sentences[r.id] || []).forEach((x, i) => { const k = r.lvl; o[k] = o[k] || [0, 0]; o[k][1]++; if (H[r.id + ':' + i]) o[k][0]++; })); return o; })()""")
+    kap = s.js("""(() => { const H = window.NE_DIZILIS || {}, o = {}; C.rivals.forEach(r => (C.sentences[r.id] || []).forEach((x, i) => { const k = r.lvl; o[k] = o[k] || [0, 0]; o[k][1]++; if (H[C.kaynakRef && C.kaynakRef[r.id] ? C.kaynakRef[r.id][i] : r.id + ':' + i]) o[k][0]++; })); return o; })()""")
     esit(len(kap), 20, 'I: seviye ve yol sayısı')
     for sv in kap:
         esit(kap[sv][0], kap[sv][1], f'I: {sv} cümlelerinin hepsi hazır değil')
