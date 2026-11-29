@@ -42,7 +42,6 @@ const Yerel = (() => {
   /* ---- geri tuşu (Android) ---- */
   function geri() {
     if (typeof balikOv !== 'undefined' && balikOv) { balikKapat(); balikDugmeleriYenile(); return; }   // balık tutma (balik.js)
-    if (typeof AK !== 'undefined' && AK && !ov.classList.contains('show')) { akisCik(); return; }   // Akış modu
     if (typeof STR !== 'undefined' && STR && !ov.classList.contains('show')) { strCikSor(); return; }   // strateji maçı
     if (typeof dzAcik !== 'undefined' && dzAcik && G.state === 'playing') { dzAcik.kapat(); return; }   // İngilizce dizilişi kartı
     if (G.state === 'playing') { togglePause(); return; }

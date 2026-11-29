@@ -49,7 +49,7 @@ Olay.dinle('bolumBitti', v => {
   if (!v.kazandi) return;
   if (v.mod === 'yol') etkPuanEkle(3 + (v.yildiz || 0));
   else if (v.mod === 'gunluk') etkPuanEkle(6);
-  else if (v.mod === 'bolum' || v.mod === 'kelime' || v.mod === 'akis') etkPuanEkle(4);
+  else if (v.mod === 'bolum' || v.mod === 'kelime') etkPuanEkle(4);
 });
 Olay.dinle('onlineBitti', v => etkPuanEkle(v.kazandi ? 4 : 2));
 function etkHazirSay() { const E = etkGuncelle(); return ETK_YOL.filter((b, i) => E.puan >= b.p && E.alinan.indexOf(i) < 0).length; }

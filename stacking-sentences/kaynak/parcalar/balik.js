@@ -1,6 +1,6 @@
 /* =====================================================================
    BALIK TUT ve AKVARYUM (29 Kasım 2026, kullanıcı isteği)
-   · Kazanılan her bölümün sonunda (Kariyer, kelime paketi, Günün Görevi, Akış, Bölüm Yolu, seviye sınavı) bir 🎣 hakkı
+   · Kazanılan her bölümün sonunda (Kariyer, kelime paketi, Günün Görevi, Bölüm Yolu, seviye sınavı) bir 🎣 hakkı
      gelir (en çok 9 birikir). Sonuç ekranındaki "BALIK TUT!" düğmesi ya da ana menüdeki Akvaryum kısayolu ile kullanılır.
    · Tamamen şans: önce nadirlik (Yaygın 60 · Nadir 28 · Çok Nadir 10 · Efsanevi 2), sonra o nadirlikteki türlerden biri.
      Oyuncunun becerisi sonucu değiştirmez ("ÇEK!" yalnız heyecan için).
@@ -55,7 +55,7 @@ const AKVARYUMLAR = [
   { boy: 'o', ad: 'Orta Akvaryum', i: '🪣', sart: 'İlk orta boy balığını tutunca açılır' },
   { boy: 'b', ad: 'Büyük Akvaryum', i: '🌊', sart: 'İlk büyük balığını tutunca açılır' },
 ];
-const BALIK_ODUL_MOD = ['bolum', 'kelime', 'gunluk', 'akis', 'yol', 'test', 'ilk'], BALIK_BIRIKIM = 9, AKV_GOSTER = 24;
+const BALIK_ODUL_MOD = ['bolum', 'kelime', 'gunluk', 'yol', 'test', 'ilk'], BALIK_BIRIKIM = 9, AKV_GOSTER = 24;
 const balikBul = id => BALIKLAR.find(b => b.id === id);
 const balikFiltre = b => `hue-rotate(${b.h || 0}deg)${b.s ? ` saturate(${b.s})` : ''}`;
 function akv() {

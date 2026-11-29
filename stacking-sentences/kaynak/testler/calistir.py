@@ -1449,61 +1449,6 @@ def derleme(b):
     return f'{len(sira)} parça derlemede; katman kuralları tamam'
 
 @test
-def akis(b):
-    """Akış modu: ana menü düğmesi; baloncuk tahtasında doğru kelimeye dokunmak kelimeyi çubuğa dizer ve değen aynı renk
-    tuzak/dolgu baloncukları patlatır (puan); gereken kelimeler hiç patlamaz; yanlış tuzak titrer (kombo biter);
-    düşüşte 3+ aynı renk kendiliğinden patlar; 5 kombo → süper baloncuk; 5 cümle → sonuç paneli; XP gelir, Kariyer yıldızı değişmez."""
-    s = Sayfa(b, 360, 640, init=['window.__akHizli = true;'])
-    s.js("acilisAc()"); s.pg.wait_for_timeout(200)
-    dogru(s.js("!!document.getElementById('a-akis')"), 'AKIŞ düğmesi yok')
-    yildiz0 = s.js("JSON.stringify(kayit.yildiz || {})"); xp0 = s.js('kayit.xp')
-    s.pg.tap('#a-akis'); s.pg.wait_for_timeout(600)
-    dogru(s.js("!!AK && document.querySelectorAll('#ak-tahta .ak-b').length === AK.satir * AK.sut"), 'tahta dolu değil')
-    dogru(s.js("AK.need.every(t => AK.g.some(x => x.tip === 'k' && x.t === t))"), 'gereken kelimeler tahtada yok')
-    s.foto('akis-tahta')
-    # yanlış: tuzak varsa ona dokun
-    yz = s.js("(() => { const z = AK.g.find(x => x.tip === 'z' && x.t.toLowerCase() !== AK.need[0].toLowerCase()); if (!z) return false; z.el.click(); return true; })()")
-    if yz:
-        s.pg.wait_for_timeout(100); esit(s.js('AK.hata'), 1, 'yanlış sayılmadı'); esit(s.js('AK.kombo'), 0, 'kombo sıfırlanmadı')
-    patladi = 0
-    for cumle in range(5):
-        for adim in range(150):
-            durum = s.js("""(() => { if (!AK || AK.bitti) return 'bitti'; if (AK.mesgul) return 'mesgul';
-              if (AK.k >= AK.need.length) return 'tamam';
-              const kalan = AK.need.slice(AK.k); const say = {}; kalan.forEach(t => say[t] = (say[t] || 0) + 1);
-              const tahtada = {}; AK.g.forEach(x => { if (x.tip === 'k') tahtada[x.t] = (tahtada[x.t] || 0) + 1; });
-              if (Object.keys(say).some(t => (tahtada[t] || 0) < say[t])) return 'KAYIP';
-              const x = AK.g.find(y => y.tip === 'k' && y.t.toLowerCase() === AK.need[AK.k].toLowerCase()); x.el.click(); return 'ok'; })()""")
-            dogru(durum != 'KAYIP', 'gereken kelime patlamış / kaybolmuş')
-            s.pg.wait_for_timeout(120)
-            if durum in ('tamam', 'bitti'): break
-        s.pg.wait_for_function("!AK || AK.bitti || (AK.k === 0 && !AK.mesgul)", timeout=15000)
-        patladi = s.js('AK ? AK.patlayan : 0')
-        if s.js('!AK || AK.bitti'): break
-    s.pg.wait_for_function("AK && AK.bitti", timeout=8000)
-    dogru(s.js("document.getElementById('ak-panel').classList.contains('acik')"), 'sonuç paneli açılmadı')
-    dogru(s.js("!!document.querySelector('#ak-panel [data-balik]')"), 'Akış sonunda BALIK TUT yok')
-    dogru(patladi > 0, 'hiç baloncuk patlamadı')
-    dogru(s.js('AK.puan') > 0, 'puan yok')
-    s.pg.wait_for_timeout(1500); s.foto('akis-sonuc')
-    dogru(s.js('kayit.xp') > xp0, 'XP gelmedi')
-    esit(s.js("JSON.stringify(kayit.yildiz || {})"), yildiz0, 'Kariyer yıldızı değişti')
-    # süper baloncuk ve zincir mantığı (doğrudan)
-    s.pg.tap('#ak-yine'); s.pg.wait_for_timeout(500)
-    r = s.js("""(async () => { const M = AK; akSuperVer(M); const x = M.g.find(y => y.tip === 's'); if (!x) return 'super yok';
-       const z0 = M.g.filter(y => y.tip === 'z').length; await akisDokun(x);
-       if (M.g.some(y => y.tip === 'z')) return 'tuzak kaldı';
-       if (!M.need.every(t => M.g.some(y => y.tip === 'k' && y.t === t))) return 'kelime patladı';
-       if (M.g.length !== M.satir * M.sut) return 'tahta eksik ' + M.g.length;
-       const gor = new Set(); for (const y of M.g.filter(akPatlar)) if (akGrup(M, y, akPatlar).length >= 3) return 'patlamamış küme';
-       return 'ok'; })()""")
-    esit(r, 'ok', 'süper baloncuk')
-    s.pg.keyboard.press('Escape') if False else s.js('Yerel.geri()'); s.pg.wait_for_timeout(200)
-    dogru(s.js('AK === null && ekran === "acilis"'), 'geri tuşu Akış\'tan çıkmadı')
-    esit(s.hatalar(), [], 'JS hataları'); s.kapat()
-    return f'5 cümle, {patladi} baloncuk patladı, süper baloncuk ve geri tuşu tamam'
-
-@test
 def akvaryum(b):
     """BALIK TUT ve AKVARYUM: kazanılan bölüm 🎣 hakkı verir (kaybedilen vermez); menüde Akvaryum kısayolu; balık tutma (şans: nadirlik ağırlıkları),
     balık kendi boyunun akvaryumunda yüzer, Orta/Büyük akvaryum o boydan ilk balıkla açılır; yem = Günün Görevi; 3. günden sonra
@@ -1511,7 +1456,7 @@ def akvaryum(b):
     s = Sayfa(b, init=['window.__balikHizli = true;'])
     s.js("Olay.yay('bolumBitti', { mod: 'bolum', kazandi: false })"); esit(s.js('kayit.akvaryum.bekleyen'), 0, 'kaybedilen bölüm hak verdi')
     s.js("Olay.yay('online' ? 'bolumBitti' : '', { mod: 'online', kazandi: true })"); esit(s.js('kayit.akvaryum.bekleyen'), 0, 'online hak verdi')
-    s.js("Olay.yay('bolumBitti', { mod: 'bolum', kazandi: true }); Olay.yay('bolumBitti', { mod: 'akis', kazandi: true })"); esit(s.js('kayit.akvaryum.bekleyen'), 2, 'bölüm hakkı')
+    s.js("Olay.yay('bolumBitti', { mod: 'bolum', kazandi: true }); Olay.yay('bolumBitti', { mod: 'yol', kazandi: true })"); esit(s.js('kayit.akvaryum.bekleyen'), 2, 'bölüm hakkı')
     s.js('acilisAc()'); s.pg.wait_for_timeout(200)
     dogru(s.js("!!document.querySelector('#a-akv.hazir')"), 'menüde Akvaryum kısayolu (hazır) yok')
     s.pg.tap('#a-akv'); esit(s.js('ekran'), 'akvaryum', 'akvaryum ekranı')

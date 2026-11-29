@@ -141,11 +141,6 @@ const ALANLAR = {
     const o = x.filter(y => typeof y === 'string' && /^[a-z]{2,12}$/.test(y)).slice(0, 30);
     return o.length === x.length ? o : c.bozuk(o);
   },
-  akisSon: (x, v, c) => {   // Akış modunda son oynanan cümleler (tekrar gelmesin): en çok 40
-    if (!Array.isArray(x)) return c.bozuk([]);
-    const o = x.filter(y => typeof y === 'string' && y.length < 300).slice(-40);
-    return o.length === x.length ? o : c.bozuk(o);
-  },
   akvaryum: (x, v, c) => {   // balik.js: { b: {tür: adet}, bekleyen 0–9, toplam, ilk / kontrol: gün anahtarı | null, kayip }
     if (!nesneMi(x)) return c.bozuk({ b: {}, bekleyen: 0, toplam: 0, ilk: null, kontrol: null, kayip: 0 });
     let bozuk = false; const b = {};
