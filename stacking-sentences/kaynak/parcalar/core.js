@@ -68,7 +68,7 @@ function layout() {
     rs.setProperty('--sh', Math.round(clamp((ph - 20 - 56 - 30 - 24) / 2, 24, 46)) + 'px');
   } else {
     const pad = 8, pT = pad + E.t, pL = pad + E.l, pR = pad + E.r;
-    const hudH = Math.round(clamp(H * .072, 50, 64)), botH = Math.round(clamp(H * .13, 96, 116));
+    const hudH = Math.round(clamp(H * .072, 50, 64)), botH = Math.round(clamp(Math.min(W * .55, H * .25), 130, 240));   // alt panel: videodaki görsel (oranı korunur)
     const inY = pT + hudH + 16, inX = pL + 18, inB = H - botH - E.b - 6;   // +16: Türkçe şeridin üstündeki konu sekmesi düzey etiketine değmesin
     o.in = { x: inX, y: inY, w: W - inX - pR, h: inB - inY };
     o.gauge = { x: pL + 1, y: inY + o.in.h * .2, w: 9, h: o.in.h * .8 - 4 };
@@ -201,6 +201,7 @@ function renderBG() {
   g.fillStyle = gr; g.fillRect(0, 0, W, Math.min(H * .22, 150));
   // hata göstergesi: krem kenarlı kapsül, içinde 10 dilim
   const Gg = L.gauge;
+  if (!land) return;   // dikeyde gösterge her karede tahtayla birlikte çizilir (deniz.js denizGosterge)
   g.save(); g.shadowColor = 'rgba(30,10,16,.4)'; g.shadowBlur = 6;
   rr(g, Gg.x - 3, Gg.y - 3, Gg.w + 6, Gg.h + 6, (Gg.w + 6) / 2); g.fillStyle = 'rgba(70,42,16,.88)'; g.fill(); g.restore();
   rr(g, Gg.x - 3, Gg.y - 3, Gg.w + 6, Gg.h + 6, (Gg.w + 6) / 2); g.lineWidth = 2.5; g.strokeStyle = '#f3c24a'; g.stroke();

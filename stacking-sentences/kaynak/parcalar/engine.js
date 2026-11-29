@@ -8,10 +8,14 @@
 const SURE_H = 10;
 function tahtaAlani(R) {
   const I = L.in, ph = promptYuksekligi(R), koc = D && D.ilkCumle ? Math.round(clamp(L.stripH * 1.5, 44, 60)) : 0;
+  if (kabukVar()) {   // dikey: Türkçe kutusu inci istiridyenin içinde (deniz.js)
+    const geo = kabukGeo(ph), top = geo.sy + geo.sh + 4 + SURE_H + 8;
+    return { ph: geo.A.h, geo, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc };
+  }
   const top = I.y + 5 + ph + 6 + SURE_H + 8;
   return { ph, top, bw: I.w - 8, bh: I.y + I.h - 5 - top - koc };
 }
-function hucreBoyu(cols, rows, A) { const cw = A.bw / cols; let ch = A.bh / rows; if (cols <= 6) ch = Math.min(ch, cw * 1.3); return { cw, ch }; }
+function hucreBoyu(cols, rows, A) { const cw = A.bw / cols; let ch = A.bh / rows; if (cols <= 6) ch = Math.min(ch, cw * (L.land ? 1.3 : 0.74)); return { cw, ch }; }   // dikeyde videodaki gibi yassı mücevher bloklar
 // Satır sayısı: hedefin (ve tuzakların) en uzun kelimesi karoda en büyük yazıyla okunacak şekilde seçilir;
 // yazı yeterince büyükse (12 px) çok satır tercih edilir. Çok sütunlu tahtada karolar uzar, kelime dikey yazılır.
 function tahtaSatir(cols, R) {
@@ -29,10 +33,11 @@ function tahtaSatir(cols, R) {
 function tahtaYerlesim() {
   const T = G.T; if (!T || !L.in) return;
   const I = L.in, A = tahtaAlani(G.R);
-  L.promptAlan = { x: I.x + 4, y: I.y + 5, w: I.w - 8, h: A.ph };
-  L.sureAlan = { x: I.x + 8, y: L.promptAlan.y + A.ph + 6, w: I.w - 16, h: SURE_H };
+  L.promptAlan = A.geo ? Object.assign({ kabuk: A.geo }, A.geo.A) : { x: I.x + 4, y: I.y + 5, w: I.w - 8, h: A.ph };
+  L.sureAlan = { x: I.x + 8, y: A.geo ? A.geo.sy + A.geo.sh + 4 : L.promptAlan.y + A.ph + 6, w: I.w - 16, h: SURE_H };
   const { cw, ch } = hucreBoyu(T.cols, T.rows, A);
   T.cw = cw; T.ch = ch; T.x = I.x + 4; T.y = A.top + Math.max(0, (A.bh - ch * T.rows) * 0.3);
+  if (!L.land) { const gw = 10, gh = Math.max(40, ch * T.rows - 34); L.gauge = { x: Math.max(2, T.x - 18), y: T.y + 12, w: gw, h: gh }; }   // gösterge tahtanın solunda, boyu kadar (deniz.js)
   karolar(T).forEach(k => { const p = hucreMerkez(k.r, k.c, k.span); k.x = p.x; if (!k.dus) k.y = p.y; });
 }
 function yerlesimYenile() { if (G.T) tahtaYerlesim(); }
@@ -370,9 +375,10 @@ function promptYuksekligi(R) {
   const I = L.in, sH = L.stripH;
   if (!R || !R.prompt) return Math.round(sH * 2);
   const p = R.dinle && R.s ? Object.assign({}, R.prompt, { alt: R.s.tr }) : R.prompt;
-  const maxH = I.h * (p.kart ? 0.42 : 0.28);
+  const maxH = I.h * (p.kart ? 0.42 : kabukVar() ? 0.2 : 0.28);
   ctx.save(); let d;
-  for (let k = 1; ; k -= 0.06) { d = promptDuzen(R, p, I.w - 8, k); if (d.h <= maxH || k <= 0.64) break; }
+  const bw = kabukVar() ? kabukGenislik() : I.w - 8;
+  for (let k = 1; ; k -= 0.06) { d = promptDuzen(R, p, bw, k); if (d.h <= maxH || k <= 0.64) break; }
   ctx.restore();
   return Math.round(clamp(d.h, sH * 2, maxH));
 }
@@ -387,11 +393,17 @@ function drawPrompt(t) {
   G.promptBox = { x: bx, y: by, w: bw, h };
   // krem Türkçe şerit (videodaki gibi); kenar rengi turun türünü ve sonucu gösterir
   const kenar = p.sonuc === 'ok' ? '#2fae57' : p.sonuc === 'hata' ? '#e0473e' : R.tip === 'sav' ? '#e0675e' : p.kart ? '#2fae57' : Konus.konusuyor ? '#e39a2d' : '#c99a6b';
+  const cx = bx + bw / 2, kab = A.kabuk;
+  if (kab) {   // inci istiridye (deniz.js); okunurken iç kenarı parlar
+    kabukCiz(kab, t);
+    if (Konus.konusuyor || p.sonuc) { ctx.save(); ctx.globalAlpha = p.sonuc ? 0.55 : 0.3 + 0.2 * Math.sin(t * 8); rr(ctx, bx - 6, by - 4, bw + 12, h + 8, 18); ctx.lineWidth = 3; ctx.strokeStyle = p.sonuc ? kenar : '#ffbc1f'; ctx.stroke(); ctx.restore(); }
+  } else {
   kremKutu(ctx, bx, by, bw, h, 12, kenar);
   if (Konus.konusuyor) { ctx.save(); ctx.globalAlpha = 0.35 + 0.25 * Math.sin(t * 8); rr(ctx, bx - 2, by - 2, bw + 4, h + 4, 14); ctx.lineWidth = 3; ctx.strokeStyle = '#ffbc1f'; ctx.stroke(); ctx.restore(); }
   // şeridin iki ucunda süs noktaları
   ctx.fillStyle = 'rgba(170,120,80,.55)';
   [bx + 7, bx + bw - 7].forEach(x => { ctx.beginPath(); ctx.arc(x, by + h / 2, 2.2, 0, 7); ctx.fill(); });
+  }
   let y = by + Math.max(0, (h - d.h) / 2) + 8 + usF * 0.65;
   ctx.font = `600 ${usF}px ${FONT}`; ctx.fillStyle = p.sonuc === 'ok' ? '#1f8a45' : p.sonuc === 'hata' ? '#c0392b' : R.tip === 'sav' ? '#b5473e' : '#9a6a45';
   // yönerge (iki satıra kadar); en uzun satır yine sığmazsa küçülür
@@ -399,18 +411,18 @@ function drawPrompt(t) {
     if (n) y += usF * 1.3;
     ctx.font = `600 ${usF}px ${FONT}`; const uw = ctx.measureText(ln).width;
     if (uw > bw - 16) ctx.font = `600 ${Math.max(8, Math.floor(usF * (bw - 16) / uw))}px ${FONT}`;
-    ctx.fillText(ln, I.x + I.w / 2, y);
+    ctx.fillText(ln, cx, y);
   });
   y += usF * 0.65;
   ctx.font = `700 ${anaF}px ${FONT}`;
   anaL.forEach(ln => {
     y += anaF * 0.58;
     ctx.fillStyle = p.sonuc === 'ok' ? '#1f8a45' : p.sonuc === 'hata' ? '#c0392b' : (p.en || p.kart) ? '#6a2f6e' : '#5b3a24';
-    ctx.fillText(ln, I.x + I.w / 2, y);
+    ctx.fillText(ln, cx, y);
     y += anaF * 0.57;
   });
   ctx.font = `600 ${altF}px ${FONT}`;
-  altL.forEach(ln => { y += altF * 0.6; ctx.fillStyle = p.kart ? '#b0651a' : '#7a5a42'; ctx.fillText(ln, I.x + I.w / 2, y); y += altF * 0.6; });
+  altL.forEach(ln => { y += altF * 0.6; ctx.fillStyle = p.kart ? '#b0651a' : '#7a5a42'; ctx.fillText(ln, cx, y); y += altF * 0.6; });
   if (ingL.length) {
     y += 4;
     ctx.save(); ctx.strokeStyle = 'rgba(160,110,70,.4)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx + bw * 0.22, y); ctx.lineTo(bx + bw * 0.78, y); ctx.stroke(); ctx.restore();
@@ -420,7 +432,7 @@ function drawPrompt(t) {
     ingL.forEach(sat => {
       y += ingF * 0.65;
       const tw = sat.reduce((a, i, j) => a + ctx.measureText(dizi[i]).width + (j ? bos : 0), 0);
-      let x = I.x + I.w / 2 - tw / 2; ctx.textAlign = 'left';
+      let x = cx - tw / 2; ctx.textAlign = 'left';
       sat.forEach((i, j) => {
         if (j) x += bos;
         const t = dizi[i], w = ctx.measureText(t).width;
@@ -434,15 +446,15 @@ function drawPrompt(t) {
   }
   if (ornL.length) {
     y += 6;
-    ornL.forEach(ln => { y += altF * 0.6; vurguluYaz(ln, p.ana, I.x + I.w / 2, y, altF); y += altF * 0.6; });
+    ornL.forEach(ln => { y += altF * 0.6; vurguluYaz(ln, p.ana, cx, y, altF); y += altF * 0.6; });
     ctx.font = `italic 600 ${altF}px ${FONT}`;
-    ornTrL.forEach(ln => { y += altF * 0.58; ctx.fillStyle = '#9a6a45'; ctx.fillText(ln, I.x + I.w / 2, y); y += altF * 0.57; });
+    ornTrL.forEach(ln => { y += altF * 0.58; ctx.fillStyle = '#9a6a45'; ctx.fillText(ln, cx, y); y += altF * 0.57; });
   }
-  if (ilerH && R.hedef) { y += 4; ilerlemeCiz(R, I.x + I.w / 2, y + ilerH / 2, bw - 24, ilerH); }
+  if (ilerH && R.hedef) { y += 4; ilerlemeCiz(R, cx, y + ilerH / 2, bw - 24, ilerH); }
   if (p.ses) hoparlorCiz(bx + bw - anaF * 0.95, by + h / 2, clamp(anaF * 0.42, 7, 12), Konus.konusuyor, t, '#a0622f');
   // konu sekmesi (sol üst): kahverengi küçük etiket
   const tf = Math.round(usF * 0.9);
-  if (R.konu && R.tip === 'kur') {
+  if (R.konu && R.tip === 'kur' && !kab) {
     ctx.font = `600 ${tf}px ${FONT}`; ctx.textAlign = 'left';
     const lab = tt('KONU: ') + R.konu.toLocaleUpperCase('tr-TR'), tw = Math.min(ctx.measureText(lab).width + 14, bw * 0.55);
     rr(ctx, bx + 10, by - tf - 6, tw, tf + 8, 6); ctx.fillStyle = '#8a5a35'; ctx.fill(); ctx.strokeStyle = '#f3dcc0'; ctx.lineWidth = 1.2; ctx.stroke();
@@ -615,7 +627,8 @@ function drawHUD(t) {
   ctx.font = `700 ${fitTxt(tt('HEDEF'), ic * 0.78, Math.round(rad * 0.27))}px ${FONT}`; kenarliYaz(ctx, tt('HEDEF'), rx, ry - rad * 0.34, '#ffd98a', 'rgba(30,16,26,.7)', 2.5);
   ctx.font = `600 ${fitTxt(alt + ':', ic * 0.95, Math.round(rad * 0.25), 600)}px ${FONT}`; kenarliYaz(ctx, alt + ':', rx, ry - rad * 0.06, '#ffffff', 'rgba(30,16,26,.7)', 2.5);
   ctx.font = `700 ${fitTxt(say, ic * 0.85, Math.round(rad * 0.42))}px ${FONT}`; kenarliYaz(ctx, say, rx, ry + rad * 0.34, '#ffffff', 'rgba(30,16,26,.8)', 3);
-  // hata göstergesi (solda)
+  // hata göstergesi (solda); dikeyde videodaki gösterge (deniz.js)
+  if (!land) { denizGosterge(t); ctx.restore(); return; }
   const Gg = L.gauge, r = G.gaugeShown, fh = Gg.h * r;
   if (fh > 0) {
     const col = r < 0.5 ? '#ffbc1f' : r < 0.78 ? '#ff7a3c' : '#f2453d';

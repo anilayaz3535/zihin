@@ -27,6 +27,7 @@ function suSicrat(x, y, col, boy) {
   ring(x, y, 'rgba(220,250,255,.75)', boy * 0.3, boy * 0.9, 0.35, 3);
 }
 function denizZemin(g) {   // renderBG çağırır (sabit katman)
+  if (DENIZ_RESIM.zemin) { resimKapla(g, DENIZ_RESIM.zemin, 0, 0, W, H); return; }   // videodan çıkarılan arka plan
   const gr = g.createLinearGradient(0, 0, 0, H);
   gr.addColorStop(0, '#6fdcec'); gr.addColorStop(0.35, '#22a6cc'); gr.addColorStop(0.75, '#0f78a6'); gr.addColorStop(1, '#0a5b84');
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
@@ -92,4 +93,87 @@ function denizCanli(t) {
     ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(boy * 0.58, -boy * 0.12, boy * 0.07, 0, 7); ctx.fill();
     ctx.restore();
   }
+}
+
+/* ---- Videodaki görseller (deniz-gorsel.js: arka plan, inci istiridye, alt panel) ---- */
+const DENIZ_RESIM = {};
+(function () {
+  if (typeof DENIZ_IMG === 'undefined') return;
+  for (const ad in DENIZ_IMG) {
+    const im = new Image(); im.onload = () => { DENIZ_RESIM[ad] = im; if (ad === 'zemin' && L.in) renderBG(); };
+    im.src = DENIZ_IMG[ad];
+  }
+  try {
+    const rs = document.documentElement.style;
+    rs.setProperty('--zemin', `url("${DENIZ_IMG.zemin}")`); rs.setProperty('--altpanel', `url("${DENIZ_IMG.altpanel}")`);
+  } catch (e) { }
+})();
+function resimKapla(g, im, x, y, w, h) {   // object-fit: cover
+  const s = Math.max(w / im.width, h / im.height), iw = im.width * s, ih = im.height * s;
+  g.drawImage(im, x + (w - iw) / 2, y + (h - ih) * 0.35, iw, ih);
+}
+// Dikey ekranda Türkçe kutusu inci istiridyenin içinde: istiridye genişliği ekrana göre, yazı alanı istiridyenin iç bölgesi
+const KABUK_IC = { x: 0.15, y: 0.22, w: 0.70, h: 0.45 };
+const kabukVar = () => !L.land;
+function kabukGenislik() { const I = L.in; return Math.min(I.w - 8, (W - 14) * KABUK_IC.w); }
+function kabukGeo(ph) {   // ph: yazının istediği yükseklik → istiridye ve yazı alanı
+  const I = L.in, yw = kabukGenislik(), sw = yw / KABUK_IC.w;
+  const enAz = sw * (H < 700 ? 0.5 : 0.58), enCok = sw * 0.82;
+  const sh = clamp(ph / KABUK_IC.h, enAz, enCok), sx = W / 2 - sw / 2, sy = I.y - 6;
+  return { sx, sy, sw, sh, A: { x: sx + sw * KABUK_IC.x, y: sy + sh * KABUK_IC.y, w: yw, h: sh * KABUK_IC.h } };
+}
+function kabukCiz(geo, t) {
+  const im = DENIZ_RESIM.kabuk, { sx, sy, sw, sh } = geo;
+  ctx.save(); ctx.shadowColor = 'rgba(0,40,70,.35)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5;
+  if (im) ctx.drawImage(im, sx, sy, sw, sh);
+  else { rr(ctx, sx + sw * 0.04, sy + sh * 0.08, sw * 0.92, sh * 0.8, sh * 0.25); ctx.fillStyle = '#f4e6dc'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#d4a845'; ctx.stroke(); }
+  ctx.restore();
+  // iki yanda baloncuk (videodaki gibi): istiridyenin alt köşelerinde, tahtaya taşmaz
+  const r = Math.min(sw * 0.115, sh * 0.26), yb = sy + sh - r - 2, kx = Math.max(sx + r * 0.7, r + 3);
+  denizBaloncuk(kx, yb, r, [tt('İNGİLİZCEYİ'), tt('KEŞFET!') + ' 🧭'], -0.18, t);
+  denizBaloncuk(W - kx, yb, r, [tt('HİKÂYELER'), tt('SENİ BEKLİYOR!'), '📖'], 0.18, t + 1.7);
+}
+function denizBaloncuk(x, y, r, satirlar, aci, t) {
+  y += Math.sin(t * 1.6) * 2;
+  ctx.save();
+  const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+  g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.55, 'rgba(190,240,255,.28)'); g.addColorStop(1, 'rgba(160,225,255,.45)');
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(x - r * 0.5, y - r * 0.55, r * 0.16, r * 0.08, -0.7, 0, 7); ctx.fill();
+  ctx.translate(x, y); ctx.rotate(aci); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let f = Math.round(r * 0.3); ctx.font = `700 ${f}px ${FONT}`;
+  const en = Math.max(...satirlar.map(s => ctx.measureText(s).width)); if (en > r * 1.7) f = Math.floor(f * r * 1.7 / en);
+  ctx.font = `700 ${f}px ${FONT}`;
+  satirlar.forEach((s, i) => kenarliYaz(ctx, s, 0, (i - (satirlar.length - 1) / 2) * f * 1.1, '#ffffff', 'rgba(10,60,110,.9)', Math.max(2, f * 0.22)));
+  ctx.restore();
+}
+// sol gösterge (videodaki gibi): altın çerçeveli kahverengi tüp, üstte cam küre, altta sayı halkası; dolum = hata göstergesi
+function denizGosterge(t) {
+  const Gg = L.gauge; if (!Gg || !Gg.h) return;
+  const x = Gg.x, w = Gg.w, top = Gg.y, h = Gg.h, cx = x + w / 2;
+  ctx.save();
+  rr(ctx, x - 3, top - 3, w + 6, h + 6, (w + 6) / 2); ctx.fillStyle = '#5a3414'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#e9b84a'; ctx.stroke();
+  rr(ctx, x, top, w, h, w / 2); ctx.fillStyle = '#3a2008'; ctx.fill();
+  const r = G.gaugeShown, fh = h * r;
+  if (fh > 0) {
+    const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#d98a10'); g.addColorStop(0.45, r < 0.78 ? '#ffe27a' : '#ff8a6a'); g.addColorStop(1, '#c97a08');
+    rr(ctx, x, top + h - fh, w, fh, w / 2); ctx.fillStyle = g; ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(x + w * 0.22, top + 4, w * 0.16, h - 8);
+  // cam küre (üst) ve dolumun ucunda küçük küre
+  const kure = (ky, kr) => {
+    const g = ctx.createRadialGradient(cx - kr * 0.35, ky - kr * 0.35, kr * 0.1, cx, ky, kr);
+    g.addColorStop(0, '#e8fdff'); g.addColorStop(0.45, '#5fd8f0'); g.addColorStop(1, '#147a9e');
+    ctx.beginPath(); ctx.arc(cx, ky, kr, 0, 7); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#e9b84a'; ctx.stroke();
+  };
+  kure(top - 6, w * 0.95);
+  if (fh > 2) kure(top + h - fh, w * 0.62);
+  // sayı halkası (alt): kalan süre, süre yoksa yapılan hata
+  const R = G.R, n = R && R.sure ? Math.max(0, Math.ceil(R.sureKalan)) : Math.round(G.hata || 0);
+  const hr = w * 1.25, hy = top + h + hr - 2;
+  ctx.beginPath(); ctx.arc(cx, hy, hr, 0, 7); ctx.fillStyle = '#4a2a10'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#e9b84a'; ctx.stroke();
+  ctx.font = `700 ${Math.round(hr * (String(n).length > 2 ? 0.8 : 1))}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff3d6'; ctx.fillText(String(n), cx, hy + 1);
+  ctx.restore();
 }

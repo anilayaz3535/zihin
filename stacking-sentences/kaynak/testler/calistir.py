@@ -720,13 +720,19 @@ def deniz(b):
     esit(s.js('SGL.acik()'), False, 'sıvı slime hâlâ açık')
     px = lambda x, y: s.js(f"(() => {{ const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(bgC, Math.round({x} * DPR), Math.round({y} * DPR), 1, 1, 0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data]; }})()")
     ust = px(5, 5); dogru(ust[2] > 150 and ust[1] > 120 and ust[0] < 160, f'üst arka plan deniz rengi değil: {ust}')
-    alt = s.js('H') - 3; kum = px(s.js('W') / 2 + 1, alt); dogru(kum[0] > kum[2], f'altta kum yok: {kum}')
+    s.pg.wait_for_function("!!DENIZ_RESIM.zemin && !!DENIZ_RESIM.kabuk", timeout=5000)
+    dogru(s.js('!!(L.promptAlan && L.promptAlan.kabuk)'), 'Türkçe kutusu istiridyede değil')
+    dogru('altpanel' in s.js("getComputedStyle(document.querySelector('.pw-sahne')).backgroundImage") or 'data:image/webp' in s.js("getComputedStyle(document.querySelector('.pw-sahne')).backgroundImage"), 'alt panel görseli yok')
+    esit(s.js("[...document.querySelectorAll('#pow .slot')].map(b => b.dataset.k)"), ['slow', 'joker'], 'YAVAŞ / JOKER düğmeleri')
+    esit(s.js("document.getElementById('cB').textContent"), str(s.js('G.bombs')) + '/' + str(s.js('MAXP.bombs')), 'bomba sayacı')
+    s.js("G.jokers = 0; updatePowUI(); useJoker()"); dogru(s.js("!document.querySelector('#pow .slot.joker').classList.contains('dolu')"), 'joker yokken düğme soluk değil')
+    s.js("G.jokers = 1; updatePowUI('joker')"); dogru(s.js("document.getElementById('yeniYetenek').classList.contains('acik')"), 'YENİ YETENEK baloncuğu çıkmadı')
     k = s.js("(() => { const T = G.T, k = T.h[T.rows - 1][0]; const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.drawImage(cv, Math.round((k.x - T.cw * 0.3) * DPR), Math.round((k.y + T.ch * 0.25) * DPR), 1, 1, 0, 0, 1, 1); const d = [...g.getImageData(0, 0, 1, 1).data]; return { d, ci: k.ci }; })()")
     dogru(max(k['d'][:3]) - min(k['d'][:3]) > 60, f'karo gövdesi renkli değil: {k}')
     n0 = s.js('P.length'); s.js("suSicrat(100, 300, KARO_RENK[0], 50)"); dogru(s.js('P.length') > n0 + 10, 'su sıçraması parçacık üretmedi')
     s.foto('deniz')
     esit(s.hatalar(), [], 'JS hatası'); s.kapat()
-    return 'deniz arka planı, kum, mücevher karo, su sıçraması'
+    return 'videodan arka plan, istiridye, alt panel (bomba/yavaş/joker), mücevher karo, su sıçraması'
 
 @test
 def uygunsuz(b):

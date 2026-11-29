@@ -1212,21 +1212,22 @@ function bombaKontrol() {
 // alt panel: CÜMLE BOMBASI rozeti (sayı ve dolum halkası) ve 4 güç kutusu. Kazanılan her joker / yavaş bir kutuda durur,
 // dokununca kullanılır; boş kutu kesik çizgili görünür. 4'ten fazla güç varsa son kutuda sayısı yazar.
 function updatePowUI(got) {
-  $('#cB').textContent = G.bombs;
   const bomba = document.querySelector('#pow .bomba');
   if (bomba) { bomba.classList.toggle('empty', G.bombs <= 0); bomba.style.setProperty('--dol', clamp(G.bombaDolum, 0, 1).toFixed(3)); }
-  const esya = [];
-  for (let i = 0; i < G.jokers; i++) esya.push('joker');
-  for (let i = 0; i < G.slows; i++) esya.push('slow');
+  // su altı teması (videodaki gibi): iki sabit düğme YAVAŞ ve JOKER; sayı köşedeki rozette, yoksa soluk
   const kutular = [...document.querySelectorAll('#pow .slot')];
-  kutular.forEach((b, i) => {
-    const k = esya[i] || '', n = i === kutular.length - 1 && esya.length > kutular.length ? esya.slice(i).filter(x => x === k).length : 1;
-    b.dataset.k = k; b.classList.toggle('dolu', !!k); b.classList.toggle('hazir', k === 'joker' && !!G.jokerHazir);
-    const html = k ? `<i>${k === 'joker' ? '🃏' : '⏳'}</i>` + (n > 1 ? `<b>${n}</b>` : '') : '';
+  kutular.forEach(b => {
+    const k = b.dataset.k, n = k === 'joker' ? G.jokers : G.slows;
+    b.classList.toggle('dolu', n > 0); b.classList.toggle('hazir', k === 'joker' && !!G.jokerHazir);
+    const html = `<i>${k === 'joker' ? '🃏' : '⏳'}</i><em data-t>${tt(k === 'joker' ? 'JOKER' : 'YAVAŞ')}</em>` + (n > 0 ? `<b>${n}</b>` : '');
     if (b.__h !== html) { b.innerHTML = html; b.__h = html; }
-    b.setAttribute('aria-label', tt(k === 'joker' ? 'Joker' : k === 'slow' ? 'Yavaşlat' : 'Boş güç kutusu'));
+    b.setAttribute('aria-label', tt(k === 'joker' ? 'Joker' : 'Yavaşlat'));
   });
-  if (got) { const b = got === 'bomb' ? bomba : kutular.filter(x => x.dataset.k === got).pop(); if (b) { b.classList.remove('got'); void b.offsetWidth; b.classList.add('got'); } }
+  const cb = $('#cB'); if (cb) cb.textContent = G.bombs + '/' + MAXP.bombs;
+  if (got) {
+    const b = got === 'bomb' ? bomba : kutular.find(x => x.dataset.k === got); if (b) { b.classList.remove('got'); void b.offsetWidth; b.classList.add('got'); }
+    const y = $('#yeniYetenek'); if (y) { y.classList.remove('acik'); void y.offsetWidth; y.classList.add('acik'); clearTimeout(y.__t); y.__t = setTimeout(() => y.classList.remove('acik'), 2200); }
+  }
 }
 function denyPow(k, msg) {
   Ses.cal('tik', { ses: 0.5, hiz: 0.6 });
