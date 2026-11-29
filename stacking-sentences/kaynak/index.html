@@ -1187,7 +1187,7 @@
   body.akista #sys,body.akista #pow{visibility:hidden}
   #akis{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;gap:8px;
     padding:calc(8px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px));
-    background:linear-gradient(#1aa6d8 0%,#0b6fa8 38%,#06477d 75%,#05345f 100%);
+    background:var(--deniz);
     color:#effcff;font-family:Fredoka,Poppins,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
   #akis>*:not(.ak-deniz){position:relative;z-index:1}
   .ak-deniz{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
@@ -1224,35 +1224,31 @@
   .ak-yuva.sira{box-shadow:inset 0 0 0 2px #ffd23f;animation:nabizK 1s ease-in-out infinite}
   .ak-yuva.dolu{background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.55),transparent 38%),var(--r);color:#10233a;box-shadow:0 3px 0 rgba(0,30,60,.3);animation:akOtur .28s cubic-bezier(.3,1.6,.5,1)}
   .ak-yuva.pat{animation:akYuvaPat .4s ease-out forwards}
-  .ak-tahta{position:relative;width:min(100%,460px);flex:1 1 auto;max-height:calc(min(100vw - 24px,460px) / var(--sut) * 0.95 * var(--sat));min-height:150px;
-    border-radius:16px;background:linear-gradient(rgba(170,240,255,.22),rgba(30,120,180,.18) 70%,rgba(233,194,122,.35));
+  .ak-tahta{position:relative;width:min(100%,460px);flex:1 1 auto;max-height:calc(min(100vw - 24px,460px) / var(--sut) * 0.78 * var(--sat));min-height:150px;
+    border-radius:16px;background:linear-gradient(rgba(26,120,160,.62),rgba(6,52,86,.74));
     border:4px solid rgba(215,248,255,.7);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),inset 18px 0 30px -20px rgba(255,255,255,.5),0 8px 0 rgba(0,30,60,.35);overflow:hidden}
   .ak-b{position:absolute;left:calc(var(--x) * 100% / var(--sut));top:calc(var(--y) * 100% / var(--sat));width:calc(100% / var(--sut));height:calc(100% / var(--sat));
-    padding:5px 2px;border:0;background:none;cursor:pointer;transition:top .24s cubic-bezier(.35,1.35,.55,1);-webkit-tap-highlight-color:transparent;color:#10233a;font-family:Fredoka,Poppins,sans-serif;
+    padding:3px;border:0;background:none;cursor:pointer;transition:top .24s cubic-bezier(.35,1.35,.55,1);-webkit-tap-highlight-color:transparent;color:#10233a;font-family:Fredoka,Poppins,sans-serif;
     animation:akSalin 3s ease-in-out infinite;animation-delay:calc(var(--x) * -.41s - var(--y) * .67s)}
-  /* balık: gövde (span) + göz (::before) + kuyruk (::after) */
-  .ak-b span{position:relative;display:flex;align-items:center;justify-content:center;width:86%;height:100%;padding-left:9px;border-radius:55% 45% 45% 55% / 50% 50% 50% 50%;
-    background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.7),rgba(255,255,255,0) 32%),
-      repeating-linear-gradient(90deg,transparent 0 12px,rgba(255,255,255,.18) 12px 15px),var(--r);
-    box-shadow:0 3px 0 rgba(0,30,60,.3),inset 0 -4px 6px rgba(0,0,0,.14);font-weight:700;line-height:1;white-space:nowrap;letter-spacing:-.2px;text-align:center}
-  .ak-b span::before{content:"";position:absolute;left:10%;top:28%;width:7px;height:7px;border-radius:50%;background:#10233a;box-shadow:0 0 0 2px #fff}
-  .ak-b::after{content:"";position:absolute;right:2px;top:50%;width:16%;height:56%;transform:translateY(-50%);background:var(--r);filter:brightness(.85);
-    clip-path:polygon(0 50%,100% 0,80% 50%,100% 100%);animation:akKuyruk .5s ease-in-out infinite alternate}
-  .ak-b.d{padding:9px 6px}.ak-b.d span{opacity:.85}
-  .ak-b.z span,.ak-b.k span{outline:2px solid rgba(255,255,255,.6);outline-offset:-3px}
+  /* mücevher blok (videodaki su altı teması) */
+  .ak-b span{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 3px;border-radius:11px;
+    background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.12) 42%,rgba(255,255,255,0) 50%,rgba(0,0,0,.12)),var(--r);
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.18),0 3px 0 rgba(0,30,60,.35),0 0 8px rgba(255,255,255,.15);
+    color:#fff;font-weight:700;line-height:1;white-space:nowrap;letter-spacing:-.2px;text-align:center;
+    -webkit-text-stroke:3px rgba(0,30,50,.45);paint-order:stroke fill}
+  .ak-b.d{padding:5px 4px}.ak-b.d span{opacity:.8}
   .ak-b.s span{width:auto;height:100%;aspect-ratio:1;margin:0 auto;padding:0;border-radius:50%;
     background:radial-gradient(circle at 32% 28%,#fff 0 9%,rgba(255,255,255,.35) 14%,transparent 22%),
       radial-gradient(circle at 68% 74%,rgba(255,255,255,.45) 0 6%,transparent 12%),
       radial-gradient(circle,transparent 52%,rgba(255,255,255,.25) 64%,rgba(255,255,255,.75) 72%,transparent 74%),
       conic-gradient(from 0deg,rgba(255,111,181,.45),rgba(255,210,63,.45),rgba(63,224,197,.45),rgba(110,170,255,.45),rgba(192,139,255,.45),rgba(255,111,181,.45));
     box-shadow:0 0 14px 3px rgba(255,255,255,.55),inset 0 0 10px rgba(255,255,255,.6);outline:0;animation:akSuper 1.6s ease-in-out infinite,akYanar 3s linear infinite}
-  .ak-b.s span::before,.ak-b.s::after{display:none}
   .ak-b.s{animation:none}
   .ak-b:active span{transform:scale(.9,.86)}
   .ak-b.yanlis span{animation:akSalla .35s}
   .ak-b.tit span{animation:akTit .3s}
   .ak-b.isik span{box-shadow:0 0 0 3px #fff,0 0 18px 6px #ffd23f;animation:nabizK .7s ease-in-out 3}
-  .ak-b.pat{pointer-events:none}.ak-b.pat span,.ak-b.pat::after{animation:akPat .2s ease-out forwards}
+  .ak-b.pat{pointer-events:none}.ak-b.pat span{animation:akPat .2s ease-out forwards}
   .ak-b.ucan{position:fixed;z-index:30;padding:0;transition:transform .26s cubic-bezier(.4,0,.3,1);pointer-events:none;animation:none}
   .ak-alt{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:520px}
   .ak-kombo{font-weight:700;color:#ffd23f;font-size:18px;opacity:0;transition:opacity .2s;text-shadow:0 2px 0 rgba(0,30,60,.5)}.ak-kombo.var{opacity:1}
@@ -1285,6 +1281,18 @@
   @keyframes akArti{0%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-160%)}}
   @keyframes akDamla{0%{transform:translate(-50%,-50%) scale(.6)}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1);opacity:0}}
   @media (prefers-reduced-motion:reduce){.ak-b,.ak-b::after,.ak-deniz *{animation:none}}
+
+  /* ---------- SU ALTI TEMASI (deniz.js; 29 Kasım 2026): menüler, paneller, alt çubuk ---------- */
+  :root{--deniz:linear-gradient(115deg,transparent 0 20%,rgba(255,255,255,.1) 24%,transparent 30%,transparent 46%,rgba(255,255,255,.08) 50%,transparent 56%,transparent 70%,rgba(255,255,255,.1) 74%,transparent 80%),
+      radial-gradient(ellipse at 50% -10%,rgba(255,255,240,.45),transparent 45%),
+      radial-gradient(ellipse at 15% 105%,rgba(255,111,125,.35),transparent 30%),radial-gradient(ellipse at 85% 105%,rgba(200,107,255,.3),transparent 30%),
+      linear-gradient(#6fdcec 0%,#22a6cc 35%,#0f78a6 75%,#0a5b84 100%);
+    --mur1:#1b8fb8;--mur2:#0b557f}
+  html,body{background:#0f78a6 var(--deniz) center/cover no-repeat fixed}
+  #ov{background:radial-gradient(ellipse at center,rgba(6,60,96,.12),rgba(3,30,56,.45))}
+  .card{background:linear-gradient(rgba(22,122,166,.94),rgba(8,62,104,.95));border:2px solid #f3c24a;
+    box-shadow:0 0 24px rgba(120,230,255,.4),inset 0 0 30px rgba(200,246,255,.12)}
+  #str{background:linear-gradient(rgba(4,50,86,.55),rgba(4,40,70,.75)),var(--deniz) center/cover}
 </style>
 </head>
 <body class="port">
@@ -2795,7 +2803,7 @@ function renkKat(hex, k) { const n = parseInt(hex.slice(1), 16), f = v => clamp(
 function mkRng(s) { return () => (s = (s * 16807) % 2147483647, (s - 1) / 2147483646); }
 
 // Tahta karolarının renkleri: birbirine değen 3+ aynı renk karo toplu patlar (game.js renkGruplari; 6+ SÜPER PATLAMA)
-const KARO_RENK = ['#ff4f8b', '#ffc93c', '#5ee36a', '#33c7f0', '#a66bff'];   // slime renkleri (28 Kasım 2026): pembe, sarı, yeşil, turkuaz, mor
+const KARO_RENK = ['#e8473c', '#f3b52c', '#2fb45c', '#22b4d4', '#9a4fe0'];   // su altı mücevher renkleri (29 Kasım 2026): kırmızı, altın, yeşil, turkuaz, mor
 
 /* ---------------- yerleşim (kafe teması: Gemini videosundaki düzen) ----------------
    Dikey: üstte ⭐ skor + düzey (sol), sistem düğmeleri (orta), "Hedef Cümleler" halkası (sağ);
@@ -2924,7 +2932,7 @@ function karoSprite(text, ci, w, h, stil) {
   const c = document.createElement('canvas');
   c.width = Math.ceil((w + 2 * g) * DPR); c.height = Math.ceil((h + depth + 2 * g) * DPR);
   const x = c.getContext('2d'); x.scale(DPR, DPR);
-  const m = Math.min(w, h), r = m * .34;
+  const m = Math.min(w, h), r = m * .24;   // mücevher blok: köşeler az yuvarlak
   const kilit = stil === 'kilit', dogru = stil === 'dogru';
   const col = kilit ? '#8a7488' : dogru ? '#2fae57' : KARO_RENK[ci % KARO_RENK.length];
   /* JÖLE KARO (28 Kasım 2026): yumuşak gölge ve alt kalınlık, içten aydınlanan gövde, iç kenar ışıltısı,
@@ -2977,15 +2985,15 @@ function renderBG() {
   const g = bgx; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
   if (!L.in) return;
   const land = L.land;
-  slimeZemin(g);   // jole.js: oyun ekranında slime teması (menüde kafe kalır: bgC yalnız oyunda çizilir)
+  denizZemin(g);   // deniz.js: oyun ekranında su altı teması
   let gr = g.createLinearGradient(0, 0, 0, Math.min(H * .22, 150));
-  gr.addColorStop(0, 'rgba(40,20,28,.28)'); gr.addColorStop(1, 'rgba(40,20,28,0)');
+  gr.addColorStop(0, 'rgba(4,50,80,.25)'); gr.addColorStop(1, 'rgba(4,50,80,0)');
   g.fillStyle = gr; g.fillRect(0, 0, W, Math.min(H * .22, 150));
   // hata göstergesi: krem kenarlı kapsül, içinde 10 dilim
   const Gg = L.gauge;
   g.save(); g.shadowColor = 'rgba(30,10,16,.4)'; g.shadowBlur = 6;
-  rr(g, Gg.x - 3, Gg.y - 3, Gg.w + 6, Gg.h + 6, (Gg.w + 6) / 2); g.fillStyle = 'rgba(52,36,58,.85)'; g.fill(); g.restore();
-  rr(g, Gg.x - 3, Gg.y - 3, Gg.w + 6, Gg.h + 6, (Gg.w + 6) / 2); g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,236,212,.7)'; g.stroke();
+  rr(g, Gg.x - 3, Gg.y - 3, Gg.w + 6, Gg.h + 6, (Gg.w + 6) / 2); g.fillStyle = 'rgba(70,42,16,.88)'; g.fill(); g.restore();
+  rr(g, Gg.x - 3, Gg.y - 3, Gg.w + 6, Gg.h + 6, (Gg.w + 6) / 2); g.lineWidth = 2.5; g.strokeStyle = '#f3c24a'; g.stroke();
   for (let i = 1; i < HATA_MAX; i++) { g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(Gg.x + 1, Gg.y + Gg.h * i / HATA_MAX, Gg.w - 2, 1); }
   g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
   if (land) { g.font = `700 11px ${FONT}`; g.translate(Gg.x - 9, Gg.y + Gg.h * .8); g.rotate(-Math.PI / 2); kenarliYaz(g, tt('HATA'), 0, 0, '#ffd9d9', 'rgba(70,20,30,.85)', 3); }
@@ -3067,9 +3075,9 @@ function drawParticles() {
   // slime kabarcıkları: yükselirken sallanır
   for (const p of P) if (p.type === 'kabarcik') {
     const k = p.life / p.max, r = 3 + p.s * 4;
-    ctx.globalAlpha = Math.min(1, k * 2) * 0.55; ctx.strokeStyle = 'rgba(190,255,220,.8)'; ctx.lineWidth = 1.2;
+    ctx.globalAlpha = Math.min(1, k * 2) * 0.55; ctx.strokeStyle = 'rgba(225,250,255,.85)'; ctx.lineWidth = 1.2;
     const x = p.x + Math.sin(p.life * 3 + p.s * 9) * 6; ctx.beginPath(); ctx.arc(x, p.y, r, 0, 7); ctx.stroke();
-    ctx.fillStyle = 'rgba(190,255,220,.08)'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(x - r * 0.35, p.y - r * 0.35, r * 0.22, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(225,250,255,.1)'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(x - r * 0.35, p.y - r * 0.35, r * 0.22, 0, 7); ctx.fill();
   }
   // jöle damlacıkları (jole.js): normal karışım, parlak nokta
   for (const p of P) if (p.type === 'damla') {
@@ -3394,6 +3402,102 @@ function slimeDamlalar(x0, y0, w, t) {   // tahtanın üst kenarından sarkan da
     ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(x - r * 0.35, y0 + uz - r * 0.25, r * 0.3, 0, 7); ctx.fill(); ctx.restore();
   }
   ctx.restore();
+}
+
+/* =====================================================================
+   SU ALTI TEMASI (29 Kasım 2026, kullanıcının örnek videosu) — yalnız görünüm, oynanış aynı.
+   · Arka plan: turkuaz deniz, yukarıdan ışık huzmeleri, kum, mercan resifi (sabit katman: denizZemin);
+     yüzen balıklar ve dalgalanan ışık her karede (denizCanli).
+   · Karolar: parlak mücevher bloklar (core.js karoSprite) — turkuaz, yeşil, kırmızı, mor, altın; jöle yayı (jole.js) korunur.
+   · Tahta: koyu turkuaz cam, açık mavi kenar. Patlama: su sıçraması + parıltı + kabarcık (suSicrat).
+   Eski sıvı slime (slimegl.js) ve slime topağı çizimi (jole.js) kullanılmıyor.
+   ===================================================================== */
+const DENIZ = { kenar: '#c8f6ff', tahta: ['rgba(26,120,160,.62)', 'rgba(6,52,86,.74)'], hucre: 'rgba(3,38,66,.38)', altin: '#f3c24a', altinKoyu: '#8a5a12' };
+function mucevherCiz(k, cx, cy, w, h, alpha, olcek, jel, egim) {
+  if (alpha <= 0 || olcek <= 0.02) return;
+  karoCizJel(karoSprite(k.txt, Math.max(0, k.ci), w, h, karoStil(k)), cx, cy, alpha, olcek, jel, egim);
+}
+function mucevherKontur(k, cx, cy, w, h, olcek, col, kal, alfa) {
+  ctx.save(); ctx.globalAlpha = alfa; ctx.translate(cx, cy); ctx.scale(olcek, olcek);
+  rr(ctx, -w / 2 - 1.5, -h / 2 - 1.5, w + 3, h + 3, Math.min(w, h) * 0.26); ctx.lineWidth = kal; ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.stroke(); ctx.restore();
+}
+// patlama: açık mavi su damlaları + karonun renginde birkaç damla + beyaz parıltı yıldızı + kabarcıklar
+function suSicrat(x, y, col, boy) {
+  const n = Math.round(clamp(boy / 5, 6, 13));
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.8, v = rnd(160, 380);
+    addP({ type: 'damla', x: x + rnd(-boy * 0.2, boy * 0.2), y: y + rnd(-boy * 0.15, boy * 0.15), vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(0.45, 0.8), max: 0.8, col: i % 3 ? '#bdf3ff' : col, s: rnd(boy * 0.05, boy * 0.1), gr: 900, drag: 0.97 });
+  }
+  sparkBurst(x, y, '#ffffff', 8, 240, 0.4, 'streak', 0);
+  for (let i = 0; i < 4; i++) addP({ type: 'kabarcik', x: x + rnd(-boy * 0.3, boy * 0.3), y: y + rnd(-boy * 0.2, boy * 0.2), vx: rnd(-14, 14), vy: rnd(-90, -50), life: rnd(0.9, 1.5), max: 1.5, col: '#fff', s: rnd(0.6, 1.4), gr: 0, drag: 0.99 });
+  ring(x, y, 'rgba(220,250,255,.75)', boy * 0.3, boy * 0.9, 0.35, 3);
+}
+function denizZemin(g) {   // renderBG çağırır (sabit katman)
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#6fdcec'); gr.addColorStop(0.35, '#22a6cc'); gr.addColorStop(0.75, '#0f78a6'); gr.addColorStop(1, '#0a5b84');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  // ışık huzmeleri (yüzeyden aşağı)
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 7; i++) {
+    const x0 = W * (0.05 + i * 0.15), gen = W * (0.04 + (i % 3) * 0.025), uz = H * (0.55 + (i % 2) * 0.2), kay = W * 0.18;
+    const lg = g.createLinearGradient(0, 0, 0, uz); lg.addColorStop(0, 'rgba(255,255,255,.2)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = lg; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + gen, 0); g.lineTo(x0 + gen * 2.2 + kay, uz); g.lineTo(x0 + kay, uz); g.closePath(); g.fill();
+  }
+  const ys = g.createRadialGradient(W * 0.5, -H * 0.05, 0, W * 0.5, -H * 0.05, H * 0.45); ys.addColorStop(0, 'rgba(255,255,240,.35)'); ys.addColorStop(1, 'rgba(255,255,240,0)');
+  g.fillStyle = ys; g.fillRect(0, 0, W, H * 0.5); g.restore();
+  // kum
+  const ky = H * 0.9;
+  g.save(); g.beginPath(); g.moveTo(0, ky); for (let x = 0; x <= W; x += 20) g.lineTo(x, ky + Math.sin(x * 0.02) * 6); g.lineTo(W, H); g.lineTo(0, H); g.closePath();
+  const kg = g.createLinearGradient(0, ky, 0, H); kg.addColorStop(0, '#e9d3a0'); kg.addColorStop(1, '#b99560'); g.fillStyle = kg; g.fill(); g.restore();
+  // mercan resifi: iki yanda yoğun, ortada seyrek (tahtanın arkası sade kalsın)
+  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const MRC = ['#ff6f7d', '#ff9a4a', '#c86bff', '#ff5fa8', '#ffd04a', '#5fd4c8'];
+  const dal = (x, y, boy, aci, kal, col, d) => {   // dallanan mercan
+    const x2 = x + Math.cos(aci) * boy, y2 = y + Math.sin(aci) * boy;
+    g.strokeStyle = col; g.lineWidth = kal; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+    if (d > 0) { dal(x2, y2, boy * 0.72, aci - 0.45 - r() * 0.2, kal * 0.75, col, d - 1); dal(x2, y2, boy * 0.72, aci + 0.45 + r() * 0.2, kal * 0.75, col, d - 1); }
+  };
+  const resif = (x0, x1, yog) => {
+    for (let i = 0; i < yog; i++) {
+      const x = x0 + r() * (x1 - x0), y = ky + 4 + r() * 10, col = MRC[(r() * MRC.length) | 0], m = Math.min(W, H) * (0.05 + r() * 0.05), tur = r();
+      g.save();
+      if (tur < 0.4) dal(x, y, m, -Math.PI / 2 + (r() - 0.5) * 0.5, m * 0.22, col, 3);
+      else if (tur < 0.7) {   // beyin mercanı
+        g.fillStyle = col; g.beginPath(); g.ellipse(x, y, m * 0.8, m * 0.6, 0, Math.PI, 0); g.fill();
+        g.strokeStyle = renkKat(col, 0.7); g.lineWidth = 1.5; for (let j = 1; j < 4; j++) { g.beginPath(); g.ellipse(x, y, m * 0.8 * j / 4, m * 0.6 * j / 4, 0, Math.PI, 0); g.stroke(); }
+      } else {   // yelpaze mercan
+        g.globalAlpha = 0.85; g.fillStyle = col; g.beginPath(); g.moveTo(x, y); g.arc(x, y, m * 1.1, -Math.PI * 0.85, -Math.PI * 0.15); g.closePath(); g.fill();
+        g.strokeStyle = renkKat(col, 0.65); g.lineWidth = 1; for (let j = 0; j < 7; j++) { const a = -Math.PI * 0.85 + j * Math.PI * 0.7 / 6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * m * 1.1, y + Math.sin(a) * m * 1.1); g.stroke(); }
+      }
+      g.restore();
+    }
+    for (let i = 0; i < yog / 2; i++) {   // yosun
+      const x = x0 + r() * (x1 - x0), boy = Math.min(W, H) * (0.08 + r() * 0.1);
+      g.strokeStyle = r() < 0.5 ? '#2fae6a' : '#46c97f'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, ky + 10);
+      g.bezierCurveTo(x + 10, ky - boy * 0.3, x - 10, ky - boy * 0.6, x + 4, ky - boy); g.stroke();
+    }
+  };
+  resif(-10, W * 0.3, 9); resif(W * 0.7, W + 10, 9); resif(W * 0.3, W * 0.7, 3);
+  // tabanda hafif karartı (alt düğmeler okunsun)
+  const ak = g.createLinearGradient(0, H * 0.8, 0, H); ak.addColorStop(0, 'rgba(4,40,70,0)'); ak.addColorStop(1, 'rgba(4,40,70,.35)'); g.fillStyle = ak; g.fillRect(0, H * 0.8, W, H * 0.2);
+}
+// yüzen balıklar (tahtanın arkasında): yalnız G.t'ye bağlı, rastgele sayı tüketmez
+const DENIZ_BALIK = [[0.22, 34, 0, '#ffd23f', 1], [0.48, 22, 0.4, '#ff8a3d', -1], [0.66, 28, 0.7, '#ffd23f', 1], [0.83, 18, 0.15, '#7fe0ff', -1]];
+function denizCanli(t) {
+  if (jelAz) return;
+  const m = Math.min(W, H);
+  for (const [yo, hiz, faz, col, yon] of DENIZ_BALIK) {
+    const boy = m * 0.045, yol = W + boy * 6, f = ((t * hiz / yol + faz) % 1 + 1) % 1;
+    const x = yon > 0 ? -boy * 3 + f * yol : W + boy * 3 - f * yol, y = H * yo + Math.sin(t * 1.3 + faz * 9) * boy * 0.5;
+    ctx.save(); ctx.globalAlpha = 0.75; ctx.translate(x, y); ctx.scale(yon, 1);
+    const ku = Math.sin(t * 9 + faz * 5) * 0.25;
+    ctx.fillStyle = renkKat(col, 0.8); ctx.beginPath(); ctx.moveTo(-boy * 0.9, 0); ctx.lineTo(-boy * 1.6, -boy * (0.55 + ku)); ctx.lineTo(-boy * 1.6, boy * (0.55 - ku)); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, boy, boy * 0.62, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(20,20,30,.75)'; for (const sx of [-0.45, 0.05]) ctx.fillRect(boy * sx, -boy, boy * 0.18, boy * 2); ctx.restore();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(boy * 0.55, -boy * 0.12, boy * 0.14, 0, 7); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(boy * 0.58, -boy * 0.12, boy * 0.07, 0, 7); ctx.fill();
+    ctx.restore();
+  }
 }
 
 /* =====================================================================
@@ -6513,7 +6617,7 @@ function draw() {
   const menude = G.state === 'menu';
   if (document.body.classList.contains('menude') !== menude) document.body.classList.toggle('menude', menude);   // menüde alt panel ve sistem düğmeleri gizli (CSS)
   if (G.shake) ctx.translate(rnd(-1, 1) * G.shake, rnd(-1, 1) * G.shake);
-  if (!menude) ctx.drawImage(bgC, 0, 0, W, H);
+  if (!menude) { ctx.drawImage(bgC, 0, 0, W, H); denizCanli(t); }
   drawTahta(t);
   if (!menude) drawPrompt(t); else G.promptBox = null;
   drawSure(t);
@@ -6550,19 +6654,19 @@ function drawTahta(t) {
   ctx.save(); ctx.shadowColor = 'rgba(30,12,20,.5)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
   rr(ctx, T.x - cp, T.y - cp, bw + 2 * cp, bh + 2 * cp, kr + cp);
   // jöle tahtası (28 Kasım 2026): koyu mor cam, üstte parıltı, açık kenar
-  const fg = ctx.createLinearGradient(0, T.y - cp, 0, T.y + bh + cp); fg.addColorStop(0, SLIME_TEMA.tahta[0]); fg.addColorStop(1, SLIME_TEMA.tahta[1]);
+  const fg = ctx.createLinearGradient(0, T.y - cp, 0, T.y + bh + cp); fg.addColorStop(0, DENIZ.tahta[0]); fg.addColorStop(1, DENIZ.tahta[1]);
   ctx.fillStyle = fg; ctx.fill(); ctx.restore();
   ctx.save(); rr(ctx, T.x - cp, T.y - cp, bw + 2 * cp, bh + 2 * cp, kr + cp); ctx.clip();
   const ust = ctx.createLinearGradient(0, T.y - cp, 0, T.y + bh * 0.25); ust.addColorStop(0, 'rgba(255,255,255,.16)'); ust.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = ust; ctx.fillRect(T.x - cp, T.y - cp, bw + 2 * cp, bh * 0.3); ctx.restore();
-  ctx.save(); rr(ctx, T.x - cp, T.y - cp, bw + 2 * cp, bh + 2 * cp, kr + cp); ctx.lineWidth = 4; ctx.strokeStyle = SLIME_TEMA.kenar; ctx.shadowColor = SLIME_TEMA.kenar; ctx.shadowBlur = 14; ctx.stroke(); ctx.restore();
+  ctx.save(); rr(ctx, T.x - cp, T.y - cp, bw + 2 * cp, bh + 2 * cp, kr + cp); ctx.lineWidth = 4; ctx.strokeStyle = DENIZ.kenar; ctx.shadowColor = DENIZ.kenar; ctx.shadowBlur = 14; ctx.stroke(); ctx.restore();
   rr(ctx, T.x - cp + 3, T.y - cp + 3, bw + 2 * cp - 6, bh + 2 * cp - 6, kr + cp - 3); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(20,8,40,.5)'; ctx.stroke();
   for (let r = 0; r < T.rows; r++) for (let c = 0; c < T.cols; c++) {
     if (T.kilitli[r][c]) continue;
     const hx = T.x + c * T.cw + bosluk, hy = T.y + r * T.ch + bosluk, hw = T.cw - 2 * bosluk, hh = T.ch - 2 * bosluk;
-    rr(ctx, hx, hy, hw, hh, kr * 0.9); ctx.fillStyle = SLIME_TEMA.hucre; ctx.fill();
+    rr(ctx, hx, hy, hw, hh, kr * 0.9); ctx.fillStyle = DENIZ.hucre; ctx.fill();
     rr(ctx, hx, hy, hw, hh * 0.4, kr * 0.9); ctx.fillStyle = 'rgba(0,10,14,.3)'; ctx.fill();
-    rr(ctx, hx, hy + hh * 0.72, hw, hh * 0.28, kr * 0.9); ctx.fillStyle = 'rgba(125,255,176,.05)'; ctx.fill();
+    rr(ctx, hx, hy + hh * 0.72, hw, hh * 0.28, kr * 0.9); ctx.fillStyle = 'rgba(200,246,255,.06)'; ctx.fill();
   }
   // etkin dizi: arkasında altın şerit, sonundaki boş yer kesik çizgili (sıradaki karo buraya)
   const z = R && !R.bitti && R.tahtaHazir ? R.zincir : null;
@@ -6582,7 +6686,7 @@ function drawTahta(t) {
   ctx.save(); ctx.beginPath(); ctx.rect(T.x - 6, T.y - 6, bw + 12, bh + 12); ctx.clip();
   const surukK = G.surukle ? G.surukle.k : null;
   // SIVI SLIME (slimegl.js): bütün topaklar, damlalar, patlayanlar, düşenler ve sürüklenen topakla sakız ipliği tek sıvı alanında
-  const sivi = SGL.kur();
+  const sivi = null;   // su altı teması (deniz.js): sıvı slime kapalı, karolar mücevher blok
   if (sivi) {
     const m = Math.min(T.cw, T.ch);
     for (let r = 0; r < T.rows; r++) for (let c = 0; c < T.cols; c++) {
@@ -6610,13 +6714,12 @@ function drawTahta(t) {
     }
     const kenarP = m * 1.6;
     SGL.ciz({ x: Math.max(0, T.x - kenarP), y: Math.max(0, T.y - kenarP), w: Math.min(W, T.x + bw + kenarP) - Math.max(0, T.x - kenarP), h: Math.min(H, T.y + bh + kenarP) - Math.max(0, T.y - kenarP) }, t, m);
-  } else slimeKopruler(T);   // jole.js: 2B yedek (aynı renk komşular arasında slime boynu)
+  }
   for (let r = 0; r < T.rows; r++) for (let c = 0; c < T.cols; c++) {
     const k = T.h[r][c]; if (!k || k === surukK || k.ci < 0 && !k.kilit) continue;
     karoCizTahta(T, k, t);
   }
   ctx.restore();
-  slimeDamlalar(T.x + kr, T.y - cp, bw - 2 * kr, t);   // jole.js: tahtanın üst kenarından sarkan slime damlaları
   // seçili karo, klavye imleci, sürükleme hedefi
   const cerceve = (h, col, kal, dash) => { if (!h) return; ctx.save(); if (dash) ctx.setLineDash(dash); ctx.lineWidth = kal; ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 10; const k = T.h[h.r] && T.h[h.r][h.c], sp = k && k.span ? k.span : 1; rr(ctx, T.x + h.c * T.cw + 1.5, T.y + h.r * T.ch + 1.5, T.cw * sp - 3, T.ch - 3, kr); ctx.stroke(); ctx.restore(); };
   if (G.secili) cerceve(G.secili, `rgba(255,255,255,${0.7 + 0.3 * Math.sin(t * 9)})`, 3);
@@ -6625,15 +6728,15 @@ function drawTahta(t) {
   // patlayan karolar
   for (const p of PATLAYAN) {
     const kb = karoBoyut(T, p.k), sp = karoSprite(p.k.txt, Math.max(0, p.k.ci), kb.w, kb.h, karoStil(p.k));
-    if (p.t < 0) { if (SGL.acik()) slimeYaziCiz(p.k, p.x, p.y, kb.w, kb.h, 1, 1, null, 0, t); else slimeCiz(p.k, p.x, p.y, kb.w, kb.h, 1, 1, null, 0, t); continue; }
+    if (p.t < 0) { if (SGL.acik()) slimeYaziCiz(p.k, p.x, p.y, kb.w, kb.h, 1, 1, null, 0, t); else mucevherCiz(p.k, p.x, p.y, kb.w, kb.h, 1, 1, null, 0, t); continue; }
     const k = p.t / 0.32; if (k > 1) continue;
     const renk = p.stil === 'altin' ? '#ffd23d' : KARO_RENK[Math.max(0, p.k.ci) % KARO_RENK.length];
-    if (!p.sicradi) { p.sicradi = true; if (p.stil !== 'kucuk') jelSicrat(p.x, p.y, renk, Math.max(p.w, p.h)); }
+    if (!p.sicradi) { p.sicradi = true; if (p.stil !== 'kucuk') suSicrat(p.x, p.y, renk, Math.max(p.w, p.h)); }
     // jöle patlaması: önce ezilir (0–0,25), sonra kabarcık gibi şişip söner
     const ez = k < 0.25 ? k / 0.25 : 1, sis = k < 0.25 ? 0 : (k - 0.25) / 0.75;
     const sc = p.stil === 'kucuk' ? 1 - k * 0.6 : 1 + sis * (p.stil === 'altin' ? 0.6 : 0.4);
     if (SGL.acik()) slimeYaziCiz(p.k, p.x, p.y, kb.w, kb.h, Math.max(0, 1 - sis * 1.6), sc, p.stil === 'kucuk' ? null : { s: 0, a: 0, q: 0.22 * ez * (1 - sis) }, 0, t);
-    else slimeCiz(p.k, p.x, p.y, kb.w, kb.h, 1 - sis, sc, p.stil === 'kucuk' ? null : { s: 0, a: 0, q: 0.22 * ez * (1 - sis) }, 0, t);
+    else mucevherCiz(p.k, p.x, p.y, kb.w, kb.h, 1 - sis, sc, p.stil === 'kucuk' ? null : { s: 0, a: 0, q: 0.22 * ez * (1 - sis) }, 0, t);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - k) * 0.9;
     const col = p.stil === 'altin' ? '#ffd23d' : KARO_RENK[Math.max(0, p.k.ci) % KARO_RENK.length];
     const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, Math.max(p.w, p.h) * (0.5 + k));
@@ -6643,7 +6746,7 @@ function drawTahta(t) {
   // önceki turdan dökülen karolar
   if (DUSEN.length) {
     ctx.save(); ctx.beginPath(); ctx.rect(I.x, I.y, I.w, I.h); ctx.clip();
-    for (const k of DUSEN) { if (k.ci < 0) continue; const s = karoBoyut(T, k); if (SGL.acik()) slimeYaziCiz(k, k.x, k.y, s.w, s.h, Math.max(0, 1 - k.dt * 0.8), 1, null, 0, t); else slimeCiz(k, k.x, k.y, s.w, s.h, Math.max(0, 1 - k.dt * 0.8), 1, null, 0, t); }
+    for (const k of DUSEN) { if (k.ci < 0) continue; const s = karoBoyut(T, k); if (SGL.acik()) slimeYaziCiz(k, k.x, k.y, s.w, s.h, Math.max(0, 1 - k.dt * 0.8), 1, null, 0, t); else mucevherCiz(k, k.x, k.y, s.w, s.h, Math.max(0, 1 - k.dt * 0.8), 1, null, 0, t); }
     ctx.restore();
   }
   ctx.restore();
@@ -6652,9 +6755,9 @@ function karoCizTahta(T, k, t) {
   const s = karoBoyut(T, k), sp = karoSprite(k.txt, Math.max(0, k.ci), s.w, s.h, karoStil(k));
   const a = k.sil ? 0.3 : 1;
   if (SGL.acik()) slimeYaziCiz(k, k.x, k.y, s.w, s.h, a, k.olcek, k.jel, 0, t);   // sıvı gövde slimegl.js'te çizildi; burada yazı
-  else slimeCiz(k, k.x, k.y, s.w, s.h, a, k.olcek, k.jel, 0, t);   // jole.js: 2B slime topağı
+  else mucevherCiz(k, k.x, k.y, s.w, s.h, a, k.olcek, k.jel, 0, t);   // jole.js: 2B slime topağı
   const x0 = k.x - s.w / 2, y0 = k.y - s.h / 2;
-  const kenar = (col, kal, alfa) => slimeKontur(k, k.x, k.y, s.w, s.h, k.olcek, t, col, kal, alfa);
+  const kenar = (col, kal, alfa) => mucevherKontur(k, k.x, k.y, s.w, s.h, k.olcek, col, kal, alfa);
   // alt seviyede sıradaki kelimenin karosu hafifçe parlar (game.js kolaylik().isik)
   const R = G.R;
   if (R && R.tip === 'kur' && R.tahtaHazir && !R.bitti && !k.zincir && !k.kilit && kolaylik().isik && k.txt === hedefDizi(R)[R.zincir ? R.zincir.k : 0]) kenar('#fff3a0', 3, 0.45 + 0.3 * Math.sin(t * 4));
@@ -6686,9 +6789,9 @@ function drawSurukle() {
   const x = s.rx == null ? s.x : s.rx, y = s.ry == null ? s.y : s.ry, egim = jelAz ? 0 : clamp((s.x - x) * 0.006, -0.28, 0.28);
   if (SGL.acik()) { slimeYaziCiz(k, x, y - Math.min(18, T.ch * 0.25), b.w, b.h, 0.97, 1.14, s.jel, 0, G.t); return; }   // sıvı gövde ve iplik tahtada çizildi
   // sakız ipliği: karonun eski yerinden parmaktaki karoya (jole.js)
-  if (k.ci >= 0 && !k.kilit) { ctx.save(); ctx.beginPath(); ctx.rect(L.in.x, L.in.y, L.in.w, L.in.h); ctx.clip(); slimeIplik(k.x, k.y, x, y - Math.min(18, T.ch * 0.25), Math.min(T.cw, T.ch), slimeRenk(k)); ctx.restore(); }
+  if (false) { ctx.save(); ctx.beginPath(); ctx.rect(L.in.x, L.in.y, L.in.w, L.in.h); ctx.clip(); slimeIplik(k.x, k.y, x, y - Math.min(18, T.ch * 0.25), Math.min(T.cw, T.ch), slimeRenk(k)); ctx.restore(); }
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 10;
-  slimeCiz(k, x, y - Math.min(18, T.ch * 0.25), b.w, b.h, 0.97, 1.14, s.jel, egim, G.t); ctx.restore();
+  mucevherCiz(k, x, y - Math.min(18, T.ch * 0.25), b.w, b.h, 0.97, 1.14, s.jel, egim, G.t); ctx.restore();
 }
 // ipucu: parlayan karodan hedef yere kayan el
 function drawIpucu(t) {
@@ -10095,9 +10198,9 @@ function akisBaslat() {
 /* ---- Baloncuk tahtası: kelimeler slime baloncuk; doğru kelimeye dokununca ona değen aynı renk baloncuklar onunla patlar,
    boşluğa yukarıdan yenileri düşer, düşüşte 3+ aynı renk değerse zincirleme patlar (×2, ×3…). Cümlenin gereken kelimeleri
    ASLA patlamaz (yalnız tuzak 'z' ve dolgu 'd' baloncuklar) → patlama cümleyi bozamaz, patladıkça tahta sadeleşir.
-   Akvaryum teması: kelimeler tropik balık, patlayan balık hava kabarcığına dönüşür.
+   Su altı teması: kelimeler parlak mücevher blok; patlayan blok su sıçratıp hava kabarcığına dönüşür.
    Her 5 doğru dokunuşta süper kabarcık (gökkuşağı yanardöner hava kabarcığı): tüm tuzakları ve en kalabalık rengin dolgularını patlatır. ---- */
-const AK_SUT0 = 5, AK_RENK = 4, AK_ZINCIR_TAVAN = 3, AK_RENKLER = ['#ff7b4a', '#ffd23f', '#3fe0c5', '#c08bff'];   // tropik balık renkleri
+const AK_SUT0 = 5, AK_RENK = 4, AK_ZINCIR_TAVAN = 3, AK_RENKLER = ['#22b4d4', '#2fb45c', '#e8473c', '#9a4fe0'];   // su altı mücevher renkleri (deniz.js ile aynı)
 const akBekle = ms => new Promise(r => setTimeout(r, window.__akHizli ? 0 : ms));
 const akHucre = (M, r, c) => M.g.find(x => x.r === r && x.c === c);
 const akPatlar = x => x.tip === 'z' || x.tip === 'd';
@@ -10112,7 +10215,7 @@ function akGuvenliRenk(M, r, c) {   // komşusunda olmayan renk (zincir tavanın
   const ok = [...Array(AK_RENK).keys()].filter(k => !yasak.has(k)); return ok.length ? ok[(Math.random() * ok.length) | 0] : (Math.random() * AK_RENK) | 0;
 }
 function akYeni(M, tip, t, r, c, renk) { const x = { id: ++M.sayac, tip, t: t || '', r, c, renk: renk == null ? (Math.random() * AK_RENK) | 0 : renk, el: null }; M.g.push(x); return x; }
-function akBoyut(t) { const n = t.length; return n <= 3 ? 16 : n <= 5 ? 14 : n <= 7 ? 12 : n <= 9 ? 10.5 : 9; }   // balık gövdesine tek satır sığsın
+function akBoyut(t) { const n = t.length; return n <= 3 ? 18 : n <= 5 ? 16 : n <= 7 ? 14 : n <= 9 ? 12.5 : 11; }   // bloğa tek satır sığsın (sığmazsa akCiz küçültür)
 function akCiz(M, x, dusus) {   // baloncuğu oluşturur ya da yerini günceller (top geçişi = düşüş)
   const tb = $('#ak-tahta'); if (!tb) return;
   if (!x.el) {
