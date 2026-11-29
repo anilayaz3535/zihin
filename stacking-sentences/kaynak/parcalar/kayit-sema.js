@@ -146,6 +146,15 @@ const ALANLAR = {
     const o = x.filter(y => typeof y === 'string' && y.length < 300).slice(-40);
     return o.length === x.length ? o : c.bozuk(o);
   },
+  akvaryum: (x, v, c) => {   // balik.js: { b: {tür: adet}, bekleyen 0–9, toplam, ilk / kontrol: gün anahtarı | null, kayip }
+    if (!nesneMi(x)) return c.bozuk({ b: {}, bekleyen: 0, toplam: 0, ilk: null, kontrol: null, kayip: 0 });
+    let bozuk = false; const b = {};
+    if (nesneMi(x.b)) Object.keys(x.b).forEach(k => { const n = tamSayi(x.b[k], 0, 1e5); if (/^[a-z]{2,20}$/.test(k) && n) b[k] = n; if (n !== x.b[k] || !/^[a-z]{2,20}$/.test(k)) bozuk = true; }); else bozuk = true;
+    const gun = y => (y === null || (typeof y === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(y))) ? y : (bozuk = true, null);
+    const o = { b, bekleyen: tamSayi(x.bekleyen, 0, 9) || 0, toplam: tamSayi(x.toplam, 0, 1e6) || 0, ilk: gun(x.ilk === undefined ? null : x.ilk), kontrol: gun(x.kontrol === undefined ? null : x.kontrol), kayip: tamSayi(x.kayip, 0, 1e5) || 0 };
+    if (o.bekleyen !== x.bekleyen || o.toplam !== x.toplam || o.kayip !== x.kayip) bozuk = true;
+    return bozuk ? c.bozuk(o) : o;
+  },
   jeton: (x, v, c) => { const y = tamSayi(x, 0, 1e6); return y !== null && y === x ? y : c.bozuk(y === null ? v : y); },
   galibiyet: (x, v, c) => { const y = tamSayi(x, 0, 1e5); return y !== null && y === x ? y : c.bozuk(y === null ? 0 : y); },
   can: (x, v, c) => {        // { n: 0–5, t: sonraki canın sayılmaya başladığı an | null }

@@ -1482,6 +1482,7 @@ def akis(b):
         if s.js('!AK || AK.bitti'): break
     s.pg.wait_for_function("AK && AK.bitti", timeout=8000)
     dogru(s.js("document.getElementById('ak-panel').classList.contains('acik')"), 'sonuç paneli açılmadı')
+    dogru(s.js("!!document.querySelector('#ak-panel [data-balik]')"), 'Akış sonunda BALIK TUT yok')
     dogru(patladi > 0, 'hiç baloncuk patlamadı')
     dogru(s.js('AK.puan') > 0, 'puan yok')
     s.pg.wait_for_timeout(1500); s.foto('akis-sonuc')
@@ -1501,6 +1502,47 @@ def akis(b):
     dogru(s.js('AK === null && ekran === "acilis"'), 'geri tuşu Akış\'tan çıkmadı')
     esit(s.hatalar(), [], 'JS hataları'); s.kapat()
     return f'5 cümle, {patladi} baloncuk patladı, süper baloncuk ve geri tuşu tamam'
+
+@test
+def akvaryum(b):
+    """BALIK TUT ve AKVARYUM: kazanılan bölüm 🎣 hakkı verir (kaybedilen vermez); menüde Akvaryum kısayolu; balık tutma (şans: nadirlik ağırlıkları),
+    balık kendi boyunun akvaryumunda yüzer, Orta/Büyük akvaryum o boydan ilk balıkla açılır; yem = Günün Görevi; 3. günden sonra
+    yemsiz her gün bir balık kaybı (bir kez işlenir); bozuk kayıt düzelir; geri tuşu; JS hatası yok."""
+    s = Sayfa(b, init=['window.__balikHizli = true;'])
+    s.js("Olay.yay('bolumBitti', { mod: 'bolum', kazandi: false })"); esit(s.js('kayit.akvaryum.bekleyen'), 0, 'kaybedilen bölüm hak verdi')
+    s.js("Olay.yay('online' ? 'bolumBitti' : '', { mod: 'online', kazandi: true })"); esit(s.js('kayit.akvaryum.bekleyen'), 0, 'online hak verdi')
+    s.js("Olay.yay('bolumBitti', { mod: 'bolum', kazandi: true }); Olay.yay('bolumBitti', { mod: 'akis', kazandi: true })"); esit(s.js('kayit.akvaryum.bekleyen'), 2, 'bölüm hakkı')
+    s.js('acilisAc()'); s.pg.wait_for_timeout(200)
+    dogru(s.js("!!document.querySelector('#a-akv.hazir')"), 'menüde Akvaryum kısayolu (hazır) yok')
+    s.pg.tap('#a-akv'); esit(s.js('ekran'), 'akvaryum', 'akvaryum ekranı')
+    s.pg.tap('[data-balik]', force=True); s.pg.wait_for_function("document.getElementById('balik-ov') && document.getElementById('balik-ov').classList.contains('vurdu')", timeout=3000)
+    s.foto('balik-tut'); s.pg.tap('#bt-cek', force=True); s.pg.wait_for_timeout(300)
+    dogru(s.js("document.getElementById('balik-ov').classList.contains('tuttu')"), 'balık kartı açılmadı'); s.foto('balik-kart')
+    esit(s.js('[kayit.akvaryum.toplam, kayit.akvaryum.bekleyen, akvAdet()]'), [1, 1, 1], 'tutulan balık / kalan hak')
+    boy = s.js("BALIKLAR.find(x => kayit.akvaryum.b[x.id]).boy")
+    s.pg.tap('#bt-akv'); s.pg.wait_for_timeout(200)
+    esit(s.js("document.querySelectorAll('.akv-tank .akv-balik').length"), 1, 'akvaryumda yüzen balık'); esit(s.js('akvBoy'), boy, 'balık kendi boyunun akvaryumunda')
+    s.foto('akvaryum')
+    # şans: 20 000 çekilişte nadirlik oranları ağırlıklara yakın, her boyda tür var
+    r = s.js("(() => { let t = 1; const rnd = () => (t = (t * 16807) % 2147483647) / 2147483647; const say = [0, 0, 0, 0], boy = {}; for (let i = 0; i < 20000; i++) { const b = balikSec(rnd); say[b.n]++; boy[b.boy] = 1; } return { say, boy: Object.keys(boy).sort() }; })()")
+    for i, w in enumerate([60, 28, 10, 2]): dogru(abs(r['say'][i] / 200 - w) < 2, f'nadirlik {i}: %{r["say"][i] / 200}')
+    esit(r['boy'], ['b', 'k', 'o'], 'üç boy da çıkıyor')
+    # akvaryum kilitleri
+    s.js("kayit.akvaryum.b = { neon: 2 }"); esit(s.js("[akvAcik('k'), akvAcik('o'), akvAcik('b')]"), [True, False, False], 'kilitli akvaryumlar')
+    s.js("kayit.akvaryum.b.yunus = 1"); esit(s.js("akvAcik('b')"), True, 'büyük balıkla büyük akvaryum açılmadı')
+    # yem ve açlık
+    s.js("kayit.akvaryum.b = { neon: 3, balon: 2 }; kayit.akvaryum.ilk = gunAnahtar(Date.now() - 5 * 864e5); kayit.akvaryum.kontrol = null; kayit.gorev.son = null")
+    esit(s.js('akvAclik()'), 5, 'açlık günü'); esit(s.js('akvAclikIsle()'), 3, '5 gün yemsiz: 3 kayıp'); esit(s.js('akvAdet()'), 2, 'kalan balık')
+    esit(s.js('akvAclikIsle()'), 0, 'aynı gün ikinci kez kayıp')
+    s.js("kayit.gorev.son = bugunAnahtar()"); esit(s.js('akvAclik()'), 0, 'görev = yem'); dogru('yem verildi' in s.js('akvDurumHtml()'), 'yem verildi yazısı yok')
+    s.js("kayit.gorev.son = gunAnahtar(Date.now() - 864e5)"); dogru('acıktı' in s.js('akvDurumHtml()'), 'acıktı uyarısı yok')
+    s.js("kayit.gorev.son = gunAnahtar(Date.now() - 2 * 864e5); kayit.akvaryum.kontrol = null"); esit(s.js('akvAclikIsle()'), 0, '2 gün yemsiz kayıp olmamalı')
+    # bozuk kayıt
+    r = s.js("JSON.stringify(kayitDuzelt(Object.assign({}, kayit, { akvaryum: { b: { neon: -2, 'X!': 3, balon: 2 }, bekleyen: 99, toplam: 'a', ilk: 'dün', kontrol: null, kayip: 0 } }), bosKayit()).k.akvaryum)")
+    esit(r, '{"b":{"balon":2},"bekleyen":9,"toplam":0,"ilk":null,"kontrol":null,"kayip":0}', 'bozuk akvaryum kaydı')
+    s.js('Yerel.geri()'); esit(s.js('ekran'), 'acilis', 'geri tuşu akvaryumdan menüye')
+    esit(s.hatalar(), [], 'JS hataları'); s.kapat()
+    return 'hak, balık tutma, şans oranları, boy akvaryumları, yem / açlık, kayıt'
 
 @test
 def tek(b):

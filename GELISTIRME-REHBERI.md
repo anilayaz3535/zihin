@@ -13,3 +13,16 @@
 - Sıvı slime (slimegl.js) ve slime topağı/ipliği/damlaları kapalı (kod duruyor). Patlama: suSicrat (su damlası, parıltı, kabarcık).
 - Menüler/paneller: extra.css sonundaki SU ALTI bloğu (--deniz arka planı, turkuaz cam kart, altın kenar). Akış da aynı mücevher blokları kullanır.
 - Test: deniz (eski sivi testinin yerine).
+
+## Videodaki su altı görünümü (deniz-gorsel.js, deniz.js) — 29 Kasım 2026
+- Görseller kullanıcının örnek videosundan: gorsel/deniz/{zemin,kabuk,altpanel}.webp (araclar/deniz-zemin.py, deniz-varlik.py) → build.sh araclar/deniz-gorsel.py ile parcalar/deniz-gorsel.js.
+- Dikey ekran: Türkçe kutusu inci istiridyenin içinde (kabukGeo; yazı alanı istiridyenin %70 × %45'i), iki yanda "İNGİLİZCEYİ KEŞFET!" / "HİKÂYELER SENİ BEKLİYOR!" baloncukları.
+- Alt panel (#pow .pw-sahne) videodaki görsel; üstünde canlı öğeler: bomba (küre, x/2 sayacı, dolum halkası), YAVAŞ ve JOKER (sabit iki düğme, sayı rozeti), BÖLÜM İLERLEMESİ, güç kazanınca "YENİ YETENEK AÇILDI!".
+- Sol gösterge: altın çerçeveli tüp (hata), üstte cam küre, altta sayı (kalan süre). Karolar dikeyde yassı (ch ≤ cw×0,74).
+
+## Balık tut ve akvaryum (balik.js) — 29 Kasım 2026
+- Kazanılan her bölüm (Kariyer, kelime, Günün Görevi, Akış, Bölüm Yolu, sınav) 1 🎣 hakkı (en çok 9). Sonuç ekranında "BALIK TUT!", menüde 🐠 Akvaryum.
+- Tamamen şans: nadirlik Yaygın 60 / Nadir 28 / Çok Nadir 10 / Efsanevi 2, sonra tür. 30 tür; boy: küçük 12, orta 10, büyük 8.
+- Her boyun akvaryumu: Küçük baştan; Orta / Büyük o boydan ilk balıkla açılır. Balıklar kendi akvaryumunda yüzer (en çok 24 görünür).
+- Yem = Günün Görevi (kayit.gorev.son). Görev sonucu: "🐟 Balıklara yem verildi!". 1 gün yemsiz "acıktı", 2 gün "çok aç", 3. günden sonra yemsiz her gün 1 balık kaybı (akvAclikIsle, günde bir kez). Sayım ilk balığın günüyle başlar.
+- Test: akvaryum.

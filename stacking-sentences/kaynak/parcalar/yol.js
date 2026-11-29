@@ -339,7 +339,7 @@ function yolSonuc(o) {
     ${!o.kazandi && !o.yanlis ? `<div class="y-ilerle"><span>${yolHedefYazi(b.hedef, true).split(' ')[0]} ${o.v} / ${b.hedef.sayi}</span><u style="width:${Math.round(oran * 100)}%"></u></div><p>${tt(oran >= 0.6 ? 'Çok az kaldı! Renkleri kelimelerin yanına biraz daha topla.' : 'Kelimelerin yanına daha çok aynı renk getir.')}</p>` : ''}
     ${dv ? `<div class="davet-sonuc ${o.puan > dv.puan ? 'gecti' : ''}"><span>${esc(dv.ad)} <b>${dv.puan}</b></span><span>–</span><span>${tt('Sen')} <b>${o.puan}</b></span>
       <strong>${o.puan > dv.puan ? tt('GEÇTİN! 🎉') : o.puan === dv.puan ? tt('BERABERE!') : tt('Az kaldı, tekrar dene!')}</strong></div>` : ''}
-    ${o.kazandi ? paylasDugme('y-paylas') : ''}
+    ${o.kazandi ? balikDugmeHtml() + paylasDugme('y-paylas') : ''}
     ${o.yanlis ? `<div class="st-dogru"><small>${tt('Doğru cümle')}</small>${dinleBtn(b.s.en)} <b>${esc(b.s.en)}</b><small>${esc(b.s.tr)}</small></div>` : ''}
     ${xp > 0 || jeton ? `<div class="sonuc-alt">${xp > 0 ? `+${xp} XP` : ''}${xp > 0 && jeton ? ' · ' : ''}${jeton ? `+${jeton} 🪙` : ''}</div>` : ''}
     ${o.kazandi && kayit.galibiyet >= 2 ? `<div class="st-not galibiyet-not">🔥 ${tt('Galibiyet serisi: {n}', { n: kayit.galibiyet })}${galibiyetBonus(kayit.galibiyet).length > galibiyetBonus(seriOnce).length ? ' · ' + tt('Yeni bonus: {o}', { o: galibiyetBonus(kayit.galibiyet).map(t => OZEL_I[t]).join(' ') }) : ''}</div>` : ''}

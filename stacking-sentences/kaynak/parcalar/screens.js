@@ -29,7 +29,7 @@ function panelGeri() {
   if (ekran === 'oda' || ekran === 'onlineSonuc') { odadanCik(); onlineAc(); return; }
   if (ekran === 'strSonuc') { const c = $('#ss-cik'); if (c) c.click(); return; }
   if (ekran === 'eslesme') { eslesmeDur(); onlineAc(); return; }
-  if (ekran === 'yol' || ekran === 'cark' || ekran === 'etkinlik') { acilisAc(); return; }
+  if (ekran === 'yol' || ekran === 'cark' || ekran === 'etkinlik' || ekran === 'akvaryum') { acilisAc(); return; }
   if (ekran === 'yolBas' || ekran === 'dukkan' || ekran === 'canBitti' || ekran === 'yolSinav') { yolHaritaAc(); return; }
   if (ekran === 'online') { onlineSonMod = null; onlineAc(); return; }
   if (ekran === 'harita' || ekran === 'profil' || ekran === 'onlineSecim' || ekran === 'ilk' || ekran === 'ilkHedef') { acilisAc(); return; }
@@ -109,7 +109,7 @@ function acilisAc() {
   // kademeli açılma (kilit.js): kilitli özellik görünmez; yeni açılan "YENİ!" rozetiyle gelir
   const yeniler = ozellikYeniler(), ac = id => ozellikAcik(id);
   const kis = (id, i, ad, alt, nokta, cls) => { const oz = id.slice(2), yeni = yeniler.indexOf(oz) >= 0; return ac(oz) ? `<button class="kisayol ${cls || ''}${yeni ? ' yeni-acildi' : ''}" id="${id}"><i>${i}</i><b>${ad}</b><small>${alt}</small>${yeni ? `<em class="yeni">${tt('YENİ!')}</em>` : nokta ? `<em>${nokta === true ? '' : nokta}</em>` : ''}</button>` : ''; };
-  const kisSay = ['cark', 'sandik', 'etk', 'gorev', 'rozet'].filter(ac).length;
+  const kisSay = ['akv', 'cark', 'sandik', 'etk', 'gorev', 'rozet'].filter(ac).length;
   // ana menü (28 Kasım 2026): iki ana yol KARİYER (A1 → C2) ve ONLINE (Hız · Strateji); Bölüm Yolu küçük bağlantı
   const kl = SEVIYE[kayit.sonLvl] && seviyeAcikMi(kayit.sonLvl) ? kayit.sonLvl : sonAcikSeviye(), ks = siradakiBolum('cumle', kl);
   const kariyerAlt = y ? tt('Yarım bölüm: ') + yarimYazi(y) : ks ? tt('{l} · Sıradaki: {b}', { l: kl, b: esc(ks.world) }) : tt('A1 → C2 dersler');
@@ -117,6 +117,7 @@ function acilisAc() {
     <div class="ac-ust">${logoHtml('sm')}<button class="profil-mini" id="a-prof"><span class="avatar">${harfi(p.ad)}</span><span><b>${esc(p.ad)}</b><small>${esc(oz.lvl)} · ⭐ ${kayit.xp}</small></span></button></div>
     ${gunlukHtml()}
     <div class="kisayollar" style="grid-template-columns:repeat(${Math.max(1, kisSay)},minmax(0,1fr))${kisSay ? '' : ';display:none'}">
+      ${kis('a-akv', '🐠', tt('Akvaryum'), akv().bekleyen ? '🎣 ×' + akv().bekleyen : akvTurSay() + '/' + BALIKLAR.length, !!akv().bekleyen || (akvAdet() > 0 && !gorevBugunTamam() && akvAclik() >= 1), akv().bekleyen ? 'hazir' : '')}
       ${kis('a-cark', '🎡', tt('Çark'), tt(carkHazir() ? 'Bedava!' : 'Yarın'), carkHazir(), carkHazir() ? 'hazir' : '')}
       ${kis('a-sandik', '🎁', tt('Sandık'), sHazir ? tt('AÇ!') : sAc ? sandikSure(sandikKalan(sAc)) : kayit.sandik.slot.length + '/' + SANDIK_YUVA, sHazir || false, sHazir ? 'hazir' : '')}
       ${kis('a-etk', T.i, tt('Etkinlik'), etkKalanYaz(), etkHazir || false, etkHazir ? 'hazir' : '')}
@@ -133,6 +134,7 @@ function acilisAc() {
   if (yeniler.length) setTimeout(() => { if (ekran === 'acilis') { Ses.cal('yukselis', { ses: 0.5 }); not(tt('YENİ: {o} açıldı!', { o: yeniler.map(id => { const o = OZELLIK.find(x => x.id === id); return o.i + ' ' + tt(o.ad); }).join(', ') })); } }, 500);
   const bag = (id, f) => { const e = $('#' + id); if (e) e.onclick = () => { ozellikGoruldu(id.slice(2)); f(); }; };
   bag('a-gorev', () => { Ses.cal('tik', { ses: 0.5 }); gorevBaslat(); });
+  bag('a-akv', () => { Ses.cal('tik', { ses: 0.5 }); akvaryumAc(); });
   $('#a-yol').onclick = () => { sesAc(); Ses.cal('tik', { ses: 0.5 }); yolHaritaAc(); };
   bag('a-etk', () => { sesAc(); Ses.cal('tik', { ses: 0.5 }); etkAc(); });
   bag('a-cark', () => { sesAc(); Ses.cal('tik', { ses: 0.5 }); carkAc(); });
@@ -356,6 +358,7 @@ function sonucGoster() {
   if (d.kazandi && !d.antrenman) ic += `<div class="buyuk-yildiz">${yildizHtml(d.yildiz)}</div><div class="sonuc-alt kucuk">${tt('★ kazandın · ★★ en çok 3 hata · ★★★ en çok 1 hata')}</div>`;
   ic += uniteTamamHtml(d.uniteTamam);                 // ünite ilk kez tamamlandı (harita.js)
   ic += gorevSonucHtml(d.gorevSonuc);                 // Günün Görevi (gorev.js)
+  if (d.gunluk && d.kazandi && akvAdet() > 0) ic += `<div class="yem-not">🐟 ${tt('Balıklara yem verildi!')}</div>`;   // balik.js: Günün Görevi = yem
   if (d.gunluk && d.kazandi) ic += `<div class="paylas-satir"><span class="kareler">${(d.kareler || []).join('')}</span>${paylasDugme('s-paylas')}</div>`;
   ic += rozetSonucHtml(d.yeniRozet);                  // yeni açılan rozetler (rozet.js)
   if (d.kelime) {
@@ -391,7 +394,7 @@ function sonucGoster() {
   if (d.kazandi && !d.antrenman) sonraki = d.kelime ? (d.yeniPaket || null) : (d.r.id && rakipBul(d.r.id) ? sonrakiRakip(d.r) : null);
   if (sonraki && (d.kelime ? !paketAcikMi(sonraki) : !rakipAcikMi(sonraki))) sonraki = null;
   ic += sinavDonusHtml(d);   // kilit.js: Bölüm Yolu'ndan açılan seviye sınavı
-  ic += `<div class="pen-dip">${sonraki && !sinavDonusHtml(d) ? `<button class="big" id="s-sonra">${tt('SONRAKİ: ')}${esc(d.kelime ? sonraki.ad : sonraki.world)}</button>` : ''}
+  ic += `<div class="pen-dip">${balikDugmeHtml()}${sonraki && !sinavDonusHtml(d) ? `<button class="big" id="s-sonra">${tt('SONRAKİ: ')}${esc(d.kelime ? sonraki.ad : sonraki.world)}</button>` : ''}
     <div class="row">${d.antrenman ? '' : `<button class="sec" id="s-tekrar">${tt(d.kazandi ? 'TEKRAR OYNA' : 'TEKRAR DENE')}</button>`}<button class="sec" id="s-harita">${tt(d.gunluk ? 'ANA MENÜ' : 'KARİYER')}</button></div></div>`;
   goster(ic, 'genis', 'sonuc');
   halkalariDoldur(card);

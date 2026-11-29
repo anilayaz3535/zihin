@@ -270,7 +270,7 @@ function akisBitti() {
       <div class="y-yildizlar buyuk">${[0, 1, 2].map(i => `<i class="${i < yildiz ? 'on' : ''}" style="animation-delay:${0.2 + i * 0.3}s">★</i>`).join('')}</div>
       <div class="ak-ozet"><span><b>${M.puan}</b>${tt('puan')}</span><span><b>${M.patlayan}</b>${tt('patlama')}</span><span><b>×${Math.max(1, M.enZincir)}</b>${tt('en uzun zincir')}</span><span><b>${M.kusursuz}/${M.liste.length}</b>${tt('kusursuz')}</span></div>
       ${xp > 0 ? `<div class="sonuc-alt">+${xp} XP</div>` : ''}
-      <button class="big" id="ak-yine">${tt('SONRAKİ ▶')}</button>
+      ${balikDugmeHtml()}<button class="big" id="ak-yine">${tt('SONRAKİ ▶')}</button>
       <div class="row"><button class="sec" id="ak-menu">${tt('ANA MENÜ')}</button></div></div>`;
   p.classList.add('acik');
   Ses.cal('zafer', { ses: 0.8 }); Yerel.titret('basari');
