@@ -141,6 +141,11 @@ const ALANLAR = {
     const o = x.filter(y => typeof y === 'string' && /^[a-z]{2,12}$/.test(y)).slice(0, 30);
     return o.length === x.length ? o : c.bozuk(o);
   },
+  akisSon: (x, v, c) => {   // Akış modunda son oynanan cümleler (tekrar gelmesin): en çok 40
+    if (!Array.isArray(x)) return c.bozuk([]);
+    const o = x.filter(y => typeof y === 'string' && y.length < 300).slice(-40);
+    return o.length === x.length ? o : c.bozuk(o);
+  },
   jeton: (x, v, c) => { const y = tamSayi(x, 0, 1e6); return y !== null && y === x ? y : c.bozuk(y === null ? v : y); },
   galibiyet: (x, v, c) => { const y = tamSayi(x, 0, 1e5); return y !== null && y === x ? y : c.bozuk(y === null ? 0 : y); },
   can: (x, v, c) => {        // { n: 0–5, t: sonraki canın sayılmaya başladığı an | null }
