@@ -123,7 +123,7 @@ function acilisAc() {
       ${kis('a-gorev', '📅', tt('Görev'), gTamam ? '✓' : tt('+{x} XP', { x: XP_KURAL.gorev }), !gTamam, gTamam ? 'tamam' : 'hazir')}
       ${kis('a-rozet', '🏅', tt('Rozet'), rozetSay() + '/' + ROZETLER.length, false, '')}
     </div>
-    <button class="ana-buyuk akis" id="a-akis"><i>⚡</i><span><b>${tt('AKIŞ')}</b><small>${tt('Dokun, diz, ilerle · {l}', { l: akSeviye() })}</small></span><em>▶</em></button>
+    <button class="ana-buyuk akis" id="a-akis"><i>🐠</i><span><b>${tt('AKIŞ')}</b><small>${tt('Dokun, diz, ilerle · {l}', { l: akSeviye() })}</small></span><em>▶</em></button>
     <button class="ana-buyuk kariyer" id="a-kariyer"><i>🏆</i><span><b>${tt('KARİYER')}</b><small>${kariyerAlt}</small></span><em>▶</em></button>
     <button class="ana-buyuk online" id="a-online"><i>🏁</i><span><b>${tt('ONLINE')}</b><small>${tt('⚡ Hız · 🧠 Strateji')}</small></span><em>▶</em></button>
     <button class="harita-link" id="a-yol">🧩 ${tt('Bölüm Yolu · strateji bulmacaları')} · ⭐ ${yolYildizToplam()}</button>
