@@ -241,6 +241,7 @@ function haritaAc(lvl) {
       <optgroup label="${tt('Sınav Yolu')}">${SINAVLAR.map(sec).join('')}</optgroup>
       <optgroup label="${tt('Hayat İngilizcesi')}">${HAYATLAR.map(sec).join('')}</optgroup></select>
       <button class="sec kucuk-btn" id="k-st">${tt('Seviyeni ölç')}</button></div>
+    <div id="krallik"></div>
     <div class="seviye-bilgi" id="seviye-bilgi"></div>
     <div class="yol-sec" id="yol-sec"></div>
     <div class="ing-sec" id="ing-sec"></div>
@@ -279,6 +280,7 @@ function listeCiz() {
     if (!ingSecildi(aktifYol)) ingSor(aktifYol);         // sekmeye dokununca bir kez sorulur; sonra alttaki düğmeyle değişir
   });
   ingCipCiz();
+  if (typeof krallikCiz === 'function') krallikCiz(l);   // hikaye.js: Su Altı Krallığı bölge kartı ve Pofi
   if (aktifYol === 'kelime') paketYolCiz(l); else cumleYolCiz(l);            // ünite haritası (harita.js)
   const sr = $('#liste .dugum.sira'); if (sr) setTimeout(() => sr.scrollIntoView({ block: 'center' }), 30);
 }
@@ -357,6 +359,7 @@ function sonucGoster() {
   if (!d.kazandi) ic += '<div class="sonuc-alt kirmizi">' + tt('Hata göstergesi doldu, oyun bitti. Bir dahakine yanlış karo koyma; süre bitmeden doğru karoyu bul.') + '</div>';
   if (d.kazandi && !d.antrenman) ic += `<div class="buyuk-yildiz">${yildizHtml(d.yildiz)}</div><div class="sonuc-alt kucuk">${tt('★ kazandın · ★★ en çok 3 hata · ★★★ en çok 1 hata')}</div>`;
   ic += uniteTamamHtml(d.uniteTamam);                 // ünite ilk kez tamamlandı (harita.js)
+  if (typeof krallikOdulHtml === 'function') ic += krallikOdulHtml(d);   // hikaye.js: bölge kurtarıldı, krallık balığı
   ic += gorevSonucHtml(d.gorevSonuc);                 // Günün Görevi (gorev.js)
   if (d.gunluk && d.kazandi && akvAdet() > 0) ic += `<div class="yem-not">🐟 ${tt('Balıklara yem verildi!')}</div>`;   // balik.js: Günün Görevi = yem
   if (d.gunluk && d.kazandi) ic += `<div class="paylas-satir"><span class="kareler">${(d.kareler || []).join('')}</span>${paylasDugme('s-paylas')}</div>`;

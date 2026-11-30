@@ -557,6 +557,14 @@ python3 testler/calistir.py modlar dil # yalnız seçilenler
 - Bu telefonda ilk açılışta karşılamadan önce (eski oyuncuda ana menüden önce) bir kez: 6 satır yazı + sesli okuma (bölüm bitir → balık tut → akvaryum boylara göre → Günün Görevi ile besle → 3 gün beslemezsen bir balık hayatını kaybeder → akvaryumu doldur). Görüldü: localStorage te_amac. Ana menüde 🎯 Amaç ile yeniden.
 - Testlerde Sayfa(amac=False) ekranı atlar; test: amac.
 
+## Su Altı Krallığı (hikaye.js) — 30 Kasım 2026
+- Kariyer'in genel seviyeleri bölge: A1 Sığ Kıyı 🏖️, A2 Mercan Resifi 🪸, B1 Batık Gemi ⚓, B2 Kelp Ormanı 🌿, C1 Derin Mağara 🕯️, C2 Kraliyet Sarayı 👑 (sınav / hayat yolları eskisi gibi).
+- Harita (screens.js listeCiz → krallikCiz): #krallik bölge kartı (BÖLGE n · L, ad, alt yazı, ilerleme, bölgeye özel SVG süsler KRALLIK_SUS / KRALLIK_UST); .kariyer[data-bolge] ile yol, ünite kartları ve düğümler bölge renginde (CSS --bolge / --bolge2). DOM (#liste .dugum, .unite) değişmedi.
+- Bilge Ahtapot Pofi: bölgeye ilk girişte hikâye (kayit.krallik.gor), karttaki Pofi'ye dokununca yeniden; yonergeSoyle ile sesli. Görsel sanat.js varsa pofiSanat, yoksa 🐙.
+- Bölge ödülü: {L}-U ilk kez kazanılınca (bolumBitti) krallık balığı akvaryuma (kayit.akvaryum.b), kayit.krallik.odul[L], sonuçta "BÖLGE KURTARILDI!" (krallikOdulHtml). Krallık balıkları BALIKLAR'a hikaye.js'ten eklenir (n: 3, krallik: true); şansla çıkmaması için balık seçiminde filtre gerekir (balik.js).
+- Eski oyuncu (krallikGocu): daha önce geçilmiş seviye sınavları ödül verilmiş sayılır, balık verilmez; hikâyeler görülmemiş sayılır.
+- Testlerde Sayfa(hikaye=False) → window.__hikayeYok (hikâye kendiliğinden açılmaz). Test: hikaye.
+
 ## Yayınlama
 
 - Tek dosya: kökteki `index.html` (ya da `kaynak/tek/index.html`) herhangi bir yerde açılır.

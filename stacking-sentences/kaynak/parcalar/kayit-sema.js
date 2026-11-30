@@ -150,6 +150,14 @@ const ALANLAR = {
     if (o.bekleyen !== x.bekleyen || o.toplam !== x.toplam || o.kayip !== x.kayip) bozuk = true;
     return bozuk ? c.bozuk(o) : o;
   },
+  krallik: (x, v, c) => {   // hikaye.js: { gor: {A1: true…}, odul: {A1: true…} } — yalnız genel seviye kodları
+    if (!nesneMi(x)) return c.bozuk({ gor: {}, odul: {} });
+    let bozuk = false;
+    const tem = y => { const o = {}; if (!nesneMi(y)) { bozuk = true; return o; } for (const k in y) { if (SEVIYE_KODLARI.indexOf(k) >= 0 && y[k] === true) o[k] = true; else bozuk = true; } return o; };
+    const o = { gor: tem(x.gor), odul: tem(x.odul) };
+    if (Object.keys(x).some(k => k !== 'gor' && k !== 'odul')) bozuk = true;
+    return bozuk ? c.bozuk(o) : o;
+  },
   jeton: (x, v, c) => { const y = tamSayi(x, 0, 1e6); return y !== null && y === x ? y : c.bozuk(y === null ? v : y); },
   galibiyet: (x, v, c) => { const y = tamSayi(x, 0, 1e5); return y !== null && y === x ? y : c.bozuk(y === null ? 0 : y); },
   can: (x, v, c) => {        // { n: 0–5, t: sonraki canın sayılmaya başladığı an | null }
