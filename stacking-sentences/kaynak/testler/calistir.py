@@ -1631,6 +1631,30 @@ def amac(b):
     return 'ilk açılışta bir kez, eski oyuncuda bir kez, menüden yeniden; balık / akvaryum / besleme / 3 gün'
 
 @test
+def sanat(b):
+    """SANAT (sanat.js): her balık, dekor ve Pofi ifadesi geçerli SVG (parsererror yok), yalnız ASCII, gradyan kimlikleri çağrılar arasında
+    çakışmaz; sanatResim yüklenir (naturalWidth > 0); bilinmeyen kimlik yedek çizime düşer; aç hali soluk filtreli; dosya < 140 KB."""
+    boy = os.path.getsize(os.path.join(KAYNAK, 'parcalar', 'sanat.js'))
+    dogru(boy < 140 * 1024, f'sanat.js çok büyük: {boy}')
+    s = Sayfa(b)
+    r = s.js("""(async () => { const P = new DOMParser(), kotu = [], ascii = [], hepsi = [];
+      const dene = (ad, svg) => { hepsi.push(svg); const d = P.parseFromString(svg, 'image/svg+xml'); if (d.querySelector('parsererror') || d.documentElement.nodeName !== 'svg') kotu.push(ad); if (/[^\x00-\x7F]/.test(svg)) ascii.push(ad); };
+      SANAT_BALIK_IDLER.forEach(i => { dene(i, balikSanat(i)); dene(i + ':ac', balikSanat(i, { ac: true, w: 60 })); });
+      SANAT_DEKOR_IDLER.forEach(i => dene('dekor:' + i, dekorSanat(i)));
+      ['mutlu', 'anlatiyor', 'sasirdi', 'kutluyor'].forEach(i => dene('pofi:' + i, pofiSanat(i)));
+      dene('yedek', balikSanat('yok_boyle')); dene('dekoryedek', dekorSanat('yok'));
+      const idler = hepsi.map(x => [...x.matchAll(/ id="([^"]+)"/g)].map(m => m[1])), tum = [].concat(...idler), cakisma = tum.length - new Set(tum).size;
+      const yuk = await Promise.all([balikSanat('palyaco'), dekorSanat('gemi'), pofiSanat()].map(x => new Promise(r => { const im = sanatResim(x); if (im.complete && im.naturalWidth) r(im.naturalWidth); im.onload = () => r(im.naturalWidth); im.onerror = () => r(0); })));
+      return { kotu, ascii, cakisma, yuk, n: hepsi.length, balik: SANAT_BALIK_IDLER.length, dekor: SANAT_DEKOR_IDLER.length,
+        yedek: balikSanat('yok_boyle').length > 1000 && dekorSanat('yok').length > 200, ac: balikSanat('neon', { ac: true }).indexOf('feColorMatrix') > 0 && balikSanat('neon').indexOf('feColorMatrix') < 0,
+        genislik: balikSanat('neon', { w: 60 }).indexOf('width="60"') > 0 }; })()""")
+    esit((r['kotu'], r['ascii'], r['cakisma']), ([], [], 0), 'geçersiz / ASCII olmayan SVG ya da kimlik çakışması')
+    dogru(all(x > 0 for x in r['yuk']), f'sanatResim yüklenmedi: {r["yuk"]}')
+    esit((r['balik'], r['dekor'], r['yedek'], r['ac'], r['genislik']), (36, 16, True, True, True), 'listeler / yedek / aç hali / genişlik')
+    esit(s.hatalar(), [], 'JS hataları'); s.kapat()
+    return f"{r['balik']} balık, {r['dekor']} dekor, 4 Pofi ifadesi; {r['n']} SVG geçerli; {boy // 1024} KB"
+
+@test
 def tek(b):
     """Kökteki tek dosya (index.html) son kaynaktan üretilmiş ve sesleri, içeriği içeriyor."""
     sonuc = subprocess.run(['sh', os.path.join(KAYNAK, 'build-tek.sh')], capture_output=True, text=True)
