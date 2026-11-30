@@ -142,12 +142,34 @@ const ALANLAR = {
     return o.length === x.length ? o : c.bozuk(o);
   },
   akvaryum: (x, v, c) => {   // balik.js: { b: {tür: adet}, bekleyen 0–9, toplam, ilk / kontrol: gün anahtarı | null, kayip }
-    if (!nesneMi(x)) return c.bozuk({ b: {}, bekleyen: 0, toplam: 0, ilk: null, kontrol: null, kayip: 0 });
+    if (!nesneMi(x)) return c.bozuk({ b: {}, bekleyen: 0, toplam: 0, ilk: null, kontrol: null, kayip: 0, dekor: { sahip: {}, yer: { k: [null, null, null, null, null, null], o: [null, null, null, null, null, null], b: [null, null, null, null, null, null] } }, isim: {}, yemAnim: null, sv: null });
     let bozuk = false; const b = {};
     if (nesneMi(x.b)) Object.keys(x.b).forEach(k => { const n = tamSayi(x.b[k], 0, 1e5); if (/^[a-z]{2,20}$/.test(k) && n) b[k] = n; if (n !== x.b[k] || !/^[a-z]{2,20}$/.test(k)) bozuk = true; }); else bozuk = true;
     const gun = y => (y === null || (typeof y === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(y))) ? y : (bozuk = true, null);
     const o = { b, bekleyen: tamSayi(x.bekleyen, 0, 9) || 0, toplam: tamSayi(x.toplam, 0, 1e6) || 0, ilk: gun(x.ilk === undefined ? null : x.ilk), kontrol: gun(x.kontrol === undefined ? null : x.kontrol), kayip: tamSayi(x.kayip, 0, 1e5) || 0 };
     if (o.bekleyen !== x.bekleyen || o.toplam !== x.toplam || o.kayip !== x.kayip) bozuk = true;
+    // Akvaryum 2.0 (30 Kasım 2026): dekor { sahip: {id: adet}, yer: {k/o/b: [6 × id|null]} }, isim { tür: ad }, yemAnim: gün|null, sv: görülen seviye.
+    // Eski kayıtta alanlar yoksa boş gelir (bozuk sayılmaz); yerleştirilen dekor sahip olunandan fazlaysa fazlası kaldırılır.
+    const ID = /^[a-z_]{2,20}$/, bos6 = () => [null, null, null, null, null, null], dk = { sahip: {}, yer: { k: bos6(), o: bos6(), b: bos6() } };
+    if (x.dekor !== undefined) {
+      if (!nesneMi(x.dekor)) bozuk = true;
+      else {
+        const sh = x.dekor.sahip;
+        if (nesneMi(sh)) Object.keys(sh).forEach(k => { const n = tamSayi(sh[k], 0, 999); if (ID.test(k) && n) dk.sahip[k] = n; if (n !== sh[k] || !ID.test(k)) bozuk = true; }); else if (sh !== undefined) bozuk = true;
+        const yr = nesneMi(x.dekor.yer) ? x.dekor.yer : (x.dekor.yer !== undefined && (bozuk = true), {}), kul = {};
+        ['k', 'o', 'b'].forEach(bo => {
+          const l = yr[bo]; if (l !== undefined && !Array.isArray(l)) bozuk = true;
+          dk.yer[bo] = Array.from({ length: 6 }, (_, i) => { const v = Array.isArray(l) ? l[i] : null; if (v == null) return null;
+            if (typeof v !== 'string' || !ID.test(v) || (kul[v] || 0) >= (dk.sahip[v] || 0)) { bozuk = true; return null; } kul[v] = (kul[v] || 0) + 1; return v; });
+          if (Array.isArray(l) && l.length > 6) bozuk = true;
+        });
+      }
+    }
+    o.dekor = dk;
+    o.isim = {};
+    if (x.isim !== undefined) { if (!nesneMi(x.isim)) bozuk = true; else Object.keys(x.isim).forEach(k => { const v = x.isim[k]; if (/^[a-z]{2,20}$/.test(k) && typeof v === 'string' && v.trim() && v.length <= 12) o.isim[k] = v; else bozuk = true; }); }
+    o.yemAnim = x.yemAnim === undefined ? null : gun(x.yemAnim);
+    o.sv = x.sv === undefined || x.sv === null ? null : tamSayi(x.sv, 1, 10); if (x.sv != null && o.sv !== x.sv) bozuk = true;
     return bozuk ? c.bozuk(o) : o;
   },
   krallik: (x, v, c) => {   // hikaye.js: { gor: {A1: true…}, odul: {A1: true…} } — yalnız genel seviye kodları
