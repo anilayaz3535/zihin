@@ -42,7 +42,7 @@ def profil_js(pid='t', ad='Test', ek=''):
 
 class Sayfa:
     """Bir telefon gibi davranan tarayıcı sayfası; JS hatalarını toplar."""
-    def __init__(self, b, w=390, h=844, profil=True, pid='t', ad='Test', init=(), dpr=1, hepsi=True, sivi=False, hazir=False):
+    def __init__(self, b, w=390, h=844, profil=True, pid='t', ad='Test', init=(), dpr=1, hepsi=True, sivi=False, hazir=False, amac=False):
         self.ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dpr, is_mobile=True, has_touch=True)
         self.pg = self.ctx.new_page(); self.errs = []
         # Google Fonts'a internet olmayabilir: testler her yerde aynı sonucu versin diye boş CSS döndürülür
@@ -51,7 +51,8 @@ class Sayfa:
         self.pg.on('console', lambda m: self.errs.append(m.text) if m.type == 'error' and 'ERR_TUNNEL' not in m.text and 'Failed to load' not in m.text and 'ERR_NAME' not in m.text else None)
         if not hazir: self.pg.add_init_script('window.__hazirSesYok = true;')   # hazır yönerge sesleri (gerçek .mp3, saniyelerce sürer) ayrı testte (hazirses)
         if not sivi: self.pg.add_init_script('window.__slime2D = true;')   # bu makinede WebGL işlemcide taklit edilir, çok yavaş: sıvı slime ayrı testte (sivi)
-        if hepsi: self.pg.add_init_script('window.__hepsiAcik = true;')   # kilit.js: seviye ve özellik kilitleri ayrı testte (kilit)
+        if hepsi: self.pg.add_init_script('window.__hepsiAcik = true;')
+        if not amac: self.pg.add_init_script('window.__amacYok = true;')   # oyunun amacı ekranı ayrı testte (amac)
         for s in init: self.pg.add_init_script(s)
         self.pg.add_init_script(BOT)
         if profil: self.pg.add_init_script(profil_js(pid, ad))
@@ -1613,6 +1614,21 @@ def giris(b):
     dogru(s.js('D.istat.test') >= 1, 'kelime turu oynanmadı')
     esit(s.hatalar(), [], 'JS hataları'); s.kapat()
     return 'kariyer ve online: cümle / kelime ve göster / gösterme zorunlu; online kelime yarışı'
+
+@test
+def amac(b):
+    """OYUNUN AMACI: ilk açılışta karşılamadan önce bir kez yazılı ve sesli (akvaryum, balık tutma, günlük görevle besleme, 3 gün kuralı);
+    ANLADIM ile karşılamaya geçer, tekrar açılmaz; eski oyuncuda ana menüden önce bir kez; menüdeki 🎯 Amaç ile yeniden açılır."""
+    s = Sayfa(b, profil=False, amac=True)
+    esit(s.js('ekran'), 'amac', 'ilk açılışta amaç ekranı yok'); s.pg.wait_for_timeout(2600); s.foto('amac')
+    t = s.js('card.innerText')
+    dogru(all(x in t for x in ('balık', 'akvaryum', 'Günün Görevi', '3 gün')), 'amaç metni eksik: ' + t[:200])
+    s.pg.tap('#amac-tamam'); s.pg.wait_for_timeout(150); esit(s.js('ekran'), 'ilkKarsila', 'ANLADIM karşılamaya götürmedi')
+    s.pg.reload(); s.bekle(); s.pg.wait_for_timeout(150); esit(s.js('ekran'), 'ilkKarsila', 'amaç ikinci kez açıldı'); s.kapat()
+    s = Sayfa(b, amac=True); esit(s.js('ekran'), 'amac', 'eski oyuncuda amaç yok'); s.pg.tap('#amac-tamam'); s.pg.wait_for_timeout(150); esit(s.js('ekran'), 'acilis', 'eski oyuncu menüye dönmedi')
+    s.pg.tap('#a-amac'); s.pg.wait_for_timeout(150); esit(s.js('ekran'), 'amac', '🎯 Amaç açmadı')
+    esit(s.hatalar(), [], 'JS hataları'); s.kapat()
+    return 'ilk açılışta bir kez, eski oyuncuda bir kez, menüden yeniden; balık / akvaryum / besleme / 3 gün'
 
 @test
 def tek(b):

@@ -203,3 +203,28 @@ function akvaryumAc(boy) {
   const g = $('#akv-gorev'); if (g) g.onclick = () => { Ses.cal('tik', { ses: 0.5 }); gorevBaslat(); };
   $('#akv-geri').onclick = () => acilisAc();
 }
+
+/* ---------------- OYUNUN AMACI (30 Kasım 2026, kullanıcı isteği) ----------------
+   Oyunun başında bir kez (bu telefonda ilk açılışta: karşılamadan önce; eski oyuncuda ana menüden önce) yazılı ve sesli anlatılır.
+   Ana menüdeki "🎯 Amaç" düğmesiyle yeniden açılır. Görüldü bilgisi cihazda (te_amac). */
+const AMAC_SATIR = [
+  ['📝', 'İngilizce cümleleri ve kelimeleri kurarak bölümleri bitir.'],
+  ['🎣', 'Her bölümü bitirince bir balık tutarsın. Hangi balığın çıkacağı şansına bağlı!'],
+  ['🐠', 'Tuttuğun balıklar akvaryumunda yüzer. Küçük, orta ve büyük balıklar için ayrı akvaryumların var.'],
+  ['🍤', 'Balıklarını her gün Günün Görevi’ni tamamlayarak beslemelisin.'],
+  ['⚠️', '3 gün beslemezsen bir balığın hayatını kaybeder.'],
+  ['🏆', 'Ne kadar çok bölüm bitirirsen akvaryumun o kadar dolar!'],
+];
+function amacAc(sonra) {
+  if (G.state !== 'menu') demo();
+  Ses.muzik('menu'); Konus.sus();
+  goster(`<div class="amac">
+    <div class="amac-bas">🎯 ${tt('OYUNUN AMACI')}</div>
+    <div class="amac-liste">${AMAC_SATIR.map(([i, m], n) => `<div class="amac-satir${n === 4 ? ' uyari' : ''}" style="animation-delay:${0.15 + n * 0.35}s"><i>${i}</i><span>${tt(m)}</span></div>`).join('')}</div>
+    <button class="big" id="amac-tamam">${tt('ANLADIM, BAŞLA ▶')}</button>
+    <button class="sec amac-dinle" id="amac-dinle">🔊 ${tt('Tekrar dinle')}</button></div>`, '', 'amac');
+  const oku = () => yonergeSoyle(AMAC_SATIR.map(([, m]) => tt(m)).join(' '), { ham: true });
+  oku();
+  $('#amac-dinle').onclick = () => { sesAc(); Konus.sus(); oku(); };
+  $('#amac-tamam').onclick = () => { sesAc(); Konus.sus(); Ses.cal('tik', { ses: 0.5 }); amacGorulduYap(); (sonra || acilisAc)(); };
+}

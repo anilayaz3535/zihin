@@ -29,6 +29,7 @@ function ilkCumleSec() {
 
 /* ---------------- karşılama ---------------- */
 function ilkKarsila() {
+  if (!amacGoruldu()) { amacAc(ilkKarsila); return; }   // balik.js: önce oyunun amacı (bir kez)
   if (G.state !== 'menu') demo();
   D = null; ilkDurum = null; ilkKocYaz('');
   Ses.muzik('menu'); Konus.sus();

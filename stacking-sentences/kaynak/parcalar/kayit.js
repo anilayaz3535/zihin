@@ -167,3 +167,7 @@ function olcumKimlik() {
 }
 function olcumIzinli() { return Depo.al(OLCUM_IZIN) !== '0'; }
 function olcumIzinYaz(acik) { Depo.yaz(OLCUM_IZIN, acik ? '1' : '0'); }
+
+// oyunun amacı ekranı (balik.js amacAc) bu telefonda görüldü mü (cihaz başına, profilden bağımsız)
+function amacGoruldu() { return !!window.__amacYok || Depo.al('te_amac') === '1'; }
+function amacGorulduYap() { Depo.yaz('te_amac', '1'); }

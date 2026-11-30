@@ -102,6 +102,7 @@ function acilisAc() {
   D = null;
   Ses.muzik('menu'); Konus.sus();
   const p = aktifProfil(); if (!p) { profilsizAc(); return; }
+  if (!amacGoruldu()) { amacAc(acilisAc); return; }   // eski oyuncu: oyunun amacı bir kez (balik.js)
   if (DAVET && davetGoster()) return;   // linkle gelen "Beni geç" daveti (paylas.js)
   const oz = profilOzet(p.id), y = yarimOku();
   // sade ana menü (25 Kasım 2026): üstte profil ve günlük halka, bir sıra kısayol (hazır olanda nokta), ortada büyük ▶ OYNA
@@ -128,7 +129,7 @@ function acilisAc() {
     <button class="ana-buyuk akvaryum${akv().bekleyen ? ' hazir' : ''}" id="a-akv"><i>🐠</i><span><b>${tt('AKVARYUMUM')}</b><small>${akv().bekleyen ? '🎣 ' + tt('{n} balık tutma hakkın var!', { n: akv().bekleyen }) : akvAdet() ? tt('{n} / {t} tür', { n: akvTurSay(), t: BALIKLAR.length }) + ' · ' + tt('{n} balık', { n: akvAdet() }) + (akvAclik() >= 1 && !gorevBugunTamam() ? ' · 😟 ' + tt('aç') : '') : tt('Bölüm bitir, balık tut!')}</small></span><em>▶</em></button>
     <button class="harita-link" id="a-yol">🧩 ${tt('Bölüm Yolu · strateji bulmacaları')} · ⭐ ${yolYildizToplam()}</button>
     ${ozellikSiradakiHtml()}
-    <div class="row"><button class="sec" id="a-ayar">${tt('⚙ Ayarlar')}</button><button class="sec" id="a-nas">${tt('? Nasıl')}</button></div>
+    <div class="row"><button class="sec" id="a-ayar">${tt('⚙ Ayarlar')}</button><button class="sec" id="a-nas">${tt('? Nasıl')}</button><button class="sec" id="a-amac">${tt('🎯 Amaç')}</button></div>
   </div>`, '', 'acilis');
   if (yeniler.length) setTimeout(() => { if (ekran === 'acilis') { Ses.cal('yukselis', { ses: 0.5 }); not(tt('YENİ: {o} açıldı!', { o: yeniler.map(id => { const o = OZELLIK.find(x => x.id === id); return o.i + ' ' + tt(o.ad); }).join(', ') })); } }, 500);
   const bag = (id, f) => { const e = $('#' + id); if (e) e.onclick = () => { ozellikGoruldu(id.slice(2)); f(); }; };
@@ -145,6 +146,7 @@ function acilisAc() {
   $('#a-kariyer').onclick = () => { sesAc(); Ses.cal('tik', { ses: 0.5 }); girisSecimAc('kariyer'); };   // önce zorunlu seçim
   $('#a-ayar').onclick = () => ayarAc(false, acilisAc);
   $('#a-nas').onclick = () => showTutorial(acilisAc);
+  $('#a-amac').onclick = () => { sesAc(); amacAc(acilisAc); };
 }
 
 /* ---------------- profil: isimle açılır, bu telefonda saklanır ---------------- */

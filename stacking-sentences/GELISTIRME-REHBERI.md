@@ -553,6 +553,10 @@ python3 testler/calistir.py modlar dil # yalnız seçilenler
 - Online: onlineTur 'cumle' | 'kelime'. Kelime yarışı: aynı 5 kelime (onlineKelimeler, seviyenin paketlerinden), Türkçesi verilir, İngilizcesi harf harf (turTest anlam); ayrı lobi (lobi-hiz-k); maçı kuranın türü geçerli (basla.tur).
 - Test: giris.
 
+## Oyunun amacı ekranı (balik.js amacAc) — 30 Kasım 2026
+- Bu telefonda ilk açılışta karşılamadan önce (eski oyuncuda ana menüden önce) bir kez: 6 satır yazı + sesli okuma (bölüm bitir → balık tut → akvaryum boylara göre → Günün Görevi ile besle → 3 gün beslemezsen bir balık hayatını kaybeder → akvaryumu doldur). Görüldü: localStorage te_amac. Ana menüde 🎯 Amaç ile yeniden.
+- Testlerde Sayfa(amac=False) ekranı atlar; test: amac.
+
 ## Yayınlama
 
 - Tek dosya: kökteki `index.html` (ya da `kaynak/tek/index.html`) herhangi bir yerde açılır.

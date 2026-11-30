@@ -1353,6 +1353,17 @@
   .gs-btn.goster{background:linear-gradient(180deg,#3fd0f0,#1676c8)}
   .gs-btn.gizle{background:linear-gradient(180deg,#ff9a6a,#e0573c)}
   .gs-btn:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+  /* oyunun amacı (balik.js amacAc) */
+  .amac{text-align:center}
+  .amac-bas{font-size:30px;font-weight:700;color:#ffd23f;margin:2px 0 10px;text-shadow:0 2px 0 rgba(0,30,60,.5)}
+  .amac-liste{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;text-align:left}
+  .amac-satir{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.1);border:2px solid rgba(200,246,255,.35);
+    font-size:16px;font-weight:600;line-height:1.3;color:#f2fcff;opacity:0;animation:amacGel .45s ease-out forwards}
+  .amac-satir i{font-style:normal;font-size:28px;flex:none}
+  .amac-satir.uyari{border-color:#ff8a8a;background:rgba(255,90,110,.16)}
+  .amac-dinle{margin-top:8px}
+  @keyframes amacGel{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.amac-satir{animation:none;opacity:1}}
 </style>
 </head>
 <body class="port">
@@ -2680,6 +2691,15 @@ DIL_SOZLUK.en = {
 "🏁 ONLINE": "🏁 ONLINE",
 "{lvl} · {ad} ile · {n} kelime": "{lvl} · vs {ad} · {n} words",
 "İkiniz de aynı {n} kelimeyi kurarsınız: Türkçesine bakıp İngilizcesinin harflerine sırayla dokun, HAZIRIM’a bas. Önce bitiren kazanır.": "You both build the same {n} words: look at the Turkish, tap the English letters in order and press READY. The first to finish wins.",
+"İngilizce cümleleri ve kelimeleri kurarak bölümleri bitir.": "Finish levels by building English sentences and words.",
+"Her bölümü bitirince bir balık tutarsın. Hangi balığın çıkacağı şansına bağlı!": "Every time you finish a level, you catch a fish. Which fish you get is up to luck!",
+"Tuttuğun balıklar akvaryumunda yüzer. Küçük, orta ve büyük balıklar için ayrı akvaryumların var.": "The fish you catch swim in your aquarium. You have separate tanks for small, medium and large fish.",
+"Balıklarını her gün Günün Görevi’ni tamamlayarak beslemelisin.": "Feed your fish every day by completing the Daily Task.",
+"3 gün beslemezsen bir balığın hayatını kaybeder.": "If you don't feed them for 3 days, one fish will die.",
+"Ne kadar çok bölüm bitirirsen akvaryumun o kadar dolar!": "The more levels you finish, the fuller your aquarium gets!",
+"OYUNUN AMACI": "THE GOAL",
+"ANLADIM, BAŞLA ▶": "GOT IT, START ▶",
+"🎯 Amaç": "🎯 Goal",
 "jeton": "coins",
 "dolu": "full",
 "Dükkân": "Shop",
@@ -4781,6 +4801,10 @@ function olcumKimlik() {
 }
 function olcumIzinli() { return Depo.al(OLCUM_IZIN) !== '0'; }
 function olcumIzinYaz(acik) { Depo.yaz(OLCUM_IZIN, acik ? '1' : '0'); }
+
+// oyunun amacı ekranı (balik.js amacAc) bu telefonda görüldü mü (cihaz başına, profilden bağımsız)
+function amacGoruldu() { return !!window.__amacYok || Depo.al('te_amac') === '1'; }
+function amacGorulduYap() { Depo.yaz('te_amac', '1'); }
 
 /* =====================================================================
    İLERLEME: XP, GÜNLÜK HEDEF VE SERİ
@@ -8736,6 +8760,7 @@ function ilkCumleSec() {
 
 /* ---------------- karşılama ---------------- */
 function ilkKarsila() {
+  if (!amacGoruldu()) { amacAc(ilkKarsila); return; }   // balik.js: önce oyunun amacı (bir kez)
   if (G.state !== 'menu') demo();
   D = null; ilkDurum = null; ilkKocYaz('');
   Ses.muzik('menu'); Konus.sus();
@@ -11259,6 +11284,31 @@ function akvaryumAc(boy) {
   $('#akv-geri').onclick = () => acilisAc();
 }
 
+/* ---------------- OYUNUN AMACI (30 Kasım 2026, kullanıcı isteği) ----------------
+   Oyunun başında bir kez (bu telefonda ilk açılışta: karşılamadan önce; eski oyuncuda ana menüden önce) yazılı ve sesli anlatılır.
+   Ana menüdeki "🎯 Amaç" düğmesiyle yeniden açılır. Görüldü bilgisi cihazda (te_amac). */
+const AMAC_SATIR = [
+  ['📝', 'İngilizce cümleleri ve kelimeleri kurarak bölümleri bitir.'],
+  ['🎣', 'Her bölümü bitirince bir balık tutarsın. Hangi balığın çıkacağı şansına bağlı!'],
+  ['🐠', 'Tuttuğun balıklar akvaryumunda yüzer. Küçük, orta ve büyük balıklar için ayrı akvaryumların var.'],
+  ['🍤', 'Balıklarını her gün Günün Görevi’ni tamamlayarak beslemelisin.'],
+  ['⚠️', '3 gün beslemezsen bir balığın hayatını kaybeder.'],
+  ['🏆', 'Ne kadar çok bölüm bitirirsen akvaryumun o kadar dolar!'],
+];
+function amacAc(sonra) {
+  if (G.state !== 'menu') demo();
+  Ses.muzik('menu'); Konus.sus();
+  goster(`<div class="amac">
+    <div class="amac-bas">🎯 ${tt('OYUNUN AMACI')}</div>
+    <div class="amac-liste">${AMAC_SATIR.map(([i, m], n) => `<div class="amac-satir${n === 4 ? ' uyari' : ''}" style="animation-delay:${0.15 + n * 0.35}s"><i>${i}</i><span>${tt(m)}</span></div>`).join('')}</div>
+    <button class="big" id="amac-tamam">${tt('ANLADIM, BAŞLA ▶')}</button>
+    <button class="sec amac-dinle" id="amac-dinle">🔊 ${tt('Tekrar dinle')}</button></div>`, '', 'amac');
+  const oku = () => yonergeSoyle(AMAC_SATIR.map(([, m]) => tt(m)).join(' '), { ham: true });
+  oku();
+  $('#amac-dinle').onclick = () => { sesAc(); Konus.sus(); oku(); };
+  $('#amac-tamam').onclick = () => { sesAc(); Konus.sus(); Ses.cal('tik', { ses: 0.5 }); amacGorulduYap(); (sonra || acilisAc)(); };
+}
+
 /* =====================================================================
    HAFTALIK ETKİNLİK
    · Her hafta (pazartesi 00:00 – pazar 23:59, telefonun saatiyle) yeni bir tema (ETK_TEMA, hafta numarasıyla döner).
@@ -11834,6 +11884,7 @@ function acilisAc() {
   D = null;
   Ses.muzik('menu'); Konus.sus();
   const p = aktifProfil(); if (!p) { profilsizAc(); return; }
+  if (!amacGoruldu()) { amacAc(acilisAc); return; }   // eski oyuncu: oyunun amacı bir kez (balik.js)
   if (DAVET && davetGoster()) return;   // linkle gelen "Beni geç" daveti (paylas.js)
   const oz = profilOzet(p.id), y = yarimOku();
   // sade ana menü (25 Kasım 2026): üstte profil ve günlük halka, bir sıra kısayol (hazır olanda nokta), ortada büyük ▶ OYNA
@@ -11860,7 +11911,7 @@ function acilisAc() {
     <button class="ana-buyuk akvaryum${akv().bekleyen ? ' hazir' : ''}" id="a-akv"><i>🐠</i><span><b>${tt('AKVARYUMUM')}</b><small>${akv().bekleyen ? '🎣 ' + tt('{n} balık tutma hakkın var!', { n: akv().bekleyen }) : akvAdet() ? tt('{n} / {t} tür', { n: akvTurSay(), t: BALIKLAR.length }) + ' · ' + tt('{n} balık', { n: akvAdet() }) + (akvAclik() >= 1 && !gorevBugunTamam() ? ' · 😟 ' + tt('aç') : '') : tt('Bölüm bitir, balık tut!')}</small></span><em>▶</em></button>
     <button class="harita-link" id="a-yol">🧩 ${tt('Bölüm Yolu · strateji bulmacaları')} · ⭐ ${yolYildizToplam()}</button>
     ${ozellikSiradakiHtml()}
-    <div class="row"><button class="sec" id="a-ayar">${tt('⚙ Ayarlar')}</button><button class="sec" id="a-nas">${tt('? Nasıl')}</button></div>
+    <div class="row"><button class="sec" id="a-ayar">${tt('⚙ Ayarlar')}</button><button class="sec" id="a-nas">${tt('? Nasıl')}</button><button class="sec" id="a-amac">${tt('🎯 Amaç')}</button></div>
   </div>`, '', 'acilis');
   if (yeniler.length) setTimeout(() => { if (ekran === 'acilis') { Ses.cal('yukselis', { ses: 0.5 }); not(tt('YENİ: {o} açıldı!', { o: yeniler.map(id => { const o = OZELLIK.find(x => x.id === id); return o.i + ' ' + tt(o.ad); }).join(', ') })); } }, 500);
   const bag = (id, f) => { const e = $('#' + id); if (e) e.onclick = () => { ozellikGoruldu(id.slice(2)); f(); }; };
@@ -11877,6 +11928,7 @@ function acilisAc() {
   $('#a-kariyer').onclick = () => { sesAc(); Ses.cal('tik', { ses: 0.5 }); girisSecimAc('kariyer'); };   // önce zorunlu seçim
   $('#a-ayar').onclick = () => ayarAc(false, acilisAc);
   $('#a-nas').onclick = () => showTutorial(acilisAc);
+  $('#a-amac').onclick = () => { sesAc(); amacAc(acilisAc); };
 }
 
 /* ---------------- profil: isimle açılır, bu telefonda saklanır ---------------- */
