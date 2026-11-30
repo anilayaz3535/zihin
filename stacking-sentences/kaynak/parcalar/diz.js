@@ -38,7 +38,7 @@ function dizJeton(n, x, y) {
 
 /* ---------------- kutucukların yeri: tahtanın hemen altı ---------------- */
 function dizSatirSayisi(n, gen) { return n > 1 && gen / n < 40 ? 2 : 1; }
-const dizKutuH = sat => Math.round(clamp(L.stripH * (sat > 1 ? 1 : 1.2), sat > 1 ? 28 : 32, sat > 1 ? 38 : 46));   // iki sıra kutucuk biraz daha alçak
+const dizKutuH = sat => L.land && sat > 1 ? Math.round(clamp(L.stripH * 0.85, 22, 32)) : Math.round(clamp(L.stripH * (sat > 1 ? 1 : 1.2), sat > 1 ? 28 : 32, sat > 1 ? 38 : 46));   // yatayda iki sıra kutucuk daha da alçak: uzun cümlede karolara yer kalır   // iki sıra kutucuk biraz daha alçak
 function dizRezerv(R) {   // engine.js tahtaAlani: kutucuklara ayrılan yükseklik
   if (!dizTurMu(R)) return 0;
   const I = L.in, n = Math.max(...R.hedef.parcalar.map(p => p.dizi.length)), sat = dizSatirSayisi(n, I.w - 8), h = dizKutuH(sat);

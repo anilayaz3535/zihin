@@ -30,7 +30,7 @@ function hucreBoyu(cols, rows, A) { const cw = A.bw / cols; let ch = A.bh / rows
 // Satır sayısı: hedefin (ve tuzakların) en uzun kelimesi karoda en büyük yazıyla okunacak şekilde seçilir;
 // yazı yeterince büyükse (12 px) çok satır tercih edilir. Çok sütunlu tahtada karolar uzar, kelime dikey yazılır.
 function tahtaSatir(cols, R) {
-  const A = tahtaAlani(R), enAz = R && R.tip === 'sav' && R.satir ? R.m.tokens.length + 2 : 3, enCok = Math.max(enAz, Math.min(L.land ? 5 : R && R.tip === 'kur' ? kolaylik().satir : 7, Math.floor(A.bh / 26)));   // karo en az ~26 px yüksek   // alt seviyede küçük tahta
+  const A = tahtaAlani(R), enAz = R && R.tip === 'sav' && R.satir ? R.m.tokens.length + 2 : L.land && R && R.diz && R.tip === 'kur' ? 2 : 3, enCok = Math.max(enAz, Math.min(L.land ? 5 : R && R.tip === 'kur' ? kolaylik().satir : 7, Math.floor(A.bh / 26)));   // karo en az ~26 px yüksek   // alt seviyede küçük tahta
   const yazilar = !R ? [] : R.tip === 'sav' ? (R.satir ? [] : R.m.tokens).concat(R.duzelt ? [R.duzelt] : []) : hedefTumu(R).concat(R.cel || []);
   let best = enCok, bestP = -1;
   for (let r = enAz; r <= enCok; r++) {
