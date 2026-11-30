@@ -42,7 +42,7 @@ def profil_js(pid='t', ad='Test', ek=''):
 
 class Sayfa:
     """Bir telefon gibi davranan tarayıcı sayfası; JS hatalarını toplar."""
-    def __init__(self, b, w=390, h=844, profil=True, pid='t', ad='Test', init=(), dpr=1, hepsi=True, sivi=False, hazir=False, amac=False):
+    def __init__(self, b, w=390, h=844, profil=True, pid='t', ad='Test', init=(), dpr=1, hepsi=True, sivi=False, hazir=False, amac=False, hikaye=False):
         self.ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dpr, is_mobile=True, has_touch=True)
         self.pg = self.ctx.new_page(); self.errs = []
         # Google Fonts'a internet olmayabilir: testler her yerde aynı sonucu versin diye boş CSS döndürülür
@@ -52,7 +52,8 @@ class Sayfa:
         if not hazir: self.pg.add_init_script('window.__hazirSesYok = true;')   # hazır yönerge sesleri (gerçek .mp3, saniyelerce sürer) ayrı testte (hazirses)
         if not sivi: self.pg.add_init_script('window.__slime2D = true;')   # bu makinede WebGL işlemcide taklit edilir, çok yavaş: sıvı slime ayrı testte (sivi)
         if hepsi: self.pg.add_init_script('window.__hepsiAcik = true;')
-        if not amac: self.pg.add_init_script('window.__amacYok = true;')   # oyunun amacı ekranı ayrı testte (amac)
+        if not amac: self.pg.add_init_script('window.__amacYok = true;')
+        if not hikaye: self.pg.add_init_script('window.__hikayeYok = true;')   # Pofi'nin bölge hikâyesi ayrı testte (hikaye)   # oyunun amacı ekranı ayrı testte (amac)
         for s in init: self.pg.add_init_script(s)
         self.pg.add_init_script(BOT)
         if profil: self.pg.add_init_script(profil_js(pid, ad))
@@ -1653,6 +1654,67 @@ def sanat(b):
     esit((r['balik'], r['dekor'], r['yedek'], r['ac'], r['genislik']), (36, 16, True, True, True), 'listeler / yedek / aç hali / genişlik')
     esit(s.hatalar(), [], 'JS hataları'); s.kapat()
     return f"{r['balik']} balık, {r['dekor']} dekor, 4 Pofi ifadesi; {r['n']} SVG geçerli; {boy // 1024} KB"
+
+@test
+def hikaye(b):
+    """SU ALTI KRALLIĞI (hikaye.js): Kariyer'de bölge kartı (ad, ilerleme), bölge renginde yol; Pofi'nin hikâyesi bölgeye ilk girişte bir kez,
+    Pofi'ye dokununca yeniden; seviye sınavı ilk kez kazanılınca krallık balığı akvaryumda ve sonuçta "BÖLGE KURTARILDI!" bir kez;
+    eski oyuncuda geçilmiş sınav ödül sayılır (balık yok); krallık balıkları n=3 / krallik; bozuk kayıt onarımı; İngilizce."""
+    s = Sayfa(b, hikaye=True)
+    s.js("aktifYol = 'cumle'; haritaAc('A1')"); s.pg.wait_for_timeout(500)
+    dogru(s.js("!!document.getElementById('pofi-ov')"), 'ilk girişte Pofi hikâyesi açılmadı')
+    t = s.js("document.getElementById('pofi-ov').innerText"); dogru('Pofi' in t and 'Sığ Kıyı' in t, 'hikâye metni: ' + t[:120])
+    esit(s.js('kayit.krallik.gor.A1'), True, 'görüldü yazılmadı'); s.foto('hikaye_pofi')
+    s.pg.tap('#pofi-devam'); s.pg.wait_for_timeout(150); esit(s.js("!!document.getElementById('pofi-ov')"), False, 'DEVAM kapatmadı')
+    k = s.js("(() => { const c = document.querySelector('.kr-kart'); return { ad: c.querySelector('.kr-yazi b').textContent, il: c.querySelector('.kr-ilerle span').textContent, bolge: document.querySelector('.kariyer').dataset.bolge }; })()")
+    toplam = s.js("seviyeRakipleri('A1').length"); esit((k['ad'], k['il'], k['bolge']), ('Sığ Kıyı', f'0 / {toplam} bölüm', 'A1'), 'bölge kartı')
+    s.js("haritaAc('A1')"); s.pg.wait_for_timeout(450); esit(s.js("!!document.getElementById('pofi-ov')"), False, 'hikâye ikinci kez kendiliğinden açıldı')
+    s.pg.tap('#kr-pofi', force=True); s.pg.wait_for_timeout(150); dogru(s.js("!!document.getElementById('pofi-ov')"), 'Pofi’ye dokununca hikâye açılmadı'); s.pg.tap('#pofi-devam')
+    s.foto('hikaye_harita_A1')
+    esit(s.js("BALIKLAR.filter(x => x.krallik).map(x => x.id + ':' + x.n)"), ['kiyiprens:3', 'resifkralice:3', 'gemikaptan:3', 'kelpbilge:3', 'magarafener:3', 'saraykral:3'], 'krallık balıkları')
+    # sınav kazanılınca: krallık balığı ve kutlama bir kez
+    s.js("const l = seviyeRakipleri('A1'); l.forEach(r => { kayit.acik[r.id] = true; if (!r.karma) kayit.yildiz[r.id] = 3; }); kaydet()")
+    once = s.js("kayit.akvaryum.b.kiyiprens || 0")
+    s.js("dojoBaslat(rakipBul('A1-U'))"); r = s.js("__ff(900, 0.0, () => G.state === 'over' && ekran === 'sonuc')"); dogru(r['done'], 'sınav bitmedi')
+    if s.js('D.kazandi'):
+        esit((s.js('kayit.akvaryum.b.kiyiprens'), s.js('kayit.krallik.odul.A1')), (once + 1, True), 'krallık balığı verilmedi')
+        dogru('BÖLGE KURTARILDI' in s.js('card.innerText'), 'kutlama yok'); s.pg.wait_for_timeout(500); s.foto('hikaye_kurtarildi')
+        s.js("dojoBaslat(rakipBul('A1-U'))"); s.js("__ff(900, 0.0, () => G.state === 'over' && ekran === 'sonuc')")
+        esit(s.js('kayit.akvaryum.b.kiyiprens'), once + 1, 'ödül ikinci kez verildi'); dogru('BÖLGE KURTARILDI' not in s.js('card.innerText'), 'kutlama ikinci kez')
+        s.js("haritaAc('A1')"); s.pg.wait_for_timeout(300); dogru(s.js("document.querySelector('.kr-kart').classList.contains('kurtarildi')"), 'kart kurtarıldı görünmüyor')
+        kazandi = 'kazanıldı'
+    else: kazandi = 'bot sınavı kaybetti, ödül denenmedi'
+    if s.js("typeof balikSec === 'function' && BALIKLAR.some(b => b.krallik)") and s.js("String(balikSec).indexOf('krallik') >= 0"):
+        dogru(not s.js("(() => { let t = 3; const r = () => (t = (t * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 4000; i++) if (balikSec(r).krallik) return true; return false; })()"), 'krallık balığı şansla çıktı')
+    # eski oyuncu: geçilmiş sınav ödül sayılır, balık verilmez, hikâye görülmemiş
+    g = s.js("(() => { kayit.krallik = { gor: {}, odul: {} }; kayit.yildiz['A2-U'] = 2; const n = kayit.akvaryum.b.resifkralice || 0; krallikGocu(); return [kayit.krallik.odul.A2, !!kayit.krallik.gor.A2, (kayit.akvaryum.b.resifkralice || 0) - n]; })()")
+    esit(g, [True, False, 0], 'eski oyuncu göçü')
+    # bozuk kayıt
+    r = s.js("JSON.stringify(kayitDuzelt(Object.assign({}, kayit, { krallik: { gor: { A1: true, Z9: true, B1: 1 }, odul: 'x', fazla: 1 } }), bosKayit()).k.krallik)")
+    esit(r, '{"gor":{"A1":true},"odul":{}}', 'bozuk krallık kaydı')
+    # sınav yolu: kart yok
+    s.js("haritaAc('TOEFL')"); s.pg.wait_for_timeout(200)
+    if s.js("aktifLvlK === 'TOEFL'"): esit(s.js("[document.querySelectorAll('.kr-kart').length, document.querySelector('.kariyer').dataset.bolge || '']"), [0, ''], 'sınav yolunda bölge kartı')
+    # her bölge: hikâye ve kart; 3 ekranda taşma yok
+    for w, h in ((390, 844), (360, 640), (320, 568), (844, 390)):
+        s.pg.set_viewport_size({'width': w, 'height': h}); s.pg.wait_for_timeout(100)
+        for l in ('A1', 'A2', 'B1', 'B2', 'C1', 'C2'):
+            s.js(f"kayit.acik['{l}-a1'] = true; kayit.krallik.gor['{l}'] = false; haritaAc('{l}')"); s.pg.wait_for_timeout(350)
+            tas = s.js("""(() => { const o = []; if (card.scrollWidth > card.clientWidth + 1) o.push('yatay'); const kk = document.querySelector('.pofi-kutu'), c = document.querySelector('.kr-kart');
+              if (kk) { const b = kk.getBoundingClientRect(); if (b.top < 0 || b.bottom > innerHeight + 1 || b.left < 0 || b.right > innerWidth + 1) o.push('pofi ' + JSON.stringify(b)); }
+              if (c && c.scrollWidth > c.clientWidth + 1) o.push('kart'); return o; })()""")
+            esit(tas, [], f'{w}x{h} {l} taşma')
+            if w == 390 and h == 844: s.pg.wait_for_timeout(400); s.foto(f'hikaye_{l}_pofi')
+            s.js("const o = document.getElementById('pofi-ov'); o && o.remove()")
+            if w == 390 and h == 844: s.js("document.querySelector('.kr-kart').scrollIntoView()"); s.foto(f'hikaye_{l}_harita')
+    esit(s.hatalar(), [], 'JS hataları'); s.kapat()
+    # İngilizce
+    s = Sayfa(b, hikaye=True, init=["localStorage.setItem('te_dil', 'en')"]); s.js("aktifYol = 'cumle'; haritaAc('A1')"); s.pg.wait_for_timeout(500)
+    t = s.js("document.getElementById('pofi-ov').innerText + document.querySelector('.kr-kart').innerText")
+    dogru('Shallow Shore' in t and 'REGION' in t and 'Pofi' in t, 'İngilizce: ' + t[:200])
+    dogru(not __import__('re').search('[ğüşıöçİĞÜŞÖÇ]', t), 'İngilizce ekranda Türkçe: ' + t[:200])
+    esit(s.hatalar(), [], 'JS hataları (en)'); s.kapat()
+    return f'bölge kartı ve yol; Pofi ilk girişte bir kez ve dokununca; sınav ödülü ({kazandi}); eski oyuncu; onarım; 4 ekran × 6 bölge taşmasız; İngilizce'
 
 @test
 def tek(b):

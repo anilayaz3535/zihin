@@ -22,6 +22,7 @@ function bosKayit() {
     gorev: { son: null, seri: 0, enUzun: 0, toplam: 0, gunler: {} },   // Günün Görevi (gorev.js)
     rozet: {}, strRehber: false, yol: { acik: 1, yildiz: {}, enIyi: {} },
     envanter: { hamle3: 1, cekic: 1, miknatis: 1 }, sandik: { slot: [] }, cark: { son: null }, jeton: 50, can: { n: 5, t: null }, galibiyet: 0, acilan: null, akvaryum: { b: {}, bekleyen: 0, toplam: 0, ilk: null, kontrol: null, kayip: 0 },
+    krallik: { gor: {}, odul: {} },   // hikaye.js: Su Altı Krallığı (Pofi'nin hikâyesi görülen bölgeler, ödülü verilen bölgeler)
     etkinlik: { hafta: '', puan: 0, alinan: [], tamam: 0 } };   // etkinlik.js   // odul.js (başlangıçta birer güç hediye)                                     // rozet.js · strRehber: strateji alıştırması görüldü (strateji.js)
 }
 /* ---------------- kayıt okuma: doğrula (kayit-sema.js), bozuksa yedekle, oyuncuya bir kez söyle ---------------- */
