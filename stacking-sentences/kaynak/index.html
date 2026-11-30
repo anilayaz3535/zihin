@@ -1364,6 +1364,122 @@
   .amac-dinle{margin-top:8px}
   @keyframes amacGel{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion:reduce){.amac-satir{animation:none;opacity:1}}
+
+  /* ---------- AKVARYUM 2.0 (balik.js): canlı tank, dekor, balık kartı, dükkân, yem, seviye ---------- */
+  .akv-bas{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+  .akv-bas h2{margin:0}
+  .akv-sv{padding:3px 11px;border-radius:14px;background:linear-gradient(#ffe27a,#f3b52c);color:#5a3000;font-weight:700;font-size:15px;box-shadow:0 2px 0 #a4600a}
+  .akv-svcubuk{width:min(260px,70%);height:8px;margin:6px auto 4px;border-radius:6px;background:rgba(0,30,60,.45);overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.4)}
+  .akv-svcubuk u{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#7ff0ff,#ffd23f);transition:width .6s}
+  .akv-tank{isolation:isolate;border:6px solid #cfeffc;border-radius:22px;
+    background:linear-gradient(180deg,#4fd2ef 0%,#1b9ccc 38%,#0d6aa1 78%,#0a4f7c 100%);
+    box-shadow:0 0 0 3px #2b6d8f,0 0 0 6px rgba(255,255,255,.25),0 12px 22px rgba(0,25,55,.45),inset 0 0 40px rgba(0,30,70,.45)}
+  .akv-tank.boy-k{width:76%;height:200px}.akv-tank.boy-o{width:90%;height:240px;border-color:#f6d77a}.akv-tank.boy-b{width:100%;height:290px;border-color:#9ae7ff}
+  .akv-arka{position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:radial-gradient(ellipse 60% 40% at 50% 0%,rgba(255,255,240,.35),transparent 70%),
+      radial-gradient(ellipse 30% 22% at 15% 72%,rgba(20,80,110,.55),transparent 70%),radial-gradient(ellipse 34% 25% at 85% 70%,rgba(20,80,110,.5),transparent 70%)}
+  .akv-isik{position:absolute;top:-12%;width:16%;height:110%;z-index:1;pointer-events:none;transform:skewX(-14deg);transform-origin:top;
+    background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,0) 85%);filter:blur(2px);animation:akvIsik 7s ease-in-out infinite alternate}
+  @keyframes akvIsik{0%{opacity:.35;transform:skewX(-18deg)}100%{opacity:.85;transform:skewX(-8deg)}}
+  .akv-su{z-index:6;height:14px;background:linear-gradient(rgba(255,255,255,.65),rgba(255,255,255,0))}
+  .akv-kum{z-index:2;height:30px;border-radius:50% 50% 0 0/14px 14px 0 0;
+    background:radial-gradient(circle at 18% 40%,#fff0c2 0 1.5px,transparent 2.5px) 0 0/14px 11px,radial-gradient(circle at 60% 70%,#c99a52 0 1.5px,transparent 2.5px) 0 0/19px 13px,linear-gradient(#f0d595,#c9a060)}
+  .akv-kab{z-index:5;width:var(--k,8px);height:var(--k,8px);border:1.5px solid rgba(255,255,255,.8);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.8) 0 18%,rgba(255,255,255,.08) 30%);animation-name:akvKab2}
+  @keyframes akvKab2{0%{transform:translate(0,0);opacity:0}12%{opacity:1}50%{transform:translate(6px,-130px)}100%{transform:translate(-4px,-300px);opacity:0}}
+  .akv-cam{position:absolute;inset:0;z-index:7;pointer-events:none;border-radius:14px;
+    background:linear-gradient(115deg,rgba(255,255,255,.22) 0 6%,transparent 14% 70%,rgba(255,255,255,.1) 76%,transparent 84%)}
+  .akv-tank.sv5 .akv-arka,.akv-tank.sv6 .akv-arka,.akv-tank.sv7 .akv-arka{box-shadow:inset 0 0 50px rgba(127,240,255,.35)}
+  .akv-tank.sv8 .akv-arka,.akv-tank.sv9 .akv-arka,.akv-tank.sv10 .akv-arka{box-shadow:inset 0 0 70px rgba(255,210,63,.4)}
+  /* balıklar: dış span yüzer (left), .akv-yon döner (yön), görsel salınır; arkadakiler küçük ve soluk */
+  .akv-balik{z-index:4;font-size:30px;--f:-1;--d:1;cursor:pointer;-webkit-tap-highlight-color:transparent;animation-name:akvYuz2}
+  .akv-balik.svg{--f:1}
+  .akv-balik.arka{z-index:2;--d:.72;opacity:.82;filter:saturate(.8) brightness(.92)}
+  .akv-balik.on{z-index:5;--d:1.15}
+  .akv-balik.boy-o{font-size:40px}.akv-balik.boy-b{font-size:58px}
+  .akv-yon{display:block;font-weight:400;animation:akvYon2 var(--sure) linear infinite;animation-delay:var(--gec)}
+  .akv-balik .bg-svg,.akv-balik .bg-emo{display:block;font-style:normal;line-height:1;animation:akvSal2 var(--sal,2s) ease-in-out infinite;filter:drop-shadow(0 4px 3px rgba(0,30,60,.35))}
+  .akv-balik .bg-svg{width:58px;height:auto}
+  .akv-balik.boy-o .bg-svg{width:82px}.akv-balik.boy-b .bg-svg{width:124px}
+  .akv-balik .bg-emo{filter:none}
+  @keyframes akvYuz2{0%{left:-16%}48%{left:94%}52%{left:94%}100%{left:-16%}}
+  @keyframes akvYon2{0%,49.9%{transform:scaleX(calc(-1 * var(--f)))}50%,100%{transform:scaleX(var(--f))}}
+  @keyframes akvSal2{0%,100%{transform:translateY(0) scale(var(--d))}50%{transform:translateY(-7px) scale(var(--d))}}
+  .akv-balik.zipla .bg-svg,.akv-balik.zipla .bg-emo{animation:akvZipla .5s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes akvZipla{0%{transform:translateY(0) scale(var(--d))}40%{transform:translateY(-22px) scale(calc(var(--d) * 1.18)) rotate(-8deg)}100%{transform:translateY(0) scale(var(--d))}}
+  .akv-ad{position:absolute;left:50%;top:100%;transform:translateX(-50%);padding:1px 7px;border-radius:9px;background:rgba(0,30,60,.62);color:#fff;font:600 11px/1.3 Fredoka,Poppins,sans-serif;font-style:normal;white-space:nowrap;pointer-events:none}
+  .akv-balik.ac .bg-svg,.akv-balik.ac .bg-emo{opacity:.78}
+  .akv-balik.yemde{animation:none;transition:left 1.4s ease-in-out,top 1.4s ease-in-out}
+  .akv-balik.yemde .akv-yon{animation:none;transform:scaleX(calc(-1 * var(--f)))}
+  .akv-balik.yemde.sag .akv-yon{transform:scaleX(var(--f))}
+  /* dekor yuvaları: kumun üstünde 6 yer */
+  .akv-yuvalar{position:absolute;inset:0;z-index:3;pointer-events:none}
+  .akv-yuva{position:absolute;bottom:12px;transform:translateX(-50%);width:calc(100% / 6 - 2px);height:var(--h);min-height:26px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;
+    display:flex;align-items:flex-end;justify-content:center;-webkit-tap-highlight-color:transparent}
+  .akv-yuva img{width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 3px 2px rgba(0,30,50,.4))}
+  .akv-yuva i{font-style:normal;font-size:30px;line-height:1;filter:drop-shadow(0 3px 2px rgba(0,30,50,.4))}
+  .akv-yuva:not(.dolu){visibility:hidden}
+  .akv-tank.susle .akv-yuva{visibility:visible}
+  .akv-tank.susle .akv-yuva:not(.dolu){height:34px;border:2px dashed rgba(255,255,255,.75);border-radius:10px;background:rgba(255,255,255,.12);align-items:center}
+  .akv-tank.susle .akv-yuva b{color:#fff;font:700 22px Fredoka,sans-serif}
+  .akv-tank.susle .akv-yuva.dolu{outline:2px dashed rgba(255,230,120,.9);outline-offset:2px;border-radius:8px}
+  .akv-tank.susle .akv-balik{opacity:.45;pointer-events:none}
+  .akv-arac{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:2px 0 6px}
+  .akv-arac .sec{padding:8px 16px}
+  .akv-yem{width:100%;background:linear-gradient(#ffd27a,#ff9a3c);color:#5a2b00;border-color:#fff3d0;box-shadow:0 5px 0 #b05a10;animation:balikNabiz 1.1s ease-in-out infinite}
+  .akv-ipucu{margin:0 0 6px;text-align:center;font-size:14px;color:#fff3c4}
+  .akv-yemtane{position:absolute;top:-6px;width:7px;height:7px;border-radius:50%;z-index:6;background:radial-gradient(circle at 35% 30%,#ffd9a0,#e0782a);animation:akvYem 3.2s ease-in forwards}
+  @keyframes akvYem{0%{transform:translateY(0);opacity:0}8%{opacity:1}75%{transform:translateY(150px) translateX(6px);opacity:1}100%{transform:translateY(170px);opacity:0}}
+  .akv-kutla{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;pointer-events:none}
+  .akv-kutla b{padding:8px 16px;border-radius:16px;background:rgba(0,30,60,.55);color:#ffd23f;font:700 22px Fredoka,sans-serif;text-align:center;-webkit-text-stroke:1px rgba(80,40,0,.4);animation:btGel .45s cubic-bezier(.3,1.5,.5,1)}
+  .akv-kutla i{position:absolute;top:-10px;width:8px;height:12px;border-radius:2px;background:#ffd23f;animation:akvKonfeti 2.2s ease-in forwards}
+  .akv-kutla i:nth-child(3n){background:#7ff0ff}.akv-kutla i:nth-child(3n+1){background:#ff8fb8}
+  @keyframes akvKonfeti{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(320px) rotate(540deg);opacity:0}}
+  /* koleksiyon kartları */
+  .akv-tur{border-width:2px;border-style:solid;cursor:pointer;color:#f2fcff;font-family:Fredoka,Poppins,sans-serif;background:linear-gradient(rgba(0,60,100,.45),rgba(0,30,60,.45))}
+  .akv-tur .bg-svg{width:54px;height:40px;object-fit:contain}
+  .akv-tur .bg-emo{font-style:normal;font-size:30px;line-height:1.1}
+  .akv-tur.yok{cursor:default}
+  /* balık kartı ve dekor seçimi */
+  #akv-kart{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(3,30,56,.6);font-family:Fredoka,Poppins,sans-serif;color:#fff}
+  #akv-kart .ak-kutu{position:relative;width:min(94vw,380px);max-height:92vh;overflow:auto;padding:20px 16px 16px;border-radius:26px;text-align:center;
+    background:linear-gradient(rgba(22,122,166,.98),rgba(8,62,104,.99));border:3px solid #f3c24a;box-shadow:0 14px 40px rgba(0,0,0,.5);animation:btGel .35s cubic-bezier(.3,1.5,.5,1)}
+  #akv-kart .ak-x{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:2px solid #dff8ff;background:rgba(255,255,255,.15);color:#fff;font:700 16px Fredoka,sans-serif;cursor:pointer;z-index:2}
+  #akv-kart .ak-isik{position:absolute;left:50%;top:84px;width:240px;height:240px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+    background:repeating-conic-gradient(var(--n) 0 10deg,transparent 10deg 24deg);opacity:.28;animation:don 12s linear infinite;-webkit-mask:radial-gradient(closest-side,#000 30%,transparent);mask:radial-gradient(closest-side,#000 30%,transparent)}
+  #akv-kart .ak-resim{position:relative;height:120px;display:flex;align-items:center;justify-content:center;animation:btYuz 2.4s ease-in-out infinite}
+  #akv-kart .ak-resim .bg-svg{max-width:200px;max-height:120px}
+  #akv-kart .ak-resim .bg-emo{font-style:normal;font-size:88px;line-height:1}
+  #akv-kart .ak-isim{position:relative;font-weight:700;color:#ffd23f;font-size:18px}
+  #akv-kart h3{position:relative;margin:4px 0 0;font-size:26px;color:#fff6d8}
+  #akv-kart .ak-en{position:relative;color:#9ff0ff;font-weight:600;font-size:17px;margin-bottom:6px}
+  #akv-kart .bt-etiket{flex-wrap:wrap}
+  #akv-kart .ak-cumle{position:relative;margin:8px 0 10px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.1);border:2px solid rgba(200,246,255,.35)}
+  #akv-kart .ak-cumle b{display:block;font-size:17px;color:#fff}
+  #akv-kart .ak-cumle small{display:block;font-size:14px;color:#cdefff;margin:2px 0 8px}
+  #akv-kart .ak-isimver{position:relative;display:flex;flex-direction:column;gap:8px}
+  #akv-kart .ak-dekorlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:12px 0}
+  #akv-kart .ak-dekor{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:14px;border:2px solid rgba(200,246,255,.45);background:rgba(0,40,70,.4);color:#fff;font:600 12px Fredoka,sans-serif;cursor:pointer}
+  #akv-kart .ak-dekor img{width:56px;height:56px;object-fit:contain}
+  #akv-kart .ak-dekor i{font-style:normal;font-size:36px;line-height:1.2}
+  #akv-kart .ak-dekor small{color:#ffd23f}
+  #akv-kart .ak-bos{color:#fff3c4}
+  /* dükkân */
+  .ds-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:10px 0}
+  .ds-urun{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px 8px;border-radius:16px;cursor:pointer;color:#fff;font-family:Fredoka,Poppins,sans-serif;
+    border:2px solid rgba(243,194,74,.7);background:linear-gradient(rgba(30,140,190,.55),rgba(8,62,104,.75));box-shadow:0 4px 0 rgba(0,30,60,.4)}
+  .ds-urun:active{transform:translateY(2px)}
+  .ds-resim{display:flex;align-items:flex-end;justify-content:center;width:64px;height:64px}
+  .ds-resim img{width:100%;height:100%;object-fit:contain}
+  .ds-resim i{font-style:normal;font-size:42px;line-height:1}
+  .ds-urun b{font-size:13px;line-height:1.15}
+  .ds-urun em{font-style:normal;font-size:11px;color:#9ff0ff}
+  .ds-fiyat{margin-top:2px;padding:2px 10px;border-radius:12px;background:linear-gradient(#ffe27a,#f3b52c);color:#5a3000;font-weight:700;font-size:14px}
+  .ds-urun.pahali{opacity:.6}.ds-urun.pahali .ds-fiyat{background:#9aa9b5;color:#2b3a45}
+  @media (prefers-reduced-motion:reduce){.akv-balik,.akv-yon,.akv-balik .bg-svg,.akv-balik .bg-emo,.akv-isik,.akv-kab,#akv-kart .ak-resim,#akv-kart .ak-isik{animation:none}}
+  .akv-balik.ac .akv-yon{animation-duration:calc(var(--sure) * 1.8)}
+  .ds-urun{justify-content:flex-start}.ds-fiyat{white-space:nowrap;line-height:1.35;margin-top:auto}
+  .ds-urun>*{flex:none}.ds-urun .ds-fiyat{display:inline-block}
+  .akv-isik{background:linear-gradient(rgba(255,255,240,.42),rgba(255,255,255,0) 80%);width:14%;filter:blur(3px)}
 </style>
 </head>
 <body class="port">
@@ -2591,6 +2707,48 @@ DIL_SOZLUK.en = {
 "OYUNUN AMACI": "THE GOAL",
 "ANLADIM, BAŞLA ▶": "GOT IT, START ▶",
 "🎯 Amaç": "🎯 Goal",
+"Sv. {n}": "Lv. {n}",
+"Akvaryum seviyesi": "Aquarium level",
+"{n} dekor": "{n} decorations",
+"Dekor yeri {n}": "Decoration spot {n}",
+"YEM VER": "FEED",
+"BİTTİ": "DONE",
+"SÜSLE": "DECORATE",
+"Kumun üstündeki bir yere dokun, dekor koy ya da kaldır.": "Tap a spot on the sand to place or remove a decoration.",
+"AKVARYUM SEVİYE {n}!": "AQUARIUM LEVEL {n}!",
+"Kapat": "Close",
+"İsim (en çok 12 harf)": "Name (up to 12 letters)",
+"KAYDET": "SAVE",
+"İsmini değiştir": "Change name",
+"İsim ver": "Give a name",
+"İsim en çok 12 harf olabilir.": "A name can have up to 12 letters.",
+"İsimde yalnız harf ve rakam olabilir.": "A name can only have letters and numbers.",
+"Bu isim olmaz. Başka bir isim seç.": "That name isn't allowed. Choose another one.",
+"Buraya ne koyalım?": "What shall we put here?",
+"Koyacak dekorun yok. Dükkândan dekor al!": "You don't have a decoration to place. Buy one in the shop!",
+"Kaldır": "Remove",
+"DEKOR DÜKKÂNI": "DECORATION SHOP",
+"Jetonla dekor al, akvaryumuna yerleştir. Her dekor akvaryum seviyeni yükseltir.": "Buy decorations with coins and place them in your aquarium. Every decoration raises your aquarium level.",
+"AKVARYUMA DÖN": "BACK TO AQUARIUM",
+"{d} alındı!": "{d} bought!",
+"Akvaryumuna yerleşti.": "It is now in your aquarium.",
+"Balıklar doydu!": "The fish are full!",
+"Yosun": "Seaweed",
+"Deniz Kabuğu": "Seashell",
+"Renkli Taşlar": "Colorful Stones",
+"Deniz Yıldızı": "Starfish",
+"Uzun Yosun": "Tall Seaweed",
+"Pembe Mercan": "Pink Coral",
+"Deniz Şakayığı": "Sea Anemone",
+"Turuncu Mercan": "Orange Coral",
+"İncili İstiridye": "Pearl Oyster",
+"Hazine Sandığı": "Treasure Chest",
+"Taş Kemer": "Stone Arch",
+"Dalgıç": "Diver",
+"Batık Heykel": "Sunken Statue",
+"Batık Gemi": "Shipwreck",
+"Deniz Feneri": "Lighthouse",
+"Su Altı Kalesi": "Underwater Castle",
 "jeton": "coins",
 "dolu": "full",
 "Dükkân": "Shop",
@@ -2930,12 +3088,34 @@ const ALANLAR = {
     return o.length === x.length ? o : c.bozuk(o);
   },
   akvaryum: (x, v, c) => {   // balik.js: { b: {tür: adet}, bekleyen 0–9, toplam, ilk / kontrol: gün anahtarı | null, kayip }
-    if (!nesneMi(x)) return c.bozuk({ b: {}, bekleyen: 0, toplam: 0, ilk: null, kontrol: null, kayip: 0 });
+    if (!nesneMi(x)) return c.bozuk({ b: {}, bekleyen: 0, toplam: 0, ilk: null, kontrol: null, kayip: 0, dekor: { sahip: {}, yer: { k: [null, null, null, null, null, null], o: [null, null, null, null, null, null], b: [null, null, null, null, null, null] } }, isim: {}, yemAnim: null, sv: null });
     let bozuk = false; const b = {};
     if (nesneMi(x.b)) Object.keys(x.b).forEach(k => { const n = tamSayi(x.b[k], 0, 1e5); if (/^[a-z]{2,20}$/.test(k) && n) b[k] = n; if (n !== x.b[k] || !/^[a-z]{2,20}$/.test(k)) bozuk = true; }); else bozuk = true;
     const gun = y => (y === null || (typeof y === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(y))) ? y : (bozuk = true, null);
     const o = { b, bekleyen: tamSayi(x.bekleyen, 0, 9) || 0, toplam: tamSayi(x.toplam, 0, 1e6) || 0, ilk: gun(x.ilk === undefined ? null : x.ilk), kontrol: gun(x.kontrol === undefined ? null : x.kontrol), kayip: tamSayi(x.kayip, 0, 1e5) || 0 };
     if (o.bekleyen !== x.bekleyen || o.toplam !== x.toplam || o.kayip !== x.kayip) bozuk = true;
+    // Akvaryum 2.0 (30 Kasım 2026): dekor { sahip: {id: adet}, yer: {k/o/b: [6 × id|null]} }, isim { tür: ad }, yemAnim: gün|null, sv: görülen seviye.
+    // Eski kayıtta alanlar yoksa boş gelir (bozuk sayılmaz); yerleştirilen dekor sahip olunandan fazlaysa fazlası kaldırılır.
+    const ID = /^[a-z_]{2,20}$/, bos6 = () => [null, null, null, null, null, null], dk = { sahip: {}, yer: { k: bos6(), o: bos6(), b: bos6() } };
+    if (x.dekor !== undefined) {
+      if (!nesneMi(x.dekor)) bozuk = true;
+      else {
+        const sh = x.dekor.sahip;
+        if (nesneMi(sh)) Object.keys(sh).forEach(k => { const n = tamSayi(sh[k], 0, 999); if (ID.test(k) && n) dk.sahip[k] = n; if (n !== sh[k] || !ID.test(k)) bozuk = true; }); else if (sh !== undefined) bozuk = true;
+        const yr = nesneMi(x.dekor.yer) ? x.dekor.yer : (x.dekor.yer !== undefined && (bozuk = true), {}), kul = {};
+        ['k', 'o', 'b'].forEach(bo => {
+          const l = yr[bo]; if (l !== undefined && !Array.isArray(l)) bozuk = true;
+          dk.yer[bo] = Array.from({ length: 6 }, (_, i) => { const v = Array.isArray(l) ? l[i] : null; if (v == null) return null;
+            if (typeof v !== 'string' || !ID.test(v) || (kul[v] || 0) >= (dk.sahip[v] || 0)) { bozuk = true; return null; } kul[v] = (kul[v] || 0) + 1; return v; });
+          if (Array.isArray(l) && l.length > 6) bozuk = true;
+        });
+      }
+    }
+    o.dekor = dk;
+    o.isim = {};
+    if (x.isim !== undefined) { if (!nesneMi(x.isim)) bozuk = true; else Object.keys(x.isim).forEach(k => { const v = x.isim[k]; if (/^[a-z]{2,20}$/.test(k) && typeof v === 'string' && v.trim() && v.length <= 12) o.isim[k] = v; else bozuk = true; }); }
+    o.yemAnim = x.yemAnim === undefined ? null : gun(x.yemAnim);
+    o.sv = x.sv === undefined || x.sv === null ? null : tamSayi(x.sv, 1, 10); if (x.sv != null && o.sv !== x.sv) bozuk = true;
     return bozuk ? c.bozuk(o) : o;
   },
   jeton: (x, v, c) => { const y = tamSayi(x, 0, 1e6); return y !== null && y === x ? y : c.bozuk(y === null ? v : y); },
@@ -4546,7 +4726,7 @@ function bosKayit() {
     xp: 0, gunluk: { hedef: 50, gunler: {} }, seri: { gun: 0, enUzun: 0, sonGun: null, dondurma: 0, donan: [] },   // ilerleme.js
     gorev: { son: null, seri: 0, enUzun: 0, toplam: 0, gunler: {} },   // Günün Görevi (gorev.js)
     rozet: {}, strRehber: false, yol: { acik: 1, yildiz: {}, enIyi: {} },
-    envanter: { hamle3: 1, cekic: 1, miknatis: 1 }, sandik: { slot: [] }, cark: { son: null }, jeton: 50, can: { n: 5, t: null }, galibiyet: 0, acilan: null, akvaryum: { b: {}, bekleyen: 0, toplam: 0, ilk: null, kontrol: null, kayip: 0 },
+    envanter: { hamle3: 1, cekic: 1, miknatis: 1 }, sandik: { slot: [] }, cark: { son: null }, jeton: 50, can: { n: 5, t: null }, galibiyet: 0, acilan: null, akvaryum: { b: {}, bekleyen: 0, toplam: 0, ilk: null, kontrol: null, kayip: 0, dekor: { sahip: {}, yer: { k: [null, null, null, null, null, null], o: [null, null, null, null, null, null], b: [null, null, null, null, null, null] } }, isim: {}, yemAnim: null, sv: null },
     etkinlik: { hafta: '', puan: 0, alinan: [], tamam: 0 } };   // etkinlik.js   // odul.js (başlangıçta birer güç hediye)                                     // rozet.js · strRehber: strateji alıştırması görüldü (strateji.js)
 }
 /* ---------------- kayıt okuma: doğrula (kayit-sema.js), bozuksa yedekle, oyuncuya bir kez söyle ---------------- */
@@ -11053,7 +11233,7 @@ function balikSec(rnd) {
   rnd = rnd || Math.random;
   const top = NADIRLIK.reduce((t, n) => t + n.agirlik, 0); let r = rnd() * top, n = 0;
   for (; n < NADIRLIK.length - 1; n++) { r -= NADIRLIK[n].agirlik; if (r < 0) break; }
-  const aday = BALIKLAR.filter(b => b.n === n);
+  const aday = BALIKLAR.filter(b => b.n === n && !b.krallik);   // krallık balıkları (hikaye.js) yalnız bölge sonunda verilir
   return aday[Math.floor(rnd() * aday.length) % aday.length];
 }
 
@@ -11088,7 +11268,7 @@ function balikCek() {
   balikOv.classList.add('tuttu');
   const N = NADIRLIK[b.n], A = AKVARYUMLAR.find(x => x.boy === b.boy);
   $('#bt-kart').innerHTML = `<div class="bt-isik" style="--n:${N.renk}"></div>
-    <div class="bt-balik boy-${b.boy}" style="filter:${balikFiltre(b)}">${b.e}</div>
+    <div class="bt-balik boy-${b.boy}">${balikGorsel(b, 220)}</div>
     ${yeni ? `<div class="bt-yeni">${tt('YENİ TÜR!')}</div>` : ''}
     <h3>${esc(tt(b.ad))}</h3>
     <div class="bt-etiket"><span style="--n:${N.renk}">${tt(N.ad)}</span><span>${tt(b.boy === 'k' ? 'Küçük' : b.boy === 'o' ? 'Orta boy' : 'Büyük')}</span></div>
@@ -11138,31 +11318,138 @@ function akvDurumHtml() {
   return `<div class="akv-durum ${ac >= 2 ? 'cok-ac' : ac >= 1 ? 'ac' : ''}">${ac >= 1 ? '😟' : '🍤'} ${metin}<button class="sec" id="akv-gorev">📅 ${tt('Günün Görevi')}</button></div>`;
 }
 
+/* =====================================================================
+   AKVARYUM 2.0 (30 Kasım 2026, kullanıcı: "harika bir oyun, görseller en profesyonel")
+   · Canlı tank: ışık huzmeleri, kabarcıklar, kum, zemin dekorları; balıklar farklı hız ve derinlikte yüzer (arkadakiler küçük ve soluk).
+     Görseller sanat.js varsa SVG (balikSanat / dekorSanat), yoksa emoji.
+   · Dekor dükkânı: 16 dekor jetonla alınır (ekonomi.js jetonHarca); her akvaryumda 6 zemin yuvası: SÜSLE → yuvaya dokun → dekor seç / kaldır.
+   · Balığa dokun: zıplar ve balık kartı açılır (Türkçe / İngilizce ad, nadirlik, boy, adet, basit İngilizce cümle 🔊, ✏️ isim ver).
+   · Yem: Günün Görevi bugün bittiyse akvaryumda bir kez "🍤 YEM VER" (yem taneleri düşer, balıklar koşar). Açlık kuralı aynı.
+   · Akvaryum seviyesi 1–10: puan = tür × 3 + balık + dekor × 2. Seviye atlayınca kutlama; seviye arttıkça tankta daha çok ışık ve kabarcık.
+   Kayıt (kayit.akvaryum): dekor { sahip: {id: adet}, yer: { k / o / b: [6 × id|null] } }, isim { tür: ad }, yemAnim: gün|null, sv: görülen seviye.
+   ===================================================================== */
+// her türün İngilizce adı ve kartta okunan basit cümle (A1–A2)
+const BALIK_EK = {
+  neon: ['Neon Tetra', 'The neon tetra has a bright blue stripe.', 'Neon tetranın parlak mavi bir şeridi var.'],
+  lepistes: ['Guppy', 'Guppies have colorful tails.', 'Lepisteslerin rengârenk kuyrukları var.'],
+  japon: ['Goldfish', 'My goldfish swims in a small bowl.', 'Japon balığım küçük bir kavanozda yüzer.'],
+  palyaco: ['Clownfish', 'The clownfish lives in a sea anemone.', 'Palyaço balığı deniz şakayığında yaşar.'],
+  zebra: ['Zebrafish', 'The zebrafish has black and white stripes.', 'Zebra balığının siyah beyaz çizgileri var.'],
+  karides: ['Shrimp', 'The shrimp cleans the sand.', 'Karides kumu temizler.'],
+  yengec: ['Crab', 'The crab walks sideways.', 'Yengeç yan yan yürür.'],
+  melek: ['Angelfish', 'The angelfish has long fins.', 'Melek balığının uzun yüzgeçleri var.'],
+  beta: ['Betta', 'The betta has a beautiful tail.', 'Beta balığının çok güzel bir kuyruğu var.'],
+  denizanasi: ['Jellyfish', 'A jellyfish has no bones.', 'Denizanasının hiç kemiği yoktur.'],
+  altintetra: ['Golden Tetra', 'The golden tetra shines like gold.', 'Altın tetra altın gibi parlar.'],
+  kristal: ['Crystal Shrimp', 'This shrimp is very rare.', 'Bu karides çok nadirdir.'],
+  balon: ['Pufferfish', 'The pufferfish can blow up like a ball.', 'Balon balığı top gibi şişebilir.'],
+  cerrah: ['Surgeonfish', 'The surgeonfish eats plants.', 'Cerrah balığı bitki yer.'],
+  papagan: ['Parrotfish', 'The parrotfish has a beak like a bird.', 'Papağan balığının kuş gibi bir gagası var.'],
+  kalamar: ['Squid', 'The squid has ten arms.', 'Kalamarın on kolu var.'],
+  ahtapot: ['Octopus', 'An octopus has eight arms.', 'Ahtapotun sekiz kolu var.'],
+  istakoz: ['Lobster', 'The lobster has two big claws.', 'Istakozun iki büyük kıskacı var.'],
+  kaplumbaga: ['Sea Turtle', 'Sea turtles can live for a long time.', 'Deniz kaplumbağaları çok uzun yaşayabilir.'],
+  aslan: ['Lionfish', 'The lionfish has long, sharp spines.', 'Aslan balığının uzun, sivri dikenleri var.'],
+  gokkusagi: ['Rainbow Octopus', 'This octopus can change its color.', 'Bu ahtapot rengini değiştirebilir.'],
+  altinbalon: ['Golden Pufferfish', 'The golden pufferfish is very special.', 'Altın balon balığı çok özeldir.'],
+  yunus: ['Dolphin', 'Dolphins are very clever.', 'Yunuslar çok zekidir.'],
+  kopek: ['Shark', 'The shark swims very fast.', 'Köpek balığı çok hızlı yüzer.'],
+  fok: ['Seal', 'The seal likes to play in the water.', 'Fok suda oynamayı sever.'],
+  balina: ['Whale', 'The whale is a very big animal.', 'Balina çok büyük bir hayvandır.'],
+  mavibalina: ['Blue Whale', 'The blue whale is the biggest animal in the world.', 'Mavi balina dünyanın en büyük hayvanıdır.'],
+  cekic: ['Hammerhead Shark', 'This shark has a head like a hammer.', 'Bu köpek balığının çekiç gibi bir başı var.'],
+  pembeyunus: ['Pink Dolphin', 'Pink dolphins live in rivers.', 'Pembe yunuslar nehirlerde yaşar.'],
+  altinbalina: ['Golden Whale', 'The golden whale is a legend of the sea.', 'Altın balina denizin efsanesidir.'],
+};
+BALIKLAR.forEach(b => { const e = BALIK_EK[b.id]; if (e) { b.en = b.en || e[0]; b.cumle = b.cumle || [e[1], e[2]]; } });
+// dekorlar: e emoji (sanat yoksa) · f fiyat (jeton) · y yükseklik (tankın %'si)
+const DEKORLAR = [
+  { id: 'yosun', ad: 'Yosun', e: '🌿', f: 20, y: 34 },
+  { id: 'kabuk', ad: 'Deniz Kabuğu', e: '🐚', f: 25, y: 16 },
+  { id: 'tas', ad: 'Renkli Taşlar', e: '🪨', f: 30, y: 16 },
+  { id: 'yildiz', ad: 'Deniz Yıldızı', e: '⭐', f: 35, y: 16 },
+  { id: 'yosun2', ad: 'Uzun Yosun', e: '🌱', f: 40, y: 46 },
+  { id: 'mercan', ad: 'Pembe Mercan', e: '🪸', f: 50, y: 32 },
+  { id: 'deniztakimi', ad: 'Deniz Şakayığı', e: '🌺', f: 60, y: 28 },
+  { id: 'mercan2', ad: 'Turuncu Mercan', e: '🪸', f: 70, y: 36 },
+  { id: 'istiridye', ad: 'İncili İstiridye', e: '🦪', f: 90, y: 20 },
+  { id: 'sandik', ad: 'Hazine Sandığı', e: '💰', f: 110, y: 24 },
+  { id: 'kopru', ad: 'Taş Kemer', e: '🌉', f: 130, y: 30 },
+  { id: 'dalgic', ad: 'Dalgıç', e: '🤿', f: 150, y: 36 },
+  { id: 'heykel', ad: 'Batık Heykel', e: '🗿', f: 180, y: 40 },
+  { id: 'gemi', ad: 'Batık Gemi', e: '⛵', f: 220, y: 40 },
+  { id: 'deniz_feneri', ad: 'Deniz Feneri', e: '🗼', f: 260, y: 50 },
+  { id: 'kale', ad: 'Su Altı Kalesi', e: '🏰', f: 300, y: 46 },
+];
+const DEKOR_YUVA = 6, AKV_SEVIYE = [0, 5, 12, 22, 35, 50, 70, 95, 125, 160];
+const dekorBul = id => DEKORLAR.find(d => d.id === id);
+const sanatVar = () => typeof balikSanat === 'function' && typeof sanatResim === 'function';
+function balikGorsel(b, w, ek) {   // akvaryum, kart, koleksiyon: SVG (sanat.js) ya da emoji
+  if (sanatVar()) { try { return `<img class="bg-svg ${ek || ''}" alt="" draggable="false" src="${sanatResim(balikSanat(b.id, { w: w || 120 }))}">`; } catch (e) { } }
+  return `<i class="bg-emo ${ek || ''}" style="filter:${balikFiltre(b)}">${b.e}</i>`;
+}
+function dekorGorsel(d) {
+  if (typeof dekorSanat === 'function' && typeof sanatResim === 'function') { try { return `<img alt="" draggable="false" src="${sanatResim(dekorSanat(d.id))}">`; } catch (e) { } }
+  return `<i>${d.e}</i>`;
+}
+function akvDekor() {
+  const a = akv(), d = a.dekor || (a.dekor = { sahip: {}, yer: {} });
+  if (!d.sahip) d.sahip = {}; if (!d.yer) d.yer = {};
+  ['k', 'o', 'b'].forEach(b => { const y = Array.isArray(d.yer[b]) ? d.yer[b] : []; d.yer[b] = Array.from({ length: DEKOR_YUVA }, (_, i) => y[i] && dekorBul(y[i]) ? y[i] : null); });
+  return d;
+}
+const dekorSahip = id => akvDekor().sahip[id] || 0;
+const dekorYerde = id => ['k', 'o', 'b'].reduce((t, b) => t + akvDekor().yer[b].filter(x => x === id).length, 0);
+const dekorBos = id => Math.max(0, dekorSahip(id) - dekorYerde(id));
+const dekorToplam = () => DEKORLAR.reduce((t, d) => t + dekorSahip(d.id), 0);
+function akvPuan() { return akvTurSay() * 3 + akvAdet() + dekorToplam() * 2; }
+function akvSeviye(p) { p = p == null ? akvPuan() : p; let s = 1; AKV_SEVIYE.forEach((e, i) => { if (p >= e) s = i + 1; }); return s; }
+function akvSeviyeOran() { const p = akvPuan(), s = akvSeviye(p); if (s >= AKV_SEVIYE.length) return 1; return (p - AKV_SEVIYE[s - 1]) / (AKV_SEVIYE[s] - AKV_SEVIYE[s - 1]); }
+
 /* ---------------- akvaryum ekranı ---------------- */
-let akvBoy = 'k';
+let akvBoy = 'k', akvSusle = false;
 function akvaryumAc(boy) {
-  sesAc(); akvAclikIsle();
+  sesAc(); akvAclikIsle(); akvKartKapat();
   if (boy) akvBoy = boy; if (!akvAcik(akvBoy)) akvBoy = 'k';
-  const a = akv(), ac = akvAclik(), aclar = !gorevBugunTamam() && ac >= 1;
+  const a = akv(), ac = akvAclik(), aclar = !gorevBugunTamam() && ac >= 1, D2 = akvDekor();
+  const sv = akvSeviye(), oran = akvSeviyeOran(), atladi = a.sv != null && sv > a.sv;
+  if (a.sv !== sv) { a.sv = sv; kaydet(); }
   const sekme = AKVARYUMLAR.map(A => `<button class="akv-sekme${A.boy === akvBoy ? ' secili' : ''}${akvAcik(A.boy) ? '' : ' kilitli'}" data-boy="${A.boy}">${akvAcik(A.boy) ? A.i : '🔒'} ${tt(A.ad)} <small>${akvAdet(A.boy)}</small></button>`).join('');
   const A = AKVARYUMLAR.find(x => x.boy === akvBoy), turler = BALIKLAR.filter(b => b.boy === akvBoy);
-  const bireyler = []; turler.forEach(b => { for (let i = 0; i < (a.b[b.id] || 0) && bireyler.length < AKV_GOSTER; i++) bireyler.push(b); });
+  const bireyler = []; turler.forEach(b => { for (let i = 0; i < (a.b[b.id] || 0) && bireyler.length < AKV_GOSTER; i++) bireyler.push({ b, ilk: i === 0 }); });
   let tohum = 7; const r = () => (tohum = (tohum * 16807) % 2147483647) / 2147483647;   // yerleşim her açılışta aynı (rastgele akışı tüketmez)
-  const yuzen = bireyler.map((b, i) => `<span class="akv-balik boy-${b.boy}${aclar ? ' ac' : ''}" style="--y:${Math.round(8 + r() * 62)}%;--sure:${(9 + r() * 10).toFixed(1)}s;--gec:${(-r() * 18).toFixed(1)}s"><i style="filter:${balikFiltre(b)}">${b.e}</i></span>`).join('');
-  const koleksiyon = turler.map(b => { const n = a.b[b.id] || 0, N = NADIRLIK[b.n];
-    return `<div class="akv-tur${n ? '' : ' yok'}" style="--n:${N.renk}"><i style="${n ? `filter:${balikFiltre(b)}` : ''}">${n ? b.e : '❔'}</i><b>${n ? esc(tt(b.ad)) : '???'}</b><small>${tt(N.ad)}${n > 1 ? ' · ×' + n : ''}</small></div>`; }).join('');
+  const svg = sanatVar();
+  const yuzen = bireyler.map(({ b, ilk }) => {
+    const z = r(), derin = z < 0.35 ? 'arka' : z > 0.75 ? 'on' : '', ad = ilk && a.isim && a.isim[b.id];
+    return `<span class="akv-balik boy-${b.boy} ${derin}${aclar ? ' ac' : ''}${svg ? ' svg' : ''}" data-id="${b.id}" style="--y:${Math.round(6 + r() * 54)}%;--sure:${(10 + r() * 12).toFixed(1)}s;--gec:${(-r() * 20).toFixed(1)}s;--sal:${(1.6 + r() * 1.4).toFixed(1)}s"><b class="akv-yon">${balikGorsel(b, b.boy === "b" ? 160 : 110)}</b>${ad ? `<em class="akv-ad">${esc(ad)}</em>` : ''}</span>`;
+  }).join('');
+  const yuvalar = D2.yer[akvBoy].map((id, i) => { const d = id && dekorBul(id);
+    return `<button class="akv-yuva${d ? ' dolu' : ''}" data-i="${i}" style="left:${((i + 0.5) * 100 / DEKOR_YUVA).toFixed(2)}%;--h:${d ? d.y : 20}%" aria-label="${tt('Dekor yeri {n}', { n: i + 1 })}">${d ? dekorGorsel(d) : '<b>+</b>'}</button>`; }).join('');
+  const kabN = 4 + sv, kab = Array.from({ length: kabN }, (_, i) => `<i class="akv-kab" style="left:${Math.round(4 + (i * 83) % 92)}%;animation-delay:${(-i * 0.9).toFixed(1)}s;animation-duration:${(3.5 + (i % 4) * 0.8).toFixed(1)}s;--k:${6 + (i % 3) * 3}px"></i>`).join('');
+  const isik = Array.from({ length: Math.min(5, 1 + Math.floor(sv / 2)) }, (_, i) => `<i class="akv-isik" style="left:${10 + i * 19}%;animation-delay:${-i * 1.7}s"></i>`).join('');
+  const koleksiyon = turler.map(b => { const n = a.b[b.id] || 0, N = NADIRLIK[b.n] || NADIRLIK[0];
+    return `<button class="akv-tur${n ? '' : ' yok'}" data-id="${b.id}" style="--n:${N.renk}">${n ? balikGorsel(b, 90) : '<i class="bg-emo">❔</i>'}<b>${n ? esc(tt(b.ad)) : '???'}</b><small>${tt(N.ad)}${n > 1 ? ' · ×' + n : ''}</small></button>`; }).join('');
   const kayipNot = a.kayip ? `<div class="akv-durum cok-ac">😢 ${tt('Aç kalan {n} balık hayatını kaybetti. Her gün Günün Görevi’ni tamamlayıp yem ver!', { n: a.kayip })}</div>` : '';
+  const yemVar = gorevBugunTamam() && a.yemAnim !== bugunAnahtar() && akvAdet(akvBoy) > 0;
   goster(`<div class="akv">
-    <h2>🐠 ${tt('AKVARYUMUM')}</h2>
-    <div class="akv-ozet">${tt('{n} / {t} tür', { n: akvTurSay(), t: BALIKLAR.length })} · ${tt('{n} balık', { n: akvAdet() })}</div>
+    <div class="akv-bas"><h2>🐠 ${tt('AKVARYUMUM')}</h2><span class="akv-sv">${tt('Sv. {n}', { n: sv })} ⭐</span></div>
+    <div class="akv-svcubuk" title="${tt('Akvaryum seviyesi')}"><u style="width:${Math.round(oran * 100)}%"></u></div>
+    <div class="akv-ozet">${tt('{n} / {t} tür', { n: akvTurSay(), t: BALIKLAR.length })} · ${tt('{n} balık', { n: akvAdet() })} · ${tt('{n} dekor', { n: dekorToplam() })} · 🪙 ${kayit.jeton || 0}</div>
     ${kayipNot}${akvDurumHtml()}
     ${balikDugmeHtml()}
     <div class="akv-sekmeler">${sekme}</div>
-    <div class="akv-tank boy-${akvBoy}${aclar ? ' bulanik' : ''}">
-      <div class="akv-su"></div><i class="akv-bitki b1"></i><i class="akv-bitki b2"></i><i class="akv-bitki b3"></i><div class="akv-kum"></div>
-      ${[12, 34, 58, 81].map((x, i) => `<i class="akv-kab" style="left:${x}%;animation-delay:${-i * 1.4}s"></i>`).join('')}
+    <div class="akv-tank boy-${akvBoy}${aclar ? ' bulanik' : ''}${akvSusle ? ' susle' : ''} sv${sv}" id="akv-tank">
+      <div class="akv-arka"></div>${isik}<div class="akv-su"></div><div class="akv-kum"></div>
+      ${kab}
+      <div class="akv-yuvalar">${yuvalar}</div>
       ${yuzen || `<div class="akv-bos">${tt('{a} boş. Bölüm bitir, balık tut!', { a: tt(A.ad) })}</div>`}
+      <div class="akv-cam"></div>
     </div>
+    <div class="akv-arac">
+      ${yemVar ? `<button class="big akv-yem" id="akv-yem">🍤 ${tt('YEM VER')}</button>` : ''}
+      <button class="sec" id="akv-susle">${akvSusle ? '✔ ' + tt('BİTTİ') : '🎨 ' + tt('SÜSLE')}</button><button class="sec" id="akv-dukkan">🛒 ${tt('DÜKKÂN')}</button>
+    </div>
+    ${akvSusle ? `<p class="akv-ipucu">${tt('Kumun üstündeki bir yere dokun, dekor koy ya da kaldır.')}</p>` : ''}
     <div class="akv-koleksiyon">${koleksiyon}</div>
     <div class="row"><button class="sec" id="akv-geri">${tt('ANA MENÜ')}</button></div>
   </div>`, 'genis', 'akvaryum');
@@ -11171,9 +11458,144 @@ function akvaryumAc(boy) {
     const boy = b.dataset.boy; if (!akvAcik(boy)) { not(tt(AKVARYUMLAR.find(x => x.boy === boy).sart)); Ses.cal('tik', { ses: 0.4, hiz: 0.7 }); return; }
     Ses.cal('tik', { ses: 0.4 }); akvaryumAc(boy);
   });
+  document.querySelectorAll('.akv-balik').forEach(e => e.onclick = ev => { ev.stopPropagation(); akvBalikDokun(e); });
+  document.querySelectorAll('.akv-tur:not(.yok)').forEach(e => e.onclick = () => { Ses.cal('tik', { ses: 0.4 }); akvKartAc(e.dataset.id); });
+  document.querySelectorAll('.akv-yuva').forEach(e => e.onclick = ev => { ev.stopPropagation(); if (!akvSusle) { akvSusle = true; akvaryumAc(); return; } akvYuvaSec(+e.dataset.i); });
   const g = $('#akv-gorev'); if (g) g.onclick = () => { Ses.cal('tik', { ses: 0.5 }); gorevBaslat(); };
-  $('#akv-geri').onclick = () => acilisAc();
+  const y = $('#akv-yem'); if (y) y.onclick = () => { sesAc(); akvYemVer(); };
+  $('#akv-susle').onclick = () => { Ses.cal('tik', { ses: 0.45 }); akvSusle = !akvSusle; akvaryumAc(); };
+  $('#akv-dukkan').onclick = () => { Ses.cal('tik', { ses: 0.45 }); akvSusle = false; dekorDukkanAc(); };
+  $('#akv-geri').onclick = () => { akvSusle = false; acilisAc(); };
+  if (atladi) setTimeout(() => { if (ekran !== 'akvaryum') return; Ses.cal('zafer', { ses: 0.6 }); Yerel.titret('basari'); akvKutla(tt('AKVARYUM SEVİYE {n}!', { n: sv })); }, 350);
 }
+function akvKutla(metin) {
+  const t = $('#akv-tank'); if (!t) { not(metin); return; }
+  const e = document.createElement('div'); e.className = 'akv-kutla'; e.innerHTML = `<b>${esc(metin)}</b>`;
+  for (let i = 0; i < 16; i++) { const k = document.createElement('i'); k.style.left = (5 + Math.random() * 90) + '%'; k.style.animationDelay = (Math.random() * 0.6).toFixed(2) + 's'; e.appendChild(k); }
+  t.appendChild(e); setTimeout(() => e.remove(), 2600);
+}
+
+/* ---------------- balığa dokun: zıpla ve kart ---------------- */
+function akvBalikDokun(e) {
+  e.classList.remove('zipla'); void e.offsetWidth; e.classList.add('zipla');
+  Ses.cal('kelime', { ses: 0.45, hiz: 1.2 + Math.random() * 0.3 }); Yerel.titret('hafif');
+  setTimeout(() => { if (ekran === 'akvaryum') akvKartAc(e.dataset.id); }, window.__balikHizli ? 0 : 260);
+}
+let akvKartEl = null;
+function akvKartKapat() { if (akvKartEl) { akvKartEl.remove(); akvKartEl = null; } }
+function akvKartAc(id, isimModu) {
+  const b = balikBul(id); if (!b) return;
+  akvKartKapat();
+  const a = akv(), n = a.b[id] || 0, N = NADIRLIK[b.n] || NADIRLIK[0], ad = a.isim && a.isim[id];
+  akvKartEl = document.createElement('div'); akvKartEl.id = 'akv-kart';
+  const tr = tt(b.ad), en = b.en || '';
+  akvKartEl.innerHTML = `<div class="ak-kutu" role="dialog" aria-modal="true" style="--n:${N.renk}">
+    <button class="ak-x" id="akk-x" aria-label="${tt('Kapat')}">✕</button>
+    <div class="ak-isik"></div>
+    <div class="ak-resim boy-${b.boy}">${balikGorsel(b, 220)}</div>
+    ${ad ? `<div class="ak-isim">“${esc(ad)}”</div>` : ''}
+    <h3>${esc(tr)}</h3>${en && en !== tr ? `<div class="ak-en" lang="en">${esc(en)}</div>` : ''}
+    <div class="bt-etiket"><span style="--n:${N.renk}">${tt(N.ad)}</span><span>${tt(b.boy === 'k' ? 'Küçük' : b.boy === 'o' ? 'Orta boy' : 'Büyük')}</span><span>×${n}</span></div>
+    ${b.cumle ? `<div class="ak-cumle"><b lang="en">${esc(b.cumle[0])}</b><small>${esc(b.cumle[1])}</small><button class="sec" id="akk-dinle">🔊 ${tt('Dinle')}</button></div>` : ''}
+    ${isimModu ? `<div class="ak-isimver"><input id="akk-ad" class="giris" maxlength="12" placeholder="${tt('İsim (en çok 12 harf)')}" value="${esc(ad || '')}" autocomplete="off" enterkeyhint="done"><button class="big" id="akk-kaydet">${tt('KAYDET')}</button></div>`
+      : n ? `<button class="sec" id="akk-isim">✏️ ${tt(ad ? 'İsmini değiştir' : 'İsim ver')}</button>` : ''}
+  </div>`;
+  document.body.appendChild(akvKartEl);
+  akvKartEl.onclick = ev => { if (ev.target === akvKartEl) akvKartKapat(); };
+  $('#akk-x').onclick = () => { Ses.cal('tik', { ses: 0.4 }); akvKartKapat(); };
+  const dn = $('#akk-dinle'); if (dn) dn.onclick = () => { sesAc(); Konus.soyle(b.cumle[0], { zorla: true, hiz: 0.9 }); };
+  const ib = $('#akk-isim'); if (ib) ib.onclick = () => { Ses.cal('tik', { ses: 0.4 }); akvKartAc(id, true); };
+  const kb = $('#akk-kaydet');
+  if (kb) {
+    const inp = $('#akk-ad'); setTimeout(() => { try { inp.focus(); } catch (e) { } }, 50);
+    const kaydetF = () => { const r = akvIsimUygun(inp.value); if (r.hata) { not(r.hata); return; } akvIsimVer(id, r.ad); Ses.cal('yukselis', { ses: 0.5 }); akvKartKapat(); if (ekran === 'akvaryum') akvaryumAc(); };
+    kb.onclick = kaydetF; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); kaydetF(); } };
+  }
+}
+// isim: harf, rakam, boşluk; en çok 12; uygunsuz kelime yok (çocuklar oynuyor)
+const AKV_YASAK = ['salak', 'aptal', 'gerizekal', 'ahmak', 'mal', 'amk', 'aq', 'oç', 'piç', 'pic', 'sik', 'yarrak', 'göt', 'got', 'orospu', 'kahpe', 'şerefsiz', 'pezevenk', 'idiot', 'stupid', 'damn', 'fuck', 'shit', 'bitch', 'ass', 'sex', 'seks', 'dick', 'kill', 'öl', 'gebers'];
+function akvIsimUygun(ham) {
+  const ad = String(ham || '').replace(/\s+/g, ' ').trim();
+  if (!ad) return { hata: tt('Bir isim yaz.') };
+  if (ad.length > 12) return { hata: tt('İsim en çok 12 harf olabilir.') };
+  if (!/^[\p{L}\p{N} ]+$/u.test(ad)) return { hata: tt('İsimde yalnız harf ve rakam olabilir.') };
+  const kucuk = ad.toLocaleLowerCase('tr'), kelimeler = kucuk.split(' ');
+  if (AKV_YASAK.some(y => kelimeler.indexOf(y) >= 0 || (y.length >= 4 && kucuk.replace(/ /g, '').indexOf(y) >= 0))) return { hata: tt('Bu isim olmaz. Başka bir isim seç.') };
+  return { ad };
+}
+function akvIsimVer(id, ad) { const a = akv(); a.isim = a.isim || {}; a.isim[id] = ad; kaydet(); }
+
+/* ---------------- dekor yuvası: seç / kaldır ---------------- */
+function akvYuvaSec(i) {
+  akvKartKapat();
+  const D2 = akvDekor(), simdi = D2.yer[akvBoy][i], secenek = DEKORLAR.filter(d => dekorBos(d.id) > 0 && d.id !== simdi);
+  akvKartEl = document.createElement('div'); akvKartEl.id = 'akv-kart';
+  akvKartEl.innerHTML = `<div class="ak-kutu ak-secim" role="dialog" aria-modal="true">
+    <button class="ak-x" id="akk-x" aria-label="${tt('Kapat')}">✕</button>
+    <h3>${tt('Buraya ne koyalım?')}</h3>
+    <div class="ak-dekorlar">${secenek.map(d => `<button class="ak-dekor" data-id="${d.id}">${dekorGorsel(d)}<b>${tt(d.ad)}</b><small>×${dekorBos(d.id)}</small></button>`).join('')
+      || `<p class="ak-bos">${tt('Koyacak dekorun yok. Dükkândan dekor al!')}</p>`}</div>
+    <div class="row">${simdi ? `<button class="sec" id="akk-kaldir">🗑 ${tt('Kaldır')}</button>` : ''}<button class="sec" id="akk-dukkan">🛒 ${tt('DÜKKÂN')}</button></div>
+  </div>`;
+  document.body.appendChild(akvKartEl);
+  akvKartEl.onclick = ev => { if (ev.target === akvKartEl) akvKartKapat(); };
+  $('#akk-x').onclick = () => akvKartKapat();
+  akvKartEl.querySelectorAll('.ak-dekor').forEach(b => b.onclick = () => { D2.yer[akvBoy][i] = b.dataset.id; kaydet(); Ses.cal('al', { ses: 0.6 }); akvKartKapat(); akvaryumAc(); });
+  const k = $('#akk-kaldir'); if (k) k.onclick = () => { D2.yer[akvBoy][i] = null; kaydet(); Ses.cal('geri', { ses: 0.45 }); akvKartKapat(); akvaryumAc(); };
+  $('#akk-dukkan').onclick = () => { akvKartKapat(); akvSusle = false; dekorDukkanAc(); };
+}
+
+/* ---------------- dekor dükkânı ---------------- */
+function dekorDukkanAc() {
+  akvKartKapat();
+  goster(`<div class="akv dukkan">
+    <div class="akv-bas"><h2>🛒 ${tt('DEKOR DÜKKÂNI')}</h2><span class="akv-sv">🪙 ${kayit.jeton || 0}</span></div>
+    <p class="akv-ozet">${tt('Jetonla dekor al, akvaryumuna yerleştir. Her dekor akvaryum seviyeni yükseltir.')}</p>
+    <div class="ds-liste">${DEKORLAR.map(d => { const n = dekorSahip(d.id), yeter = (kayit.jeton || 0) >= d.f;
+      return `<button class="ds-urun${yeter ? '' : ' pahali'}" data-id="${d.id}"><span class="ds-resim">${dekorGorsel(d)}</span><b>${tt(d.ad)}</b>${n ? `<em>${tt('Sende: {n}', { n })}</em>` : ''}<span class="ds-fiyat">🪙 ${d.f}</span></button>`; }).join('')}</div>
+    <div class="row"><button class="sec" id="ds-geri">🐠 ${tt('AKVARYUMA DÖN')}</button></div>
+  </div>`, 'genis', 'dekorDukkan');
+  card.querySelectorAll('.ds-urun').forEach(b => b.onclick = () => dekorAl(b.dataset.id));
+  $('#ds-geri').onclick = () => akvaryumAc();
+}
+function dekorAl(id) {
+  const d = dekorBul(id); if (!d) return false;
+  if (!jetonHarca(d.f, 'dekor_' + id)) return false;   // yetmezse ekonomi.js uyarır
+  const D2 = akvDekor(); D2.sahip[id] = (D2.sahip[id] || 0) + 1;
+  const bos = D2.yer[akvBoy].indexOf(null); if (bos >= 0) D2.yer[akvBoy][bos] = id;   // ilk boş yere hemen yerleşir
+  kaydet(); Ses.cal('yukselis', { ses: 0.55 }); Yerel.titret('basari');
+  not(tt('{d} alındı!', { d: tt(d.ad) }) + (bos >= 0 ? ' ' + tt('Akvaryumuna yerleşti.') : ''));
+  if (ekran === 'dekorDukkan') dekorDukkanAc();
+  return true;
+}
+
+/* ---------------- yem verme animasyonu (Günün Görevi tamamlanınca, günde bir) ---------------- */
+function akvYemVer() {
+  const a = akv(), t = $('#akv-tank'); if (!t || a.yemAnim === bugunAnahtar()) return;
+  a.yemAnim = bugunAnahtar(); kaydet();
+  const btn = $('#akv-yem'); if (btn) btn.remove();
+  const tr = t.getBoundingClientRect(), hx = 30 + Math.random() * 40;
+  for (let i = 0; i < 14; i++) {
+    const y = document.createElement('i'); y.className = 'akv-yemtane';
+    y.style.left = (hx + (Math.random() - 0.5) * 26).toFixed(1) + '%'; y.style.animationDelay = (i * 0.07).toFixed(2) + 's';
+    t.appendChild(y); setTimeout(() => y.remove(), 3400);
+  }
+  Ses.cal('dus', { ses: 0.5 });
+  t.querySelectorAll('.akv-balik').forEach((e, i) => {
+    const r = e.getBoundingClientRect(), x = r.left - tr.left, sag = (hx / 100) * tr.width > x;
+    e.style.left = x + 'px'; e.style.top = (r.top - tr.top) + 'px'; e.style.animation = 'none';
+    e.classList.add('yemde'); e.classList.toggle('sag', sag);
+    requestAnimationFrame(() => { e.style.left = `calc(${hx}% - ${r.width / 2}px + ${((i % 5) - 2) * 9}px)`; e.style.top = `calc(${55 + (i % 3) * 8}% - ${r.height / 2}px)`; });
+  });
+  setTimeout(() => { if (ekran === 'akvaryum') { Ses.cal('yukselis', { ses: 0.5 }); akvKutla(tt('Balıklar doydu!')); } }, 1900);
+  setTimeout(() => { if (ekran === 'akvaryum' && !akvKartEl) akvaryumAc(); }, 4300);
+}
+// geri tuşu (screens.js panelGeri): açık kart önce kapanır; dekor dükkânından akvaryuma dönülür
+setTimeout(() => {
+  if (typeof panelGeri !== 'function') return;
+  const eskiGeri = panelGeri;
+  panelGeri = function () { if (akvKartEl) { akvKartKapat(); return; } if (ekran === 'dekorDukkan') { akvaryumAc(); return; } return eskiGeri.apply(this, arguments); };
+}, 0);
 
 /* ---------------- OYUNUN AMACI (30 Kasım 2026, kullanıcı isteği) ----------------
    Oyunun başında bir kez (bu telefonda ilk açılışta: karşılamadan önce; eski oyuncuda ana menüden önce) yazılı ve sesli anlatılır.

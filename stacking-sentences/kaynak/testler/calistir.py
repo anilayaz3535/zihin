@@ -1488,7 +1488,8 @@ def akvaryum(b):
     s.js("kayit.gorev.son = gunAnahtar(Date.now() - 2 * 864e5); kayit.akvaryum.kontrol = null"); esit(s.js('akvAclikIsle()'), 0, '2 gün yemsiz kayıp olmamalı')
     # bozuk kayıt
     r = s.js("JSON.stringify(kayitDuzelt(Object.assign({}, kayit, { akvaryum: { b: { neon: -2, 'X!': 3, balon: 2 }, bekleyen: 99, toplam: 'a', ilk: 'dün', kontrol: null, kayip: 0 } }), bosKayit()).k.akvaryum)")
-    esit(r, '{"b":{"balon":2},"bekleyen":9,"toplam":0,"ilk":null,"kontrol":null,"kayip":0}', 'bozuk akvaryum kaydı')
+    bos6 = ',"yer":{"k":[null,null,null,null,null,null],"o":[null,null,null,null,null,null],"b":[null,null,null,null,null,null]}'
+    esit(r, '{"b":{"balon":2},"bekleyen":9,"toplam":0,"ilk":null,"kontrol":null,"kayip":0,"dekor":{"sahip":{}' + bos6 + '},"isim":{},"yemAnim":null,"sv":null}', 'bozuk akvaryum kaydı')
     s.js('Yerel.geri()'); esit(s.js('ekran'), 'acilis', 'geri tuşu akvaryumdan menüye')
     esit(s.hatalar(), [], 'JS hataları'); s.kapat()
     # yeni oyuncu (kilitler açık değil): ana ekranda AKVARYUMUM baştan var, boş akvaryum açılır
@@ -1629,6 +1630,63 @@ def amac(b):
     s.pg.tap('#a-amac'); s.pg.wait_for_timeout(150); esit(s.js('ekran'), 'amac', '🎯 Amaç açmadı')
     esit(s.hatalar(), [], 'JS hataları'); s.kapat()
     return 'ilk açılışta bir kez, eski oyuncuda bir kez, menüden yeniden; balık / akvaryum / besleme / 3 gün'
+
+@test
+def akvaryum2(b):
+    """AKVARYUM 2.0: dekor dükkânı (jeton düşer, yetmezse uyarı ve jeton aynı, alınan dekor ilk boş yuvaya), yuvadan kaldır / koy kayıtta;
+    balığa dokununca kart (Türkçe / İngilizce ad, cümle), isim ver (uygunsuz isim reddedilir, isim tankta görünür); Günün Görevi bitince
+    YEM VER bir kez (gün kaydedilir); seviye hesabı (tür × 3 + balık + dekor × 2) ve seviye atlayınca kutlama; bozuk dekor / isim kaydı onarılır;
+    krallık balığı (krallik: true) şans çekilişine girmez; İngilizce arayüz."""
+    s = Sayfa(b, init=['window.__balikHizli = true;'])
+    s.js("""(() => { const a = akv(); a.b = { palyaco: 2, neon: 1 }; a.ilk = bugunAnahtar(); a.sv = null; kayit.jeton = 100; kayit.gorev.son = bugunAnahtar(); a.yemAnim = null; kaydet(); })()""")
+    # dükkân
+    s.js('dekorDukkanAc()'); esit(s.js('ekran'), 'dekorDukkan', 'dükkân açılmadı'); esit(s.js("document.querySelectorAll('.ds-urun').length"), 16, '16 dekor')
+    s.pg.tap('.ds-urun[data-id="mercan"]', force=True); s.pg.wait_for_timeout(100)
+    esit((s.js('kayit.jeton'), s.js("akvDekor().sahip.mercan"), s.js("akvDekor().yer.k[0]")), (50, 1, 'mercan'), 'satın alma ve yerleşme')
+    s.pg.tap('.ds-urun[data-id="kale"]', force=True); s.pg.wait_for_timeout(100)
+    esit((s.js('kayit.jeton'), s.js("akvDekor().sahip.kale || 0")), (50, 0), 'jeton yetmezken alındı'); dogru('yetmiyor' in s.js("document.getElementById('not').textContent"), 'jeton uyarısı yok')
+    # akvaryum: dekor yuvada, kaldır ve yeniden koy
+    s.js("akvaryumAc('k')"); s.pg.wait_for_timeout(100)
+    esit(s.js("document.querySelectorAll('.akv-yuva.dolu').length"), 1, 'dekor tankta görünmüyor')
+    s.js("akvSusle = true; akvaryumAc('k'); akvYuvaSec(0)"); s.pg.tap('#akk-kaldir'); s.pg.wait_for_timeout(100)
+    esit((s.js("akvDekor().yer.k[0]"), s.js("dekorBos('mercan')")), (None, 1), 'dekor kaldırılmadı')
+    s.js("akvYuvaSec(3)"); s.pg.tap('.ak-dekor[data-id="mercan"]'); s.pg.wait_for_timeout(100)
+    esit(s.js("JSON.parse(localStorage.getItem('te_profil_' + profiller.aktif)).akvaryum.dekor.yer.k"), [None, None, None, 'mercan', None, None], 'yerleşim kalıcı kayıtta değil')
+    s.js("akvSusle = false; akvaryumAc('k')")
+    # balık kartı ve isim
+    s.js("document.querySelector('.akv-balik[data-id=\"palyaco\"]').click()"); s.pg.wait_for_timeout(150)
+    k = s.js("document.getElementById('akv-kart') && document.getElementById('akv-kart').innerText")
+    dogru(k and 'Palyaço' in k and 'Clownfish' in k and 'sea anemone' in k, f'balık kartı eksik: {k}')
+    s.pg.tap('#akk-isim'); s.pg.fill('#akk-ad', 'aptal'); s.pg.tap('#akk-kaydet'); s.pg.wait_for_timeout(100)
+    dogru(not s.js("akv().isim && akv().isim.palyaco") and 'olmaz' in s.js("document.getElementById('not').textContent"), 'uygunsuz isim kabul edildi')
+    s.pg.fill('#akk-ad', 'Nemo'); s.pg.tap('#akk-kaydet'); s.pg.wait_for_timeout(150)
+    esit((s.js("akv().isim.palyaco"), s.js("[...document.querySelectorAll('.akv-ad')].map(e => e.textContent)")), ('Nemo', ['Nemo']), 'isim')
+    s.foto('akvaryum2_tank')
+    # yem: bir kez
+    dogru(s.js("!!document.getElementById('akv-yem')"), 'YEM VER yok'); s.pg.tap('#akv-yem', force=True); s.pg.wait_for_timeout(200)
+    esit(s.js('akv().yemAnim'), s.js('bugunAnahtar()'), 'yem günü kaydedilmedi'); dogru(s.js("document.querySelectorAll('.akv-yemtane').length") > 0, 'yem taneleri düşmedi')
+    s.js("akvaryumAc('k')"); dogru(not s.js("!!document.getElementById('akv-yem')"), 'YEM VER ikinci kez çıktı')
+    s.js("kayit.gorev.son = gunAnahtar(Date.now() - 864e5); akv().yemAnim = null; akvaryumAc('k')"); dogru(not s.js("!!document.getElementById('akv-yem')"), 'görev bitmeden YEM VER çıktı')
+    # seviye
+    esit(s.js('akvPuan()'), 2 * 3 + 3 + 1 * 2, 'akvaryum puanı'); esit((s.js('akvSeviye(0)'), s.js('akvSeviye(12)'), s.js('akvSeviye(500)')), (1, 3, 10), 'seviye eşikleri')
+    s.js("akv().sv = 1; kaydet(); akvaryumAc('k')"); s.pg.wait_for_timeout(500)
+    dogru(s.js("!!document.querySelector('.akv-kutla')") and s.js('akv().sv') == s.js('akvSeviye()'), 'seviye atlama kutlaması yok')
+    # bozuk kayıt onarımı
+    r = s.js("""JSON.stringify(kayitDuzelt(Object.assign({}, kayit, { akvaryum: { b: { neon: 1 }, bekleyen: 0, toplam: 1, ilk: null, kontrol: null, kayip: 0,
+      dekor: { sahip: { yosun: 1, 'KÖTÜ': 2, kale: -1 }, yer: { k: ['yosun', 'yosun', 'kale', 5], o: 'x' } }, isim: { neon: 'Çok uzun bir balık adı', palyaco: 'Nemo' }, yemAnim: 'dün', sv: 99 } }), bosKayit()).k.akvaryum)""")
+    import json as _j; r = _j.loads(r)
+    esit((r['dekor']['sahip'], r['dekor']['yer']['k'], r['dekor']['yer']['o'], r['isim'], r['yemAnim'], r['sv']),
+         ({'yosun': 1}, ['yosun', None, None, None, None, None], [None] * 6, {'palyaco': 'Nemo'}, None, 10), 'bozuk akvaryum 2.0 kaydı')
+    # krallık balığı çekilişe girmez
+    s.js("BALIKLAR.push({ id: 'denemekral', ad: 'Deneme', e: '👑', boy: 'k', n: 3, krallik: true })")
+    esit(s.js("(() => { let t = 3; const rnd = () => (t = (t * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 20000; i++) if (balikSec(rnd).krallik) return true; return false; })()"), False, 'krallık balığı çekilişte')
+    s.js("BALIKLAR.pop()")
+    # İngilizce
+    s.js("dilSec('en'); akvaryumAc('k')"); t = s.js('card.innerText')
+    dogru('MY AQUARIUM' in t and 'DECORATE' in t and 'SHOP' in t, 'İngilizce akvaryum: ' + t[:120])
+    s.js('dekorDukkanAc()'); t = s.js('card.innerText'); dogru('DECORATION SHOP' in t and 'Seaweed' in t, 'İngilizce dükkân')
+    esit(s.hatalar(), [], 'JS hataları'); s.kapat()
+    return 'dükkân (alım, yetersiz jeton), yerleştirme kalıcı, balık kartı ve isim (filtre), yem bir kez, seviye ve kutlama, bozuk kayıt, krallık çekilişte değil, İngilizce'
 
 @test
 def tek(b):
