@@ -141,8 +141,8 @@ function acilisAc() {
   bag('a-rozet', () => { Ses.cal('tik', { ses: 0.4 }); rozetlerAc(acilisAc); });
   $('#a-prof').onclick = () => { Ses.cal('tik', { ses: 0.4 }); profilAc(); };
   $('#a-gunluk').onclick = () => { Ses.cal('tik', { ses: 0.4 }); profilAc(); };
-  bag('a-online', () => { sesAc(); Ses.cal('tik', { ses: 0.5 }); onlineSonMod = null; onlineAc(); });
-  $('#a-kariyer').onclick = () => { sesAc(); Ses.cal('tik', { ses: 0.5 }); haritaAc(); };
+  bag('a-online', () => { sesAc(); Ses.cal('tik', { ses: 0.5 }); onlineSonMod = null; girisSecimAc('online'); });   // önce zorunlu seçim
+  $('#a-kariyer').onclick = () => { sesAc(); Ses.cal('tik', { ses: 0.5 }); girisSecimAc('kariyer'); };   // önce zorunlu seçim
   $('#a-ayar').onclick = () => ayarAc(false, acilisAc);
   $('#a-nas').onclick = () => showTutorial(acilisAc);
 }
@@ -657,3 +657,40 @@ window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTi
 const fontReady = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('700 20px Fredoka'), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
 fontReady.then(boot, boot);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (L.in) { SPR.clear(); yerlesimYenile(); renderBG(); } });
+
+/* ---------------- KARİYER ve ONLINE girişinde zorunlu seçim (30 Kasım 2026, kullanıcı isteği) ----------------
+   1) CÜMLELER mi KELİMELER mi?  2) İngilizcesi görünsün mü? (göster / gösterme). İki soru da her girişte sorulur, geçilemez
+   (yalnız ← Geri ile ana menüye dönülür). Seçim Kariyer'de haritanın sekmesini ve ayarı, Online'da maçın türünü belirler. */
+function girisSecimAc(hedef) {
+  if (G.state !== 'menu') demo();
+  D = null; Ses.muzik('menu'); Konus.sus();
+  const on = hedef === 'online';
+  goster(`<div class="ust-satir"><button class="geri" id="gs-geri">${tt('← Geri')}</button></div>
+    <div class="gs-bas">${on ? '🏁 ' + tt('ONLINE') : '🏆 ' + tt('KARİYER')}</div>
+    <p class="gs-soru">${tt('Ne çalışmak istersin?')}</p>
+    <div class="gs-secenek">
+      <button class="gs-btn cumle" data-y="cumle"><i>📝</i><b>${tt('CÜMLELER')}</b><small>${tt('Türkçe cümlenin İngilizcesini kur')}</small></button>
+      <button class="gs-btn kelime" data-y="kelime"><i>🔤</i><b>${tt('KELİMELER')}</b><small>${tt('Kelimeleri harf harf öğren')}</small></button>
+    </div>`, '', 'girisSecim');
+  yonergeSoyle(tt('Ne çalışmak istersin? Cümleler mi, kelimeler mi?'));
+  $('#gs-geri').onclick = () => acilisAc();
+  card.querySelectorAll('.gs-btn').forEach(b => b.onclick = () => { sesAc(); Ses.cal('tik', { ses: 0.5 }); girisGosterAc(hedef, b.dataset.y); });
+}
+function girisGosterAc(hedef, yol) {
+  const k = yol === 'kelime', on = hedef === 'online';
+  goster(`<div class="ust-satir"><button class="geri" id="gs-geri">${tt('← Geri')}</button></div>
+    <div class="gs-bas">${k ? '🔤 ' + tt('KELİMELER') : '📝 ' + tt('CÜMLELER')}</div>
+    <p class="gs-soru">${tt(k ? 'İngilizce kelime görünsün mü?' : 'İngilizce cümle görünsün mü?')}</p>
+    <div class="gs-secenek">
+      <button class="gs-btn goster" data-g="1"><i>👁</i><b>${tt('GÖSTER')}</b><small>${tt(k ? 'Kelimeyi görerek harfleri ara · daha kolay' : 'Cümleyi görerek kelimeleri ara · daha kolay')}</small></button>
+      <button class="gs-btn gizle" data-g="0"><i>🙈</i><b>${tt('GÖSTERME')}</b><small>${tt('Hatırlayarak diz · daha zor')}</small></button>
+    </div>`, '', 'girisGoster');
+  yonergeSoyle(tt(k ? 'İngilizce kelime görünsün mü? Göster ya da gösterme düğmesine dokun.' : 'İngilizce cümle görünsün mü? Göster ya da gösterme düğmesine dokun.'));
+  $('#gs-geri').onclick = () => girisSecimAc(hedef);
+  card.querySelectorAll('.gs-btn').forEach(b => b.onclick = () => {
+    sesAc(); Ses.cal('tik', { ses: 0.5 }); Konus.sus();
+    const a = ingAnahtar(yol); kayit.ayar[a] = b.dataset.g === '1'; kayit.ayar[a + 'Secildi'] = true;
+    kayit.sonSekme = yol; aktifYol = yol; kaydet();
+    if (on) { onlineTur = yol; onlineSonMod = null; onlineModAc('hiz'); } else haritaAc();
+  });
+}

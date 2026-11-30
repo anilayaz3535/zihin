@@ -281,6 +281,7 @@ function sonrakiTur() {
   if (D.online) {
     const o = D.online;
     if (o.i >= o.liste.length) { onlineBitir('tamam'); return; }
+    if (o.tur === 'kelime') { const w = wAl(o.liste[o.i++]); D.turYazi = o.i + '/' + o.liste.length; turBaslat(turTest({ w, tip: 'anlam' })); return; }   // online kelime yarışı: Türkçesi verilir, İngilizcesi harf harf
     const s = sAl(o.liste[o.i++]); D.turYazi = o.i + '/' + o.liste.length;
     D.dinle = false; D.cumleTekrar = null; turBaslat(turKur(s)); return;
   }
@@ -1192,6 +1193,7 @@ function testBitir(temiz) {
   if (R.bitti) return;
   R.bitti = true; R.cevaplandi = true;
   D.istat.test++; if (temiz) D.istat.testOk++;
+  if (D.online) D.istat.cumle++;   // online kelime yarışında ilerleme sayacı
   Olay.yay('soruBitti', { temiz, kelime: w && w.k });
   if (kq) {
     if (temiz) {

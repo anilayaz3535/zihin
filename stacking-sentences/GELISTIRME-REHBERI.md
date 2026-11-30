@@ -547,6 +547,12 @@ python3 testler/calistir.py modlar dil # yalnız seçilenler
 - Bot (testler/bot.js) ipucuHamle'den {dokun} / {hazir} / {yuvaGeri} / {bonus} alır. Test: diz.
 - Sesli yönerge metni ("İngilizce kelimeleri sırayla yan yana diz") kullanıcının kendi ses kaydı olduğu için değiştirilmedi.
 
+## Kariyer / Online girişinde zorunlu seçim (screens.js girisSecimAc) — 30 Kasım 2026
+- Ana menüde KARİYER ya da ONLINE'a dokununca önce CÜMLELER / KELİMELER, sonra İngilizcesi GÖSTER / GÖSTERME sorulur (her girişte, geçilemez; Geri ana menüye).
+- Kariyer: seçim haritanın sekmesini (aktifYol, kayit.sonSekme) ve ayarı (ingCumle / ingKelime) belirler.
+- Online: onlineTur 'cumle' | 'kelime'. Kelime yarışı: aynı 5 kelime (onlineKelimeler, seviyenin paketlerinden), Türkçesi verilir, İngilizcesi harf harf (turTest anlam); ayrı lobi (lobi-hiz-k); maçı kuranın türü geçerli (basla.tur).
+- Test: giris.
+
 ## Yayınlama
 
 - Tek dosya: kökteki `index.html` (ya da `kaynak/tek/index.html`) herhangi bir yerde açılır.

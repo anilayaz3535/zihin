@@ -71,6 +71,13 @@ class Sayfa:
             self._cdp.send('HeapProfiler.collectGarbage')
         except Exception: pass
 
+def giris_sec(s, dugme, yol='cumle'):
+    """Ana menüden KARİYER / ONLINE: zorunlu seçim (cümle / kelime, İngilizcesi göster / gösterme). Ayar mevcut haliyle korunur."""
+    g = s.js("kayit.ayar[%s] ? '1' : '0'" % ("'ingKelime'" if yol == 'kelime' else "'ingCumle'"))
+    s.pg.tap(dugme); s.pg.wait_for_timeout(100); s.pg.tap(f'.gs-btn[data-y="{yol}"]'); s.pg.wait_for_timeout(100); s.pg.tap(f'.gs-btn[data-g="{g}"]')
+def kariyer_gir(s, yol='cumle'): giris_sec(s, '#a-kariyer', yol)
+def online_gir(s, yol='cumle'): giris_sec(s, '#a-online', yol)
+
 def esit(a, b, ne):
     if a != b: raise AssertionError(f'{ne}: {a!r} != {b!r}')
 def dogru(x, ne):
@@ -269,7 +276,7 @@ def profil(b):
     s = Sayfa(b, profil=False)
     s.pg.tap('#ilk-gec'); s.pg.wait_for_timeout(150)
     s.pg.tap('#p-ad'); s.pg.keyboard.type('Ayşe'); s.pg.tap('#p-olustur'); s.pg.wait_for_timeout(300)
-    s.pg.tap('#a-kariyer'); s.pg.wait_for_timeout(300)
+    kariyer_gir(s); s.pg.wait_for_timeout(300)
     s.pg.tap('.secim[data-l="A1"]'); s.pg.wait_for_timeout(400)
     s.pg.tap('#k-devam'); s.pg.wait_for_timeout(300)
     dogru(not s.js("!!document.getElementById('ing-pen')"), 'yeni oyuncuya göster / gizle soruldu (cümle varsayılan görünür)')
@@ -283,7 +290,7 @@ def profil(b):
     esit(s.js('ekran'), 'acilis', 'yeniden açılış')
     s.pg.tap('#a-prof'); s.pg.wait_for_timeout(300); s.pg.tap('#p-kaydet'); s.pg.wait_for_timeout(200)
     dogru(s.js("document.getElementById('not').textContent.length > 0"), 'OYUNU KAYDET bildirimi yok')
-    s.pg.tap('#p-geri'); s.pg.wait_for_timeout(200); s.pg.tap('#a-kariyer'); s.pg.wait_for_timeout(300)
+    s.pg.tap('#p-geri'); s.pg.wait_for_timeout(200); kariyer_gir(s); s.pg.wait_for_timeout(300)
     s.pg.tap('#k-devam'); s.pg.wait_for_timeout(300)
     sonra = s.js("({turYazi: D && D.turYazi, score: G.score, hata: G.hata})")
     esit(sonra, once, 'kaldığı yerden devam')
@@ -375,9 +382,9 @@ def online(b):
         S = json.dumps(['ws://127.0.0.1:18931/mqtt', 'ws://127.0.0.1:18932/mqtt'])
         A = Sayfa(b, pid='pa', ad='Ayşe', init=[f'window.TE_SUNUCULAR = {S};'])
         B = Sayfa(b, pid='pb', ad='Ali', init=[f'window.TE_SUNUCULAR = {S};'])
-        A.pg.tap('#a-online'); A.pg.tap('#o-kur'); A.pg.wait_for_function("Ag.durum() === 'acik'", timeout=15000)
+        online_gir(A); A.pg.tap('#o-kur'); A.pg.wait_for_function("Ag.durum() === 'acik'", timeout=15000)
         kod = A.js('OD.kod')
-        B.pg.tap('#a-online'); B.pg.fill('#o-kod', kod); B.pg.tap('#o-katil')
+        online_gir(B); B.pg.fill('#o-kod', kod); B.pg.tap('#o-katil')
         B.pg.wait_for_function('!!OD.rakip', timeout=20000); A.pg.wait_for_function('!!OD.rakip', timeout=5000)
         esit(A.js('OD.rakip.ad'), 'Ali', 'ev sahibi rakibi'); esit(B.js('OD.rakip.ad'), 'Ayşe', 'misafir rakibi')
         for p, e in ((A, 0.05), (B, 0.3)): p.js(f"window.__bt = setInterval(() => __botStep({e}), 40); 0")
@@ -1146,7 +1153,7 @@ def olcum(b):
 def hiz_bot(b):
     """HIZ: seviye seçimi ve bilgisayara karşı maç: seçilen seviyenin cümleleri, bilgisayar cümleleri zamanla bitirir, karar ve sonuç ekranı."""
     s = Sayfa(b)
-    s.pg.tap('#a-online'); s.pg.tap('#o-lvl button[data-l="B1"]'); s.pg.tap('#o-bot')
+    online_gir(s); s.pg.tap('#o-lvl button[data-l="B1"]'); s.pg.tap('#o-bot')
     esit((s.js('D.online && D.r.lvl'), s.js('OD.bot')), ('B1', True), 'B1 bilgisayar maçı')
     dogru(all(s.js('D.online.liste.map(a => sAl(a).kaynak.indexOf("B1") === 0)')), 'cümleler B1 değil')
     r = s.js('__ff(900, 0.05, () => !!(D.online.benim || D.online.karar))'); dogru(r['done'], 'maç bitmedi')
@@ -1260,7 +1267,7 @@ def depo(b):
     esit(s.js('aktifProfil() && aktifProfil().ad'), 'Deniz', 'tarayıcı hafızası silinince profil')
     y2 = s.js('yarimOku()'); dogru(y2, 'tarayıcı hafızası silinince yarım bölüm kayboldu')
     esit((y2['turYazi'], y2['G']['score']), (y['turYazi'], y['G']['score']), 'yarım bölüm içeriği')
-    s.pg.tap('#a-kariyer'); s.pg.wait_for_timeout(300); s.pg.tap('#k-devam'); s.pg.wait_for_timeout(300)
+    kariyer_gir(s); s.pg.wait_for_timeout(300); s.pg.tap('#k-devam'); s.pg.wait_for_timeout(300)
     esit(s.js('G.state'), 'playing', 'devam edilemedi')
     esit(s.hatalar(), [], 'JS hataları'); s.kapat()
     return f"taşındı, tarayıcı hafızası silindikten sonra {y['turYazi']} turundan devam edildi"
@@ -1306,7 +1313,7 @@ def kayit(b):
     esit((k['ayar']['muzik'], k['ayar']['efekt'], k['acik']), (True, False, {'A1-a1': True}), 'B: ayar ve açık bölümler')
     esit((k['istat']['dojo'], k['gelecekAlan'], k['v']), (0, {'a': 1}, 2), 'B: istatistik, bilinmeyen alan, sürüm')
     dogru('bozuktu' in bildirim(s), 'B: oyuncuya söylenmedi'); esit(len(yedekler(s, 'te_profil_pa')), 1, 'B: yedek')
-    s.pg.tap('#a-kariyer'); s.pg.wait_for_timeout(300); esit(s.js('ekran'), 'harita', 'B: kariyer açılmadı')
+    kariyer_gir(s); s.pg.wait_for_timeout(300); esit(s.js('ekran'), 'harita', 'B: kariyer açılmadı')
     s.js("dojoBaslat(rakipBul('A1-1'))"); r = s.js("__ff(900, 0.1, () => G.state === 'over' && ekran === 'sonuc')"); dogru(r['done'], 'B: bölüm oynanamadı')
     esit(s.hatalar(), [], 'B: JS hataları'); s.kapat(); ozet.append('yanlış türler')
     # C) eksik alanlar (çok eski kayıt) ve D) tam v1 kayıt: sessizce okunur, veri aynen korunur
@@ -1342,8 +1349,10 @@ def kayit(b):
     s = Sayfa(b, profil=False, init=[tohum({'te_profiller_v1': LISTE_A, 'te_profil_pa': IYI_KAYIT, 'te_yarim_pa': {'v': 1, 'r': 'A1-1'}})])
     dogru('Yarım bölüm açılamadı' in bildirim(s), 'H: oyuncuya söylenmedi')
     esit((s.js("Depo.al('te_yarim_pa')"), s.js('yarimOku()')), (None, None), 'H: bozuk yarım silinmedi')
-    s.pg.tap('#a-kariyer'); s.pg.wait_for_timeout(300); s.pg.tap('#k-devam'); s.pg.wait_for_timeout(300)
+    kariyer_gir(s); s.pg.wait_for_timeout(300); s.pg.tap('#k-devam'); s.pg.wait_for_timeout(300)
     if s.js("!!document.getElementById('ing-pen')"): s.pg.tap('#ing-pen button[data-g="0"]'); s.pg.wait_for_timeout(300)   # göster / gizle sorusu
+    if s.js("ekran === 'ders'"): s.pg.tap('#d-git'); s.pg.wait_for_timeout(300)   # cümle bölümünün dersi
+    if s.js("ekran === 'tut'"): s.js("document.querySelector('#tut-gec, .skip') && document.querySelector('#tut-gec, .skip').click()"); s.pg.wait_for_timeout(300)
     esit(s.js('G.state'), 'playing', 'H: bölüm başlamadı')
     esit(s.hatalar(), [], 'H: JS hataları'); s.kapat(); ozet.append('bozuk yarım')
     # I) telefonda yer yok: oyun sürer, bir kez uyarılır, yer açılınca yine kaydeder
@@ -1576,10 +1585,34 @@ def diz(b):
     s.js("dojoBaslat(seviyePaketleri('A1')[0], { kelime: seviyePaketleri('A1')[0] }); window.__botStep = window.__botStepOrj")
     esit(s.js("__ff(400, 0, () => G.state !== 'playing')")['done'], True, 'kelime paketi bitmedi (bot dokun-diz)')
     # online tek oyun
-    s.js('acilisAc()'); s.pg.tap('#a-online'); s.pg.wait_for_timeout(200)
+    s.js('acilisAc()'); online_gir(s); s.pg.wait_for_timeout(200)
     dogru(s.js("ekran === 'online' && !document.getElementById('o-strateji') && !!document.getElementById('o-bot')"), 'online tek oyun değil')
     esit(s.hatalar(), [], 'JS hataları'); s.kapat()
     return 'dokun → kutucuk, tuzak, geri alma, HAZIRIM +5, bonus, yanlış −3, harfler, online tek oyun'
+
+@test
+def giris(b):
+    """KARİYER ve ONLINE girişinde zorunlu seçim: önce CÜMLELER / KELİMELER, sonra İngilizcesi GÖSTER / GÖSTERME (geçilemez, Geri ana menüye);
+    Kariyer'de seçilen sekme ve ayar; Online'da kelime yarışı (bilgisayara karşı, harf harf) sonuna kadar oynanır."""
+    s = Sayfa(b)
+    s.js('acilisAc()'); s.pg.tap('#a-kariyer'); s.pg.wait_for_timeout(150)
+    esit(s.js('ekran'), 'girisSecim', 'kariyerde seçim ekranı yok'); s.foto('giris_1')
+    s.pg.tap('#gs-geri'); s.pg.wait_for_timeout(100); esit(s.js('ekran'), 'acilis', 'Geri ana menüye dönmedi')
+    s.pg.tap('#a-kariyer'); s.pg.tap('.gs-btn[data-y="kelime"]'); s.pg.wait_for_timeout(100)
+    esit(s.js('ekran'), 'girisGoster', 'göster sorusu yok'); s.foto('giris_2')
+    s.pg.tap('.gs-btn[data-g="0"]'); s.pg.wait_for_timeout(200)
+    esit((s.js('ekran'), s.js('aktifYol'), s.js('kayit.ayar.ingKelime'), s.js('kayit.ayar.ingKelimeSecildi')), ('harita', 'kelime', False, True), 'kariyer seçimi')
+    s.js('acilisAc()'); s.pg.tap('#a-kariyer'); s.pg.tap('.gs-btn[data-y="cumle"]'); s.pg.tap('.gs-btn[data-g="1"]'); s.pg.wait_for_timeout(200)
+    esit((s.js('aktifYol'), s.js('kayit.ayar.ingCumle')), ('cumle', True), 'cümle + göster')
+    # online kelime yarışı
+    s.js('acilisAc()'); s.pg.tap('#a-online'); s.pg.tap('.gs-btn[data-y="kelime"]'); s.pg.tap('.gs-btn[data-g="1"]'); s.pg.wait_for_timeout(200)
+    esit((s.js('ekran'), s.js('onlineTur')), ('online', 'kelime'), 'online kelime seçimi')
+    s.pg.tap('#o-bot'); s.pg.wait_for_timeout(200)
+    esit((s.js('D && D.online && D.online.tur'), s.js('D.online.liste.every(a => !!wAl(a))')), ('kelime', True), 'online kelime maçı')
+    dogru(s.js("__ff(900, 0.02, () => ekran === 'onlineSonuc')")['done'], 'online kelime maçı bitmedi')
+    dogru(s.js('D.istat.test') >= 1, 'kelime turu oynanmadı')
+    esit(s.hatalar(), [], 'JS hataları'); s.kapat()
+    return 'kariyer ve online: cümle / kelime ve göster / gösterme zorunlu; online kelime yarışı'
 
 @test
 def tek(b):

@@ -107,7 +107,7 @@ const Ag = (function () {
 
 /* ---------------- oda ---------------- */
 const OD = { rol: null, kod: '', ad: '', lvl: 'A1', mod: 'hiz', oto: false, bot: false, rakip: null, mac: null, hazirMac: null, araT: null, araBitis: 0, nabizT: null, baslaT: null };
-let onlineSonMod = null, onlineSecLvl = null;
+let onlineSonMod = null, onlineSecLvl = null, onlineTur = 'cumle';   // onlineTur: 'cumle' | 'kelime' (giriş seçimi, screens.js)
 const temizAd = s => String(s || 'Rakip').replace(/[<>&"\u0000-\u001f]/g, '').trim().slice(0, 16) || 'Rakip';
 // hızlı eşleşmede yabancılar birbirinin yazdığı ismi görmez (mağaza kuralı: denetlenmeyen kullanıcı içeriği yok); bağlantı kimliğinden sabit takma ad
 const takmaAd = cid => { let h = 7; for (const ch of String(cid)) h = (h * 31 + ch.charCodeAt(0)) % 9000; return tt('Oyuncu') + ' #' + (1000 + h); };
@@ -184,7 +184,7 @@ function onlineMesaj(o) {
     OD.mac = o.mac; OD.lvl = o.lvl;
     if (o.mod === 'strateji') { OD.mod = 'strateji'; strMacBaslat({ mac: o.mac, lvl: o.lvl, tohum: String(o.tohum || o.mac), cum: o.cum, rakip: { ad: OD.rakip.ad }, online: true }); return; }
     OD.mod = 'hiz';
-    macBaslat(o.mac, o.lvl, o.cum);
+    macBaslat(o.mac, o.lvl, o.cum, o.tur === 'kelime' ? 'kelime' : 'cumle');   // türü maçı kuran belirler
     return;
   }
   if (o.t === 'stur') { if (STR && STR.online && STR.mac === o.mac) strRakipSonuc(o); return; }
@@ -229,30 +229,37 @@ function onlineCumleler(lvl) {
   }
   return out;
 }
+// kelime yarışı (30 Kasım 2026): seviyenin kelime paketlerinden tek kelimelik, harfli kelimeler
+function onlineKelimeler(lvl) {
+  const enUzun = { A1: 6, A2: 7, B1: 8, B2: 9, C1: 10, C2: 11 }[lvl] || 8, aday = [], gor = {};
+  seviyePaketleri(lvl).forEach(p => paketKelimeleri(p.id).forEach(w => { if (/^[A-Za-z]{3,}$/.test(w.en) && w.en.length <= enUzun && !gor[w.en]) { gor[w.en] = 1; aday.push(w); } }));
+  return karistir(aday).slice(0, ONLINE_CUMLE).map(wRef);
+}
 function macBaslatEv() {
   if (OD.rol !== 'ev' || !OD.rakip) return;
-  const strat = OD.mod === 'strateji', mac = Math.random().toString(36).slice(2, 9), cum = strat ? strCumleler(OD.lvl) : onlineCumleler(OD.lvl), tohum = Math.random().toString(36).slice(2, 10);
+  const kel = onlineTur === 'kelime';
+  const strat = OD.mod === 'strateji', mac = Math.random().toString(36).slice(2, 9), cum = strat ? strCumleler(OD.lvl) : kel ? onlineKelimeler(OD.lvl) : onlineCumleler(OD.lvl), tohum = Math.random().toString(36).slice(2, 10);
   OD.mac = mac; OD.hazirMac = null;
-  const msg = strat ? { t: 'basla', hedef: OD.rakip.cid, mac, lvl: OD.lvl, cum, mod: 'strateji', tohum } : { t: 'basla', hedef: OD.rakip.cid, mac, lvl: OD.lvl, cum, mod: 'hiz' };
+  const msg = strat ? { t: 'basla', hedef: OD.rakip.cid, mac, lvl: OD.lvl, cum, mod: 'strateji', tohum } : { t: 'basla', hedef: OD.rakip.cid, mac, lvl: OD.lvl, cum, mod: 'hiz', tur: kel ? 'kelime' : 'cumle' };
   Ag.gonder(Object.assign({}, msg));
   let n = 0; clearInterval(OD.baslaT);
   OD.baslaT = setInterval(() => { if (OD.hazirMac === mac || ++n > 8 || OD.mac !== mac || !OD.rakip) { clearInterval(OD.baslaT); OD.baslaT = null; return; } Ag.gonder(Object.assign({}, msg, { hedef: OD.rakip.cid })); }, 1000);
   if (strat) strMacBaslat({ mac, lvl: OD.lvl, tohum, cum, rakip: { ad: OD.rakip.ad }, online: true });
-  else macBaslat(mac, OD.lvl, cum);
+  else macBaslat(mac, OD.lvl, cum, kel ? 'kelime' : 'cumle');
 }
-function macBaslat(mac, lvl, cum) {
-  const liste = cum.filter(a => Array.isArray(a) && sAl(a));
+function macBaslat(mac, lvl, cum, tur) {
+  const kel = tur === 'kelime', liste = cum.filter(a => Array.isArray(a) && (kel ? wAl(a) : sAl(a)));
   if (!liste.length) { not(tt('Maç başlatılamadı.')); return; }
   if (G.state === 'paused') G.state = 'over';
   Konus.sus();
   dojoBaslat({ id: 'online', lvl, ad: 'Online', world: tt('Online kapışma'), n: 0 },
-    { online: { mac, liste, i: 0, t0: 0, benim: null, karar: null, sonDurum: '', durumT: 0, rakip: { ad: OD.rakip ? OD.rakip.ad : 'Rakip', cumle: 0, skor: 0, yigin: 0, sonuc: null } } });
+    { online: { mac, liste, tur: kel ? 'kelime' : 'cumle', i: 0, t0: 0, benim: null, karar: null, sonDurum: '', durumT: 0, rakip: { ad: OD.rakip ? OD.rakip.ad : 'Rakip', cumle: 0, skor: 0, yigin: 0, sonuc: null } } });
   Ses.muzik('duello');   // kafe müziği (28 Kasım 2026, kullanıcı isteği: elektronik 'hiz' parçası yerine)
 }
 // dojoBaslat çağırır: 3 · 2 · 1 · BAŞLA
 function onlineGeriSayim() {
   const o = D.online;
-  banner(tt('⚡ HIZ'), tt('{lvl} · {ad} ile · {n} cümle', { lvl: D.r.lvl, ad: o.rakip.ad, n: o.liste.length }), '#ff6b9a', 1.6);
+  banner(tt('🏁 ONLINE'), tt(o.tur === 'kelime' ? '{lvl} · {ad} ile · {n} kelime' : '{lvl} · {ad} ile · {n} cümle', { lvl: D.r.lvl, ad: o.rakip.ad, n: o.liste.length }), '#ff6b9a', 1.6);
   ['3', '2', '1'].forEach((t, i) => sonra(1.2 + i * 0.75, () => { banner(t, '', '#ffd23d', 0.7); Ses.cal('tik', { ses: 0.7, hiz: 1.3 }); }));
   sonra(3.45, () => { if (!D || D.online !== o) return; banner(tt('BAŞLA!'), '', '#3dff7a', 0.9); Ses.cal('yukselis', { ses: 0.6 }); o.t0 = performance.now(); sonrakiTur(); });
 }
@@ -277,7 +284,7 @@ function botMacBaslat(mod, lvl) {
   OD.ad = temizAd(aktifProfil() ? aktifProfil().ad : 'Oyuncu'); OD.rakip = { ad: pick(BOT_ADLAR), bot: true, son: Date.now() };
   const mac = 'bot' + Math.random().toString(36).slice(2, 8);
   if (OD.mod === 'strateji') strMacBaslat({ mac, lvl: OD.lvl, tohum: Math.random().toString(36).slice(2, 10), cum: strCumleler(OD.lvl), rakip: { ad: OD.rakip.ad, bot: true }, online: false });
-  else macBaslat(mac, OD.lvl, onlineCumleler(OD.lvl));
+  else macBaslat(mac, OD.lvl, onlineTur === 'kelime' ? onlineKelimeler(OD.lvl) : onlineCumleler(OD.lvl), onlineTur);
 }
 // HIZ bilgisayarı: her cümleyi seviyesine göre bir sürede bitirir (biraz rastgele); bazen hata yapar
 function botHizTik(o) {
@@ -286,7 +293,7 @@ function botHizTik(o) {
   const t = (G.t - o.botT0) * 1000;   // oyun saati: oyuncu duraklatınca bilgisayar da bekler
   if (!o.botPlan) {
     let top = 0; const sn = BOT_KELIME_SN[D.r.lvl] || 3.2;
-    o.botPlan = o.liste.map(a => { const s = sAl(a); top += ((s ? s.w.length : 6) * sn + 9) * rnd(0.85, 1.2) * 1000; return top; });   // +9 sn: yönerge ve Türkçe cümle okunur
+    o.botPlan = o.liste.map(a => { if (o.tur === 'kelime') { const w = wAl(a); top += ((w ? w.en.length : 6) * sn * 0.45 + 6) * rnd(0.85, 1.2) * 1000; return top; } const s = sAl(a); top += ((s ? s.w.length : 6) * sn + 9) * rnd(0.85, 1.2) * 1000; return top; });   // +9 sn: yönerge ve Türkçe cümle okunur
   }
   while (r.cumle < o.botPlan.length && t >= o.botPlan[r.cumle]) { r.cumle++; r.skor += Math.round(rnd(300, 900)); if (Math.random() < 0.3) r.yigin = clamp(r.yigin + 0.1, 0, 0.6); if (Math.random() < 0.25) emoBotTepki([3, 0], 0.3); }
   if (r.cumle >= o.botPlan.length && !r.sonuc) { r.sonuc = 'tamam'; r.sure = o.botPlan[o.botPlan.length - 1]; onlineKarar(); }
@@ -367,7 +374,7 @@ function onlineModAc(mod, uyari) {
   if (SEVIYELER.indexOf(onlineSecLvl) < 0 || !seviyeHak(onlineSecLvl)) onlineSecLvl = sonAcikSeviye();   // yalnız hak edilen seviyeler (kilit.js)
   const x = ONLINE_MOD[mod], lvl = onlineSecLvl;
   goster(`<div class="ust-satir"><button class="geri" id="o-geri">${tt('← Geri')}</button></div>
-    <div class="mod-bant ${mod}"><i>${x.i}</i><div><b>${tt(x.ad)}</b><small>${tt(x.kural, { n: ONLINE_CUMLE })}</small></div></div>
+    <div class="mod-bant ${mod}"><i>${x.i}</i><div><b>${tt(x.ad)}</b><small>${tt(onlineTur === 'kelime' ? 'İkiniz de aynı {n} kelimeyi kurarsınız: Türkçesine bakıp İngilizcesinin harflerine sırayla dokun, HAZIRIM’a bas. Önce bitiren kazanır.' : x.kural, { n: ONLINE_CUMLE })}</small></div></div>
     ${uyari ? `<p class="uyari">${esc(uyari)}</p>` : ''}
     <div class="bolum">${tt('Seviyen')}</div>
     <div class="lvl-karolar" id="o-lvl">${SEVIYELER.map(l => `<button data-l="${l}" class="${l === lvl ? 'secili' : ''}${seviyeHak(l) ? '' : ' kilitli'}" style="--r:${LVL_RENK[l]}"${seviyeHak(l) ? '' : ` aria-label="${l} 🔒"`}>${seviyeHak(l) ? l : '🔒'}</button>`).join('')}</div>
@@ -412,7 +419,8 @@ function eslesmeBaslat(mod, lvl) {
   OD.ad = temizAd(aktifProfil() ? aktifProfil().ad : 'Oyuncu');
   setTimeout(() => {
     if (!ES.aktif) return;
-    Ag.baslat('lobi-' + mod, eslesmeMesaj, () => { if (ekran === 'eslesme') eslesmeCiz(); });
+    Ag.baslat('lobi-' + mod + (onlineTur === 'kelime' ? '-k' : ''), eslesmeMesaj,   // kelime yarışı ayrı lobide
+ () => { if (ekran === 'eslesme') eslesmeCiz(); });
     const yay = () => { if (!ES.aktif) return; Ag.gonder({ t: 'bekle', ad: OD.ad, lvl: ES.lvl, tol: esTolerans() }); if (ES.teklif && Date.now() - ES.teklif.t > 4500) ES.teklif = null; if (ekran === 'eslesme') eslesmeCiz(); };
     ES.T = setInterval(yay, 2000); setTimeout(yay, 600);
   }, 350);
