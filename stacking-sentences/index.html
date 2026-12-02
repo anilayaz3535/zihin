@@ -1534,12 +1534,12 @@
   body.port #pow .slot b{right:auto;left:80%;top:17%;transform:translate(-50%,-50%)}
   body.port #pow .slot.joker b{left:88%}
   body.port #pow .slot.hazir::before{left:6%;right:6%;top:6%;bottom:6%;height:auto;border-radius:30%}
-  body.port .ilerle{left:29.28%;top:62.5%;width:42.54%;height:12.4%}
+  body.port .ilerle{left:29.28%;top:62.5%;width:42.54%;height:12.4%;container-type:inline-size}
   body.port .ilerle::before,body.port .ilerle::after{content:'★';position:absolute;top:50%;transform:translateY(-52%);z-index:1;font-size:clamp(11px,3.6vw,18px);line-height:1;color:#ffd23f;text-shadow:0 0 0 #a86a00,0 1px 0 #a86a00,0 0 6px rgba(255,200,40,.8)}
   body.port .ilerle::before{left:4%}body.port .ilerle::after{right:4%}
   body.port .cubuk{background:linear-gradient(#123a70,#0c2a56)}
   body.port .cubuk u{background:linear-gradient(#fff07a,#ffc21a 55%,#e8930c);box-shadow:0 0 10px rgba(255,200,60,.7),inset 0 2px 0 rgba(255,255,255,.6)}
-  body.port #bIlY{padding:0 14%;white-space:nowrap;overflow:hidden;font-size:clamp(8px,2.6vw,13px);color:#fff;text-shadow:1.5px 0 #0a2550,-1.5px 0 #0a2550,0 1.5px #0a2550,0 -1.5px #0a2550,0 2px 2px rgba(0,0,0,.5)}
+  body.port #bIlY{padding:0 13%;white-space:nowrap;overflow:hidden;font-size:clamp(7px,5.4cqw,13px);letter-spacing:-.02em;color:#fff;text-shadow:1.5px 0 #0a2550,-1.5px 0 #0a2550,0 1.5px #0a2550,0 -1.5px #0a2550,0 2px 2px rgba(0,0,0,.5)}
   #sys button{border:3px solid #e9b84a;background:radial-gradient(circle at 40% 30%,#fffaf0,#f6e2c0);color:#1f4f80;box-shadow:0 3px 0 #a8741f,0 5px 10px rgba(0,30,60,.3)}
 </style>
 </head>
@@ -5878,6 +5878,7 @@ const YONERGE = {
   kur: { e: 'CÜMLE KUR', k: 'İngilizce kelimeleri sırayla yan yana diz' },
   kurDinle: { e: 'DİNLE VE KUR', k: 'Duyduğun kelimeleri sırayla yan yana diz' },
   tanis: { e: 'YENİ KELİME', k: 'Kelimeyi oku, sonra harflerini sırayla diz' },
+  tanisGizli: { e: 'YENİ KELİME', k: 'İngilizcesinin harflerini sırayla diz' },
   anlam: { e: 'İNGİLİZCESİNİ YAZ', k: 'Harfleri sırayla yan yana diz' },
   ters: { e: 'TÜRKÇESİNİ YAZ', k: 'Harfleri sırayla yan yana diz' },
   dinle: { e: 'DİNLE VE YAZ', k: 'Duyduğun kelimenin harflerini sırayla diz' },
@@ -6286,6 +6287,10 @@ function turTanis(it) {
   const R = { tip: 'tanis', w, o, nazik: true };   // tanışma: yanlış harf ceza değil, sıradaki harf gösterilir
   R.hedef = { tur: 'harf', dil: 'en', metin: w.en, parcalar: harfParcalari(w.en, 'en'), pi: 0 };
   R.celHarf = [];
+  if (!D.goster) {   // kariyer: cevap görünmez ve okunmaz (kopya yok); Türkçesine bakıp İngilizcesi dizilir
+    R.gizli = true;
+    R.prompt = { ust: turYonergesi(R, 'tanisGizli'), ana: w.tr, alt: w.pos, tr: true, buyuk: true, ilerleme: true, ses: (b, bs) => Konus.tr(w.tr, { bitti: b, basladi: bs }) };
+  } else
   R.prompt = { ust: turYonergesi(R, 'tanis'), kart: true, en: true, ana: w.en, alt: w.tr + (w.pos ? '  ·  ' + w.pos : ''), ornek: o, ilerleme: true, ses: (b, bs) => Konus.soyle(w.en + (o ? '. ' + o.en : ''), { hiz: 0.85, bitti: b, basladi: bs }) };
   R.giris = () => { Ses.cal('kelime', { ses: 0.6 }); otoOku(R); };
   R.ilkBekle = 1.0;
@@ -7035,9 +7040,10 @@ function tanisYerlestir() {
   const R = G.R, T = G.T;
   R.bitti = true;
   Olay.yay('kelimeTanisildi', { kelime: R.w.en });
-  popup(tt('YENİ KELİME'), T.x + T.cols * T.cw / 2, T.y + T.ch * 0.5, '#9ff0c8', Math.round(L.bh * 0.75), 1.4);
+  popup(R.gizli ? R.w.en + ' = ' + kisaAnlam(R.w.tr) : tt('YENİ KELİME'), T.x + T.cols * T.cw / 2, T.y + T.ch * 0.5, '#9ff0c8', Math.round(L.bh * 0.75), R.gizli ? 2 : 1.4);
+  if (R.gizli) Konus.soyle(R.w.en, { hiz: 0.85 });
   Ses.cal('kelime', { ses: 0.5, hiz: 1.335 });
-  sonra(0.9, sonrakiTur);
+  sonra(R.gizli ? 1.6 : 0.9, sonrakiTur);
 }
 
 /* ---------------- kombo, öfke ve güçler ---------------- */
@@ -7317,12 +7323,13 @@ function dizDokun(R, h) {
   if (dizKalan(R).indexOf(K.txt) < 0) {   // cümlede (kelimede) olmayan karo: uçmaz
     K.err = 0.9; Ses.cal('geri', { ses: 0.6 });
     const p = karoMerkez(K);
+    if (harfHakli(R)) ptHakYanlis(R, p.x, p.y);   // kelime turu: yanlış harf
     if (D.ilkCumle || R.nazik) { if (D.ilkCumle) ilkUyar(tt('Bu kelime cümlede yok. Parlayan kelimeye dokun.')); else popup(tt('Bu harf kelimede yok'), p.x, p.y - T.ch * 0.7, '#ffcf8a', Math.round(L.bh * 0.55), 1.1); return; }
     rehberT = 0; rehberBos = 0; rehberGoster('tuzak');
     hataYap({ x: p.x, y: p.y, txt: K.txt }, tt(R.hedef.tur === 'harf' ? 'BU HARF YOK!' : 'BU KELİME YOK!'), R.tip === 'kur' ? tt('"{k}" bu cümleye girmez.', { k: K.txt }) : '');
     if (R.tip === 'kur') cumleHataKaydi(R, K.txt, dizSiradaki(R) || '', tt('"{k}" bu cümleye girmez.', { k: K.txt }));
     else testHatasi(K.txt);
-    ptHakYanlis(R, p.x, p.y);   // patlat.js: yanlış doğru(ları) götürür
+    if (!harfHakli(R)) ptHakYanlis(R, p.x, p.y);   // patlat.js: yanlış doğru(ları) götürür (kelime turunda yukarıda verildi)
     return;
   }
   const i = dizSiradakiIndeks(R), p = karoMerkez(K);
@@ -7331,6 +7338,11 @@ function dizDokun(R, h) {
   R.diz.yuva[i] = K; R.bosT = 0; G.ipucu = null;
   Ses.cal('kay', { ses: 0.6 }); Ses.nota(i, 0.35);
   // patlat.js: cümlede doğru yere konan her kelime anında +1 HAMLE (aynı kutucuk için bir kez)
+  if (harfHakli(R)) {   // kelime turu: doğru yere konan harf (kutucuk başına bir kez) yarım hak; yanlış yere konan harf ceza
+    const g = dizGeo(R), k = g && g.kutu[i], hx = k ? k.x + k.w / 2 : p.x, hy = k ? k.y : p.y;
+    if (K.txt === hedefDizi(R)[i]) { const v = R.diz.hakVerildi || (R.diz.hakVerildi = {}); if (!v[i]) { v[i] = 1; ptHakDogru(R, hx, hy); } }
+    else ptHakYanlis(R, hx, hy);
+  }
   if (R.tip === 'kur' && K.txt === hedefDizi(R)[i]) { const v = R.diz.hakVerildi || (R.diz.hakVerildi = {}); if (!v[i]) { v[i] = 1; const g = dizGeo(R), k = g && g.kutu[i]; ptHakDogru(R, k ? k.x + k.w / 2 : p.x, k ? k.y : p.y); } }
   if (D.ilkCumle && ilkDurum) ilkDurum.adim = dizDolu(R);
   kaskadBaslat();   // boşalan yer yukarıdan dolar
@@ -7393,8 +7405,7 @@ function dizDogru(R, orta) {
     if (R.tip === 'kur') dizCumleBitti(R); else if (R.tip === 'tanis') tanisYerlestir(); else testDogru(orta.x, orta.y);
   };
   // patlat.js: hamle hakkı. Cümlede her doğru kelime yerleşirken +1 aldı (dizDokun); kelime sorusunda bilinen her 2 kelime 1 hak.
-  if (!ptHakVar(R) || (R.tip !== 'kur' && R.tip !== 'test')) { R.diz.faz = 'bitti'; bitir(); return; }
-  if (R.tip === 'test') ptHakDogru(R, orta.x, orta.y);
+  if (!ptHakVar(R) || (R.tip !== 'kur' && !harfHakli(R))) { R.diz.faz = 'bitti'; bitir(); return; }
   if ((D.hak || 0) < 1) { R.diz.faz = 'bitti'; bitir(); return; }   // tam hak yok (kelime: ikinci doğruyu bekle; yanlışın telafisi)
   if (R.tip === 'kur') dizCumleSkor(R, orta);
   R.diz.faz = 'patlat'; R.bekleyen = [];
@@ -7407,7 +7418,7 @@ function dizYanlis(R, orta, yazi, need) {
   hataYap({ x: orta.x, y: orta.y, txt: metin }, tt(R.tip === 'kur' ? 'CÜMLE YANLIŞ!' : 'KELİME YANLIŞ!'), '');
   gostergeEkle(1);   // yanlış cümle: toplam 2 dilim
   dizJeton(-DIZ_JETON.yanlis, orta.x, orta.y - L.bh * 0.6);
-  ptHakYanlis(R, orta.x, orta.y);   // patlat.js: yanlış cevap doğru(ları) götürür (doğru yerdeki kelimeler +1'ini yerleşirken aldı)
+  if (!harfHakli(R)) ptHakYanlis(R, orta.x, orta.y);   // kelime turunda ceza yanlış harf konunca verildi · patlat.js: yanlış cevap doğru(ları) götürür (doğru yerdeki kelimeler +1'ini yerleşirken aldı)
   duzeltme('✔ ' + (R.tip === 'kur' ? R.s.en : R.hedef.metin || dogruMetin), true, 3.5);
   if (R.tip === 'kur') {
     cumleHataKaydi(R, metin, dogruMetin, tt('Doğrusu: {c}', { c: R.s.en }));
@@ -7553,6 +7564,7 @@ const ILKKEZ = {
   sav: 'Alttaki cümlede bir hata var. Yanlış kelimeye dokun, sonra tahtadan doğrusuna dokun. Fazla kelimeyse sadece ona dokun.',
   harf: 'Kelimenin harflerine sırayla dokun, sonra HAZIRIM’a bas.',
   tanis: 'Yeni kelime! Kartı oku, sonra harflerine sırayla dokun.',
+  tanisGizli: 'Yeni kelime! Türkçesine bak, İngilizcesinin harflerine sırayla dokun. Her 2 doğru harf 1 hak.',
   gosterge: 'Soldaki tüp hata göstergesi: yanlış yaptıkça dolar, tamamen dolarsa bölüm biter. Altındaki sayı kalan süre.',
   guc: 'Alttaki YAVAŞ süreyi yavaşlatır, JOKER bir kelimenin Türkçesini gösterir. Kullanmak için dokun.',
   bomba: 'CÜMLE BOMBASI hazır! Dokun: işe yaramayan karolar patlar.',
@@ -7586,7 +7598,7 @@ function rehberTik(dt) {
   if (R.diz && (R.diz.faz === 'bonus' || R.diz.faz === 'patlat')) return;   // patlatma tahtası kendi ipucunu gösterir
   if (R.diz && dizTamamMi(R)) { rehberGoster('hazirim'); return; }
   if (R.tip === 'sav') { rehberGoster('sav'); return; }
-  if (R.tip === 'tanis') { rehberGoster('tanis'); return; }
+  if (R.tip === 'tanis') { rehberGoster(R.gizli ? 'tanisGizli' : 'tanis'); return; }
   if (R.tip === 'test') { rehberGoster('harf'); return; }
   if (R.tip === 'kur' && rehberGoster('kur')) return;
   if (R.diz && dizDolu(R) >= 2 && rehberGoster('geri')) return;
@@ -7741,7 +7753,8 @@ function ptEnRenk(g, haric) {
 }
 
 /* ---------------- açma / kapama ---------------- */
-const ptHakVar = R => !!D && !D.ilkCumle && !D.st && !(R && R.nazik);
+const ptHakVar = R => !!D && !D.ilkCumle && !D.st && !(R && R.nazik && !R.gizli);
+const harfHakli = R => !!R && (R.tip === 'test' || (R.tip === 'tanis' && !!R.gizli)) && ptHakVar(R);   // kelime turu: her 2 doğru harf 1 hak
 const ptSureli = () => !!(D && D.online);   // süre yalnız online yarışta
 function ptHakEkle(n) { D.hak = Math.round(((D.hak || 0) + n) * 2) / 2; return D.hak; }
 const ptHakYazi = n => n % 1 ? (n >= 1 ? Math.floor(n) + '½' : '½') : String(n);
@@ -7750,7 +7763,7 @@ const ptHakYazi = n => n % 1 ? (n >= 1 ? Math.floor(n) + '½' : '½') : String(n
      "YANLIŞ: 1 DOĞRUNU GÖTÜRDÜ" ve sonraki 1 doğru kelime hamle vermez (D.hakCeza).
    · Kelime: 1. doğru "1 HAMLEYE 1 KELİME KALDI", 2. doğru "+1 HAMLE KAZANDIN". Yanlış (olmayan harf ya da yanlış kelime):
      "YANLIŞ: 2 DOĞRUNU GÖTÜRDÜ" ve sonraki 2 doğru kelime hamle vermez. */
-const PT_CEZA = { kur: 1, test: 2 };
+const PT_CEZA = { kur: 1, test: 2, tanis: 2 };
 // hamle yazısı: kutucukların hemen altındaki boş alanda (karoların üstünde okunmuyordu), kalın konturla
 function ptHakYazisi(m, x, y, col, boy) {
   const g = G.R && G.R.diz ? dizGeo(G.R) : null, yy = g ? g.alt + L.bh * 0.55 : y;
@@ -7760,16 +7773,19 @@ function ptHakYazisi(m, x, y, col, boy) {
 function ptHakDogru(R, x, y) {
   if (!ptHakVar(R) || !PT_CEZA[R.tip]) return;
   if ((D.hakCeza || 0) > 0) {   // yanlışın telafisi: bu doğru hamle vermez
-    D.hakCeza--; ptHakYazisi(D.hakCeza ? tt('Telafi: {n} doğru daha hamle vermez', { n: D.hakCeza }) : tt('Telafi edildi: sonraki doğrular hamle verir'), x, y, '#ffcf8a', 0.5); return;
+    D.hakCeza--;
+    if (R.tip !== 'kur') ptHakYazisi(D.hakCeza ? tt('Yanlış harften sonra: {n} doğru harf daha hak vermez', { n: D.hakCeza }) : tt('Telafi edildi: sonraki doğru harfler hak verir'), x, y, '#ffcf8a', 0.5);
+    else ptHakYazisi(D.hakCeza ? tt('Telafi: {n} doğru daha hamle vermez', { n: D.hakCeza }) : tt('Telafi edildi: sonraki doğrular hamle verir'), x, y, '#ffcf8a', 0.5); return;
   }
   if (R.tip === 'kur') { ptHakEkle(1); ptHakYazisi(tt('+1 HAMLE'), x, y, '#3dff7a', 0.85); Ses.cal('kelime', { ses: 0.35, hiz: 1.6 }); return; }
   const h = ptHakEkle(0.5);
-  if (h % 1) ptHakYazisi(tt('1 HAMLEYE 1 KELİME KALDI'), x, y, '#9dffbf', 0.62);
-  else { ptHakYazisi(tt('+1 HAMLE KAZANDIN'), x, y, '#3dff7a', 0.8); Ses.cal('kelime', { ses: 0.4, hiz: 1.6 }); }
+  if (h % 1) ptHakYazisi(tt('+1 HAK İÇİN BİR HARFE İHTİYACIN VAR'), x, y, '#9dffbf', 0.55);
+  else { ptHakYazisi(tt('+1 HAK KAZANDIN'), x, y, '#3dff7a', 0.8); Ses.cal('kelime', { ses: 0.4, hiz: 1.6 }); }
 }
 function ptHakYanlis(R, x, y) {
   if (!ptHakVar(R) || !PT_CEZA[R.tip]) return;
   const n = PT_CEZA[R.tip]; D.hakCeza = (D.hakCeza || 0) + n;
+  if (R.tip !== 'kur') { D.hak = Math.floor(D.hak || 0); D.hakCeza = n; ptHakYazisi(tt('YANLIŞ HARF: SONRAKİ {n} DOĞRU HAK VERMEZ', { n }), x, y - L.bh * 0.8, '#ff6b6b', 0.55); return; }   // yarım hak gider, ceza birikmez
   ptHakYazisi(tt('YANLIŞ: {n} DOĞRUNU GÖTÜRDÜ', { n }), x, y - L.bh * 0.8, '#ff6b6b', 0.62);
 }
 function ptAc(R, bitti) {
@@ -7779,7 +7795,7 @@ function ptAc(R, bitti) {
   ptDom(); PT.el.classList.add('acik'); PT.el.classList.toggle('sureli', PT.sureli); ptBoyutla(true); ptHudYaz();
   if (typeof rehberEl !== 'undefined' && rehberEl) { rehberEl.classList.remove('show'); rehberT = 0; }   // ilk kez baloncuğu tahtanın üstünde kalmasın
   ptYaziEkle(tt('{n} HAMLE!', { n: Math.floor(D.hak) }), PT_SUT / 2, PT_SAT / 2 - 0.4, '#ffe066', 1.25, 1.4);
-  ptYaziEkle(tt(R && R.tip === 'kur' ? 'Bildiğin her kelime 1 hamle' : 'Bildiğin her 2 kelime 1 hamle'), PT_SUT / 2, PT_SAT / 2 + 0.55, '#bff6ff', 0.55, 1.6);
+  ptYaziEkle(tt(R && R.tip === 'kur' ? 'Bildiğin her kelime 1 hamle' : 'Doğru koyduğun her 2 harf 1 hak'), PT_SUT / 2, PT_SAT / 2 + 0.55, '#bff6ff', 0.55, 1.6);
   Ses.cal('yukselis', { ses: 0.6 });
 }
 function ptKapat(sessiz) {
