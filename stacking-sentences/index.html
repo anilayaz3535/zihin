@@ -9703,7 +9703,10 @@ let ilkDurum = null;   // { adim: yerleşen kelime sayısı, blok, bekleT, ipucu
 // Karşılama yalnız telefonda hiç profil ve eski kayıt yokken gösterilir
 function ilkGosterilsinMi() { return !profiller.liste.length && !eskiKayitVarMi(); }
 // Profil yoksa nereye: ilk kez açılıyorsa karşılama, değilse isim formu
-function profilsizAc() { if (ilkGosterilsinMi()) ilkKarsila(); else profilYeniAc(); }
+function profilsizAc() {
+  if (!profiller.liste.length) { profilOlustur(tt('Oyuncu')); profilDegisti(); acilisAc(); return; }   // ilk açılış: doğrudan ana menü
+  profilYeniAc();
+}
 
 // Rehber cümlesi: ilk bölümün 3 (yoksa 4) kelimelik ilk cümlesi
 function ilkCumleSec() {
