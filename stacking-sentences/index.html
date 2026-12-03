@@ -1767,6 +1767,70 @@
 .mg-tok{display:flex;align-items:center;gap:8px}.mg-tok span{display:flex;flex-direction:column;width:118px;font-size:13px}.mg-tok span small{font-size:11px;opacity:.85}
 .mg-tok em{font-style:normal;font-weight:700;width:38px;text-align:right}.mg-tok .dk-al{min-width:70px;padding:6px 8px;font-size:13px}
 #akv-ov .ak-tok .tok-bar,.mg-yem-kutu>.tok-bar{flex:none;width:100%}
+@media (orientation: portrait) {   /* dikey ekran (telefon): kenar boşluksuz tam ekran; yatayda ortalı panel kalır */
+/* Mevcut akvaryum görsellerini değiştirmeden kenar boşluksuz tam ekran yerleşim (v4) */
+#akv-ov.tema.video-zemin .ak-tank {
+  background: transparent !important;
+}
+
+#akv-ov.tema {
+  --pw: 100vw;
+  --s: calc(100vw / var(--tw));
+  --px: 0px;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 100vh;
+  background: #061b29 var(--arka) center / cover no-repeat;
+}
+
+#akv-ov.tema .ak-tank {
+  left: 0 !important;
+  right: 0 !important;
+  width: 100vw !important;
+  height: 100% !important;
+  background: transparent;
+  box-shadow: none;
+}
+
+#akv-ov .ak-tema-ic {   /* su sahnesi: tam genişlik, ekran yüksekliği boyunca (çerçevenin altına taşar, boşluk kalmaz) */
+  position: absolute;
+  left: calc(var(--s) * var(--icl));
+  right: calc(var(--s) * var(--icr));
+  top: calc(var(--s) * var(--ict));
+  bottom: calc(var(--s) * var(--icb));
+  width: auto;
+  height: auto;
+  background: var(--ic) center / cover no-repeat;
+  border-radius: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#akv-ov .ak-tema-cer {
+  position: absolute;
+  inset: 0;
+  left: 0;
+  width: 100vw;
+  height: 100%;
+  right: auto;
+  z-index: 3;
+  pointer-events: none;
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: transparent;
+  border-width: calc(var(--s) * var(--T)) calc(var(--s) * var(--R)) calc(var(--s) * var(--B)) calc(var(--s) * var(--L));
+}
+
+#akv-ov.tema #ak-geri {
+  left: calc(var(--s) * var(--bl));
+  z-index: 6;
+}
+
+#akv-ov.tema #ak-kol {
+  left: calc(100vw - var(--s) * var(--br));
+  z-index: 6;
+}
+}
 .ak-yem-yeni{animation:akYemSerp .35s ease-out}@keyframes akYemSerp{0%{opacity:0;scale:.2}60%{opacity:1;scale:1.5}100%{scale:1}}
 #akv-ov .ak-yem{width:13px;height:13px;left:-6px;top:-6px}
 /* tokluk kapsülü (akvaryumu kapatmaz) + tank çerçevesi düğmelerin önüne geçmez */
@@ -13119,7 +13183,8 @@ function akvaryumAc(boy, o) {
     ${o.misafir ? '' : '<div class="ak-tok" id="ak-tok"></div>'}
     <div class="ak-mesaj" id="ak-mesaj"></div>
     <div class="ak-kol-panel" id="ak-kol-panel" hidden><div class="ak-kol-ic"><h3>📖 ${tt('{a} · koleksiyon', { a: tt(A.ad) })}</h3><div class="akv-koleksiyon">${koleksiyon}</div><button class="sec" id="ak-kol-kapat">${tt('KAPAT')}</button></div></div>`;
-  ov2.classList.add('video-zemin'); ov2.querySelector('#ak-tank').style.background = `#0d5a86 url(${AKV_ZEMIN_VIDEO}) center top / cover no-repeat`;
+  ov2.classList.add('video-zemin');   // eski su/bitki/kum süsleri gizli
+  if (!TR) ov2.querySelector('#ak-tank').style.background = `#0d5a86 url(${AKV_ZEMIN_VIDEO}) center top / cover no-repeat`;   // temalıda video zemini temayı ezmesin
   ov2.querySelectorAll('.ak-alt .akv-durum').forEach(el => {   // yazı kutuları kapatılabilir
     const k = el.textContent.trim().slice(0, 60); if (AKV_YAZI_KAPALI[k]) { el.remove(); return; }
     const x = document.createElement('button'); x.className = 'ak-x'; x.textContent = '✕'; x.setAttribute('aria-label', tt('Kapat'));
@@ -13132,9 +13197,12 @@ function akvaryumAc(boy, o) {
   AK = { ov: ov2, tank, kat, yemKat: $('#ak-yem-kat'), balik: [], yem: [], yemMod: !!o.yem, doyan: 0, t0: performance.now(), son: performance.now(), raf: 0, aclar, bitti: false, ilkYem: false };
   const W0 = tank.clientWidth, H0 = tank.clientHeight;
   AK.kl = 0; AK.kr = 0;   // temalı akvaryumda balıklar çerçevenin içinde yüzer
-  if (TR) { const s = W0 / TR.g.W; AK.kl = TR.g.win[0] * s; AK.kr = (TR.g.W - TR.g.win[2]) * s; }
+  if (TR) {   // tank tam genişlikte; tema paneli ortada (--pw), kenar boşluğu --px
+    const pw = window.innerHeight >= window.innerWidth ? W0 : Math.min(W0, window.innerHeight * TR.g.W / (TR.g.H || 768)), px = (W0 - pw) / 2, s = pw / TR.g.W;   // dikeyde tam genişlik, yatayda ortalı panel
+    AK.kl = px + TR.g.win[0] * s; AK.kr = px + (TR.g.W - TR.g.win[2]) * s; AK.temaS = s;
+  }
   { const alt = ov2.querySelector('.akv-sekmeler') || ov2.querySelector('.ak-alt'), tr = tank.getBoundingClientRect(); AK.taban = alt ? Math.min(H0 - 26, alt.getBoundingClientRect().top - tr.top - 6) : H0 - 26; if (AK.taban < H0 * 0.45) AK.taban = H0 - 26; AK.tabanNormal = AK.taban; AK.tabanTam = H0 - 26; }
-  if (TR) AK.tabanTam = Math.min(AK.tabanTam, H0 - (TR.g.H - TR.g.win[3]) * (W0 / TR.g.W) - 4);   // tam ekranda dip canlıları çerçevenin üstünde
+  if (TR) AK.tabanTam = Math.min(AK.tabanTam, H0 - (TR.g.H - TR.g.win[3]) * (AK.temaS || W0 / TR.g.W) - 4);   // tam ekranda dip canlıları çerçevenin üstünde
   akSusYerles();
   bireyler.forEach((b, i) => {
     const el = document.createElement('span'); const yeni = o.yeni === b.id && !AK.balik.some(f => f.yeni);
@@ -13828,7 +13896,7 @@ function tankCerHtml(boy) {   // çerçeve: köşeler olduğu gibi, yan çubukla
 function tankStilUygula(ov, t) {
   const R = TANK_RESIM[t], g = R.g, S = TANK_STIL[t] || TANK_STIL.klasik;
   const v = {
-    '--tw': g.W, '--T': g.T, '--R': g.R, '--B': g.B, '--L': g.L,
+    '--tw': g.W, '--th-ref': g.H || 768, '--wt': g.win[1], '--wh': g.win[3] - g.win[1], '--T': g.T, '--R': g.R, '--B': g.B, '--L': g.L,
     '--wl': g.win[0], '--wr': g.W - g.win[2], '--icl': g.ic[0], '--ict': g.ic[1], '--icr': g.W - g.ic[2], '--icb': g.H - g.ic[3],
     '--bl': g.btnL[0], '--br': g.W - g.btnR[0], '--bd': g.btnL[2] * 2,
     '--tl': g.title[0], '--tt': g.title[1], '--tg': g.title[2] - g.title[0], '--th': g.title[3] - g.title[1],
