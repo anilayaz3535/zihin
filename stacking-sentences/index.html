@@ -1596,6 +1596,11 @@
   .ak-paylas{border-color:#7dffb0!important;color:#eafff2!important}
   .akp-resim{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:14px;border:2px solid rgba(255,255,255,.3);margin:4px 0 6px;background:#0d5a86}
   .pz-modal a.sec{display:inline-block;text-decoration:none}
+  /* Canlı akvaryum paylaşımı / misafir görünüm (3 Aralık 2026) */
+  .ak-misafir{flex-basis:100%;text-align:center;font-weight:800;font-size:13px;color:#fff6d8;text-shadow:0 2px 4px rgba(0,30,60,.8)}
+  .akv-gor-btn{display:block;margin:8px auto 4px}
+  .prof-sat{display:flex;gap:6px;align-items:stretch}.prof-sat .profil-btn{flex:1;min-width:0}
+  .prof-akv{flex:0 0 auto;margin:0!important;padding:0 14px!important;font-size:22px!important}
 
   /* ---------- TEMA (2 Aralık 2026, kullanıcının örnek ekranı): tam genişlik alt panel, lacivert / altın düğmeler ---------- */
   body.port .pw-sahne{aspect-ratio:1086/376}
@@ -9338,8 +9343,8 @@ function onlineMesaj(o) {
     const r = OD.rakip;
     if (r && r.cid !== o.c && Date.now() - r.son < 15000) { Ag.gonder({ t: 'dolu', hedef: o.c }); return; }
     const yeni = !r || r.cid !== o.c;
-    OD.rakip = { cid: o.c, ad: rakipAdi(o.ad, o.c), son: Date.now(), b: typeof o.b === 'string' && balikBul(o.b) ? o.b : null };
-    Ag.gonder({ t: 'oda', hedef: o.c, ad: OD.ad, lvl: OD.lvl, mod: OD.mod, b: onlineBalik });
+    OD.rakip = { cid: o.c, ad: rakipAdi(o.ad, o.c), son: Date.now(), b: typeof o.b === 'string' && balikBul(o.b) ? o.b : null, akv: typeof o.akv === 'string' ? o.akv.slice(0, 1500) : null };
+    Ag.gonder({ t: 'oda', hedef: o.c, ad: OD.ad, lvl: OD.lvl, mod: OD.mod, b: onlineBalik, akv: akvKod() });
     if (yeni) {
       Ses.cal('yukselis', { ses: 0.5 }); if (ekran === 'oda') lobiGuncelle();
       if (OD.oto) setTimeout(() => { if (OD.rol === 'ev' && OD.rakip && ekran === 'oda' && !OD.mac) macBaslatEv(); }, 1500);   // hızlı eşleşme: maç kendiliğinden
@@ -9349,7 +9354,7 @@ function onlineMesaj(o) {
   if (o.t === 'oda') {
     if (OD.rol !== 'misafir' || OD.rakip) return;
     clearInterval(OD.araT); OD.araT = null;
-    OD.rakip = { cid: o.c, ad: rakipAdi(o.ad, o.c), son: Date.now(), b: typeof o.b === 'string' && balikBul(o.b) ? o.b : null }; OD.lvl = SEVIYELER.indexOf(o.lvl) >= 0 ? o.lvl : 'A1'; OD.mod = o.mod === 'strateji' ? 'strateji' : 'hiz';
+    OD.rakip = { cid: o.c, ad: rakipAdi(o.ad, o.c), son: Date.now(), b: typeof o.b === 'string' && balikBul(o.b) ? o.b : null, akv: typeof o.akv === 'string' ? o.akv.slice(0, 1500) : null }; OD.lvl = SEVIYELER.indexOf(o.lvl) >= 0 ? o.lvl : 'A1'; OD.mod = o.mod === 'strateji' ? 'strateji' : 'hiz';
     Ses.cal('yukselis', { ses: 0.5 });
     if (ekran === 'oda') lobiGuncelle();
     return;
@@ -9399,7 +9404,7 @@ function odaAra() {
   const gonder = () => {
     if (OD.rakip) { clearInterval(OD.araT); OD.araT = null; return; }
     if (Date.now() > OD.araBitis) { clearInterval(OD.araT); OD.araT = null; const k = OD.kod; odadanCik(true); onlineAc(tt('“{k}” kodlu açık bir oda bulunamadı. Kodu kontrol et; arkadaşın odayı açık tutsun.', { k })); return; }
-    Ag.gonder({ t: 'ara', ad: OD.ad, b: onlineBalik });
+    Ag.gonder({ t: 'ara', ad: OD.ad, b: onlineBalik, akv: akvKod() });
   };
   gonder(); OD.araT = setInterval(gonder, 1500);
 }
@@ -9436,12 +9441,13 @@ function macBaslatEv() {
 function macBaslat(mac, lvl, cum, tur) {
   const kel = tur === 'kelime', liste = cum.filter(a => Array.isArray(a) && (kel ? wAl(a) : sAl(a)));
   if (!liste.length) { not(tt('Maç başlatılamadı.')); return; }
+  if (AK) akvKapat(); AKV_MISAFIR = null;   // rakibin akvaryumuna bakılırken maç başladı
   if (!onlineBalikVar()) { odadanCik(true); onlineBalikAc(tt('Bu balık artık akvaryumunda yok. Başka bir balık seç.')); return; }
   const ab = akv(), bid = onlineBalik; ab.b[bid]--; if (!ab.b[bid]) delete ab.b[bid]; kaydet();   // balık ortaya konur
   if (G.state === 'paused') G.state = 'over';
   Konus.sus();
   dojoBaslat({ id: 'online', lvl, ad: 'Online', world: tt('Online kapışma'), n: 0 },
-    { online: { mac, liste, tur: kel ? 'kelime' : 'cumle', i: 0, t0: 0, benim: null, karar: null, sonDurum: '', durumT: 0, rakip: { ad: OD.rakip ? OD.rakip.ad : 'Rakip', cumle: 0, skor: 0, yigin: 0, sonuc: null }, balik: bid,
+    { online: { mac, liste, tur: kel ? 'kelime' : 'cumle', i: 0, t0: 0, benim: null, karar: null, sonDurum: '', durumT: 0, rakip: { ad: OD.rakip ? OD.rakip.ad : 'Rakip', cumle: 0, skor: 0, yigin: 0, sonuc: null }, balik: bid, rakipAkv: OD.rakip && OD.rakip.akv || null,
       rbalik: OD.bot ? (OD.botBalik && balikBul(OD.botBalik) ? OD.botBalik : bid) : OD.rakip && OD.rakip.b && balikBul(OD.rakip.b) ? OD.rakip.b : bid } });   // rakibin ortaya koyduğu balık
   Ses.muzik('duello');   // kafe müziği (28 Kasım 2026, kullanıcı isteği: elektronik 'hiz' parçası yerine)
 }
@@ -9639,7 +9645,7 @@ function pazarDur() {
 function pazarYay() {
   if (!PZ.aktif) return;
   if (ekran !== 'pazar') { pazarDur(); return; }
-  if (PZ.ilan) Ag.gonder({ t: 'ilan', b: PZ.ilan.b, tur: PZ.ilan.tur, lvl: pzLvl() });
+  if (PZ.ilan) Ag.gonder({ t: 'ilan', b: PZ.ilan.b, tur: PZ.ilan.tur, lvl: pzLvl(), akv: akvKod() });
   let degisti = false; Object.keys(PZ.ilanlar).forEach(c => { if (Date.now() - PZ.ilanlar[c].son > PZ_DUS) { delete PZ.ilanlar[c]; degisti = true; } });
   if (degisti) pazarCiz(); else pazarAgCiz();
   // bilgisayar da teklif eder (ilan bir süre cevapsız kalırsa, bir kez)
@@ -9655,7 +9661,7 @@ function pazarMesaj(o) {
   if (o.t === 'ilan') {
     if (typeof o.b !== 'string' || !balikBul(o.b)) return;
     const yeni = !PZ.ilanlar[o.c] || PZ.ilanlar[o.c].b !== o.b || PZ.ilanlar[o.c].tur !== o.tur;
-    PZ.ilanlar[o.c] = { c: o.c, b: o.b, tur: o.tur === 'kelime' ? 'kelime' : 'cumle', lvl: SEVIYELER.indexOf(o.lvl) >= 0 ? o.lvl : 'A1', ad: takmaAd(o.c), son: Date.now() };
+    PZ.ilanlar[o.c] = { c: o.c, b: o.b, tur: o.tur === 'kelime' ? 'kelime' : 'cumle', lvl: SEVIYELER.indexOf(o.lvl) >= 0 ? o.lvl : 'A1', ad: takmaAd(o.c), son: Date.now(), akv: typeof o.akv === 'string' ? o.akv.slice(0, 1500) : null };
     if (yeni) pazarCiz();
     return;
   }
@@ -9724,8 +9730,12 @@ function ilanAc(x) {
   const m = pzModal(`<div class="pz-buyuk" style="--n:${N.renk}"><i style="filter:${balikFiltre(b)}">${b.e}</i><b>${esc(tt(b.ad))}</b><small>${tt(N.ad)}</small></div>
     <p class="pz-sahip">${x.bot ? '🤖' : '🟢'} ${esc(x.ad)} · ${tt('Maç')}: ${pzTur(x.tur)} · ${x.lvl}</p>
     <p class="pz-not">${tt('Karşılığında kendi balıklarından birini öner. Kabul edilirse maç hemen başlar; kazanan, kaybedenin balığını alır.')}</p>
-    <button class="big" data-teklif>💱 ${tt('TEKLİF ET')}</button><button class="sec" data-kapat>${tt('KAPAT')}</button>`, 'ilan');
+    <button class="big" data-teklif>💱 ${tt('TEKLİF ET')}</button><button class="sec" data-akv>🐠 ${tt('Akvaryumunu gör')}</button><button class="sec" data-kapat>${tt('KAPAT')}</button>`, 'ilan');
   m.querySelector('[data-kapat]').onclick = () => { Ses.cal('tik', { ses: 0.3 }); m.remove(); };
+  m.querySelector('[data-akv]').onclick = () => {
+    if (!x.bot && !x.akv) { not(tt('Bu oyuncunun akvaryumu görünemiyor (eski sürüm).')); return; }
+    sesAc(); m.remove(); pazarDur(); akvMisafirAc(x.bot ? { ad: x.ad, bot: true } : { ad: x.ad, kod: x.akv }, () => pazarAc());
+  };
   m.querySelector('[data-teklif]').onclick = () => {
     m.remove();
     if (!x.bot && !PZ.ilanlar[x.c]) { not(tt('Bu balık artık pazarda değil.')); pazarCiz(); return; }
@@ -9989,6 +9999,7 @@ function lobiGuncelle() {
   const vs = $('#oda-vs');
   if (vs) vs.innerHTML = vsHtml(oyuncuHtml(benimAd(), { renk: '#ffc83d', alt: tt('Sen') }),
     OD.rakip ? oyuncuHtml(OD.rakip.ad, { renk: '#ff7a96', alt: OD.rakip.b && balikBul(OD.rakip.b) ? balikBul(OD.rakip.b).e + ' ' + esc(tt(balikBul(OD.rakip.b).ad)) : tt('✔ hazır') }) : oyuncuHtml(tt(OD.rol === 'ev' ? 'Bekleniyor…' : 'Oda aranıyor…'), { bekle: true, renk: '#8a7a94' }));
+  if (vs && OD.rakip && OD.rakip.akv) { vs.insertAdjacentHTML('beforeend', `<button class="sec akv-gor-btn" id="oda-akv">🐠 ${tt('{ad} adlı oyuncunun akvaryumu', { ad: esc(OD.rakip.ad) })}</button>`); $('#oda-akv').onclick = () => { sesAc(); const r = OD.rakip; if (r) akvMisafirAc({ ad: r.ad, kod: r.akv }, () => { if (OD.kod) lobiAc(); else onlineAc(); }); }; }
   const b = $('#oda-basla'); if (b) { b.disabled = !OD.rakip; b.classList.toggle('hazir', !!OD.rakip); }
   const ly = $('#oda-lvl-yazi'); if (ly) ly.textContent = OD.lvl + ' · ' + seviyeAd(OD.lvl);
   const lb = $('#oda-lvl-bas'); if (lb) lb.textContent = OD.lvl;
@@ -10007,6 +10018,7 @@ function onlineSonucGoster() {
   goster(`<div class="go ${kaz ? 'zafer' : ''}" style="font-size:clamp(34px,10vw,54px)">${tt(kaz ? 'KAZANDIN!' : 'KAYBETTİN')}</div>
     <div class="sonuc-alt">⚡ ${tt('HIZ')} · ${D.r.lvl} · ${o.karar.neden}</div>
     ${vsHtml(oyuncuHtml(benimAd(), { renk: '#ffc83d', kaz, alt: b.sonuc === 'tamam' ? '⏱ ' + sure(b) : '' }), oyuncuHtml(r.ad, { renk: '#ff7a96', bot: OD.bot, kaz: !kaz, alt: r.sonuc === 'tamam' ? '⏱ ' + sure(r) : '' }))}
+    ${OD.bot || o.rakipAkv ? `<button class="sec akv-gor-btn" id="os-rakip-akv">🐠 ${tt('{ad} adlı oyuncunun akvaryumu', { ad: esc(r.ad) })}</button>` : ''}
     <div class="kiyas-kutu">
       ${kiyasSatir(tt('Cümle'), b.cumle || 0, r.cumle || 0, (b.cumle || 0) + '/' + top, (r.cumle || 0) + '/' + top)}
       ${kiyasSatir(tt('Skor'), b.skor || 0, r.skor || 0, b.skor || 0, r.skor || 0)}
@@ -10022,6 +10034,7 @@ function onlineSonucGoster() {
   if (typeof emoYerlestir === 'function') emoYerlestir();   // emoji düğmesi hemen yerine
   const op = $('#os-paylas'); if (op) op.onclick = () => paylas(`Stacking Sentences · 🏁 ⚡ ${tt('HIZ')} · ${D.r.lvl}\n🏆 ${tt('Online maçı kazandım!')} ${(b.cumle || 0)}/${top} · ⭐ ${b.skor || 0}\n${tt('Sen de bana karşı oyna:')} ${OYUN_URL}`);
   const oa = $('#os-akv'); if (oa) oa.onclick = () => { const id = o.rbalik || o.balik; odadanCik(); akvaryumAc(null, { yeni: id }); };
+  const ora = $('#os-rakip-akv'); if (ora) ora.onclick = () => { sesAc(); const bot = OD.bot, ad = r.ad; akvMisafirAc(bot ? { ad, bot: true } : { ad, kod: o.rakipAkv }, () => { odadanCik(); onlineAc(); }); };
   const t = $('#os-tekrar'); if (t) t.onclick = () => { if (onlineYol === 'pazar') { odadanCik(); pazarAc(); return; } if (!onlineBalikVar()) { odadanCik(); onlineBalikAc(tt('Bu balığın kalmadı. Başka bir balık seç.')); return; } if (OD.bot) { botMacBaslat('hiz', D.r.lvl); return; } D = null; lobiAc(); };
   $('#os-cik').onclick = () => { odadanCik(); onlineAc(); };
 }
@@ -12710,7 +12723,9 @@ const AKVARYUMLAR = [
 const BALIK_ODUL_MOD = ['bolum', 'kelime'], BALIK_BIRIKIM = 9, AKV_GOSTER = 20, AKV_TUR = 10;   // akvaryumda en çok 20 canlı, yalnız sıradaki ilk 10 türden
 const balikBul = id => BALIKLAR.find(b => b.id === id);
 const balikFiltre = b => `hue-rotate(${b.h || 0}deg)${b.s ? ` saturate(${b.s})` : ''}`;
+var AKV_MISAFIR = null;   // başkasının akvaryumu açıkken onun verisi (salt okunur görünüm)
 function akv() {
+  if (AKV_MISAFIR) return AKV_MISAFIR;
   const a = kayit.akvaryum || (kayit.akvaryum = { b: {}, bekleyen: 0, toplam: 0, ilk: null, kontrol: null, kayip: 0 });
   if (!a.v2) {   // emoji balıklardan 100 canlıya geçiş: sayılar korunur
     const yeni = {}, sira = {};
@@ -12733,8 +12748,9 @@ function akv() {
 const akvAdet = boy => BALIKLAR.filter(b => !boy || b.boy === boy).reduce((t, b) => t + (akv().b[b.id] || 0), 0);
 const akvTurSay = () => BALIKLAR.filter(b => akv().b[b.id] > 0).length;
 // oyuncunun kart sırası (TÜM AKVARYUMU GÖR'de sürüklenir); sırada olmayan türler sona eklenir
-function akvSira(boy) {
-  const a = akv(), sahip = BALIKLAR.filter(b => b.boy === boy && (a.b[b.id] || 0) > 0), sr = (a.sira && a.sira[boy]) || [];
+function akvSira(boy) { return akvSiraA(akv(), boy); }
+function akvSiraA(a, boy) {
+  const sahip = BALIKLAR.filter(b => b.boy === boy && (a.b[b.id] || 0) > 0), sr = (a.sira && a.sira[boy]) || [];
   const ilk = []; sr.forEach(id => { const b = balikBul(id); if (b && sahip.indexOf(b) >= 0 && ilk.indexOf(b) < 0) ilk.push(b); });
   return ilk.concat(sahip.filter(b => ilk.indexOf(b) < 0));
 }
@@ -12859,7 +12875,8 @@ let akvBoy = 'k';
 let AK = null;
 function akvaryumAc(boy, o) {
   o = o || {};
-  sesAc(); akvAclikIsle(); akvKapat(true);
+  if (!o.misafir) AKV_MISAFIR = null;
+  sesAc(); if (!o.misafir) akvAclikIsle(); akvKapat(true);
   if (o.yeni) { const yb = balikBul(o.yeni); if (yb) boy = yb.boy; }
   if (boy) akvBoy = boy;
   if (o.yem && !boy) { const dolu = AKVARYUMLAR.find(A => akvAdet(A.boy) > 0); if (dolu) akvBoy = dolu.boy; }
@@ -12880,11 +12897,11 @@ function akvaryumAc(boy, o) {
       <i class="akv-bitki b1"></i><i class="akv-bitki b2"></i><i class="akv-bitki b3"></i><i class="akv-bitki b4"></i><i class="ak-tas t1"></i><i class="ak-tas t2"></i><div class="akv-kum"></div>
       ${[8, 27, 52, 74, 91].map((x, i) => `<i class="akv-kab" style="left:${x}%;animation-delay:${-i * 1.1}s"></i>`).join('')}
       <div id="ak-yem-kat"></div><div id="ak-balik-kat"></div>
-      ${bireyler.length ? '' : `<div class="akv-bos">${tt('{a} boş. KARİYER’de bölüm bitir, balık tut!', { a: tt(A.ad) })}</div>`}
+      ${bireyler.length ? '' : `<div class="akv-bos">${o.misafir ? tt('{a} boş.', { a: tt(A.ad) }) : tt('{a} boş. KARİYER’de bölüm bitir, balık tut!', { a: tt(A.ad) })}</div>`}
     </div>
     <div class="ak-ust">
       <button class="ak-dugme" id="ak-geri" aria-label="${tt('Geri')}">←</button>
-      <div class="ak-baslik"><b>🐠 ${tt('AKVARYUMUM')}</b><small>${tt('{n} / {t} tür', { n: akvTurSay(), t: BALIKLAR.length })} · ${tt('{n} balık', { n: akvAdet() })}</small></div>
+      <div class="ak-baslik"><b>${o.misafir ? '👀 ' + esc(AKV_MISAFIR.ad) : '🐠 ' + tt('AKVARYUMUM')}</b><small>${tt('{n} / {t} tür', { n: akvTurSay(), t: BALIKLAR.length })} · ${tt('{n} balık', { n: akvAdet() })}</small></div>
       <button class="ak-dugme" id="ak-kol" aria-label="${tt('Koleksiyon')}">📖</button>
     </div>
     <div class="ak-alt">
@@ -12892,7 +12909,8 @@ function akvaryumAc(boy, o) {
       ${o.yem && bireyler.length ? `<button class="big ak-yem-btn" id="ak-yem">🍤 ${tt('YEM AT')}</button>` : ''}
       ${balikDugmeHtml()}
       <div class="akv-sekmeler">${sekme}</div>
-      ${akvAdet(akvBoy) ? `<div class="ak-alt-dugmeler"><button class="ak-tum" id="ak-tum">🗂️ ${tt('TÜM AKVARYUMU GÖR')} <small>${tt('{n} tür', { n: akvSira(akvBoy).length })}</small></button><button class="ak-tum ak-paylas" id="ak-paylas">📤 ${tt('ARKADAŞINLA PAYLAŞ')}</button></div>` : ''}
+      ${o.misafir ? `<div class="ak-alt-dugmeler"><span class="ak-misafir">👀 ${tt('{ad} adlı oyuncunun akvaryumu', { ad: esc(AKV_MISAFIR.ad) })}</span><button class="ak-tum ak-paylas" id="ak-don">${AKV_MISAFIR.link ? '🎮 ' + tt('SEN DE OYNA') : '← ' + tt('GERİ DÖN')}</button></div>`
+        : akvAdet(akvBoy) ? `<div class="ak-alt-dugmeler"><button class="ak-tum" id="ak-tum">🗂️ ${tt('TÜM AKVARYUMU GÖR')} <small>${tt('{n} tür', { n: akvSira(akvBoy).length })}</small></button><button class="ak-tum ak-paylas" id="ak-paylas">📤 ${tt('ARKADAŞINLA PAYLAŞ')}</button></div>` : ''}
     </div>
     <div class="ak-mesaj" id="ak-mesaj"></div>
     <div class="ak-kol-panel" id="ak-kol-panel" hidden><div class="ak-kol-ic"><h3>📖 ${tt('{a} · koleksiyon', { a: tt(A.ad) })}</h3><div class="akv-koleksiyon">${koleksiyon}</div><button class="sec" id="ak-kol-kapat">${tt('KAPAT')}</button></div></div>`;
@@ -12938,72 +12956,74 @@ function akvaryumAc(boy, o) {
   });
   const yb = $('#ak-yem'); if (yb) yb.onclick = () => { sesAc(); const w = tank.clientWidth; akYemAt(rnd(w * 0.2, w * 0.8), 5); };
   ov2.querySelectorAll('.akv-sekme').forEach(b => b.onclick = () => {
-    const bb = b.dataset.boy; if (!akvAcik(bb)) { not(tt(AKVARYUMLAR.find(x => x.boy === bb).sart)); Ses.cal('tik', { ses: 0.4, hiz: 0.7 }); return; }
-    Ses.cal('tik', { ses: 0.4 }); akvaryumAc(bb, o.yem ? { yem: true } : {});
+    const bb = b.dataset.boy; if (!akvAcik(bb)) { not(o.misafir ? tt('Bu akvaryum boş.') : tt(AKVARYUMLAR.find(x => x.boy === bb).sart)); Ses.cal('tik', { ses: 0.4, hiz: 0.7 }); return; }
+    Ses.cal('tik', { ses: 0.4 }); akvaryumAc(bb, o.misafir ? { misafir: true } : o.yem ? { yem: true } : {});
   });
   const g = $('#akv-gorev'); if (g) g.onclick = () => { Ses.cal('tik', { ses: 0.5 }); akvKapat(); gorevAc(); };
   $('#ak-kol').onclick = () => { Ses.cal('tik', { ses: 0.4 }); $('#ak-kol-panel').hidden = false; };
   $('#ak-kol-kapat').onclick = () => { $('#ak-kol-panel').hidden = true; };
   const tm = $('#ak-tum'); if (tm) tm.onclick = () => { Ses.cal('tik', { ses: 0.4 }); akvTumAc(akvBoy); };
   const pyl = $('#ak-paylas'); if (pyl) pyl.onclick = () => { sesAc(); Ses.cal('tik', { ses: 0.4 }); akvPaylas(akvBoy); };
-  $('#ak-geri').onclick = () => { Ses.cal('tik', { ses: 0.4 }); akvKapat(); acilisAc(); };
+  const don = $('#ak-don'); if (don) don.onclick = () => { sesAc(); Ses.cal('tik', { ses: 0.4 }); akvMisafirKapat(); };
+  $('#ak-geri').onclick = () => { Ses.cal('tik', { ses: 0.4 }); if (o.misafir) { akvMisafirKapat(); return; } akvKapat(); acilisAc(); };
   AK.raf = requestAnimationFrame(akKare);
 }
 
-/* ---------------- AKVARYUMU PAYLAŞ (3 Aralık 2026, kullanıcı isteği) ---------------- */
-let AKV_ZEMIN_IMG = null;
-function akvResimYukle(src) { return new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; }); }
-async function akvResimCiz(boy) {
-  if (!AK) return null;
-  const tank = AK.tank, tr = tank.getBoundingClientRect(), W = 1080, s = W / tr.width, H = Math.round(Math.min(tr.height, tr.width * 1.9) * s);
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  x.fillStyle = '#0d5a86'; x.fillRect(0, 0, W, H);
-  if (!AKV_ZEMIN_IMG) AKV_ZEMIN_IMG = await akvResimYukle(AKV_ZEMIN_VIDEO);
-  const z = AKV_ZEMIN_IMG;
-  if (z) { const k = Math.max(W / z.naturalWidth, (tr.height * s) / z.naturalHeight); x.drawImage(z, (W - z.naturalWidth * k) / 2, 0, z.naturalWidth * k, z.naturalHeight * k); }
-  if (!AK) return null;
-  AK.balik.forEach(f => {   // canlılar: ekrandaki yer, yön ve eğimle
-    const cv = f.cv || (f.el && f.el.querySelector('canvas')); if (!cv || !cv.width) return;
-    const r = f.el.getBoundingClientRect(), tf = (f.el.firstElementChild && f.el.firstElementChild.style.transform) || '';
-    const sx = +((/scaleX\(([-\d.]+)\)/.exec(tf) || [])[1] || 1), rot = +((/rotate\(([-\d.]+)deg\)/.exec(tf) || [])[1] || 0);
-    x.save(); x.translate((r.left - tr.left + r.width / 2) * s, (r.top - tr.top + r.height / 2) * s); x.rotate(rot * Math.PI / 180); x.scale(sx || 1, 1);
-    x.drawImage(cv, -r.width / 2 * s, -r.height / 2 * s, r.width * s, r.height * s); x.restore();
+/* ---------------- CANLI AKVARYUM PAYLAŞIMI ve MİSAFİR GÖRÜNÜM (3 Aralık 2026) ---------------- */
+function akvKod(a) {
+  a = a || (AKV_MISAFIR ? kayit.akvaryum : akv()); if (!a || !a.b) return '';
+  const out = [];
+  ['k', 'o', 'b'].forEach(boy => akvSiraA(a, boy).forEach(b => { const n = Math.min(99, a.b[b.id] || 0); out.push(+b.id.slice(1) + (n > 1 ? 'x' + n : '')); }));
+  return out.join('.');
+}
+function akvKodCoz(kod) {
+  const a = { b: {}, sira: { k: [], o: [], b: [] } };
+  String(kod || '').slice(0, 1500).split('.').forEach(p => {
+    const m = /^(\d{1,3})(?:x(\d{1,2}))?$/.exec(p); if (!m) return;
+    const id = 'c' + String(+m[1]).padStart(3, '0'), b = balikBul(id); if (!b || a.b[id]) return;
+    a.b[id] = Math.max(1, Math.min(99, +(m[2] || 1))); a.sira[b.boy].push(id);
   });
-  const A = AKVARYUMLAR.find(q => q.boy === boy), ad = (aktifProfil() && aktifProfil().ad) || tt('Oyuncu');
-  const tur = BALIKLAR.filter(b => b.boy === boy && akv().b[b.id] > 0).length, adet = akvAdet(boy);
-  let g = x.createLinearGradient(0, 0, 0, 230); g.addColorStop(0, 'rgba(0,25,50,.85)'); g.addColorStop(1, 'rgba(0,25,50,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 230);
-  g = x.createLinearGradient(0, H - 200, 0, H); g.addColorStop(0, 'rgba(0,25,50,0)'); g.addColorStop(1, 'rgba(0,25,50,.9)'); x.fillStyle = g; x.fillRect(0, H - 200, W, 200);
-  x.textAlign = 'center'; x.shadowColor = 'rgba(0,20,40,.8)'; x.shadowBlur = 12;
-  x.fillStyle = '#fff6d8'; x.font = '700 64px Fredoka, sans-serif'; x.fillText('🐠 ' + ad + ' · ' + tt(A.ad), W / 2, 92, W - 60);
-  x.fillStyle = '#cdefff'; x.font = '600 40px Fredoka, sans-serif'; x.fillText(tt('{n} tür · {m} balık', { n: tur, m: adet }), W / 2, 150);
-  x.fillStyle = '#ffd23f'; x.font = '700 42px Fredoka, sans-serif'; x.fillText('Stacking Sentences', W / 2, H - 84);
-  x.fillStyle = '#ffffff'; x.font = '500 30px Fredoka, sans-serif'; x.fillText(tt('İngilizce öğren, balık topla!') + '  ' + OYUN_URL.replace(/^https:\/\//, ''), W / 2, H - 36, W - 60);
-  return c;
+  return a;
 }
-async function akvPaylas(boy) {
-  const btn = $('#ak-paylas'); if (btn) btn.disabled = true;
-  let c = null; try { c = await akvResimCiz(boy); } catch (e) { console.error(e); }
-  if (btn) btn.disabled = false;
-  const A = AKVARYUMLAR.find(q => q.boy === boy), tur = BALIKLAR.filter(b => b.boy === boy && akv().b[b.id] > 0).length;
-  const metin = tt('🐠 Akvaryumuma bak! {a}: {n} tür, {m} balık. Sen de oyna, İngilizce öğren, balık topla: {u}', { a: tt(A.ad), n: tur, m: akvAdet(boy), u: OYUN_URL });
-  if (!c) { paylas(metin); return; }
-  const url = c.toDataURL('image/jpeg', 0.88), blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
-  const dosya = blob && typeof File === 'function' ? new File([blob], 'akvaryumum.jpg', { type: 'image/jpeg' }) : null;
-  window.__akvPaylasResim = url;   // test
-  const m = pzModal(`<h3>📤 ${tt('Akvaryumunu paylaş')}</h3>
-    <img class="akp-resim" src="${url}" alt="">
-    <p class="pz-not">${tt('Arkadaşın linke dokununca oyunu açar.')}</p>
-    <button class="big" data-paylas>📤 ${tt('PAYLAŞ')}</button>
-    <div class="row"><a class="sec" data-indir download="akvaryumum.jpg" href="${url}">💾 ${tt('Resmi kaydet')}</a><button class="sec" data-kapat>${tt('KAPAT')}</button></div>`, 'akp genis');
-  m.querySelector('[data-kapat]').onclick = () => { Ses.cal('tik', { ses: 0.3 }); m.remove(); };
-  m.querySelector('[data-paylas]').onclick = async () => {
-    sesAc(); window.__paylasilan.push(metin);
-    try {
-      if (dosya && navigator.canShare && navigator.canShare({ files: [dosya] })) { await navigator.share({ files: [dosya], text: metin }); m.remove(); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
-    paylas(metin);
-  };
+// bilgisayar rakibin akvaryumu: adından her seferinde aynı
+function botAkv(ad) {
+  let h = 2166136261; for (const ch of String(ad)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const r = () => { h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909); return ((h >>>= 0) % 10000) / 10000; };
+  const a = { b: {}, sira: { k: [], o: [], b: [] } }, n = 8 + Math.floor(r() * 9);
+  for (let i = 0; i < 60 && Object.keys(a.b).length < n; i++) { const b = BALIKLAR[Math.floor(r() * BALIKLAR.length)]; if (a.b[b.id] || (b.n >= 3 && r() < 0.7)) continue; a.b[b.id] = 1 + Math.floor(r() * 3); a.sira[b.boy].push(b.id); }
+  return a;
 }
+// m: { ad, kod | a (akvaryum nesnesi) | bot, link } · donus: geri dönülecek ekran
+function akvMisafirAc(m, donus, boy) {
+  let a = null;
+  if (m.a && m.a.b && typeof m.a.b === 'object') a = { b: Object.assign({}, m.a.b), sira: m.a.sira || {} };
+  else if (m.kod) a = akvKodCoz(m.kod);
+  else if (m.bot) a = botAkv(m.ad);
+  if (!a || !Object.keys(a.b).some(id => balikBul(id) && a.b[id] > 0)) { not(tt('{ad} adlı oyuncunun akvaryumu henüz boş.', { ad: m.ad || tt('Oyuncu') })); return false; }
+  AKV_MISAFIR = Object.assign({ bekleyen: 0, toplam: 0, ilk: null, kontrol: null, kayip: 0, v2: 1, onarim: 1 }, a, { ad: m.ad || tt('Oyuncu'), donus: donus || null, link: !!m.link });
+  const var_ = bb => BALIKLAR.some(x => x.boy === bb && a.b[x.id] > 0);
+  akvaryumAc(boy && var_(boy) ? boy : ['k', 'o', 'b'].find(var_), { misafir: true });
+  return true;
+}
+function akvMisafirKapat() { const d = AKV_MISAFIR && AKV_MISAFIR.donus; akvKapat(); (d || acilisAc)(); }
+function akvLink(boy) {
+  const ad = encodeURIComponent(((aktifProfil() && aktifProfil().ad) || tt('Oyuncu')).replace(/~/g, '-'));
+  return OYUN_URL + '#akv=' + (boy || 'k') + '~' + ad + '~' + akvKod();
+}
+function akvPaylas(boy) {
+  const a = AKV_MISAFIR ? kayit.akvaryum : akv(), tur = BALIKLAR.filter(b => a.b[b.id] > 0).length, adet = Object.values(a.b).reduce((t, n) => t + (n || 0), 0);
+  paylas(tt('🐠 Akvaryumuma gel, canlılarım yüzüyor! {n} tür, {m} balık. Dokun, canlı izle: {u}', { n: tur, m: adet, u: akvLink(boy) }));
+}
+// linkle gelen akvaryum: ana menü açılınca bir kez gösterilir
+let AKV_LINK = null;
+try {
+  const m = /akv=([kob])~([^~&]{0,90})~([0-9x.]{1,1500})/.exec(location.hash);
+  if (m) {
+    let ad = 'Arkadaşın'; try { ad = temizAd(decodeURIComponent(m[2])); } catch (e) { }
+    AKV_LINK = { boy: m[1], ad, kod: m[3], link: true };
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+  }
+} catch (e) { }
 
 /* ---------------- TÜM AKVARYUMU GÖR (3 Aralık 2026, kullanıcı isteği) ----------------
    Akvaryumdaki bütün türler kart olarak açılır. İlk 10 kart akvaryumda yüzer (numaralı).
@@ -13090,8 +13110,9 @@ const AMAC_SATIR = [
 function akvKapat(sessiz) {
   if (!AK) return;
   cancelAnimationFrame(AK.raf); AK.ov.remove(); AK = null; if (ekran === 'akvaryum') ekran = null;
+  if (!sessiz) AKV_MISAFIR = null;
 }
-document.addEventListener('keydown', e => { if (AK && (e.key === 'Escape' || e.key === 'Backspace')) { e.preventDefault(); e.stopImmediatePropagation(); akvKapat(); acilisAc(); } }, true);
+document.addEventListener('keydown', e => { if (AK && (e.key === 'Escape' || e.key === 'Backspace')) { e.preventDefault(); e.stopImmediatePropagation(); if (AKV_MISAFIR) { akvMisafirKapat(); return; } akvKapat(); acilisAc(); } }, true);
 /* ---- canlı hareketi (3 Aralık 2026): tipler · hiz: saniyede gövde boyu · frek: salınım hızı · dip: tabanda yaşar · don: yön değiştirmez ---- */
 const AK_HAREKET = {
   balik: { hiz: 0.75, frek: 5.5 }, yilan: { hiz: 0.5, frek: 3.2 }, suzul: { hiz: 0.32, frek: 2.2 }, dana: { hiz: 0.3, frek: 2.4, don: 1 },
@@ -13760,6 +13781,7 @@ function panelGeri() {
   if (ekran === 'onlineBalik' && onlineGiristeDegil()) { onlineGirisAc(); return; }
   if (ekran === 'strSonuc') { const c = $('#ss-cik'); if (c) c.click(); return; }
   if (ekran === 'eslesme') { eslesmeDur(); onlineAc(); return; }
+  if (ekran === 'akvaryum' && AKV_MISAFIR) { akvMisafirKapat(); return; }
   if (ekran === 'yol' || ekran === 'cark' || ekran === 'etkinlik' || ekran === 'akvaryum') { acilisAc(); return; }
   if (ekran === 'yolBas' || ekran === 'dukkan' || ekran === 'canBitti' || ekran === 'yolSinav') { yolHaritaAc(); return; }
   if (ekran === 'online') { onlineSonMod = null; girisSecimAc('online'); return; }
@@ -13835,6 +13857,7 @@ function acilisAc() {
   Ses.muzik('menu'); Konus.sus();
   const p = aktifProfil(); if (!p) { profilsizAc(); return; }
   if (!amacGoruldu()) { amacAc(acilisAc); return; }   // eski oyuncu: oyunun amacı bir kez (balik.js)
+  if (AKV_LINK) { const L = AKV_LINK; AKV_LINK = null; if (aktifProfil() && akvMisafirAc(L, acilisAc, L.boy)) return; }   // linkle gelen akvaryum
   if (DAVET && davetGoster()) return;   // linkle gelen "Beni geç" daveti (paylas.js)
   const oz = profilOzet(p.id), y = yarimOku();
   // sade ana menü (25 Kasım 2026): üstte profil ve günlük halka, bir sıra kısayol (hazır olanda nokta), ortada büyük ▶ OYNA
@@ -13891,12 +13914,14 @@ function profilAc() {
       <div class="prof-satir kucuk" id="p-zaman">${tt('Son kayıt: ')}${tarihYaz(oz.sonKayit)}</div>
     </div>
     <button class="big" id="p-kaydet">${tt('💾 OYUNU KAYDET')}</button>
-    <div class="row"><button class="sec" id="p-rozet">${tt('🏅 Rozetler · {a}/{b}', { a: rozetSay(), b: ROZETLER.length })}</button></div>
+    <div class="row"><button class="sec" id="p-akv">🐠 ${tt('Akvaryumum')}</button><button class="sec" id="p-rozet">${tt('🏅 Rozetler · {a}/{b}', { a: rozetSay(), b: ROZETLER.length })}</button></div>
     <p class="aciklama kucuk">${tt('Oyun her turda ve her bölüm sonunda kendiliğinden de kaydedilir. Bu profili tekrar seçince kaldığın yerden devam edersin.')}</p>
-    ${digerleri.length ? `<div class="bolum">${tt('Profil değiştir')}</div><div class="prof-liste">${digerleri.map(x => { const o = profilOzet(x.id); return `<button class="profil-btn" data-id="${x.id}"><span class="avatar">${harfi(x.ad)}</span><span class="pb-ic"><b>${esc(x.ad)}</b><small>${esc(o.lvl)} · ★ ${o.yildiz} · 📗 ${tt('{n} kelime', { n: o.kelime })}</small></span><em>${tt('Seç ›')}</em></button>`; }).join('')}</div>` : ''}
+    ${digerleri.length ? `<div class="bolum">${tt('Profil değiştir')}</div><div class="prof-liste">${digerleri.map(x => { const o = profilOzet(x.id); return `<div class="prof-sat"><button class="profil-btn" data-id="${x.id}"><span class="avatar">${harfi(x.ad)}</span><span class="pb-ic"><b>${esc(x.ad)}</b><small>${esc(o.lvl)} · ★ ${o.yildiz} · 📗 ${tt('{n} kelime', { n: o.kelime })}</small></span><em>${tt('Seç ›')}</em></button><button class="sec prof-akv" data-akv="${x.id}" aria-label="${tt('Akvaryumunu gör')}">🐠</button></div>`; }).join('')}</div>` : ''}
     <div class="row alt-row"><button class="sec" id="p-isim">${tt('✏️ İsmi değiştir')}</button><button class="sec tehlike" id="p-sil">${tt('Profili sil')}</button></div>`, '', 'profil');
   $('#p-geri').onclick = () => acilisAc();
   $('#p-rozet').onclick = () => rozetlerAc(profilAc);
+  $('#p-akv').onclick = () => { Ses.cal('tik', { ses: 0.4 }); akvaryumAc(); };
+  card.querySelectorAll('.prof-akv').forEach(b => b.onclick = () => { Ses.cal('tik', { ses: 0.4 }); const x = profiller.liste.find(q => q.id === b.dataset.akv), k = kayitOku(PROFIL_ON + b.dataset.akv); akvMisafirAc({ ad: x ? x.ad : tt('Oyuncu'), a: k && k.akvaryum }, () => profilAc()); });
   $('#p-kaydet').onclick = () => {
     sesAc();
     if (kaydet() && profilleriKaydet()) { Ses.cal('kelime', { ses: 0.6 }); not(tt('Kaydedildi ✓  {ad}', { ad: p.ad })); $('#p-zaman').textContent = tt('Son kayıt: ') + tarihYaz(kayit.sonKayit); }
