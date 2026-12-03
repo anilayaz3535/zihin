@@ -1589,6 +1589,13 @@
   .pz-sahip{margin:8px 0 2px;font-size:13.5px}
   .pz-takas{display:flex;align-items:center;gap:8px;justify-content:center;margin:6px 0}
   .pz-takas .pz-kart{flex:1;max-width:150px;pointer-events:none}.pz-takas>span{font-size:26px;color:#ffd23f}
+  /* Akvaryumu paylaş (3 Aralık 2026) */
+  .ak-alt-dugmeler{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+  .ak-alt-dugmeler .ak-tum{margin:0;padding:7px 11px;font-size:12.5px}
+  .ak-alt-dugmeler .ak-tum small{font-size:11px}
+  .ak-paylas{border-color:#7dffb0!important;color:#eafff2!important}
+  .akp-resim{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:14px;border:2px solid rgba(255,255,255,.3);margin:4px 0 6px;background:#0d5a86}
+  .pz-modal a.sec{display:inline-block;text-decoration:none}
 
   /* ---------- TEMA (2 Aralık 2026, kullanıcının örnek ekranı): tam genişlik alt panel, lacivert / altın düğmeler ---------- */
   body.port .pw-sahne{aspect-ratio:1086/376}
@@ -12885,7 +12892,7 @@ function akvaryumAc(boy, o) {
       ${o.yem && bireyler.length ? `<button class="big ak-yem-btn" id="ak-yem">🍤 ${tt('YEM AT')}</button>` : ''}
       ${balikDugmeHtml()}
       <div class="akv-sekmeler">${sekme}</div>
-      ${akvAdet(akvBoy) ? `<button class="ak-tum" id="ak-tum">🗂️ ${tt('TÜM AKVARYUMU GÖR')} <small>${tt('{n} tür', { n: akvSira(akvBoy).length })}</small></button>` : ''}
+      ${akvAdet(akvBoy) ? `<div class="ak-alt-dugmeler"><button class="ak-tum" id="ak-tum">🗂️ ${tt('TÜM AKVARYUMU GÖR')} <small>${tt('{n} tür', { n: akvSira(akvBoy).length })}</small></button><button class="ak-tum ak-paylas" id="ak-paylas">📤 ${tt('ARKADAŞINLA PAYLAŞ')}</button></div>` : ''}
     </div>
     <div class="ak-mesaj" id="ak-mesaj"></div>
     <div class="ak-kol-panel" id="ak-kol-panel" hidden><div class="ak-kol-ic"><h3>📖 ${tt('{a} · koleksiyon', { a: tt(A.ad) })}</h3><div class="akv-koleksiyon">${koleksiyon}</div><button class="sec" id="ak-kol-kapat">${tt('KAPAT')}</button></div></div>`;
@@ -12938,8 +12945,64 @@ function akvaryumAc(boy, o) {
   $('#ak-kol').onclick = () => { Ses.cal('tik', { ses: 0.4 }); $('#ak-kol-panel').hidden = false; };
   $('#ak-kol-kapat').onclick = () => { $('#ak-kol-panel').hidden = true; };
   const tm = $('#ak-tum'); if (tm) tm.onclick = () => { Ses.cal('tik', { ses: 0.4 }); akvTumAc(akvBoy); };
+  const pyl = $('#ak-paylas'); if (pyl) pyl.onclick = () => { sesAc(); Ses.cal('tik', { ses: 0.4 }); akvPaylas(akvBoy); };
   $('#ak-geri').onclick = () => { Ses.cal('tik', { ses: 0.4 }); akvKapat(); acilisAc(); };
   AK.raf = requestAnimationFrame(akKare);
+}
+
+/* ---------------- AKVARYUMU PAYLAŞ (3 Aralık 2026, kullanıcı isteği) ---------------- */
+let AKV_ZEMIN_IMG = null;
+function akvResimYukle(src) { return new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; }); }
+async function akvResimCiz(boy) {
+  if (!AK) return null;
+  const tank = AK.tank, tr = tank.getBoundingClientRect(), W = 1080, s = W / tr.width, H = Math.round(Math.min(tr.height, tr.width * 1.9) * s);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.fillStyle = '#0d5a86'; x.fillRect(0, 0, W, H);
+  if (!AKV_ZEMIN_IMG) AKV_ZEMIN_IMG = await akvResimYukle(AKV_ZEMIN_VIDEO);
+  const z = AKV_ZEMIN_IMG;
+  if (z) { const k = Math.max(W / z.naturalWidth, (tr.height * s) / z.naturalHeight); x.drawImage(z, (W - z.naturalWidth * k) / 2, 0, z.naturalWidth * k, z.naturalHeight * k); }
+  if (!AK) return null;
+  AK.balik.forEach(f => {   // canlılar: ekrandaki yer, yön ve eğimle
+    const cv = f.cv || (f.el && f.el.querySelector('canvas')); if (!cv || !cv.width) return;
+    const r = f.el.getBoundingClientRect(), tf = (f.el.firstElementChild && f.el.firstElementChild.style.transform) || '';
+    const sx = +((/scaleX\(([-\d.]+)\)/.exec(tf) || [])[1] || 1), rot = +((/rotate\(([-\d.]+)deg\)/.exec(tf) || [])[1] || 0);
+    x.save(); x.translate((r.left - tr.left + r.width / 2) * s, (r.top - tr.top + r.height / 2) * s); x.rotate(rot * Math.PI / 180); x.scale(sx || 1, 1);
+    x.drawImage(cv, -r.width / 2 * s, -r.height / 2 * s, r.width * s, r.height * s); x.restore();
+  });
+  const A = AKVARYUMLAR.find(q => q.boy === boy), ad = (aktifProfil() && aktifProfil().ad) || tt('Oyuncu');
+  const tur = BALIKLAR.filter(b => b.boy === boy && akv().b[b.id] > 0).length, adet = akvAdet(boy);
+  let g = x.createLinearGradient(0, 0, 0, 230); g.addColorStop(0, 'rgba(0,25,50,.85)'); g.addColorStop(1, 'rgba(0,25,50,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 230);
+  g = x.createLinearGradient(0, H - 200, 0, H); g.addColorStop(0, 'rgba(0,25,50,0)'); g.addColorStop(1, 'rgba(0,25,50,.9)'); x.fillStyle = g; x.fillRect(0, H - 200, W, 200);
+  x.textAlign = 'center'; x.shadowColor = 'rgba(0,20,40,.8)'; x.shadowBlur = 12;
+  x.fillStyle = '#fff6d8'; x.font = '700 64px Fredoka, sans-serif'; x.fillText('🐠 ' + ad + ' · ' + tt(A.ad), W / 2, 92, W - 60);
+  x.fillStyle = '#cdefff'; x.font = '600 40px Fredoka, sans-serif'; x.fillText(tt('{n} tür · {m} balık', { n: tur, m: adet }), W / 2, 150);
+  x.fillStyle = '#ffd23f'; x.font = '700 42px Fredoka, sans-serif'; x.fillText('Stacking Sentences', W / 2, H - 84);
+  x.fillStyle = '#ffffff'; x.font = '500 30px Fredoka, sans-serif'; x.fillText(tt('İngilizce öğren, balık topla!') + '  ' + OYUN_URL.replace(/^https:\/\//, ''), W / 2, H - 36, W - 60);
+  return c;
+}
+async function akvPaylas(boy) {
+  const btn = $('#ak-paylas'); if (btn) btn.disabled = true;
+  let c = null; try { c = await akvResimCiz(boy); } catch (e) { console.error(e); }
+  if (btn) btn.disabled = false;
+  const A = AKVARYUMLAR.find(q => q.boy === boy), tur = BALIKLAR.filter(b => b.boy === boy && akv().b[b.id] > 0).length;
+  const metin = tt('🐠 Akvaryumuma bak! {a}: {n} tür, {m} balık. Sen de oyna, İngilizce öğren, balık topla: {u}', { a: tt(A.ad), n: tur, m: akvAdet(boy), u: OYUN_URL });
+  if (!c) { paylas(metin); return; }
+  const url = c.toDataURL('image/jpeg', 0.88), blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+  const dosya = blob && typeof File === 'function' ? new File([blob], 'akvaryumum.jpg', { type: 'image/jpeg' }) : null;
+  window.__akvPaylasResim = url;   // test
+  const m = pzModal(`<h3>📤 ${tt('Akvaryumunu paylaş')}</h3>
+    <img class="akp-resim" src="${url}" alt="">
+    <p class="pz-not">${tt('Arkadaşın linke dokununca oyunu açar.')}</p>
+    <button class="big" data-paylas>📤 ${tt('PAYLAŞ')}</button>
+    <div class="row"><a class="sec" data-indir download="akvaryumum.jpg" href="${url}">💾 ${tt('Resmi kaydet')}</a><button class="sec" data-kapat>${tt('KAPAT')}</button></div>`, 'akp genis');
+  m.querySelector('[data-kapat]').onclick = () => { Ses.cal('tik', { ses: 0.3 }); m.remove(); };
+  m.querySelector('[data-paylas]').onclick = async () => {
+    sesAc(); window.__paylasilan.push(metin);
+    try {
+      if (dosya && navigator.canShare && navigator.canShare({ files: [dosya] })) { await navigator.share({ files: [dosya], text: metin }); m.remove(); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    paylas(metin);
+  };
 }
 
 /* ---------------- TÜM AKVARYUMU GÖR (3 Aralık 2026, kullanıcı isteği) ----------------
