@@ -13750,7 +13750,7 @@ function magazaAc(kat) {
         <div class="mg-tank-r${img ? '' : ' resif'}">${img ? `<img src="${img}" alt="">` : '<i>🪸🐠</i>'}${sec ? `<em>✔ ${tt('Kullanılıyor')}</em>` : ''}</div>
         <b>${tt(T.ad)}</b><small>${tt(T.acik)}</small>
         ${sec ? `<button class="dk-al" disabled>✔ ${tt('Seçili')}</button>` : var_ ? `<button class="dk-al mg-kullan" data-t="${T.id}">${tt('KULLAN')}</button>`
-          : akvTurSay() < (T.tur || 0) ? `<div class="mg-sart">🔒 ${tt('{n} tür balık gerekli', { n: T.tur })}<small>${tt('Sende: {n} tür', { n: akvTurSay() })}</small><i class="tok-bar"><i style="width:${Math.round(100 * akvTurSay() / T.tur)}%"></i></i></div><button class="dk-al" disabled>🔒 ${mgFiyatYazi(T)}</button>`
+          : !MAGAZA_UCRETSIZ && akvTurSay() < (T.tur || 0) ? `<div class="mg-sart">🔒 ${tt('{n} tür balık gerekli', { n: T.tur })}<small>${tt('Sende: {n} tür', { n: akvTurSay() })}</small><i class="tok-bar"><i style="width:${Math.round(100 * akvTurSay() / T.tur)}%"></i></i></div><button class="dk-al" disabled>🔒 ${mgFiyatYazi(T)}</button>`
           : `${(kayit.jeton || 0) < mgFiyat(T) ? `<div class="mg-sart">🪙 ${kayit.jeton || 0} / ${mgFiyat(T)}<i class="tok-bar"><i style="width:${Math.round(100 * (kayit.jeton || 0) / mgFiyat(T))}%"></i></i></div>` : ''}<button class="dk-al mg-al" data-t="${T.id}" ${(kayit.jeton || 0) < mgFiyat(T) ? 'data-az="1"' : ''}>${tt(MAGAZA_UCRETSIZ ? 'AL' : 'SATIN AL')} · ${mgFiyatYazi(T)}</button>`}
       </div>`; }).join('')}</div>` + git;
   } else if (kat === 'sus') {
@@ -13783,7 +13783,7 @@ function magazaAc(kat) {
   const yenile = () => { kaydet(); Yerel.titret('hafif'); magazaAc(kat); };
   card.querySelectorAll('.mg-boy-b').forEach(b => b.onclick = () => { if (!akvAcik(b.dataset.boy)) { not(tt(AKVARYUMLAR.find(x => x.boy === b.dataset.boy).sart)); return; } Ses.cal('tik', { ses: 0.3 }); MG_BOY = b.dataset.boy; magazaAc(kat); });
   card.querySelectorAll('.mg-al').forEach(b => b.onclick = () => {
-    const T = TANKLAR.find(x => x.id === b.dataset.t); sesAc(); if (akvTurSay() < (T.tur || 0)) { not(tt('{n} tür balık gerekli', { n: T.tur })); return; } if (!jetonHarca(mgFiyat(T), 'tank_' + T.id)) return;
+    const T = TANKLAR.find(x => x.id === b.dataset.t); sesAc(); if (!MAGAZA_UCRETSIZ && akvTurSay() < (T.tur || 0)) { not(tt('{n} tür balık gerekli', { n: T.tur })); return; } if (!jetonHarca(mgFiyat(T), 'tank_' + T.id)) return;
     m.t.push(T.id); m.s[MG_BOY] = T.id; not('🎉 ' + tt('{u} senin! Akvaryumuna kuruldu.', { u: tt(T.ad) })); Ses.cal('zafer', { ses: 0.5 }); yenile();
   });
   card.querySelectorAll('.mg-kullan').forEach(b => b.onclick = () => { Ses.cal('tik', { ses: 0.4 }); m.s[MG_BOY] = b.dataset.t; not('✔ ' + tt('Akvaryum değişti!')); yenile(); });
