@@ -1601,6 +1601,12 @@
   .akv-gor-btn{display:block;margin:8px auto 4px}
   .prof-sat{display:flex;gap:6px;align-items:stretch}.prof-sat .profil-btn{flex:1;min-width:0}
   .prof-akv{flex:0 0 auto;margin:0!important;padding:0 14px!important;font-size:22px!important}
+  /* Akvaryum yazılarını kapatma ✕ (3 Aralık 2026) */
+  .ak-kapanir{position:relative;padding-right:34px!important}
+  .ak-x{position:absolute;top:-9px;right:-7px;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:#e2425e;color:#fff;font:800 14px/1 Fredoka,sans-serif;padding:0;cursor:pointer;pointer-events:auto;box-shadow:0 2px 6px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:2}
+  .ak-mesaj{padding-right:34px}
+  .ak-mesaj.acik{pointer-events:auto}
+  .ak-mesaj .ak-x{top:-10px;right:-10px}
 
   /* ---------- TEMA (2 Aralık 2026, kullanıcının örnek ekranı): tam genişlik alt panel, lacivert / altın düğmeler ---------- */
   body.port .pw-sahne{aspect-ratio:1086/376}
@@ -12915,6 +12921,12 @@ function akvaryumAc(boy, o) {
     <div class="ak-mesaj" id="ak-mesaj"></div>
     <div class="ak-kol-panel" id="ak-kol-panel" hidden><div class="ak-kol-ic"><h3>📖 ${tt('{a} · koleksiyon', { a: tt(A.ad) })}</h3><div class="akv-koleksiyon">${koleksiyon}</div><button class="sec" id="ak-kol-kapat">${tt('KAPAT')}</button></div></div>`;
   ov2.classList.add('video-zemin'); ov2.querySelector('#ak-tank').style.background = `#0d5a86 url(${AKV_ZEMIN_VIDEO}) center top / cover no-repeat`;
+  ov2.querySelectorAll('.ak-alt .akv-durum').forEach(el => {   // yazı kutuları kapatılabilir
+    const k = el.textContent.trim().slice(0, 60); if (AKV_YAZI_KAPALI[k]) { el.remove(); return; }
+    const x = document.createElement('button'); x.className = 'ak-x'; x.textContent = '✕'; x.setAttribute('aria-label', tt('Kapat'));
+    x.onclick = e => { e.stopPropagation(); AKV_YAZI_KAPALI[k] = 1; Ses.cal('tik', { ses: 0.3 }); el.remove(); };
+    el.classList.add('ak-kapanir'); el.appendChild(x);
+  });
   document.body.appendChild(ov2);
   if (a.kayip) { a.kayip = 0; kaydet(); }
   const tank = $('#ak-tank'), kat = $('#ak-balik-kat');
@@ -12951,7 +12963,12 @@ function akvaryumAc(boy, o) {
     const r = tank.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     akHalka(x, y);
     if (AK.yemMod && !AK.bitti) { akYemAt(x, 3); return; }
-    AK.balik.forEach(f => { if (Math.hypot(f.x - x, f.y - y) < 260) { f.tx = clamp(x + rnd(-30, 30), 10, r.width - 10); f.ty = clamp(y + rnd(-20, 20), 30, r.height - 40); f.merak = 2.2; } });
+    AK.balik.forEach((f, i) => {   // bütün canlılar dokunulan yere: etrafında halka olup toplanırlar
+      if (f.vid) return;
+      const a = i * 2.39996 + Math.random() * 0.4, rr = 10 + (i % 6) * 9;
+      f.merakX = x; f.merakY = y; f.merak = 5;
+      f.tx = clamp(x + Math.cos(a) * rr * 1.5, 10, r.width - 10); f.ty = clamp(y + Math.sin(a) * rr, 40, r.height - 40);
+    });
     Ses.cal('tik', { ses: 0.25, hiz: 1.6 });
   });
   const yb = $('#ak-yem'); if (yb) yb.onclick = () => { sesAc(); const w = tank.clientWidth; akYemAt(rnd(w * 0.2, w * 0.8), 5); };
@@ -13168,9 +13185,11 @@ function akCiz(f, dt, hizOran) {
     c.drawImage(im, i * sw, 0, sw + 0.6, ih, ox + i * dw, oy + dy, dw + 0.6, ch);
   }
 }
+const AKV_YAZI_KAPALI = {};   // bu oturumda kapatılan akvaryum yazıları
 function akMesaj(m, sure) {
   const e = document.getElementById('ak-mesaj'); if (!e) return;
-  e.innerHTML = m; e.classList.remove('acik'); void e.offsetWidth; e.classList.add('acik');
+  e.innerHTML = m + `<button class="ak-x" aria-label="${tt('Kapat')}">✕</button>`;
+  e.lastElementChild.onclick = ev => { ev.stopPropagation(); clearTimeout(e.__t); e.classList.remove('acik'); Ses.cal('tik', { ses: 0.3 }); }; e.classList.remove('acik'); void e.offsetWidth; e.classList.add('acik');
   clearTimeout(e.__t); e.__t = setTimeout(() => e.classList.remove('acik'), sure || 3000);
 }
 function akHalka(x, y) { if (!AK) return; const h = document.createElement('i'); h.className = 'ak-halka'; h.style.left = x + 'px'; h.style.top = y + 'px'; AK.tank.appendChild(h); setTimeout(() => h.remove(), 700); }
@@ -13210,20 +13229,20 @@ function akKare(ts) {
     if (AK.yem.length && f.yedi < 3) { let bd = 1e9; AK.yem.forEach(p => { if (p.y < 0) return; const indi = p.y >= zemin - 2; if (HR.dip ? p.y < zemin - h * 0.3 : indi && dipAc) return; const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < bd) { bd = d; hedef = p; } }); }
     let tx = f.tx, ty = f.ty, hiz = f.hiz;
     if (hedef) { tx = hedef.x; ty = hedef.y; hiz = f.hiz * 2.1; }
-    else if (f.merak > 0) { f.merak -= dt; hiz = f.hiz * 1.7; }
+    else if (f.merak > 0) { f.merak -= dt; hiz = f.hiz * 3; if (f.merak <= 0) akHedef(f, w, h); }
     if (HR.dip) ty = akTaban() - f.eh * 0.42;   // dip canlısı yemi de tabanda arar
     const dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
     if (hedef && Math.abs(tx - f.x) < f.cw * 0.4 + 6 && Math.abs(hedef.y - f.y) < f.ch * 0.6 + (HR.dip ? f.eh : 6)) akYedi(f, hedef);
-    else if (!hedef && d < Math.max(30, f.cw * 0.35)) { if (f.yeni && t < 4) { f.tx = w * (0.3 + Math.random() * 0.4); f.ty = h * (0.3 + Math.random() * 0.25); } else akHedef(f, w, h); }
+    else if (!hedef && d < Math.max(30, f.cw * 0.35)) { if (f.merak > 0 && f.merakX != null) { f.tx = clamp(f.merakX + rnd(-55, 55), 10, w - 10); f.ty = clamp(f.merakY + rnd(-40, 40), 40, h - 40); } else if (f.yeni && t < 4) { f.tx = w * (0.3 + Math.random() * 0.4); f.ty = h * (0.3 + Math.random() * 0.25); } else akHedef(f, w, h); }
     if (f.aci === undefined) { f.aci = f.x < w / 2 ? 0 : Math.PI; f.v = 0; f.yonH = 1; f.yonG = 1; f.mola = 0; f.itis = Math.random() * 6; }
     let ist = hiz;   // istenen hız
-    if (!HR.dip && f.m !== 'dana') { f.itis += dt * (f.m === 'balik' ? 1.4 : 0.8); if (!hedef) ist *= 0.55 + 0.6 * Math.max(0, Math.sin(f.itis)); }   // hızlan, süzül
-    if (HR.dip && !hedef) { f.mola -= dt; if (f.mola < -(2 + (f.faz % 3))) f.mola = 0.8 + Math.random() * 2; if (f.mola > 0) ist = 0; }   // dur, yürü
-    const yak = Math.max(40, f.cw * 0.6); if (!hedef && d < yak) ist *= 0.35 + 0.65 * d / yak;   // hedefe yaklaşınca yavaşlar
-    const donus = hedef ? 3.4 : f.m === 'balik' ? 1.7 : f.m === 'yilan' ? 1.2 : 0.9;   // rad/sn: kavisli rota
+    if (!HR.dip && f.m !== 'dana') { f.itis += dt * (f.m === 'balik' ? 1.4 : 0.8); if (!hedef && !(f.merak > 0)) ist *= 0.55 + 0.6 * Math.max(0, Math.sin(f.itis)); }   // hızlan, süzül
+    if (HR.dip && !hedef && !(f.merak > 0)) { f.mola -= dt; if (f.mola < -(2 + (f.faz % 3))) f.mola = 0.8 + Math.random() * 2; if (f.mola > 0) ist = 0; }   // dur, yürü
+    const yak = Math.max(40, f.cw * 0.6); if (!hedef && d < yak && !(f.merak > 0)) ist *= 0.35 + 0.65 * d / yak;   // hedefe yaklaşınca yavaşlar
+    const donus = hedef ? 3.4 : f.merak > 0 ? 3.1 : f.m === 'balik' ? 1.7 : f.m === 'yilan' ? 1.2 : 0.9;   // rad/sn: kavisli rota
     const fark = ((Math.atan2(dy, dx) - f.aci + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     f.aci += clamp(fark, -donus * dt, donus * dt);
-    f.v += (ist - f.v) * Math.min(1, dt * (hedef ? 4 : 1.3));
+    f.v += (ist - f.v) * Math.min(1, dt * (hedef || f.merak > 0 ? 4 : 1.3));
     if (f.m === 'dana') {   // kasılınca yükselir, gevşeyince batar
       const itme = Math.max(0, Math.sin(f.ph)); f.vx += ((d ? dx / d : 0) * f.v * 0.7 - f.vx) * Math.min(1, dt * 1.5);
       f.vy += (((d ? dy / d : 0) * f.v * 0.6) - itme * f.hiz * 1.4 + 9 - f.vy) * Math.min(1, dt * 3);
