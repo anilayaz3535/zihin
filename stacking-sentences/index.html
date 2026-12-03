@@ -1698,6 +1698,16 @@
 #akv-ov .ak-tok .tok-bar,.mg-yem-kutu>.tok-bar{flex:none;width:100%}
 .ak-yem-yeni{animation:akYemSerp .35s ease-out}@keyframes akYemSerp{0%{opacity:0;scale:.2}60%{opacity:1;scale:1.5}100%{scale:1}}
 #akv-ov .ak-yem{width:13px;height:13px;left:-6px;top:-6px}
+/* tokluk kapsülü (akvaryumu kapatmaz) + tank çerçevesi düğmelerin önüne geçmez */
+#akv-ov .ak-tank{z-index:0}
+#akv-ov .ak-tok{left:10px;transform:none;width:auto;max-width:calc(100vw - 20px);padding:0;background:none;backdrop-filter:none;top:calc(62px + env(safe-area-inset-top));align-items:flex-start}
+.ak-tok-sira{display:flex;gap:6px;align-items:center}
+.ak-tok-hap{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:16px;border:1.5px solid rgba(255,255,255,.35);background:rgba(0,30,60,.55);backdrop-filter:blur(4px);color:#fff;font:600 12.5px Fredoka,sans-serif;cursor:pointer}
+.ak-tok-hap .tok-bar{flex:none!important;width:46px!important;min-width:0;height:7px}
+.ak-tok-hap span{opacity:.9}.ak-tok-hap small{opacity:.6;font-size:9px}
+.ak-tok-mini{padding:4px 10px!important;font-size:12px!important;min-height:0}
+.ak-tok-panel{margin-top:6px;width:min(270px,76vw);padding:8px 10px;border-radius:14px;background:rgba(0,30,60,.6);backdrop-filter:blur(4px);display:flex;flex-direction:column;gap:5px;animation:akTokAc .2s ease-out}
+@keyframes akTokAc{from{opacity:0;transform:translateY(-6px)}}
 
   /* ---------- TEMA (2 Aralık 2026, kullanıcının örnek ekranı): tam genişlik alt panel, lacivert / altın düğmeler ---------- */
   body.port .pw-sahne{aspect-ratio:1086/376}
@@ -13075,7 +13085,8 @@ function akvaryumAc(boy, o) {
     AK.balik.forEach(f => { f.ih = Math.max(1, Math.ceil((100 - AK.tok0) / 34)); });
     if (AK.tok0 >= 95) AK.bitti = true;
   }
-  if (!o.misafir) akTokCiz();
+  AK_TOK_ACIK = false;
+  if (!o.misafir) { akTokCiz(); tank.addEventListener('pointerdown', () => { if (AK_TOK_ACIK) { AK_TOK_ACIK = false; akTokCiz(); } }); }   // suya dokununca ayrıntı kapanır
   if (o.tam) akvTam(true, true);
   if (o.misafir && AKV_MISAFIR && AKV_MISAFIR.link) mektupKur(ov2);
   if (o.yeni) { const yb = balikBul(o.yeni); if (yb) { akMesaj(`🎉 ${tt('Yeni balığın: {b}!', { b: tt(yb.ad) })}`, 3800); Ses.cal('yukselis', { ses: 0.5 }); } }
@@ -13579,19 +13590,29 @@ function yemHarca(n) {
   kayit.akvaryum.kontrol = bugun;
   return k;
 }
-// akvaryumun üstündeki tokluk kutusu
+// akvaryumun üstündeki tokluk: küçük kapsül (sol üst); dokununca ayrıntı açılır/kapanır
+var AK_TOK_ACIK = false;
 function akTokCiz() {
   const e = AK && AK.ov.querySelector('#ak-tok'); if (!e) return;
-  const v = tokDurum(akvBoy), E = tokEtiket(v), m = akvM();
-  let h = `<div class="ak-tok-s"><span>${E[0]} ${tt('Tokluk')} <b>%${Math.round(v)}</b></span><small>${tt(E[1])}</small></div>${tokBarHtml(v)}`;
-  if (AK.yemMod) {
-    const Y = yemKaynak(), n = AK.balik.length;
-    h += `<div class="ak-tok-s"><span>🐟 ${tt('{a}/{b} balık doydu', { a: AK.doyan, b: n })}</span></div>`;
-    if (Y.kaynak === 'gorev') h += `<div class="ak-tok-s ak-tok-yem"><span>🎁 ${tt('Günlük Görev yemi · bedava')}</span><small>${tt('bu besleme {g} g', { g: Y.kul })}</small></div>`;
-    else if (Y.kaynak === 'yok') h += `<div class="ak-tok-s ak-tok-yem bitti"><span>⚠️ ${tt('Yemin bitti!')}</span><button class="sec" id="ak-tok-al">🛒 ${tt('Yem al')}</button></div>`;
-    else { const g = Y.kaynak === 'altin' ? m.ay : m.y; h += `<div class="ak-tok-s ak-tok-yem"><span>${Y.kaynak === 'altin' ? '✨ ' + tt('Altın yem') : '🍤 ' + tt('Pul yem')}: <b>${g} g</b> ${tt('kaldı')}</span><small>${tt('bu besleme {g} g', { g: Y.kul })}</small></div>${tokBarHtml(Math.min(100, g / (Y.kaynak === 'altin' ? 1.2 : 3)), '#ffb347')}`; }
-  } else if (akvAdet(akvBoy) && v < 90) h += `<button class="sec ak-tok-besle" id="ak-tok-besle">🍤 ${tt('BESLE')} <small>${m.y + m.ay} g</small></button>`;
+  const v = tokDurum(akvBoy), E = tokEtiket(v), m = akvM(), Y = AK.yemMod ? yemKaynak() : null, n = AK.balik.length;
+  const yemG = !Y ? '' : Y.kaynak === 'gorev' ? '🎁' : Y.kaynak === 'yok' ? '0 g' : (Y.kaynak === 'altin' ? m.ay : m.y) + ' g';
+  let h = `<div class="ak-tok-sira"><button class="ak-tok-hap${AK_TOK_ACIK ? ' acik' : ''}" id="ak-tok-hap" aria-label="${tt('Tokluk')}">${E[0]} <b>%${Math.round(v)}</b>${tokBarHtml(v)}${Y ? `<span>🐟 ${AK.doyan}/${n}</span><span>🍤 ${yemG}</span>` : ''}<small>${AK_TOK_ACIK ? '▲' : '▼'}</small></button>`;
+  if (Y && Y.kaynak === 'yok') h += `<button class="sec ak-tok-mini" id="ak-tok-al">🛒 ${tt('Yem al')}</button>`;
+  else if (!Y && akvAdet(akvBoy) && v < 90) h += `<button class="sec ak-tok-mini" id="ak-tok-besle">🍤 ${tt('Besle')}</button>`;
+  h += '</div>';
+  if (AK_TOK_ACIK) {
+    h += `<div class="ak-tok-panel"><div class="ak-tok-s"><span>${E[0]} ${tt('Tokluk')} <b>%${Math.round(v)}</b></span><small>${tt(E[1])}</small></div>${tokBarHtml(v)}`;
+    if (Y) {
+      h += `<div class="ak-tok-s"><span>🐟 ${tt('{a}/{b} balık doydu', { a: AK.doyan, b: n })}</span></div>`;
+      if (Y.kaynak === 'gorev') h += `<div class="ak-tok-s ak-tok-yem"><span>🎁 ${tt('Günlük Görev yemi · bedava')}</span><small>${tt('bu besleme {g} g', { g: Y.kul })}</small></div>`;
+      else if (Y.kaynak === 'yok') h += `<div class="ak-tok-s ak-tok-yem bitti"><span>⚠️ ${tt('Yemin bitti!')}</span></div>`;
+      else h += `<div class="ak-tok-s ak-tok-yem"><span>${Y.kaynak === 'altin' ? '✨ ' + tt('Altın yem') : '🍤 ' + tt('Pul yem')}: <b>${yemG}</b> ${tt('kaldı')}</span><small>${tt('bu besleme {g} g', { g: Y.kul })}</small></div>`;
+    } else h += `<div class="ak-tok-s"><small>${tt('Dolapta {g} g yem var', { g: m.y + m.ay })} · ${tt('saatte %{d} acıkırlar', { d: TOK_DUSUS })}</small></div>`;
+    h += '</div>';
+  }
   e.innerHTML = h;
+  e.onpointerdown = ev => ev.stopPropagation();   // kutuya dokunmak suya dokunmak sayılmaz
+  e.querySelector('#ak-tok-hap').onclick = ev => { ev.stopPropagation(); AK_TOK_ACIK = !AK_TOK_ACIK; Ses.cal('tik', { ses: 0.3 }); akTokCiz(); };
   const al = e.querySelector('#ak-tok-al'); if (al) al.onclick = ev => { ev.stopPropagation(); akvKapat(); magazaAc('yem'); };
   const bs = e.querySelector('#ak-tok-besle'); if (bs) bs.onclick = ev => { ev.stopPropagation(); if (!m.y && !m.ay && !gorevYemiVar()) { akvKapat(); magazaAc('yem'); return; } yemVer(akvBoy); };
 }
