@@ -12734,6 +12734,11 @@ function akVidKare(f, t, w, h) {
   const V = VIDEO_CANLI, N = V.kare.length, fi = ((Math.floor(Math.max(0, t) * V.fps + f.k0) % N) + N) % N, k = V.yol[fi], o = videoOlcek(w, h), bs = f.bs;
   let bw = k[2] * o.s * bs, bh = k[3] * o.s * bs, cx = o.ox + (k[0] + k[2] / 2) * o.s, cy = o.oy + (k[1] + k[3] / 2) * o.s;
   if (f.ayna) cx = w - cx;
+  {   // dokunulan yere: yol oraya kayar, merak bitince geri döner
+    const dtv = Math.min(0.05, Math.max(0, t - (f.sonT == null ? t : f.sonT))); f.sonT = t; if (f.merak > 0) f.merak -= dtv;
+    const hx = f.merak > 0 ? f.merakX - cx : 0, hy = f.merak > 0 ? f.merakY - cy : 0, k = Math.min(1, dtv * 1.2);
+    f.ofX = (f.ofX || 0) + (hx - (f.ofX || 0)) * k; f.ofY = (f.ofY || 0) + (hy - (f.ofY || 0)) * k; cx += f.ofX; cy += f.ofY;
+  }
   const x0 = cx - bw / 2, y0 = cy - bh / 2;
   f.x = cx; f.y = cy; f.cw = bw; f.ch = bh;
   const ew = VIDEO_EN * o.s * bs, eh = VIDEO_BOY * o.s * bs;
@@ -12995,7 +13000,7 @@ function akvaryumAc(boy, o) {
     akHalka(x, y);
     if (AK.yemMod && !AK.bitti) { akYemAt(x, 3); return; }
     AK.balik.forEach((f, i) => {   // bütün canlılar dokunulan yere: etrafında halka olup toplanırlar
-      if (f.vid) return;
+      if (f.vid) { f.merakX = x; f.merakY = y; f.merak = 5; return; }
       const a = i * 2.39996 + Math.random() * 0.4, rr = 10 + (i % 6) * 9;
       f.merakX = x; f.merakY = y; f.merak = 5;
       f.tx = clamp(x + Math.cos(a) * rr * 1.5, 10, r.width - 10); f.ty = clamp(y + Math.sin(a) * rr, 40, r.height - 40);
@@ -13324,8 +13329,8 @@ function akKare(ts) {
     if (AK.yem.length && f.yedi < 3) { let bd = 1e9; AK.yem.forEach(p => { if (p.y < 0) return; const indi = p.y >= zemin - 2; if (HR.dip ? p.y < zemin - h * 0.3 : indi && dipAc) return; const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < bd) { bd = d; hedef = p; } }); }
     let tx = f.tx, ty = f.ty, hiz = f.hiz;
     if (hedef) { tx = hedef.x; ty = hedef.y; hiz = f.hiz * 2.1; }
-    else if (f.merak > 0) { f.merak -= dt; hiz = f.hiz * 3; if (f.merak <= 0) akHedef(f, w, h); }
-    if (HR.dip) ty = akTaban() - f.eh * 0.42;   // dip canlısı yemi de tabanda arar
+    else if (f.merak > 0) { f.merak -= dt; hiz = Math.max(f.hiz * 3, f.cw * 2); if (f.merak <= 0) akHedef(f, w, h); }
+    if (HR.dip && !(f.merak > 0)) ty = akTaban() - f.eh * 0.42;   // dokununca dip canlısı da suya çıkar   // dip canlısı yemi de tabanda arar
     const dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
     if (hedef && Math.abs(tx - f.x) < f.cw * 0.4 + 6 && Math.abs(hedef.y - f.y) < f.ch * 0.6 + (HR.dip ? f.eh : 6)) akYedi(f, hedef);
     else if (!hedef && d < Math.max(30, f.cw * 0.35)) { if (f.merak > 0 && f.merakX != null) { f.tx = clamp(f.merakX + rnd(-55, 55), 10, w - 10); f.ty = clamp(f.merakY + rnd(-40, 40), 40, h - 40); } else if (f.yeni && t < 4) { f.tx = w * (0.3 + Math.random() * 0.4); f.ty = h * (0.3 + Math.random() * 0.25); } else akHedef(f, w, h); }
@@ -13341,7 +13346,7 @@ function akKare(ts) {
     if (f.m === 'dana') {   // kasılınca yükselir, gevşeyince batar
       const itme = Math.max(0, Math.sin(f.ph)); f.vx += ((d ? dx / d : 0) * f.v * 0.7 - f.vx) * Math.min(1, dt * 1.5);
       f.vy += (((d ? dy / d : 0) * f.v * 0.6) - itme * f.hiz * 1.4 + 9 - f.vy) * Math.min(1, dt * 3);
-    } else if (HR.dip) { f.vx = clamp(dx * 2, -f.v, f.v); f.vy = (ty - f.y) * 2; }
+    } else if (HR.dip && !(f.merak > 0)) { f.vx = clamp(dx * 2, -f.v, f.v); f.vy = clamp((ty - f.y) * 2, -90, 90); }   // dibe yavaşça iner
     else { f.vx = Math.cos(f.aci) * f.v; f.vy = Math.sin(f.aci) * f.v * 0.75; }
     f.x += f.vx * dt; f.y += f.vy * dt;
     f.x = clamp(f.x, -f.ew * 0.25, w + f.ew * 0.25); f.y = clamp(f.y, 50 + f.eh * 0.3, akTaban() - f.eh * (HR.dip ? 0.42 : 0.3));
