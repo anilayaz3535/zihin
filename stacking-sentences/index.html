@@ -1678,6 +1678,24 @@
 #akv-ov.tank-neon .ak-tema-renk{background:rgba(110,50,255,.75)}
 #akv-ov.tank-atlantis .ak-tema-renk{background:rgba(60,220,180,.5)}
 #akv-ov.tank-zen .ak-tema-renk{background:rgba(200,255,215,.6)}
+/* ---------- tokluk / yem (bag_patch) ---------- */
+.tok-bar{display:block;position:relative;height:9px;border-radius:6px;background:rgba(0,0,0,.35);overflow:hidden;flex:1;min-width:60px}
+.tok-bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:#5be38a;transition:width .4s}
+#akv-ov .ak-tok{position:absolute;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));width:min(300px,78vw);padding:7px 10px;border-radius:14px;background:rgba(0,30,60,.55);backdrop-filter:blur(4px);font-size:12.5px;z-index:4;display:flex;flex-direction:column;gap:4px;pointer-events:auto}
+#akv-ov .ak-tok:empty{display:none}
+#akv-ov.tam .ak-tok{opacity:0;visibility:hidden}
+.ak-tok-s{display:flex;justify-content:space-between;align-items:center;gap:8px}.ak-tok-s small{opacity:.85}
+.ak-tok-yem{margin-top:2px;padding-top:4px;border-top:1px solid rgba(255,255,255,.15)}.ak-tok-yem.bitti span{color:#ffb3a0}
+.ak-tok .sec{padding:4px 10px;font-size:12px;min-height:0}
+.ak-tok-besle{align-self:center;margin-top:2px}
+.mg-sart{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:#ffe8a8}.mg-sart small{font-weight:400;opacity:.8;min-height:0}
+.mg-yem-kutu{margin:8px 0 12px;padding:12px;border-radius:16px;background:rgba(0,0,0,.22);display:flex;flex-direction:column;gap:8px}
+.mg-yem-kutu h4{margin:0;font-size:16px}.mg-yem-kutu>small{opacity:.85;font-size:12.5px;text-align:center}
+.mg-stok{display:flex;align-items:center;gap:10px}.mg-stok span{width:96px;font-size:14px}.mg-stok b{width:58px;text-align:right}
+.mg-kul{font-size:12.5px;text-align:center;opacity:.9}
+.mg-tok{display:flex;align-items:center;gap:8px}.mg-tok span{display:flex;flex-direction:column;width:118px;font-size:13px}.mg-tok span small{font-size:11px;opacity:.85}
+.mg-tok em{font-style:normal;font-weight:700;width:38px;text-align:right}.mg-tok .dk-al{min-width:70px;padding:6px 8px;font-size:13px}
+#akv-ov .ak-tok .tok-bar,.mg-yem-kutu>.tok-bar{flex:none;width:100%}
 
   /* ---------- TEMA (2 Aralık 2026, kullanıcının örnek ekranı): tam genişlik alt panel, lacivert / altın düğmeler ---------- */
   body.port .pw-sahne{aspect-ratio:1086/376}
@@ -3412,7 +3430,11 @@ const ALANLAR = {
     if (x.onarim === 1) o.onarim = 1;
     if (nesneMi(x.sira)) { const sr = {}; ['k', 'o', 'b'].forEach(k => { if (Array.isArray(x.sira[k])) sr[k] = x.sira[k].filter(id => typeof id === 'string' && /^[a-z][a-z0-9]{1,19}$/.test(id)).slice(0, 150); }); o.sira = sr; }   // akvaryum kart sırası
     if (nesneMi(x.m)) {   // mağaza (magaza_patch): tanklar, süsler, yemler
-      const m = x.m, id = y => typeof y === 'string' && /^[a-z]{2,12}$/.test(y), M = { t: [], s: {}, su: {}, ss: {}, y: tamSayi(m.y, 0, 999) || 0, ay: tamSayi(m.ay, 0, 999) || 0, bes: null };
+      const m = x.m, id = y => typeof y === 'string' && /^[a-z]{2,12}$/.test(y), M = { t: [], s: {}, su: {}, ss: {}, y: tamSayi(m.y, 0, 99999) || 0, ay: tamSayi(m.ay, 0, 99999) || 0, bes: null, kul: tamSayi(m.kul, 0, 1e7) || 0, tk: {}, kg: {} };
+      if (m.yg === 1) M.yg = 1;
+      if (typeof m.gy === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.gy)) M.gy = m.gy;
+      if (nesneMi(m.tk)) ['k', 'o', 'b'].forEach(k => { const T = m.tk[k]; if (nesneMi(T) && sayiMi(T.v) && sayiMi(T.t) && T.t > 0) M.tk[k] = { v: Math.max(0, Math.min(100, T.v)), t: T.t }; });
+      if (nesneMi(m.kg)) Object.keys(m.kg).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-8).forEach(k => { const n = tamSayi(m.kg[k], 0, 1e5); if (n) M.kg[k] = n; });
       if (Array.isArray(m.t)) M.t = m.t.filter(id).slice(0, 20);
       ['k', 'o', 'b'].forEach(k => { if (nesneMi(m.s) && id(m.s[k])) M.s[k] = m.s[k]; if (nesneMi(m.ss) && Array.isArray(m.ss[k])) M.ss[k] = m.ss[k].filter(id).slice(0, 6); });
       if (nesneMi(m.su)) Object.keys(m.su).forEach(k => { const n = tamSayi(m.su[k], 0, 99); if (id(k) && n) M.su[k] = n; });
@@ -12803,7 +12825,7 @@ function akVidKare(f, t, w, h) {
   if (f.ayna) { c.translate(bw, 0); c.scale(-1, 1); }
   c.drawImage(im, 0, 0, bw, bh); c.globalAlpha = 1;
   // yem: yılanın gövdesinin geçtiği yerdeki yemi yer
-  if (AK.yem.length && f.yedi < 3) AK.yem.forEach(p => { if (!p.yendi && f.yedi < 3 && p.y > 0 && p.x > x0 + bw * 0.08 && p.x < x0 + bw * 0.92 && p.y > y0 + bh * 0.08 && p.y < y0 + bh * 0.92) akYedi(f, p); });
+  if (AK.yem.length && f.yedi < (f.ih || 3)) AK.yem.forEach(p => { if (!p.yendi && f.yedi < (f.ih || 3) && p.y > 0 && p.x > x0 + bw * 0.08 && p.x < x0 + bw * 0.92 && p.y > y0 + bh * 0.08 && p.y < y0 + bh * 0.92) akYedi(f, p); });
 }
 const AKVARYUMLAR = [
   { boy: 'k', ad: 'Küçük Akvaryum', i: '🫙', sart: 'Hep açık' },
@@ -12956,7 +12978,7 @@ function akvDurumHtml() {
   const ac = akvAclik(), bugun = akvTokBugun(), m = akvM(), stok = m.y + m.ay;
   if (bugun) return `<div class="akv-durum tok">🍤 ${tt('Balıklara bugün yem verildi. Hepsi mutlu!')}</div>`;
   const metin = ac >= 2 ? tt('Balıkların çok aç! Yarın da yem verilmezse bir balık hayatını kaybedecek.') : ac >= 1 ? tt('Balıkların acıktı! Yem vermek için Günlük Görev’i tamamla.') : tt('Bugünün yemi: Günlük Görev’i tamamla.');
-  return `<div class="akv-durum ${ac >= 2 ? 'cok-ac' : ac >= 1 ? 'ac' : ''}">${ac >= 1 ? '😟' : '🍤'} ${metin}<button class="sec" id="akv-gorev">🍤 ${tt('Günlük Görev')}</button>${stok ? `<button class="sec akv-yemver" id="akv-yemver">🍤 ${tt('YEM VER')} <small>×${stok}</small></button>` : `<button class="sec akv-yemver" id="akv-yemal">🛒 ${tt('Yem al')}</button>`}</div>`;
+  return `<div class="akv-durum ${ac >= 2 ? 'cok-ac' : ac >= 1 ? 'ac' : ''}">${ac >= 1 ? '😟' : '🍤'} ${metin}<button class="sec" id="akv-gorev">🍤 ${tt('Günlük Görev')}</button>${stok ? `<button class="sec akv-yemver" id="akv-yemver">🍤 ${tt('YEM VER')} <small>${stok} g</small></button>` : `<button class="sec akv-yemver" id="akv-yemal">🛒 ${tt('Yem al')}</button>`}</div>`;
 }
 
 /* ---------------- akvaryum ekranı ---------------- */
@@ -12977,7 +12999,8 @@ function akvaryumAc(boy, o) {
   if (G.state !== 'menu') demo();
   ekranlariKapat(); ekran = 'akvaryum';
   Ses.muzik('menu'); Konus.sus();
-  const a = akv(), ac = akvAclik(), aclar = !(o.misafir ? gorevBugunTamam() : akvTokBugun()) && ac >= 1;
+  const a = akv(), ac = akvAclik(), aclar = o.misafir ? !gorevBugunTamam() && ac >= 1 : tokDurum(akvBoy) < 30;
+  if (!o.yem) YEM_OTURUM = null;
   const A = AKVARYUMLAR.find(x => x.boy === akvBoy), turler = BALIKLAR.filter(b => b.boy === akvBoy);
   const bireyler = akvBireyler(akvBoy, o.yeni);
   const sekme = AKVARYUMLAR.map(X => `<button class="akv-sekme${X.boy === akvBoy ? ' secili' : ''}${akvAcik(X.boy) ? '' : ' kilitli'}" data-boy="${X.boy}">${akvAcik(X.boy) ? X.i : '🔒'} ${tt(X.ad)} <small>${akvAdet(X.boy)}</small></button>`).join('');
@@ -13006,6 +13029,7 @@ function akvaryumAc(boy, o) {
       ${o.misafir ? `<div class="ak-alt-dugmeler"><span class="ak-misafir">👀 ${tt('{ad} adlı oyuncunun akvaryumu', { ad: esc(AKV_MISAFIR.ad) })}</span><button class="ak-tum ak-paylas" id="ak-don">${AKV_MISAFIR.link ? '🎮 ' + tt('SEN DE OYNA') : '← ' + tt('GERİ DÖN')}</button></div>`
         : akvAdet(akvBoy) ? `<div class="ak-alt-dugmeler"><button class="ak-tum" id="ak-tum">🗂️ ${tt('TÜM AKVARYUMU GÖR')} <small>${tt('{n} tür', { n: akvSira(akvBoy).length })}</small></button><button class="ak-tum ak-paylas" id="ak-paylas">📤 ${tt('ARKADAŞINLA PAYLAŞ')}</button></div>` : ''}
     </div>
+    ${o.misafir ? '' : '<div class="ak-tok" id="ak-tok"></div>'}
     <div class="ak-mesaj" id="ak-mesaj"></div>
     <div class="ak-kol-panel" id="ak-kol-panel" hidden><div class="ak-kol-ic"><h3>📖 ${tt('{a} · koleksiyon', { a: tt(A.ad) })}</h3><div class="akv-koleksiyon">${koleksiyon}</div><button class="sec" id="ak-kol-kapat">${tt('KAPAT')}</button></div></div>`;
   ov2.classList.add('video-zemin'); ov2.querySelector('#ak-tank').style.background = `#0d5a86 url(${AKV_ZEMIN_VIDEO}) center top / cover no-repeat`;
@@ -13044,9 +13068,17 @@ function akvaryumAc(boy, o) {
     if (yeni) { f.y = AK_HAREKET[f.m].dip ? f.y : H0 * 0.42; f.tx = W0 * 0.5; f.ty = f.y; f.hiz *= 1.4; } else akHedef(f, W0, H0);
     AK.balik.push(f);
   });
+  if (o.yem && !o.misafir) {   // aç balık daha çok lokma yer
+    AK.tok0 = tokDurum(akvBoy); yemKaynak();
+    AK.balik.forEach(f => { f.ih = Math.max(1, Math.ceil((100 - AK.tok0) / 34)); });
+    if (AK.tok0 >= 95) AK.bitti = true;
+  }
+  if (!o.misafir) akTokCiz();
   if (o.tam) akvTam(true, true);
   if (o.misafir && AKV_MISAFIR && AKV_MISAFIR.link) mektupKur(ov2);
   if (o.yeni) { const yb = balikBul(o.yeni); if (yb) { akMesaj(`🎉 ${tt('Yeni balığın: {b}!', { b: tt(yb.ad) })}`, 3800); Ses.cal('yukselis', { ses: 0.5 }); } }
+  else if (o.yem && bireyler.length && AK.bitti) akMesaj('💖 ' + tt('Balıklar şu an tok, yem istemiyorlar.'), 4000);
+  else if (o.yem && bireyler.length && YEM_OTURUM && YEM_OTURUM.kaynak === 'yok') akMesaj('⚠️ ' + tt('Yemin yok! Mağazadan yem al ya da Günlük Görev’i bitir.'), 4500);
   else if (o.yem && bireyler.length) { akMesaj(`🍤 ${tt('Yem zamanı! Suya dokun ya da YEM AT’a bas.')}`, 4200); yonergeSoyle(tt('Yem zamanı! Suya dokun ya da yem at düğmesine bas.')); }
   else if (o.yem) akMesaj(tt('Henüz balığın yok. KARİYER’de bölüm bitir, balık tut!'), 4000);
   // dokununca: yem modunda yem düşer; yoksa balıklar merakla o yöne gelir
@@ -13222,7 +13254,7 @@ const AMAC_SATIR = [
 function akvKapat(sessiz) {
   if (!AK) return;
   cancelAnimationFrame(AK.raf); AK.ov.remove(); AK = null; if (ekran === 'akvaryum') ekran = null;
-  if (!sessiz) AKV_MISAFIR = null;
+  if (!sessiz) { AKV_MISAFIR = null; YEM_OTURUM = null; }
   try { if (!sessiz && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) { }
 }
 document.addEventListener('keydown', e => { if (AK && (e.key === 'Escape' || e.key === 'Backspace')) { e.preventDefault(); e.stopImmediatePropagation(); if (AKV_MISAFIR) { akvMisafirKapat(); return; } akvKapat(); acilisAc(); } }, true);
@@ -13355,6 +13387,7 @@ function akMesaj(m, sure) {
 function akHalka(x, y) { if (!AK) return; const h = document.createElement('i'); h.className = 'ak-halka'; h.style.left = x + 'px'; h.style.top = y + 'px'; AK.tank.appendChild(h); setTimeout(() => h.remove(), 700); }
 function akYemAt(x, n) {
   if (!AK || AK.bitti) return;
+  if (AK.tok0 !== undefined) { n = yemHarca(n); kaydet(); akTokCiz(); if (!n) { akMesaj('⚠️ ' + tt('Yemin bitti! Mağazadan yem alabilirsin.'), 3000); Ses.cal('geri', { ses: 0.3 }); return; } }
   if (!AK.ilkYem) { AK.ilkYem = true; akMesaj(`😋 ${tt('Bak, yemeye geliyorlar!')}`, 2200); }
   Ses.cal('atilma', { ses: 0.35, hiz: 1.5 });
   for (let i = 0; i < n; i++) {
@@ -13368,7 +13401,9 @@ function akYedi(f, p) {
   const t = document.createElement('b'); t.className = 'ak-uc'; t.textContent = pick(['😋', 'nom!', '💕', '+1', 'mmm']);
   t.style.left = f.x + 'px'; t.style.top = (f.y - f.boyut * 0.6) + 'px'; AK.tank.appendChild(t); setTimeout(() => t.remove(), 1100);
   Ses.cal('tik', { ses: 0.35, hiz: 1.2 + Math.random() * 0.6 });
-  if (f.yedi === 3) { f.el.classList.add('tok'); AK.doyan++; Ses.cal('yukselis', { ses: 0.25, hiz: 1.5 }); }
+  if (AK.tok0 !== undefined) { tokEkle(akvBoy, 100 / (3 * Math.max(1, AK.balik.length)) * (YEM_OTURUM && YEM_OTURUM.kaynak === 'altin' ? 1.5 : 1)); }
+  if (f.yedi === (f.ih || 3)) { f.el.classList.add('tok'); AK.doyan++; Ses.cal('yukselis', { ses: 0.25, hiz: 1.5 }); }
+  if (AK.tok0 !== undefined) { if (AK.doyan >= AK.balik.length) tokEkle(akvBoy, 100); kaydet(); akTokCiz(); }
   if (AK.doyan >= AK.balik.length && !AK.bitti) {
     AK.bitti = true;
     setTimeout(() => { if (!AK) return; akMesaj(`💖 ${tt('Balıkların doydu! Hepsi çok mutlu.')}`, 5000); Ses.cal('zafer', { ses: 0.6 }); Yerel.titret('basari');
@@ -13386,7 +13421,7 @@ function akKare(ts) {
   AK.balik.forEach(f => {
     if (f.vid) { akVidKare(f, t, w, h); return; }
     let hedef = null; const HR = AK_HAREKET[f.m] || AK_HAREKET.balik, dipAc = AK.balik.some(q => AK_HAREKET[q.m] && AK_HAREKET[q.m].dip && q.yedi < 3);
-    if (AK.yem.length && f.yedi < 3) { let bd = 1e9; AK.yem.forEach(p => { if (p.y < 0) return; const indi = p.y >= zemin - 2; if (HR.dip ? p.y < zemin - h * 0.3 : indi && dipAc) return; const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < bd) { bd = d; hedef = p; } }); }
+    if (AK.yem.length && f.yedi < (f.ih || 3)) { let bd = 1e9; AK.yem.forEach(p => { if (p.y < 0) return; const indi = p.y >= zemin - 2; if (HR.dip ? p.y < zemin - h * 0.3 : indi && dipAc) return; const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < bd) { bd = d; hedef = p; } }); }
     let tx = f.tx, ty = f.ty, hiz = f.hiz;
     if (hedef) { tx = hedef.x; ty = hedef.y; hiz = f.hiz * 2.1; }
     else if (f.merak > 0) { f.merak -= dt; hiz = Math.max(f.hiz * 3, f.cw * 2); if (f.merak <= 0) akHedef(f, w, h); }
@@ -13436,12 +13471,12 @@ const TANK_RESIM = {"klasik": {"kart": "data:image/webp;base64,UklGRsYmAABXRUJQV
 
 const TANKLAR = [
   { id: 'resif', ad: 'Mercan Kayalığı', fiyat: 0, acik: 'Başlangıç akvaryumu' },
-  { id: 'klasik', ad: 'Klasik Ahşap', fiyat: 150, acik: 'Sıcak ışık, ahşap dolap, kumlu zemin' },
-  { id: 'mercan', ad: 'Mercan Resifi', fiyat: 300, acik: 'Rengârenk mercan ve deniz kabukları' },
-  { id: 'batik', ad: 'Batık Gemi', fiyat: 450, acik: 'Batık korsan gemisi ve altın hazine' },
-  { id: 'neon', ad: 'Neon Kristal Mağara', fiyat: 600, acik: 'Parlayan kristaller, gizemli mağara' },
-  { id: 'atlantis', ad: 'Antik Atlantis', fiyat: 800, acik: 'Batık sütunlar ve hazine sandığı' },
-  { id: 'zen', ad: 'Zen Bambu Bahçesi', fiyat: 1200, acik: 'Bambu çerçeve, taş fener, huzur' },
+  { id: 'klasik', ad: 'Klasik Ahşap', fiyat: 400, tur: 5, acik: 'Sıcak ışık, ahşap dolap, kumlu zemin' },
+  { id: 'mercan', ad: 'Mercan Resifi', fiyat: 900, tur: 12, acik: 'Rengârenk mercan ve deniz kabukları' },
+  { id: 'batik', ad: 'Batık Gemi', fiyat: 1600, tur: 20, acik: 'Batık korsan gemisi ve altın hazine' },
+  { id: 'neon', ad: 'Neon Kristal Mağara', fiyat: 2500, tur: 30, acik: 'Parlayan kristaller, gizemli mağara' },
+  { id: 'atlantis', ad: 'Antik Atlantis', fiyat: 3800, tur: 45, acik: 'Batık sütunlar ve hazine sandığı' },
+  { id: 'zen', ad: 'Zen Bambu Bahçesi', fiyat: 5500, tur: 60, acik: 'Bambu çerçeve, taş fener, huzur' },
 ];
 // çerçeve kalınlığı (px): üst, yan, alt
 const TANK_KALIN = { klasik: [30, 9, 9], mercan: [34, 28, 30], batik: [20, 14, 16], neon: [24, 9, 9], atlantis: [24, 8, 8], zen: [40, 12, 12] };
@@ -13458,13 +13493,15 @@ const SUSLER = [
   { id: 'kristal', i: '💎', ad: 'Işıltılı kristal', fiyat: 220 },
 ];
 const YEMLER = [
-  { id: 'y1', i: '🍤', ad: 'Pul yem', fiyat: 20, n: 1, alt: '1 besleme · 1 gün tok' },
-  { id: 'y5', i: '🦐', ad: 'Pul yem paketi', fiyat: 80, n: 5, alt: '5 besleme · 20 jeton kazanç' },
-  { id: 'ay', i: '✨', ad: 'Altın yem', fiyat: 50, n: 1, alt: '2 gün tok tutar · balıklar parlar' },
+  { id: 'y1', i: '🍤', ad: 'Pul yem · küçük kutu', fiyat: 40, g: 100, alt: '100 g pul yem' },
+  { id: 'y5', i: '🦐', ad: 'Pul yem · büyük kutu', fiyat: 100, g: 300, alt: '300 g pul yem · daha ekonomik' },
+  { id: 'ay', i: '✨', ad: 'Altın yem', fiyat: 90, g: 60, alt: '60 g · her lokması 1,5 kat doyurur, 2 gün tok tutar' },
 ];
 function akvM() {
-  const a = kayit.akvaryum; if (!a.m) a.m = { t: [], s: {}, su: {}, ss: {}, y: 0, ay: 0, bes: null };
-  return a.m;
+  const a = kayit.akvaryum; if (!a.m) a.m = { t: [], s: {}, su: {}, ss: {}, y: 0, ay: 0, bes: null, yg: 1 };
+  const m = a.m; if (!m.yg) { m.y = (m.y || 0) * 20; m.ay = (m.ay || 0) * 20; m.yg = 1; }   // adet → gram
+  if (!m.tk) m.tk = {}; if (!m.kg) m.kg = {}; if (!m.kul) m.kul = 0;
+  return m;
 }
 const tankVar = id => id === 'resif' || akvM().t.indexOf(id) >= 0;
 const tankSecili = boy => { const t = akvM().s[boy]; return t && tankVar(t) && TANK_RESIM[t] ? t : 'resif'; };
@@ -13490,14 +13527,64 @@ function akSusYerles() {
     e.style.left = ((0.08 + x * 0.84 + kay) * W) + 'px'; e.style.top = (taban - 36 + (i % 2) * 8) + 'px';
   });
 }
-function yemVer() {
-  const m = akvM(); sesAc();
-  if (akvTokBugun()) { not(tt('Balıklar bugün zaten tok. 🐠')); Ses.cal('tik', { ses: 0.3 }); return; }
-  if (!m.y && !m.ay) { not(tt('Yemin kalmadı. Mağazadan yem alabilirsin.')); return; }
-  const bugun = bugunAnahtar();
-  if (m.ay && !m.y || (m.ay && akvAclik() >= 2)) { m.ay--; m.bes = gunEkle(bugun, 1); } else { m.y--; m.bes = bugun; }
-  kayit.akvaryum.kontrol = bugun; kaydet(); Olcum.olay('yem_verdi', {});
-  akvKapat(true); akvaryumAc(akvBoy, { yem: true });
+function yemVer(boy) {
+  const m = akvM(); sesAc(); boy = boy || akvBoy;
+  if (!akvAdet(boy)) { not(tt('Bu akvaryumda balık yok.')); return; }
+  if (tokDurum(boy) >= 90) { not('💖 ' + tt('Balıklar şu an tok. Biraz acıkınca besle.')); Ses.cal('tik', { ses: 0.3 }); return; }
+  if (!m.y && !m.ay && !gorevYemiVar()) { not(tt('Yemin kalmadı. Mağazadan yem alabilirsin.')); return; }
+  YEM_OTURUM = null; akvKapat(true); akvaryumAc(boy, { yem: true });
+}
+
+/* ---------------- TOKLUK ve YEM (bag_patch) ---------------- */
+const TOK_DUSUS = 2;   // %/saat: tam tok balık ~2 günde tamamen acıkır
+var YEM_OTURUM = null;  // { kaynak: 'gorev' | 'pul' | 'altin' | 'yok', kul: bu beslemede kullanılan g }
+function tokDurum(boy) {
+  const m = akvM(); let T = m.tk[boy];
+  if (!T) { const ac = akvAclik(); T = m.tk[boy] = { v: akvTokBugun() ? 80 : ac >= 2 ? 10 : ac >= 1 ? 30 : 55, t: Date.now() }; }
+  return Math.max(0, Math.min(100, T.v - Math.max(0, Date.now() - T.t) / 36e5 * TOK_DUSUS));
+}
+function tokEkle(boy, n) { const v = tokDurum(boy); akvM().tk[boy] = { v: Math.min(100, v + n), t: Date.now() }; }
+const tokEtiket = v => v >= 80 ? ['💖', 'Tok ve çok mutlular'] : v >= 55 ? ['😊', 'Keyifliler'] : v >= 30 ? ['🙂', 'Biraz acıktılar'] : v >= 12 ? ['😟', 'Acıktılar, yem bekliyorlar'] : ['😢', 'Çok açlar!'];
+const tokRenk = v => v >= 55 ? '#5be38a' : v >= 30 ? '#ffd451' : v >= 12 ? '#ff9a3c' : '#ff5a5a';
+const tokBarHtml = (v, renk) => `<i class="tok-bar"><i style="width:${Math.round(v)}%;background:${renk || tokRenk(v)}"></i></i>`;
+function gorevYemiVar() { return gorevBugunTamam() && akvM().gy !== bugunAnahtar(); }
+// bir tam beslemede yaklaşık kaç gram (görünen balıklar × ortalama 2 lokma)
+function yemBeslemeGram() { return Math.max(3, AKVARYUMLAR.reduce((t, X) => t + Math.min(AKV_GOSTER, akvAdet(X.boy)), 0) * 2); }
+function yemKaynak() {
+  if (YEM_OTURUM) return YEM_OTURUM;
+  const m = akvM();
+  return (YEM_OTURUM = { kaynak: gorevYemiVar() ? 'gorev' : m.y > 0 ? 'pul' : m.ay > 0 ? 'altin' : 'yok', kul: 0 });
+}
+// n tane atmak ister; atılabilecek sayıyı döner (dolaptan düşer)
+function yemHarca(n) {
+  const Y = yemKaynak(), m = akvM(), bugun = bugunAnahtar();
+  if (Y.kaynak === 'gorev') { m.gy = bugun; Y.kul += n; return n; }
+  if (Y.kaynak === 'pul' && !m.y && m.ay) Y.kaynak = 'altin';
+  if (Y.kaynak === 'altin' && !m.ay && m.y) Y.kaynak = 'pul';
+  const alan = Y.kaynak === 'altin' ? 'ay' : 'y', k = Math.min(n, m[alan] || 0);
+  if (!k) { Y.kaynak = 'yok'; return 0; }
+  m[alan] -= k; m.kul += k; m.kg[bugun] = (m.kg[bugun] || 0) + k; Y.kul += k;
+  Object.keys(m.kg).sort().slice(0, -8).forEach(x => delete m.kg[x]);
+  const tok = Y.kaynak === 'altin' ? gunEkle(bugun, 1) : bugun;   // açlık kaybı sayacı: bugün (altın: yarın da) beslendi
+  if (!m.bes || gunFarki(m.bes, tok) > 0) m.bes = tok;
+  kayit.akvaryum.kontrol = bugun;
+  return k;
+}
+// akvaryumun üstündeki tokluk kutusu
+function akTokCiz() {
+  const e = AK && AK.ov.querySelector('#ak-tok'); if (!e) return;
+  const v = tokDurum(akvBoy), E = tokEtiket(v), m = akvM();
+  let h = `<div class="ak-tok-s"><span>${E[0]} ${tt('Tokluk')} <b>%${Math.round(v)}</b></span><small>${tt(E[1])}</small></div>${tokBarHtml(v)}`;
+  if (AK.yemMod) {
+    const Y = yemKaynak(), n = AK.balik.length;
+    h += `<div class="ak-tok-s"><span>🐟 ${tt('{a}/{b} balık doydu', { a: AK.doyan, b: n })}</span></div>`;
+    if (Y.kaynak === 'gorev') h += `<div class="ak-tok-s ak-tok-yem"><span>🎁 ${tt('Günlük Görev yemi · bedava')}</span><small>${tt('bu besleme {g} g', { g: Y.kul })}</small></div>`;
+    else if (Y.kaynak === 'yok') h += `<div class="ak-tok-s ak-tok-yem bitti"><span>⚠️ ${tt('Yemin bitti!')}</span><button class="sec" id="ak-tok-al">🛒 ${tt('Yem al')}</button></div>`;
+    else { const g = Y.kaynak === 'altin' ? m.ay : m.y; h += `<div class="ak-tok-s ak-tok-yem"><span>${Y.kaynak === 'altin' ? '✨ ' + tt('Altın yem') : '🍤 ' + tt('Pul yem')}: <b>${g} g</b> ${tt('kaldı')}</span><small>${tt('bu besleme {g} g', { g: Y.kul })}</small></div>${tokBarHtml(Math.min(100, g / (Y.kaynak === 'altin' ? 1.2 : 3)), '#ffb347')}`; }
+  } else if (akvAdet(akvBoy) && v < 90) h += `<button class="sec ak-tok-besle" id="ak-tok-besle">🍤 ${tt('BESLE')} <small>${m.y + m.ay} g</small></button>`;
+  e.innerHTML = h;
+  const al = e.querySelector('#ak-tok-al'); if (al) al.onclick = ev => { ev.stopPropagation(); akvKapat(); magazaAc('yem'); };
+  const bs = e.querySelector('#ak-tok-besle'); if (bs) bs.onclick = ev => { ev.stopPropagation(); if (!m.y && !m.ay && !gorevYemiVar()) { akvKapat(); magazaAc('yem'); return; } yemVer(akvBoy); };
 }
 
 let MG_BOY = 'k';
@@ -13511,7 +13598,7 @@ function magazaAc(kat) {
       <div class="mg-kat">
         <button class="mg-kart mg-k-tank" data-kat="tank"><img src="${TANK_RESIM.mercan.kart}" alt=""><span><b>🏠 ${tt('Akvaryumlar')}</b><small>${tt('6 benzersiz tasarım')} · ${tt('Sende: {n}', { n: tankSay })}</small></span></button>
         <button class="mg-kart mg-k-sus" data-kat="sus"><i>🏰🐚🗿</i><span><b>🏺 ${tt('Akvaryum süsleri')}</b><small>${tt('Akvaryumunun dibini süsle')} · ${tt('Sende: {n}', { n: susSay })}</small></span></button>
-        <button class="mg-kart mg-k-yem" data-kat="yem"><i>🍤✨</i><span><b>🍤 ${tt('Balık yemleri')}</b><small>${tt('Görevsiz günlerde de besle')} · ${tt('Sende: {n}', { n: m.y + m.ay })}</small></span></button>
+        <button class="mg-kart mg-k-yem" data-kat="yem"><i>🍤✨</i><span><b>🍤 ${tt('Balık yemleri')}</b><small>${tt('Görevsiz günlerde de besle')} · ${tt('Sende: {n} g', { n: m.y + m.ay })}</small></span></button>
       </div>
       <p class="aciklama" style="text-align:center">${tt('Jeton: Bölüm Yolu’nu geçince, Günün Görevi’ni bitirince, sandıklardan ve çarktan.')}</p>`, '', 'magaza');
     $('#mg-geri').onclick = () => acilisAc();
@@ -13530,7 +13617,8 @@ function magazaAc(kat) {
         <div class="mg-tank-r${img ? '' : ' resif'}">${img ? `<img src="${img}" alt="">` : '<i>🪸🐠</i>'}${sec ? `<em>✔ ${tt('Kullanılıyor')}</em>` : ''}</div>
         <b>${tt(T.ad)}</b><small>${tt(T.acik)}</small>
         ${sec ? `<button class="dk-al" disabled>✔ ${tt('Seçili')}</button>` : var_ ? `<button class="dk-al mg-kullan" data-t="${T.id}">${tt('KULLAN')}</button>`
-          : `<button class="dk-al mg-al" data-t="${T.id}" ${(kayit.jeton || 0) < T.fiyat ? 'data-az="1"' : ''}>${tt('SATIN AL')} · ${T.fiyat} 🪙</button>`}
+          : akvTurSay() < (T.tur || 0) ? `<div class="mg-sart">🔒 ${tt('{n} tür balık gerekli', { n: T.tur })}<small>${tt('Sende: {n} tür', { n: akvTurSay() })}</small><i class="tok-bar"><i style="width:${Math.round(100 * akvTurSay() / T.tur)}%"></i></i></div><button class="dk-al" disabled>🔒 ${T.fiyat} 🪙</button>`
+          : `${(kayit.jeton || 0) < T.fiyat ? `<div class="mg-sart">🪙 ${kayit.jeton || 0} / ${T.fiyat}<i class="tok-bar"><i style="width:${Math.round(100 * (kayit.jeton || 0) / T.fiyat)}%"></i></i></div>` : ''}<button class="dk-al mg-al" data-t="${T.id}" ${(kayit.jeton || 0) < T.fiyat ? 'data-az="1"' : ''}>${tt('SATIN AL')} · ${T.fiyat} 🪙</button>`}
       </div>`; }).join('')}</div>` + git;
   } else if (kat === 'sus') {
     baslik = '🏺 ' + tt('AKVARYUM SÜSLERİ');
@@ -13542,18 +13630,27 @@ function magazaAc(kat) {
           <button class="dk-al mg-sal" data-s="${S.id}" ${(kayit.jeton || 0) < S.fiyat ? 'disabled' : ''}>${n ? '+1 · ' : ''}${S.fiyat} 🪙</button></div>`; }).join('')}</div>` + git;
   } else {
     baslik = '🍤 ' + tt('BALIK YEMLERİ');
-    const tok = akvTokBugun();
-    govde = `<div class="mg-yem-durum ${tok ? 'tok' : ''}">${tok ? '😋 ' + tt('Balıklar bugün tok.') : '😟 ' + tt('Balıklar bugün henüz beslenmedi.')}<br><small>${tt('Yem stoğun: {a} pul yem · {b} altın yem', { a: m.y, b: m.ay })}</small></div>
+    const bugun = bugunAnahtar(), hafta = Object.keys(m.kg).filter(k => gunFarki(k, bugun) < 7).reduce((t, k) => t + m.kg[k], 0);
+    const lokma = yemBeslemeGram(), kac = g => Math.floor(g / Math.max(1, lokma));
+    const tokSatir = AKVARYUMLAR.filter(X => akvAcik(X.boy) && akvAdet(X.boy)).map(X => { const v = tokDurum(X.boy), E = tokEtiket(v);
+      return `<div class="mg-tok"><span><b>${X.i} ${tt(X.ad)}</b><small>${E[0]} ${tt(E[1])}</small></span>${tokBarHtml(v)}<em>%${Math.round(v)}</em><button class="dk-al mg-besle" data-boy="${X.boy}" ${v >= 90 ? 'disabled' : ''}>${v >= 90 ? '💖' : '🍤 ' + tt('Besle')}</button></div>`; }).join('');
+    govde = `<div class="mg-yem-kutu">
+        <h4>🫙 ${tt('Yem dolabın')}</h4>
+        <div class="mg-stok"><span>🍤 ${tt('Pul yem')}</span>${tokBarHtml(Math.min(100, m.y / 3), '#ffb347')}<b>${m.y} g</b></div>
+        <div class="mg-stok"><span>✨ ${tt('Altın yem')}</span>${tokBarHtml(Math.min(100, m.ay / 1.2), '#ffd451')}<b>${m.ay} g</b></div>
+        <small>${m.y + m.ay ? tt('Bir besleme ≈ {g} g · yaklaşık {n} besleme yetecek', { g: lokma, n: kac(m.y) + kac(m.ay) }) : '⚠️ ' + tt('Yemin bitti!')}</small>
+        <div class="mg-kul">📊 ${tt('Kullanılan')}: <b>${tt('bugün {a} g', { a: m.kg[bugun] || 0 })}</b> · ${tt('son 7 gün {b} g', { b: hafta })} · ${tt('toplam {c} g', { c: m.kul })}</div>
+      </div>
+      ${tokSatir ? `<div class="mg-yem-kutu"><h4>🐟 ${tt('Balıkların ne kadar tok?')}</h4>${tokSatir}<small>${tt('Balıklar zamanla acıkır: tokluk saatte %{d} düşer.', { d: TOK_DUSUS })}</small></div>` : ''}
       <div class="dk-liste">${YEMLER.map(Y => `<div class="dk-urun"><i>${Y.i}</i><span><b>${tt(Y.ad)}</b><small>${tt(Y.alt)}</small></span><button class="dk-al mg-yal" data-y="${Y.id}" ${(kayit.jeton || 0) < Y.fiyat ? 'disabled' : ''}>${Y.fiyat} 🪙</button></div>`).join('')}</div>
-      <p class="aciklama mg-not">${tt('Günlük Görev’i bitirince yem bedava. Görev yapamadığın günlerde yem ver, balıkların aç kalmasın.')}</p>
-      ${m.y + m.ay && !tok && akvAdet() ? `<button class="big mg-git" id="mg-yemver">🍤 ${tt('ŞİMDİ YEM VER')}</button>` : git}`;
+      <p class="aciklama mg-not">${gorevYemiVar() ? '🎁 ' + tt('Bugünün Günlük Görev yemi hazır, bedava!') : tt('Günlük Görev’i bitirince o günkü yem bedava. Görev yapamadığın günlerde dolabındaki yemi kullan.')}</p>`;
   }
   goster(`${ust}<div class="gs-bas">${baslik}</div>${govde}`, '', 'magaza');
   $('#mg-geri').onclick = () => { Ses.cal('tik', { ses: 0.3 }); magazaAc(); };
   const yenile = () => { kaydet(); Yerel.titret('hafif'); magazaAc(kat); };
   card.querySelectorAll('.mg-boy-b').forEach(b => b.onclick = () => { if (!akvAcik(b.dataset.boy)) { not(tt(AKVARYUMLAR.find(x => x.boy === b.dataset.boy).sart)); return; } Ses.cal('tik', { ses: 0.3 }); MG_BOY = b.dataset.boy; magazaAc(kat); });
   card.querySelectorAll('.mg-al').forEach(b => b.onclick = () => {
-    const T = TANKLAR.find(x => x.id === b.dataset.t); sesAc(); if (!jetonHarca(T.fiyat, 'tank_' + T.id)) return;
+    const T = TANKLAR.find(x => x.id === b.dataset.t); sesAc(); if (akvTurSay() < (T.tur || 0)) { not(tt('{n} tür balık gerekli', { n: T.tur })); return; } if (!jetonHarca(T.fiyat, 'tank_' + T.id)) return;
     m.t.push(T.id); m.s[MG_BOY] = T.id; not('🎉 ' + tt('{u} senin! Akvaryumuna kuruldu.', { u: tt(T.ad) })); Ses.cal('zafer', { ses: 0.5 }); yenile();
   });
   card.querySelectorAll('.mg-kullan').forEach(b => b.onclick = () => { Ses.cal('tik', { ses: 0.4 }); m.s[MG_BOY] = b.dataset.t; not('✔ ' + tt('Akvaryum değişti!')); yenile(); });
@@ -13570,10 +13667,10 @@ function magazaAc(kat) {
   });
   card.querySelectorAll('.mg-yal').forEach(b => b.onclick = () => {
     const Y = YEMLER.find(x => x.id === b.dataset.y); sesAc(); if (!jetonHarca(Y.fiyat, 'yem_' + Y.id)) return;
-    if (Y.id === 'ay') m.ay += Y.n; else m.y += Y.n; not(tt('{u} alındı!', { u: Y.i + ' ' + tt(Y.ad) })); yenile();
+    if (Y.id === 'ay') m.ay += Y.g; else m.y += Y.g; not(tt('+{g} g {u}', { g: Y.g, u: Y.i + ' ' + tt(Y.ad) })); yenile();
   });
   const ga = $('#mg-akv'); if (ga) ga.onclick = () => { Ses.cal('tik', { ses: 0.4 }); akvaryumAc(kat === 'yem' ? null : MG_BOY); };
-  const yv = $('#mg-yemver'); if (yv) yv.onclick = () => yemVer();
+  card.querySelectorAll('.mg-besle').forEach(b => b.onclick = () => yemVer(b.dataset.boy));
 }
 
 function amacAc(sonra) {
