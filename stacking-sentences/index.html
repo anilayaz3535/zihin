@@ -13151,8 +13151,7 @@ function akvaryumAc(boy, o) {
     const f = Object.assign({ b, el, boyut, x: yeni ? AK.kl - g.ew / 2 : AK.kl + 20 + Math.random() * Math.max(10, W0 - AK.kl - AK.kr - 40), y: 40 + Math.random() * Math.max(10, H0 - 120), vx: 0, vy: 0,
       tx: 0, ty: 0, hiz: Math.max(14, g.cw * HM.hiz) * (0.85 + Math.random() * 0.3) * (aclar && !o.yem ? 0.6 : 1), faz: Math.random() * 6, yon: 1, yeni, yedi: 0, merak: 0,
       ctx: cv.getContext('2d'), dpr, ph: Math.random() * 6, frek: HM.frek * (0.85 + Math.random() * 0.3) }, g);
-    if (HM.dip) f.y = akTaban() - g.eh * 0.42;
-    if (yeni) { f.y = AK_HAREKET[f.m].dip ? f.y : H0 * 0.42; f.tx = W0 * 0.5; f.ty = f.y; f.hiz *= 1.4; } else akHedef(f, W0, H0);
+    akBaslangicKonumu(f, AK.balik, W0, H0);   // diğer canlılardan aralıklı yerleşim, farklı faz/açı/hız
     AK.balik.push(f);
   });
   if (o.yem && !o.misafir) {   // aç balık daha çok lokma yer
@@ -13486,8 +13485,9 @@ function akYemAt(x, n, yAt) {
   }
 }
 function akYedi(f, p) {
-  p.yendi = true; f.yedi++; f.cigne = 0.55;
-  { const el = p.el, ax = f.agizX != null ? f.agizX : p.x, ay = f.agizY != null ? f.agizY : p.y; el.style.transition = 'transform .16s ease-in, opacity .16s'; el.style.transform = `translate(${ax}px,${ay}px) scale(.3)`; el.style.opacity = '0'; setTimeout(() => el.remove(), 180); }
+  if (!p || p.yendi) return;
+  p.yendi = true; f.yedi = (f.yedi || 0) + 1; f.cigne = 0.55; f.yutHamle = 0.22;
+  { const el = p.el, ax = f.agizX != null ? f.agizX : p.x, ay = f.agizY != null ? f.agizY : p.y; el.style.transition = 'transform .14s ease-in, opacity .14s'; el.style.transform = `translate(${ax}px,${ay}px) scale(.22)`; el.style.opacity = '0'; setTimeout(() => el.remove(), 160); }
   f.el.classList.remove('yut'); void f.el.offsetWidth; f.el.classList.add('yut');
   const t = document.createElement('b'); t.className = 'ak-uc'; t.textContent = pick(['😋', 'nom!', '💕', '+1', 'mmm']);
   t.style.left = f.x + 'px'; t.style.top = (f.y - f.boyut * 0.6) + 'px'; AK.tank.appendChild(t); setTimeout(() => t.remove(), 1100);
@@ -13503,62 +13503,260 @@ function akYedi(f, p) {
   }
 }
 // her kare: balıklar hedefe süzülür (yem varsa en yakın yeme), yemler yavaşça batar
+/* Akvaryum iyileştirmeleri (Gemini önerisi, 4 Aralık 2026): yem takibi/yutma, ayrışma (yapışık ikililer), doğal dönüş */
+function akAciFark(hedefAci, mevcutAci) {
+  return ((hedefAci - mevcutAci + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+}
+
+function akAgizKonumu(f) {
+  const aci = f.aci || 0;
+  return {
+    x: f.x + Math.cos(aci) * (f.cw * 0.43),
+    y: f.y + Math.sin(aci) * (f.cw * 0.32)
+  };
+}
+
+function akYemSec(f, w, h, zemin) {
+  if (!AK.yem || !AK.yem.length || f.cigne > 0 || f.yedi >= (f.ih || 3)) return null;
+  const HR = AK_HAREKET[f.m] || AK_HAREKET.balik;
+  let enIyi = null;
+  let enSkor = Infinity;
+
+  for (let i = 0; i < AK.yem.length; i++) {
+    const p = AK.yem[i];
+    if (!p || p.yendi || p.y < 30) continue;
+    if (HR.dip && p.y < zemin - Math.max(105, h * 0.3)) continue;
+
+    const mesafe = Math.hypot(p.x - f.x, p.y - f.y);
+    const menzil = HR.dip ? Math.max(250, w * 0.65) : Math.max(380, w * 0.95);
+    if (mesafe > menzil) continue;
+
+    const skor = mesafe + (p.hedefSay || 0) * 75 + (p === f.sonYem ? -50 : 0);
+    if (skor < enSkor) {
+      enSkor = skor;
+      enIyi = p;
+    }
+  }
+
+  if (enIyi) {
+    enIyi.hedefSay = (enIyi.hedefSay || 0) + 1;
+    f.sonYem = enIyi;
+  }
+  return enIyi;
+}
+
+function akAyrisma(f, tumCanlilar) {
+  let ax = 0;
+  let ay = 0;
+  const tabanEsik = Math.max(36, (f.cw + f.ch) * 0.44);
+
+  for (let i = 0; i < tumCanlilar.length; i++) {
+    const dgr = tumCanlilar[i];
+    if (!dgr || dgr === f || dgr.vid) continue;
+
+    const dx = f.x - dgr.x;
+    const dy = f.y - dgr.y;
+    const dist = Math.hypot(dx, dy);
+    const esik = Math.max(tabanEsik, (f.cw + dgr.cw) * 0.38);
+
+    if (dist < esik) {
+      const nx = dist > 0.001 ? dx / dist : Math.cos((f.faz || 0) + i * 2.1);
+      const ny = dist > 0.001 ? dy / dist : Math.sin((f.faz || 0) + i * 2.1);
+      const oran = (esik - dist) / esik;
+      const guc = oran * oran * 210;
+      ax += nx * guc;
+      ay += ny * guc;
+    }
+  }
+  return { ax, ay };
+}
+
+function akBaslangicKonumu(f, mevcutCanlilar, W0, H0) {
+  const HR = AK_HAREKET[f.m] || AK_HAREKET.balik;
+  const sol = (AK.kl || 0) + Math.max(20, f.ew * 0.45);
+  const sag = Math.max(sol + 20, W0 - (AK.kr || 0) - Math.max(20, f.ew * 0.45));
+  const ust = Math.max(55, 45 + f.eh * 0.35);
+  const alt = HR.dip
+    ? Math.max(ust + 10, akTaban() - f.eh * 0.42)
+    : Math.max(ust + 20, (akTaban() || H0) - f.eh * 0.55);
+
+  if (f.yeni) {
+    f.x = (AK.kl || 0) - f.ew * 0.25;
+    f.y = HR.dip ? alt : H0 * 0.42;
+    f.tx = W0 * 0.5;
+    f.ty = f.y;
+    f.hiz *= 1.4;
+    return;
+  }
+
+  const minAralik = Math.max(52, (f.cw + f.ch) * 0.58);
+  let enIyiX = sol + Math.random() * Math.max(10, sag - sol);
+  let enIyiY = HR.dip ? alt : ust + Math.random() * Math.max(10, alt - ust);
+  let enIyiUzaklik = -1;
+
+  for (let deneme = 0; deneme < 16; deneme++) {
+    const cx = sol + Math.random() * Math.max(10, sag - sol);
+    const cy = HR.dip ? alt : ust + Math.random() * Math.max(10, alt - ust);
+    let yakinMesafe = Infinity;
+
+    for (let i = 0; i < mevcutCanlilar.length; i++) {
+      const diger = mevcutCanlilar[i];
+      if (!diger || diger.vid) continue;
+      const d = Math.hypot(cx - diger.x, cy - diger.y);
+      if (d < yakinMesafe) yakinMesafe = d;
+    }
+
+    if (yakinMesafe > enIyiUzaklik) {
+      enIyiUzaklik = yakinMesafe;
+      enIyiX = cx;
+      enIyiY = cy;
+    }
+    if (yakinMesafe >= minAralik) break;
+  }
+
+  f.x = enIyiX;
+  f.y = enIyiY;
+  const idx = mevcutCanlilar.length;
+  f.faz = (f.faz || 0) + idx * 1.37;
+  f.ph = (f.ph || 0) + idx * 1.91;
+  f.aci = (f.x < W0 * 0.5 ? 0 : Math.PI) + (((idx % 5) - 2) * 0.25);
+  f.hiz *= 0.92 + ((idx % 4) * 0.05);
+  akHedef(f, W0, H0);
+}
 function akKare(ts) {
   if (!AK) return;
   const dt = Math.min(0.05, (ts - AK.son) / 1000); AK.son = ts;
   const w = AK.tank.clientWidth, h = AK.tank.clientHeight, zemin = akTaban(), t = (ts - AK.t0) / 1000;
-  AK.yem.forEach(p => { if (p.yendi) return; p.hedefSay = 0; const yer = zemin - 6; if (p.y < yer) { p.y = Math.min(yer, p.y + p.vy * dt); p.x += Math.sin(t * 2 + p.faz) * 8 * dt; } else { p.dip += dt; if (p.dip > 14) { p.yendi = true; p.el.remove(); return; } if (p.dip > 11) p.el.style.opacity = String((14 - p.dip) / 3); } p.el.style.transform = `translate(${p.x}px,${p.y}px)`; });
-  AK.yem = AK.yem.filter(p => !p.yendi);
-  AK.balik.forEach(f => {
-    if (f.vid) { akVidKare(f, t, w, h); return; }
-    let hedef = null; const HR = AK_HAREKET[f.m] || AK_HAREKET.balik, dipAc = AK.balik.some(q => AK_HAREKET[q.m] && AK_HAREKET[q.m].dip && q.yedi < 3);
-    if (AK.yem.length && f.yedi < (f.ih || 3)) { let bd = 1e9; AK.yem.forEach(p => { if (p.y < 75 || p.yendi) return; if (HR.dip && p.y < zemin - h * 0.3) return; const d = Math.hypot(p.x - f.x, p.y - f.y) + p.hedefSay * 70 + (p === f.sonYem ? -40 : 0); if (d < bd) { bd = d; hedef = p; } }); if (hedef) { hedef.hedefSay++; f.sonYem = hedef; } }
-    if (f.cigne > 0) { f.cigne -= dt; hedef = null; }   // lokmayı çiğnerken kısa mola
+  for (let i = 0; i < AK.yem.length; i++) {
+    const p = AK.yem[i];
+    if (!p || p.yendi) continue;
+    p.hedefSay = 0;
+    const yer = zemin - 6;
+    if (p.y < yer) {
+      p.y = Math.min(yer, p.y + p.vy * dt);
+      p.x += Math.sin(t * 2 + (p.faz || 0)) * 8 * dt;
+    } else {
+      p.dip = (p.dip || 0) + dt;
+      if (p.dip > 14) { p.yendi = true; if (p.el) p.el.remove(); continue; }
+      if (p.dip > 11 && p.el) p.el.style.opacity = String((14 - p.dip) / 3);
+    }
+    if (p.el) p.el.style.transform = `translate(${p.x}px,${p.y}px)`;
+  }
+  AK.yem = AK.yem.filter(p => p && !p.yendi);
+
+  for (let idx = 0; idx < AK.balik.length; idx++) {
+    const f = AK.balik[idx];
+    if (!f) continue;
+    if (f.vid) { akVidKare(f, t, w, h); continue; }
+    const HR = AK_HAREKET[f.m] || AK_HAREKET.balik;
+    if (f.v === undefined) {   // ilk kare (akBaslangicKonumu açıyı önceden verebilir)
+      if (f.aci === undefined) f.aci = f.x < w / 2 ? 0 : Math.PI;
+      f.v = 0;
+      f.vx = Math.cos(f.aci) * (f.hiz || 20);
+      f.vy = Math.sin(f.aci) * (f.hiz || 20);
+      f.yonH = (f.vx > 0 ? -1 : 1) * (f.b.r ? -1 : 1);
+      f.yonG = f.yonH;
+      f.mola = 0;
+      f.itis = Math.random() * 6;
+    }
+    if (f.cigne > 0) f.cigne = Math.max(0, f.cigne - dt);
+    if (f.yutHamle > 0) f.yutHamle = Math.max(0, f.yutHamle - dt);
+
+    let hedef = f.cigne > 0 ? null : akYemSec(f, w, h, zemin);
     let tx = f.tx, ty = f.ty, hiz = f.hiz;
-    if (hedef) { const ag = Math.min(f.cw * 0.42, Math.max(0, Math.hypot(hedef.x - f.x, hedef.y - f.y) - 4)); tx = hedef.x - Math.cos(f.aci || 0) * ag; ty = hedef.y + (hedef.dip ? 0 : hedef.vy * 0.35) - Math.sin(f.aci || 0) * f.ch * 0.3; hiz = Math.max(f.hiz * 2.2, f.cw * 1.6); }   // ağzını yeme getirir
-    else if (f.merak > 0) { f.merak -= dt; hiz = Math.max(f.hiz * 3, f.cw * 2); if (f.merak <= 0) akHedef(f, w, h); }
-    if (HR.dip && !(f.merak > 0)) ty = akTaban() - f.eh * 0.42;   // dokununca dip canlısı da suya çıkar   // dip canlısı yemi de tabanda arar
+    if (hedef) {
+      const ongoru = hedef.y < zemin - 6 ? 0.12 : 0;
+      tx = hedef.x;
+      ty = hedef.y + (hedef.dip ? 0 : (hedef.vy || 0) * ongoru);
+      hiz = Math.max(f.hiz * 2.2, f.cw * 1.55);
+    } else if (f.merak > 0) {
+      f.merak -= dt;
+      hiz = Math.max(f.hiz * 2.7, f.cw * 1.85);
+      if (f.merak <= 0) akHedef(f, w, h);
+    }
+    if (HR.dip && !(f.merak > 0) && !hedef) ty = zemin - f.eh * 0.42;
+
     const dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
-    const agizX = f.x + Math.cos(f.aci || 0) * f.cw * 0.42, agizY = f.y + Math.sin(f.aci || 0) * f.ch * 0.3;
-    f.agizX = agizX; f.agizY = agizY;
-    if (hedef && ((HR.dip && Math.abs(hedef.x - f.x) < f.cw * 0.5 + 6 && Math.abs(hedef.y - f.y) < f.eh * 0.6) || Math.hypot(hedef.x - agizX, hedef.y - agizY) < Math.max(13, Math.min(f.cw, f.ch) * 0.34))) akYedi(f, hedef);
-    else if (!hedef && d < Math.max(30, f.cw * 0.35)) { if (f.merak > 0 && f.merakX != null) { f.tx = clamp(f.merakX + rnd(-55, 55), 10, w - 10); f.ty = clamp(f.merakY + rnd(-40, 40), 40, h - 40); } else if (f.yeni && t < 4) { f.tx = w * (0.3 + Math.random() * 0.4); f.ty = h * (0.3 + Math.random() * 0.25); } else akHedef(f, w, h); }
-    if (f.aci === undefined) { f.aci = f.x < w / 2 ? 0 : Math.PI; f.v = 0; f.yonH = 1; f.yonG = 1; f.mola = 0; f.itis = Math.random() * 6; }
-    let ist = hiz;   // istenen hız
-    if (f.cigne > 0) ist *= 0.3;
-    if (!HR.dip && f.m !== 'dana') { f.itis += dt * (f.m === 'balik' ? 1.4 : 0.8); if (!hedef && !(f.merak > 0)) ist *= 0.55 + 0.6 * Math.max(0, Math.sin(f.itis)); }   // hızlan, süzül
-    if (HR.dip && !hedef && !(f.merak > 0)) { f.mola -= dt; if (f.mola < -(2 + (f.faz % 3))) f.mola = 0.8 + Math.random() * 2; if (f.mola > 0) ist = 0; }   // dur, yürü
-    const yak = Math.max(40, f.cw * 0.6); if (!hedef && d < yak && !(f.merak > 0)) ist *= 0.35 + 0.65 * d / yak;
-    if (hedef) { const yy = Math.max(50, f.cw * 1.4); if (d < yy) ist *= 0.4 + 0.6 * d / yy; }   // yeme yaklaşınca yavaşla: üstünden geçme   // hedefe yaklaşınca yavaşlar
-    const donus = hedef ? 6.5 : f.merak > 0 ? 3.1 : f.m === 'balik' ? 1.7 : f.m === 'yilan' ? 1.2 : 0.9;   // rad/sn: kavisli rota
-    const fark = ((Math.atan2(dy, dx) - f.aci + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-    f.aci += clamp(fark, -donus * dt, donus * dt);
-    f.v += (ist - f.v) * Math.min(1, dt * (hedef || f.merak > 0 ? 4 : 1.3));
-    if (f.m === 'dana') {   // kasılınca yükselir, gevşeyince batar
-      const itme = Math.max(0, Math.sin(f.ph)); f.vx += ((d ? dx / d : 0) * f.v * 0.7 - f.vx) * Math.min(1, dt * 1.5);
-      f.vy += (((d ? dy / d : 0) * f.v * 0.6) - itme * f.hiz * 1.4 + 9 - f.vy) * Math.min(1, dt * 3);
-    } else if (HR.dip && !(f.merak > 0)) { f.vx = clamp(dx * 2, -f.v, f.v); f.vy = clamp((ty - f.y) * 2, -90, 90); }   // dibe yavaşça iner
-    else { f.vx = Math.cos(f.aci) * f.v; f.vy = Math.sin(f.aci) * f.v * (hedef ? 1 : 0.75); }
+    const agiz = akAgizKonumu(f);
+    f.agizX = agiz.x; f.agizY = agiz.y;
+
+    if (hedef && !hedef.yendi) {
+      const agizMesafe = Math.hypot(hedef.x - agiz.x, hedef.y - agiz.y);
+      const merkezMesafe = Math.hypot(hedef.x - f.x, hedef.y - f.y);
+      const yutmaEsigi = Math.max(17, Math.min(f.cw, f.ch) * 0.38);
+      if (
+        agizMesafe <= yutmaEsigi ||
+        merkezMesafe <= yutmaEsigi * 0.82 ||
+        (HR.dip && Math.abs(hedef.x - f.x) < f.cw * 0.52 + 8 && Math.abs(hedef.y - f.y) < f.eh * 0.65)
+      ) {
+        akYedi(f, hedef);
+        hedef = null;
+      }
+    }
+
+    if (!hedef && d < Math.max(30, f.cw * 0.35)) {
+      if (f.merak > 0 && f.merakX != null) { f.tx = clamp(f.merakX + rnd(-55, 55), 10, w - 10); f.ty = clamp(f.merakY + rnd(-40, 40), 40, h - 40); }
+      else if (f.yeni && t < 4) { f.tx = w * (0.3 + Math.random() * 0.4); f.ty = h * (0.3 + Math.random() * 0.25); }
+      else akHedef(f, w, h);
+    }
+
+    let ist = hiz;
+    if (f.cigne > 0) ist *= 0.35;
+    if (!HR.dip && f.m !== 'dana') { f.itis += dt * (f.m === 'balik' ? 1.4 : 0.8); if (!hedef && !(f.merak > 0)) ist *= 0.6 + 0.55 * Math.max(0, Math.sin(f.itis)); }
+    if (HR.dip && !hedef && !(f.merak > 0)) { f.mola -= dt; if (f.mola < -(2 + ((f.faz || 0) % 3))) f.mola = 0.8 + Math.random() * 2; if (f.mola > 0) ist = 0; }
+    const yak = Math.max(40, f.cw * 0.6); if (!hedef && d < yak && !(f.merak > 0)) ist *= 0.4 + 0.6 * (d / yak);
+    if (hedef) { const yy = Math.max(34, f.cw * 0.8); if (d < yy) ist *= Math.max(0.6, 0.5 + 0.5 * (d / yy)); }
+
+    const hedefAci = Math.atan2(ty - f.y, tx - f.x);
+    const donusHizi = hedef ? 7.8 : f.merak > 0 ? 3.4 : f.m === 'balik' ? 2.2 : f.m === 'yilan' ? 1.5 : 1.2;
+    const fark = akAciFark(hedefAci, f.aci);
+    f.aci += clamp(fark, -donusHizi * dt, donusHizi * dt);
+
+    f.v += (ist - f.v) * Math.min(1, dt * (hedef || f.merak > 0 ? 4.5 : 1.5));
+    const { ax, ay } = akAyrisma(f, AK.balik);
+    if (f.m === 'dana') {
+      const itme = Math.max(0, Math.sin(f.ph));
+      const dirX = d > 0.001 ? dx / d : 0, dirY = d > 0.001 ? dy / d : 0;
+      f.vx += (dirX * f.v * 0.7 + ax * 0.55 - f.vx) * Math.min(1, dt * 1.5);
+      f.vy += (dirY * f.v * 0.6 - itme * f.hiz * 1.4 + 9 + ay * 0.55 - f.vy) * Math.min(1, dt * 3);
+    } else if (HR.dip && !(f.merak > 0) && !hedef) {
+      f.vx = clamp(dx * 2 + ax * 0.45, -f.v, f.v);
+      f.vy = clamp((ty - f.y) * 2 + ay * 0.45, -90, 90);
+    } else {
+      const hedefVx = Math.cos(f.aci) * f.v + ax * (hedef ? 0.22 : 0.78);
+      const hedefVy = Math.sin(f.aci) * f.v * (hedef ? 0.95 : 0.78) + ay * (hedef ? 0.22 : 0.78);
+      f.vx += (hedefVx - f.vx) * Math.min(1, dt * 6);
+      f.vy += (hedefVy - f.vy) * Math.min(1, dt * 6);
+    }
+
     f.x += f.vx * dt; f.y += f.vy * dt;
-    f.x = clamp(f.x, (AK.kl || 0) - f.ew * 0.25, w - (AK.kr || 0) + f.ew * 0.25); f.y = clamp(f.y, 50 + f.eh * 0.3, akTaban() - f.eh * (HR.dip ? 0.42 : hedef ? 0.18 : 0.3));
-    // yön: görsel gidiş yönüne bakar; ters dönüş yumuşak (gövde yavaşça çevrilir)
+    f.x = clamp(f.x, (AK.kl || 0) - f.ew * 0.25, w - (AK.kr || 0) + f.ew * 0.25);
+    f.y = clamp(f.y, 50 + f.eh * 0.3, zemin - f.eh * (HR.dip ? 0.42 : hedef ? 0.16 : 0.3));
+
+    const hizEsk = Math.max(8, Math.abs(f.v) * 0.22);
+    if (!HR.don && Math.abs(f.vx) > hizEsk) {
+      const yeniYonH = (f.vx > 0 ? -1 : 1) * (f.b.r ? -1 : 1);
+      if (yeniYonH !== f.yonH && (f.donBekle || 0) <= 0) { f.yonH = yeniYonH; f.donBekle = 0.32; }
+    }
     f.donBekle = Math.max(0, (f.donBekle || 0) - dt);
-    if (!HR.don && (f.donT === undefined || f.donT >= 1) && !f.donBekle && Math.abs(f.vx) > Math.max(6, f.v * 0.2)) { const yh = (f.vx > 0 ? -1 : 1) * (f.b.r ? -1 : 1); if (yh !== f.yonH) { f.yonH = yh; f.donBekle = 0.8; } }   // dönüş bitmeden ve hemen ardından yeniden dönmez
-    if (f.donT === undefined) { f.donT = 1; f.donOnce = f.yonH; f.donSon = f.yonH; }
-    if (f.yonH !== f.donSon) { f.donOnce = f.donT < 1 ? f.yonG : f.donSon; f.donSon = f.yonH; f.donT = 0; }   // yeni dönüş
-    if (f.donT < 1) f.donT = Math.min(1, f.donT + dt / 0.45);
-    const de = f.donT < 0.5 ? 2 * f.donT * f.donT : 1 - Math.pow(-2 * f.donT + 2, 2) / 2;
-    let sxv = f.donOnce + (f.donSon - f.donOnce) * de; if (Math.abs(sxv) < 0.18) sxv = sxv >= 0 ? 0.18 : -0.18;
-    f.yonG = sxv; f.yon = f.yonH;
-    const burunSag = (f.b.r ? 1 : -1) * Math.sign(sxv);   // ekranda baş sağda mı
-    const egim = HR.dip || f.m === 'dana' ? 0 : clamp(Math.atan2(f.vy, Math.abs(f.vx) + 1) * 57.3, -22, 22) * burunSag * Math.abs(sxv);
-    f.egim = (f.egim || 0) + (egim - (f.egim || 0)) * Math.min(1, dt * 4);
-    const sal = HR.dip ? 0 : f.m === 'dana' ? 0 : Math.sin(t * (f.m === 'suzul' ? 1.3 : 2) + f.faz) * (f.m === 'suzul' ? 6 : 3);
-    const sx = f.yonG;
-    f.el.style.transform = `translate(${f.x - f.ew / 2}px,${f.y - f.eh / 2 + sal}px)`;
-    f.el.firstElementChild.style.transform = `rotate(${f.egim.toFixed(2)}deg) scaleX(${sx.toFixed(3)})`;   // önce ölçek, sonra eğim: form bozulmaz
-    akCiz(f, dt, clamp(Math.hypot(f.vx, f.vy) / (f.hiz || 1), 0.15, 2));
-  });
+    f.yonG += (f.yonH - f.yonG) * Math.min(1, dt * 7.2);
+    let sx = f.yonG;
+    if (Math.abs(sx) < 0.38) sx = (sx >= 0 ? 1 : -1) * 0.38;
+    f.yon = f.yonH;
+
+    const burunSag = (f.b.r ? 1 : -1) * Math.sign(sx);
+    const egimHedef = HR.dip || f.m === 'dana' ? 0 : clamp(Math.atan2(f.vy, Math.abs(f.vx) + 4) * 57.3, -20, 20) * burunSag;
+    f.egim = (f.egim || 0) + (egimHedef - (f.egim || 0)) * Math.min(1, dt * 5);
+    const sal = HR.dip || f.m === 'dana' ? 0 : Math.sin(t * (f.m === 'suzul' ? 1.3 : 2) + (f.faz || 0)) * (f.m === 'suzul' ? 6 : 3);
+    const hamleX = f.yutHamle > 0 ? Math.cos(f.aci) * Math.sin((f.yutHamle / 0.22) * Math.PI) * 5 : 0;
+    const hamleY = f.yutHamle > 0 ? Math.sin(f.aci) * Math.sin((f.yutHamle / 0.22) * Math.PI) * 5 : 0;
+
+    f.el.style.transform = `translate(${f.x - f.ew / 2 + hamleX}px,${f.y - f.eh / 2 + sal + hamleY}px)`;
+    f.el.firstElementChild.style.transform = `rotate(${f.egim.toFixed(2)}deg) scaleX(${sx.toFixed(3)})`;
+    const anlikHiz = Math.hypot(f.vx, f.vy);
+    const donusIvmesi = Math.min(1, Math.abs(fark) / 1.1);
+    akCiz(f, dt, clamp(anlikHiz / (f.hiz || 1) + donusIvmesi * 0.45, 0.2, 2.2));
+  }
   AK.raf = requestAnimationFrame(akKare);
 }
 
