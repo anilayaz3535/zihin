@@ -1535,6 +1535,10 @@
   #akv-ov.video-zemin .akv-su,#akv-ov.video-zemin .ak-isik,#akv-ov.video-zemin .akv-bitki,#akv-ov.video-zemin .ak-tas,#akv-ov.video-zemin .akv-kum{display:none}
   #akv-ov.video-zemin .ak-tank{background-color:#0d5a86}
   .ak-balik.ak-vid{font-size:16px}
+  /* Ayarlar: üstte OYUNU KAYDET (3 Aralık 2026) */
+  .ayar-kayit{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 12px}
+  .ayar-kayit .big{width:100%;margin:0}
+  .ayar-kayit small{opacity:.8;font-size:12px;text-align:center}
 
   /* ---------- TEMA (2 Aralık 2026, kullanıcının örnek ekranı): tam genişlik alt panel, lacivert / altın düğmeler ---------- */
   body.port .pw-sahne{aspect-ratio:1086/376}
@@ -3262,9 +3266,11 @@ const ALANLAR = {
   akvaryum: (x, v, c) => {   // balik.js: { b: {tür: adet}, bekleyen 0–9, toplam, ilk / kontrol: gün anahtarı | null, kayip }
     if (!nesneMi(x)) return c.bozuk({ b: {}, bekleyen: 0, toplam: 0, ilk: null, kontrol: null, kayip: 0 });
     let bozuk = false; const b = {};
-    if (nesneMi(x.b)) Object.keys(x.b).forEach(k => { const n = tamSayi(x.b[k], 0, 1e5); if (/^[a-z]{2,20}$/.test(k) && n) b[k] = n; if (n !== x.b[k] || !/^[a-z]{2,20}$/.test(k)) bozuk = true; }); else bozuk = true;
+    if (nesneMi(x.b)) Object.keys(x.b).forEach(k => { const n = tamSayi(x.b[k], 0, 1e5); if (/^[a-z][a-z0-9]{1,19}$/.test(k) && n) b[k] = n; if (n !== x.b[k] || !/^[a-z][a-z0-9]{1,19}$/.test(k)) bozuk = true; }); else bozuk = true;
     const gun = y => (y === null || (typeof y === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(y))) ? y : (bozuk = true, null);
     const o = { b, bekleyen: tamSayi(x.bekleyen, 0, 9) || 0, toplam: tamSayi(x.toplam, 0, 1e6) || 0, ilk: gun(x.ilk === undefined ? null : x.ilk), kontrol: gun(x.kontrol === undefined ? null : x.kontrol), kayip: tamSayi(x.kayip, 0, 1e5) || 0 };
+    if (x.v2 === 1) o.v2 = 1;   // 100 canlıya geçiş yapıldı
+    if (x.onarim === 1) o.onarim = 1;
     if (o.bekleyen !== x.bekleyen || o.toplam !== x.toplam || o.kayip !== x.kayip) bozuk = true;
     return bozuk ? c.bozuk(o) : o;
   },
@@ -12380,6 +12386,10 @@ function akv() {
     a.b = yeni; a.v2 = 1;
     if (typeof onlineBalik !== 'undefined' && onlineBalik && !balikBul(onlineBalik)) onlineBalik = null;
   }
+  if (!a.onarim) {   // 3 Aralık 2026: kayıt okuma hatası tutulan canlıları siliyordu; eksik kalan her balık 1 balık tutma hakkı olur
+    a.onarim = 1; const var_ = Object.values(a.b || {}).reduce((t, n) => t + (n || 0), 0), eksik = (a.toplam || 0) - var_;
+    if (eksik > 0) { a.bekleyen = Math.min(BALIK_BIRIKIM, (a.bekleyen || 0) + eksik); a.telafi = eksik; }
+  }
   return a;
 }
 const akvAdet = boy => BALIKLAR.filter(b => !boy || b.boy === boy).reduce((t, b) => t + (akv().b[b.id] || 0), 0);
@@ -13712,7 +13722,9 @@ function ayarAc(oyunda, donus) {
   const A = [['muzik', 'Müzik', 'Oyun ve menü müziği'], ['efekt', 'Efektler', 'Yerleştirme, kombo ve patlama sesleri'], ['titresim', 'Titreşim', 'Doğru ve yanlış hamlede telefon hafifçe titrer'], ['ses', 'İngilizce sesli okuma', 'Cümleler ve kelimeler okunur'], ['trSes', 'Türkçe sesli okuma', 'Kurulacak cümlenin Türkçesi okunur'], ['dizilis', 'İngilizce dizilişi', 'Her cümle tamamlanınca İngilizce sırası ve altında Türkçesi gösterilir'], ['yonergeSes', 'Yönergeleri sesli oku', 'Her turun başında ne yapacağını kısaca sesli söyler']];
   A.push(['olcum', 'Anonim kullanım verisi', 'Oyunu iyileştirmek için isimsiz oyun verisi gönderilir (isim ve yazı gönderilmez)']);
   if (Yerel.bildirimVar()) A.push(['hatirlat', 'Günlük hatırlatma', 'Hedefini tamamlamadığın günler akşam 19:00’da bir bildirim gelir']);
-  let ic = '<div class="pen-ust"><h2>' + tt('Ayarlar') + '</h2></div><div class="ayarlar">';
+  let ic = '<div class="pen-ust"><h2>' + tt('Ayarlar') + '</h2></div>';
+  if (aktifProfil()) ic += `<div class="ayar-kayit"><button class="big" id="a-kaydet">${tt('💾 OYUNU KAYDET')}</button><small id="a-kzaman">${tt('Son kayıt: ')}${tarihYaz(kayit.sonKayit)} · ${tt('Oyun her turda kendiliğinden de kaydedilir.')}</small></div>`;
+  ic += '<div class="ayarlar">';
   A.forEach(a => { const acik = a[0] === 'olcum' ? olcumIzinli() : kayit.ayar[a[0]] !== false; ic += `<div class="ayar"><span>${tt(a[1])}<small>${tt(a[2])}</small></span><button class="anahtar${acik ? ' acik' : ''}" data-a="${a[0]}"></button></div>`; });
   ic += `</div>${hedefSecimHtml()}${dilSecimHtml()}<div class="row"><button class="sec" id="a-en">${tt('🔊 İngilizce sesi dene')}</button><button class="sec" id="a-tr">${tt('🔊 Türkçe sesi dene')}</button></div>`;
   const kb = Konus.bilgi();
@@ -13729,6 +13741,11 @@ function ayarAc(oyunda, donus) {
   $('#a-en').onclick = () => { sesAc(); Konus.soyle('Hello! I am learning English by playing.', { zorla: true }); };
   $('#a-tr').onclick = () => { sesAc(); if (!Konus.tr('Merhaba! Oynayarak İngilizce öğreniyorum.', { zorla: true })) not(tt('Bu cihazda Türkçe okuma sesi bulunamadı.')); };
   $('#a-geri').onclick = () => ayarDonus();
+  const ak = $('#a-kaydet'); if (ak) ak.onclick = () => {
+    sesAc(); const p = aktifProfil();
+    if (kaydet() && profilleriKaydet()) { Ses.cal('kelime', { ses: 0.6 }); not(tt('Kaydedildi ✓  {ad}', { ad: p ? p.ad : '' })); $('#a-kzaman').textContent = tt('Son kayıt: ') + tarihYaz(kayit.sonKayit) + ' · ' + tt('Oyun her turda kendiliğinden de kaydedilir.'); }
+    else not(tt('Kaydedilemedi: telefonda yer kalmamış olabilir.'));
+  };
   card.querySelectorAll('#hedef-sec button').forEach(b => b.onclick = () => { hedefSec(+b.dataset.hedef); Ses.cal('tik', { ses: 0.4 }); ayarAc(oyunda, donus); });
   card.querySelectorAll('#dil-sec button').forEach(b => b.onclick = () => { if (b.dataset.dil === arayuzDili) return; Ses.cal('tik', { ses: 0.4 }); dilSec(b.dataset.dil); ayarAc(oyunda, donus); });
 }
