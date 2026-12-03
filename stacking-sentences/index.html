@@ -5021,11 +5021,15 @@ function kaydet() {
   return ok;
 }
 function eskiKayitVarMi() { return !profiller.eskiAktarildi && !!kayitOku(KAYIT); }
-function profilAdUygun(ad) {
+const EMOJI_RE = /[\p{Extended_Pictographic}\p{Emoji_Presentation}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\u200D\uFE0F\u20E3]/u;
+// haric: adı değişen profilin kimliği (kendi eski adıyla karşılaştırılmaz)
+function profilAdUygun(ad, haric) {
   ad = String(ad || '').replace(/\s+/g, ' ').trim();
   if (!ad) return { hata: tt('Bir isim yaz.') };
-  if (ad.length > 16) return { hata: tt('İsim en çok 16 harf olabilir.') };
-  if (profiller.liste.some(p => p.ad.toLocaleLowerCase('tr-TR') === ad.toLocaleLowerCase('tr-TR'))) return { hata: tt('Bu isimde bir profil zaten var.') };
+  if (EMOJI_RE.test(ad)) return { hata: tt('İsimde emoji kullanılamaz. Harf, rakam ya da işaret kullan.') };
+  if ([...ad].length > 16) return { hata: tt('İsim en çok 16 harf olabilir.') };
+  const kucuk = x => String(x).replace(/\s+/g, ' ').trim().toLocaleLowerCase('tr-TR');
+  if (profiller.liste.some(p => p.id !== haric && kucuk(p.ad) === kucuk(ad))) return { hata: tt('“{ad}” ismi kullanılıyor. Farklı bir harf, rakam ya da işaret ekle (örneğin {ad}2).', { ad }), ayni: true };
   return { ad };
 }
 // devral: profil yokken oynanan rehberli ilk cümlenin ilerlemesi (XP, ayarlar) yeni profile geçer (ilk.js)
@@ -13687,6 +13691,7 @@ function panelGeri() {
   if (ekran === 'acilis' || ekran === 'ilkKarsila' || ekran === 'ilkSonuc') return;
   if (ekran === 'profilYeni') { if (aktifProfil()) profilAc(); else if (ilkGosterilsinMi()) ilkKarsila(); return; }
   if (ekran === 'ayar') { (ayarDonus || acilisAc)(); return; }
+  if (ekran === 'profilIsim') { profilAc(); return; }
   if (ekran === 'oda' || ekran === 'onlineSonuc') { odadanCik(); onlineAc(); return; }
   if (ekran === 'pazar') { pazarDur(); onlineGirisAc(); return; }
   if (ekran === 'onlineBalik' && onlineGiristeDegil()) { onlineGirisAc(); return; }
@@ -13826,7 +13831,7 @@ function profilAc() {
     <div class="row"><button class="sec" id="p-rozet">${tt('🏅 Rozetler · {a}/{b}', { a: rozetSay(), b: ROZETLER.length })}</button></div>
     <p class="aciklama kucuk">${tt('Oyun her turda ve her bölüm sonunda kendiliğinden de kaydedilir. Bu profili tekrar seçince kaldığın yerden devam edersin.')}</p>
     ${digerleri.length ? `<div class="bolum">${tt('Profil değiştir')}</div><div class="prof-liste">${digerleri.map(x => { const o = profilOzet(x.id); return `<button class="profil-btn" data-id="${x.id}"><span class="avatar">${harfi(x.ad)}</span><span class="pb-ic"><b>${esc(x.ad)}</b><small>${esc(o.lvl)} · ★ ${o.yildiz} · 📗 ${tt('{n} kelime', { n: o.kelime })}</small></span><em>${tt('Seç ›')}</em></button>`; }).join('')}</div>` : ''}
-    <div class="row alt-row"><button class="sec" id="p-yeni">${tt('＋ Yeni profil')}</button><button class="sec tehlike" id="p-sil">${tt('Profili sil')}</button></div>`, '', 'profil');
+    <div class="row alt-row"><button class="sec" id="p-isim">${tt('✏️ İsmi değiştir')}</button><button class="sec tehlike" id="p-sil">${tt('Profili sil')}</button></div>`, '', 'profil');
   $('#p-geri').onclick = () => acilisAc();
   $('#p-rozet').onclick = () => rozetlerAc(profilAc);
   $('#p-kaydet').onclick = () => {
@@ -13839,13 +13844,38 @@ function profilAc() {
     const yp = aktifProfil(); not(tt(yarimOku() ? '{ad} profili açıldı. Yarım bölümün Kariyer’de seni bekliyor.' : '{ad} profili açıldı.', { ad: yp.ad }));
     acilisAc();
   });
-  $('#p-yeni').onclick = () => profilYeniAc();
+  $('#p-isim').onclick = () => { Ses.cal('tik', { ses: 0.4 }); profilIsimAc(); };
   const sil = $('#p-sil');
   sil.onclick = () => {
     if (sil.dataset.onay !== '1') { sil.dataset.onay = '1'; sil.textContent = tt('Emin misin? {ad} silinir. Tekrar bas.', { ad: p.ad }); return; }
     profilSil(p.id); profilDegisti(); not(tt('{ad} profili silindi.', { ad: p.ad }));
     if (aktifProfil()) profilAc(); else profilsizAc();
   };
+}
+function profilIsimAc() {
+  const p = aktifProfil(); if (!p) { profilsizAc(); return; }
+  goster(`<div class="ust-satir"><button class="geri" id="pi-geri">${tt('← Geri')}</button></div>
+    <div class="prof-kart"><span class="avatar buyuk" id="pi-av">${harfi(p.ad)}</span><div class="sub">${tt('İSMİ DEĞİŞTİR')}</div></div>
+    <p class="aciklama">${tt('Yeni ismini yaz. İlerlemen aynen kalır.')}</p>
+    <input id="pi-ad" class="giris" maxlength="16" placeholder="${tt('İsmin')}" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(p.ad)}">
+    <p class="aciklama kucuk" id="pi-hata" style="text-align:center;min-height:1.3em"></p>
+    <p class="aciklama kucuk">${tt('Aynı isimde iki profil olamaz: farklı bir harf, rakam ya da işaret ekle. Emoji kullanılamaz.')}</p>
+    <button class="big" id="pi-kaydet">${tt('💾 KAYDET')}</button>
+    <div class="row"><button class="sec" id="pi-vazgec">${tt('Vazgeç')}</button></div>`, '', 'profilIsim');
+  const inp = $('#pi-ad'), hata = $('#pi-hata');
+  const kontrol = () => { const v = inp.value, r = v.trim() && v.trim() !== p.ad ? profilAdUygun(v, p.id) : {}; hata.textContent = r.hata || ''; hata.style.color = r.hata ? '#ff9a9a' : ''; $('#pi-av').innerHTML = harfi(v.trim() || p.ad); return r; };
+  inp.oninput = () => { if (EMOJI_RE.test(inp.value)) { inp.value = [...inp.value].filter(ch => !EMOJI_RE.test(ch)).join(''); } kontrol(); };
+  const tamam = () => {
+    const yeni = inp.value.replace(/\s+/g, ' ').trim();
+    if (yeni === p.ad) { profilAc(); return; }
+    const r = profilAdUygun(yeni, p.id); if (r.hata) { not(r.hata, 3500); kontrol(); Ses.cal('geri', { ses: 0.4 }); return; }
+    const eski = p.ad; p.ad = r.ad; profilleriKaydet(); kaydet(); sesAc(); Ses.cal('kelime', { ses: 0.6 });
+    not(tt('İsmin değişti: {a} → {b}', { a: eski, b: r.ad })); profilAc();
+  };
+  $('#pi-kaydet').onclick = tamam;
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); tamam(); } };
+  $('#pi-geri').onclick = $('#pi-vazgec').onclick = () => profilAc();
+  setTimeout(() => { try { inp.focus(); inp.select(); } catch (e) { } }, 50);
 }
 function profilYeniAc() {
   const ilk = !profiller.liste.length, eski = ilk && eskiKayitVarMi();
@@ -14282,7 +14312,8 @@ const SLIDES = [
 function tutRender() {
   card.querySelectorAll('.slide').forEach((el, i) => el.classList.toggle('on', i === tutIdx));
   const sl = card.querySelectorAll('.slide')[tutIdx];   // anlatım sesli okunur (ekrandaki dilde)
-  if (sl) { const bas = sl.querySelector('.st').childNodes, ad = [...bas].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').trim(); yonergeSoyle(ad.toLocaleLowerCase(arayuzDili === 'en' ? 'en' : 'tr-TR') + '. ' + sl.querySelector('.stxt').textContent, { ham: true }); }
+  if (sl) { const bas = sl.querySelector('.st').childNodes, ad = [...bas].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').trim(); const dl = arayuzDili === 'en' ? 'en' : 'tr-TR', bk = SLIDES[tutIdx] && SLIDES[tutIdx].t === 'AMAÇ' ? tt('Oyunun amacı') : ad.toLocaleLowerCase(dl).replace(/^./, c => c.toLocaleUpperCase(dl));   // tek kelime "amaç." uzatılarak okunuyordu
+    yonergeSoyle(bk + '. ' + sl.querySelector('.stxt').textContent, { ham: true }); }
   card.querySelectorAll('.dots b').forEach((el, i) => el.classList.toggle('on', i === tutIdx));
   const last = tutIdx === SLIDES.length - 1;
   $('#tPrev').disabled = tutIdx === 0; $('#tNext').style.display = last ? 'none' : ''; $('#tGo').style.display = last ? '' : 'none'; $('#tSkip').style.display = last ? 'none' : '';
