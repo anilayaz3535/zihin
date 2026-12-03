@@ -1678,6 +1678,8 @@
 #akv-ov .ak-tema-cer{position:absolute;inset:0;z-index:3;pointer-events:none;box-sizing:border-box;border-style:solid;border-color:transparent;
   border-width:calc(var(--s) * var(--T)) calc(var(--s) * var(--R)) calc(var(--s) * var(--B)) calc(var(--s) * var(--L))}
 #akv-ov.tam .ak-tema-cer{opacity:.95}
+#akv-ov .ak-tema-cer.ak-cer-tuval{border:0!important;border-image:none!important}
+#akv-ov .ak-cer-tuval canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 #akv-ov.tema .ak-ust,#akv-ov.tema .ak-alt{z-index:5}
 #akv-ov.tema .ak-kol-panel{z-index:7}
 #akv-ov.tema .ak-mesaj{z-index:6;top:38%;border-color:var(--vurgu)}
@@ -1778,8 +1780,7 @@
   --s: calc(100vw / var(--tw));
   --px: 0px;
   width: 100vw;
-  height: 100dvh;
-  min-height: 100vh;
+  height: 100dvh;   /* Safari: 100vh araç çubuğunun altına taşıyordu (alt çerçeve ve sekmeler görünmüyordu) */
   background: #061b29 var(--arka) center / cover no-repeat;
 }
 
@@ -13191,7 +13192,7 @@ function akvaryumAc(boy, o) {
     x.onclick = e => { e.stopPropagation(); AKV_YAZI_KAPALI[k] = 1; Ses.cal('tik', { ses: 0.3 }); el.remove(); };
     el.classList.add('ak-kapanir'); el.appendChild(x);
   });
-  document.body.appendChild(ov2);
+  document.body.appendChild(ov2); requestAnimationFrame(akCerCiz);
   if (a.kayip) { a.kayip = 0; kaydet(); }
   const tank = $('#ak-tank'), kat = $('#ak-balik-kat');
   AK = { ov: ov2, tank, kat, yemKat: $('#ak-yem-kat'), balik: [], yem: [], yemMod: !!o.yem, doyan: 0, t0: performance.now(), son: performance.now(), raf: 0, aclar, bitti: false, ilkYem: false };
@@ -13889,9 +13890,33 @@ function tankTemaHtml(boy) {   // su sahnesi ve süsler (çerçevenin altında)
 const RESIM_KAT = 2;   // gömülü görseller tasarım ölçüsünün 2 katı çözünürlükte (netlik için)
 function tankCerHtml(boy) {   // çerçeve: köşeler olduğu gibi, yan çubuklar boya göre uzar
   const t = tankSecili(boy), R = TANK_RESIM[t]; if (!R) return '';
-  const g = R.g;
-  return `<div class="ak-tema-cer" style="border-image-source:url(${R.cer});border-image-slice:${g.T * RESIM_KAT} ${g.R * RESIM_KAT} ${g.B * RESIM_KAT} ${g.L * RESIM_KAT};border-image-repeat:stretch ${g.rep}"></div>`;
+  return `<div class="ak-tema-cer ak-cer-tuval" data-t="${t}"><canvas></canvas></div>`;   // iPhone Safari border-image'ı çizmiyordu: çerçeve tuvale 9 parça çizilir
 }
+const CER_RESIM = {};
+function akCerCiz() {   // çerçeve 9 dilim: köşeler sabit, üst/alt kenar uzar, yan kenarlar g.rep (stretch/round)
+  const el = document.querySelector('#akv-ov .ak-cer-tuval'); if (!el) return;
+  const t = el.dataset.t, R = TANK_RESIM[t]; if (!R) return;
+  let im = CER_RESIM[t]; if (!im) { im = CER_RESIM[t] = new Image(); im.src = R.cer; }
+  if (!im.complete || !im.naturalWidth) { im.addEventListener('load', akCerCiz, { once: true }); return; }
+  const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
+  const g = R.g, K = RESIM_KAT, d = Math.min(3, window.devicePixelRatio || 1), cv = el.querySelector('canvas');
+  cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+  const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  const s = w / g.W, IW = im.naturalWidth, IH = im.naturalHeight;
+  let dl = g.L * s, dt = g.T * s, dr = g.R * s, db = g.B * s;
+  const f = Math.min(1, w / (dl + dr), h / (dt + db)); dl *= f; dr *= f; dt *= f; db *= f;
+  const sx = [0, g.L * K, IW - g.R * K, IW], sy = [0, g.T * K, IH - g.B * K, IH], dx = [0, dl, w - dr, w], dy = [0, dt, h - db, h];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    if (i === 1 && j === 1) continue;
+    const a = sx[i], b = sy[j], aw = sx[i + 1] - a, bh = sy[j + 1] - b, x = dx[i], y = dy[j], ww = dx[i + 1] - x, hh = dy[j + 1] - y;
+    if (aw <= 0 || bh <= 0 || ww <= 0 || hh <= 0) continue;
+    if (j === 1 && g.rep !== 'stretch') {   // yan kenar: döşe (round)
+      const n = Math.max(1, Math.round(hh / (bh * ww / aw))), th = hh / n;
+      for (let k = 0; k < n; k++) c.drawImage(im, a, b, aw, bh, x, y + k * th, ww, th + 0.5);
+    } else c.drawImage(im, a, b, aw, bh, x, y, ww, hh);
+  }
+}
+window.addEventListener('resize', () => { clearTimeout(akCerCiz.z); akCerCiz.z = setTimeout(akCerCiz, 150); });
 // tasarım ölçüleri CSS değişkeni olarak: ekran ölçeği --s = panel genişliği / tasarım genişliği
 function tankStilUygula(ov, t) {
   const R = TANK_RESIM[t], g = R.g, S = TANK_STIL[t] || TANK_STIL.klasik;
