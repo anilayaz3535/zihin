@@ -1656,6 +1656,10 @@
 .mg-tank-r em{position:absolute;left:6px;top:6px;padding:2px 8px;border-radius:10px;background:#2fbf6a;font:700 11px Fredoka,sans-serif;font-style:normal}
 .mg-tank b{font-size:15px}.mg-tank small{font-size:11px;opacity:.75;min-height:28px}
 .mg-tank .dk-al{width:100%;min-width:0;font-size:13px;padding:8px 6px}
+.mg-tboy{display:flex;flex-direction:column;gap:4px}.mg-tboy small{min-height:0!important;font-size:11px}
+.mg-tboy div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mg-tank{min-width:0}.mg-tb{flex:none;width:100%;min-height:32px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;padding:6px 4px;border-radius:10px;border:2px solid rgba(255,255,255,.3);background:rgba(0,0,0,.25);color:#fff;font:600 13px Fredoka,sans-serif;cursor:pointer;white-space:nowrap}
+.mg-tb.secili{background:#ffd451;color:#5b2a12;border-color:#fff}
 .mg-tank .dk-al[data-az]{filter:grayscale(.6);opacity:.75}
 .mg-kullan{background:linear-gradient(#9dffc4,#2fbf6a)!important;color:#0b4a24!important;box-shadow:0 3px 0 #17703b!important}
 .mg-sus.icinde{outline:2px solid #9dffc4}
@@ -14038,12 +14042,16 @@ function magazaAc(kat) {
   const m = akvM(); let govde = '', baslik = '';
   if (kat === 'tank') {
     baslik = '🏠 ' + tt('AKVARYUMLAR');
-    govde = boySec + `<div class="mg-tanklar">${TANKLAR.map(T => {
-      const var_ = tankVar(T.id), sec = tankSecili(MG_BOY) === T.id, img = T.id === 'resif' ? '' : TANK_RESIM[T.id].kart;
+    const boyKisa = X => tt(X.ad.split(' ')[0]);
+    const tBoy = T => `<div class="mg-tboy"><small>${tt('Hangi akvaryumda kullanılsın?')}</small><div>${AKVARYUMLAR.map(X => { const on = tankSecili(X.boy) === T.id;
+      return `<button class="mg-tb${on ? ' secili' : ''}" data-t="${T.id}" data-boy="${X.boy}">${on ? '✔ ' : akvAcik(X.boy) ? X.i + ' ' : '🔒 '}${tt(X.ad)}</button>`; }).join('')}</div></div>`;
+    govde = `<p class="aciklama mg-not">${tt('Temayı Küçük, Orta veya Büyük akvaryumuna ayrı ayrı kurabilirsin.')}</p><div class="mg-tanklar">${TANKLAR.map(T => {
+      const var_ = tankVar(T.id), kul = AKVARYUMLAR.filter(X => tankSecili(X.boy) === T.id), sec = kul.length > 0, img = T.id === 'resif' ? '' : TANK_RESIM[T.id].kart;
+      const alinir = MAGAZA_UCRETSIZ || (akvTurSay() >= (T.tur || 0) && (kayit.jeton || 0) >= mgFiyat(T));
       return `<div class="mg-tank${sec ? ' secili' : ''}">
-        <div class="mg-tank-r${img ? '' : ' resif'}">${img ? `<img src="${img}" alt="">` : '<i>🪸🐠</i>'}${sec ? `<em>✔ ${tt('Kullanılıyor')}</em>` : ''}</div>
+        <div class="mg-tank-r${img ? '' : ' resif'}">${img ? `<img src="${img}" alt="">` : '<i>🪸🐠</i>'}${sec ? `<em>✔ ${kul.map(boyKisa).join(' · ')}</em>` : ''}</div>
         <b>${tt(T.ad)}</b><small>${tt(T.acik)}</small>
-        ${sec ? `<button class="dk-al" disabled>✔ ${tt('Seçili')}</button>` : var_ ? `<button class="dk-al mg-kullan" data-t="${T.id}">${tt('KULLAN')}</button>`
+        ${var_ || alinir ? tBoy(T)
           : !MAGAZA_UCRETSIZ && akvTurSay() < (T.tur || 0) ? `<div class="mg-sart">🔒 ${tt('{n} tür balık gerekli', { n: T.tur })}<small>${tt('Sende: {n} tür', { n: akvTurSay() })}</small><i class="tok-bar"><i style="width:${Math.round(100 * akvTurSay() / T.tur)}%"></i></i></div><button class="dk-al" disabled>🔒 ${mgFiyatYazi(T)}</button>`
           : `${(kayit.jeton || 0) < mgFiyat(T) ? `<div class="mg-sart">🪙 ${kayit.jeton || 0} / ${mgFiyat(T)}<i class="tok-bar"><i style="width:${Math.round(100 * (kayit.jeton || 0) / mgFiyat(T))}%"></i></i></div>` : ''}<button class="dk-al mg-al" data-t="${T.id}" ${(kayit.jeton || 0) < mgFiyat(T) ? 'data-az="1"' : ''}>${tt(MAGAZA_UCRETSIZ ? 'AL' : 'SATIN AL')} · ${mgFiyatYazi(T)}</button>`}
       </div>`; }).join('')}</div>` + git;
@@ -14079,6 +14087,16 @@ function magazaAc(kat) {
   card.querySelectorAll('.mg-al').forEach(b => b.onclick = () => {
     const T = TANKLAR.find(x => x.id === b.dataset.t); sesAc(); if (!MAGAZA_UCRETSIZ && akvTurSay() < (T.tur || 0)) { not(tt('{n} tür balık gerekli', { n: T.tur })); return; } if (!jetonHarca(mgFiyat(T), 'tank_' + T.id)) return;
     m.t.push(T.id); m.s[MG_BOY] = T.id; not('🎉 ' + tt('{u} senin! Akvaryumuna kuruldu.', { u: tt(T.ad) })); Ses.cal('zafer', { ses: 0.5 }); yenile();
+  });
+  card.querySelectorAll('.mg-tb').forEach(b => b.onclick = () => {   // tema: seçilen boydaki akvaryuma kur
+    const T = TANKLAR.find(x => x.id === b.dataset.t), boy = b.dataset.boy, X = AKVARYUMLAR.find(x => x.boy === boy); sesAc();
+    if (!tankVar(T.id)) {
+      if (!MAGAZA_UCRETSIZ && akvTurSay() < (T.tur || 0)) { not(tt('{n} tür balık gerekli', { n: T.tur })); return; }
+      if (!jetonHarca(mgFiyat(T), 'tank_' + T.id)) return;
+      m.t.push(T.id); Ses.cal('zafer', { ses: 0.5 });
+    } else Ses.cal('tik', { ses: 0.4 });
+    m.s[boy] = T.id; MG_BOY = boy;
+    not('✔ ' + tt('{u} → {a}', { u: tt(T.ad), a: tt(X.ad) }) + (akvAcik(boy) ? '' : ' · ' + tt('açılınca bu tema kullanılır'))); yenile();
   });
   card.querySelectorAll('.mg-kullan').forEach(b => b.onclick = () => { Ses.cal('tik', { ses: 0.4 }); m.s[MG_BOY] = b.dataset.t; not('✔ ' + tt('Akvaryum değişti!')); yenile(); });
   card.querySelectorAll('.mg-sal').forEach(b => b.onclick = () => {
