@@ -3010,6 +3010,7 @@ DIL_SOZLUK.en = {
 "Harf ve kelimeler balık olup yüzer; sıradakini yakala. Kapalıysa klasik tahta": "Letters and words swim as fish; catch the next one. Off: classic board",
 "🐟 Balık avı! Harfler ve kelimeler yüzüyor. Sıradakini taşıyan balığa dokun, yakala. (Ayarlar’dan kapatılabilir)": "🐟 Fish catch! Letters and words are swimming. Tap the fish carrying the next one to catch it. (Can be turned off in Settings)",
 "✨ KUSURSUZ!": "✨ PERFECT!",
+"🌊 AKINTI DÖNDÜ!": "🌊 CURRENT TURNED!",
 "⚡ HIZLI!": "⚡ FAST!",
 "🌟 ALTIN!": "🌟 GOLD!",
 "🔥 3 SERİ": "🔥 3 STREAK", "🔥 5 SERİ!": "🔥 5 STREAK!", "🔥🔥 8 SERİ!": "🔥🔥 8 STREAK!", "🌟 12 SERİ!!": "🌟 12 STREAK!!", "🌟 16 SERİ!!": "🌟 16 STREAK!!", "🌟 20 SERİ!!!": "🌟 20 STREAK!!!",
@@ -7066,7 +7067,7 @@ function eksikleriGetir(R, eksik) {
   if (n) Ses.cal('dus', { ses: 0.5 });
   return n;
 }
-function renkKapali(R) { return !R || !D || !!D.ilkCumle; }
+function renkKapali(R) { return !R || !D || !!D.ilkCumle || avAcik(R); }   // balık avında renk patlaması yok (balıklar yüzerken yan yana olmak görünmez)
 // bazı turlarda tahtada eksik başlayan karo birkaç saniye sonra yukarıdan iner
 function bekleyenTik(dt) {
   const R = G.R, T = G.T; if (!R || !T || R.bitti || !R.tahtaHazir || !R.bekleyen || !R.bekleyen.length) return;
@@ -7642,6 +7643,7 @@ function dizDokun(R, h) {
   if (R.diz.faz !== 'diz' || dizTamamMi(R)) { if (dizTamamMi(R)) dizHazirSalla(); return; }
   if (dizKalan(R).indexOf(K.txt) < 0) {   // cümlede (kelimede) olmayan karo: uçmaz
     K.err = 0.9; Ses.cal('geri', { ses: 0.6 }); dizSeriKir(R); G.shake = Math.max(G.shake, 3);
+    if (avAcik(R)) avKacir(K);
     const p = karoMerkez(K);
     if (harfHakli(R)) ptHakYanlis(R, p.x, p.y);   // kelime turu: yanlış harf
     if (D.ilkCumle || R.nazik) { if (D.ilkCumle) ilkUyar(tt('Bu kelime cümlede yok. Parlayan kelimeye dokun.')); else popup(tt('Bu harf kelimede yok'), p.x, p.y - T.ch * 0.7, '#ffcf8a', Math.round(L.bh * 0.55), 1.1); return; }
@@ -7655,7 +7657,7 @@ function dizDokun(R, h) {
   const i = dizSiradakiIndeks(R), p = karoMerkez(K);
   if (avAcik(R)) { suSicrat(p.x, p.y, KARO_RENK[Math.max(0, K.ci) % KARO_RENK.length], Math.min(T.cw, T.ch) * 1.2); Ses.cal('tik', { ses: 0.5, hiz: 0.8 }); }   // balık yakalandı: suyun dışına sıçrar
   T.h[K.r][K.c] = null; K.zincir = 0; K.dus = false;
-  K.ucus = { x0: p.x, y0: p.y, t: 0 }; K.yanlis = false;
+  K.ucus = { x0: p.x, y0: p.y, t: 0, olta: avAcik(R), w0: karoBoyut(T, K).w, h0: karoBoyut(T, K).h }; K.yanlis = false;
   R.diz.yuva[i] = K; R.bosT = 0; G.ipucu = null;
   Ses.cal('kay', { ses: 0.6 }); Ses.nota(i, 0.35);
   dizSeriSay(R, K, i);   // KEYİF: art arda doğru serisi
@@ -7996,6 +7998,22 @@ function drawDiz(t) {
     const K = yuvalar[i]; if (!K) { dizHayalet(R, k, i, sira, t); return; }
     if (DIZ_DALGA.some(d => d.K === K && d.t >= 0)) return;   // kutlama dalgası çiziyor
     let x = k.x + k.w / 2, y = k.y + k.h / 2, olc = 1;
+    if (K.ucus && K.ucus.olta && G.T) {   // BALIK AVI: olta iner, balık çırpınarak kutucuğa çekilir
+      const u = K.ucus, tt = u.t, ip = clamp(tt / 0.13, 0, 1), c = clamp((tt - 0.13) / 0.37, 0, 1), e = c * c * (3 - 2 * c);
+      const sx0 = k.x + k.w / 2, sy0 = k.y + 3;
+      const fx = lerp(u.x0, x, e), fy = lerp(u.y0, y, e) - Math.sin(c * Math.PI) * k.h * 0.9;
+      const ux = lerp(sx0, fx, ip), uy = lerp(sy0, fy - u.h0 * 0.3, ip);
+      ctx.save(); ctx.strokeStyle = 'rgba(240,250,255,.85)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(sx0, sy0);
+      ctx.quadraticCurveTo((sx0 + ux) / 2 + Math.sin(t * 20) * 6 * (1 - c), Math.min(sy0, uy) - 14, ux, uy); ctx.stroke();
+      ctx.beginPath(); ctx.arc(ux, uy + 4, 4, -Math.PI * 0.1, Math.PI * 1.1); ctx.lineWidth = 2; ctx.strokeStyle = '#d9e2ea'; ctx.stroke(); ctx.restore();   // kanca
+      const yon = K.yon || 1, aci = c > 0 ? -yon * Math.PI / 2 * Math.min(1, c * 2.5) + Math.sin(t * 32) * 0.25 : 0;
+      if (c < 1) {
+        balikCiz(G.T, K, t, { x: fx, y: fy, w: lerp(u.w0, k.w - 4, e), h: lerp(u.h0, k.h - 4, e), aci, cirp: ip >= 1 ? 1 : 0 });
+        if (Math.random() < 0.5) addP({ type: 'damla', x: fx + rnd(-6, 6), y: fy + rnd(-4, 4), vx: rnd(-60, 60), vy: rnd(-80, 20), life: 0.4, max: 0.4, col: '#bdf3ff', s: rnd(1.5, 3), gr: 500, drag: .97 });
+        return;
+      }
+      K.ucus = null; dizIndi(K, k); suSicrat(x, y, KARO_RENK[Math.max(0, K.ci) % KARO_RENK.length], k.h * 0.6);
+    }
     if (K.ucus) {
       const u = clamp(K.ucus.t / 0.24, 0, 1), e = u * (2 - u); x = lerp(K.ucus.x0, x, e); y = lerp(K.ucus.y0, y, e) - Math.sin(u * Math.PI) * 24;
       olc = 1 + Math.sin(u * Math.PI) * 0.12;
@@ -8874,7 +8892,8 @@ function update(dt) {
    Dizme bitince (HAZIRIM, patlatma) balıklar ızgaraya süzülüp yeniden karo olur.
    Kapalı: Ayarlar → Balık avı; rehberli ilk cümle ve seviye testi her zaman klasik tahta.
    ===================================================================== */
-const AV = { t: 0 };
+const AV = { t: 0, off: [], yon: [], hedef: [], donT: 0 };
+const avSeritYon = r => (AV.hedef[r] == null ? (AV.hedef[r] = r % 2 ? -1 : 1) : AV.hedef[r]);
 function avAcik(R) {
   return !!(R && R.diz && R.diz.faz === 'diz' && R.tahtaHazir && !R.bitti && D && !D.ilkCumle && !D.st && kayit && kayit.ayar.balikAvi !== false);
 }
@@ -8883,9 +8902,27 @@ function avHiz(R, r) {
   return taban * [0.85, 1.1, 0.95, 1.2, 0.8, 1.05, 0.9][r % 7];
 }
 function avHedef(T, k) {
-  const r = k.r, yon = r % 2 ? -1 : 1, P = (T.cols + 1) * T.cw, v = avHiz(G.R, r) * T.cw;
-  const off = AV.t * v * yon + r * T.cw * 0.37, m = (((k.c + (k.span || 1) / 2) * T.cw + off) % P + P) % P;
+  const r = k.r, P = (T.cols + 1) * T.cw, yv = AV.yon[r] == null ? avSeritYon(r) : AV.yon[r], yon = Math.abs(yv) < 0.05 ? (k.yon || 1) : Math.sign(yv);
+  const off = (AV.off[r] || 0) + r * T.cw * 0.37 + (k.avEk || 0), m = (((k.c + (k.span || 1) / 2) * T.cw + off) % P + P) % P;
   return { x: T.x - T.cw * 0.5 + m, y: T.y + (r + 0.5) * T.ch + Math.sin(AV.t * 2.2 + k.c * 1.3 + r) * T.ch * 0.07, yon, P };
+}
+// AKINTI DÖNDÜ: tanışma dışı turlarda 9–14 sn'de bir, 1–2 şeridin akıntısı yavaşlayıp ters döner
+function avAkintiTik(T, dt) {
+  const R = G.R; if (!R || R.nazik || T.rows < 2) return;
+  AV.donT += dt; if (AV.donT < (AV.donSn || (AV.donSn = rnd(9, 14)))) return;
+  AV.donT = 0; AV.donSn = rnd(9, 14);
+  const n = T.rows >= 5 && Math.random() < 0.5 ? 2 : 1, sec = karistir([...Array(T.rows).keys()]).slice(0, n);
+  sec.forEach(r => { AV.hedef[r] = -avSeritYon(r); sparkBurst(T.x + T.cols * T.cw / 2, T.y + (r + 0.5) * T.ch, '#bdf3ff', 10, 200, 0.5, 'streak', 0); });
+  popup(tt('🌊 AKINTI DÖNDÜ!'), T.x + T.cols * T.cw / 2, T.y + (sec[0] + 0.5) * T.ch, '#bdf3ff', Math.round(L.bh * 0.6), 1.2, -30);
+  Ses.cal('kay', { ses: 0.5, hiz: 0.7 });
+}
+function avKacir(K) {   // yanlış balık: kabarcık bırakıp hızla kaçar
+  K.kacT = 0.7;
+  for (let i = 0; i < 6; i++) addP({ type: 'kabarcik', x: K.x + rnd(-8, 8), y: K.y + rnd(-6, 6), vx: rnd(-20, 20), vy: rnd(-90, -40), life: rnd(0.6, 1), max: 1, col: '#dff8ff', s: rnd(0.2, 0.8), gr: -20, drag: .97 });
+}
+function avKabarcik(x, y) {   // boş suya dokunma
+  for (let i = 0; i < 5; i++) addP({ type: 'kabarcik', x: x + rnd(-6, 6), y: y + rnd(-6, 6), vx: rnd(-15, 15), vy: rnd(-80, -40), life: rnd(0.6, 1.1), max: 1.1, col: '#dff8ff', s: rnd(0.2, 1), gr: -20, drag: .97 });
+  ring(x, y, 'rgba(220,250,255,.6)', 4, 22, 0.35, 2); Ses.cal('tik', { ses: 0.3, hiz: 1.6 });
 }
 // dokunulan noktadaki balık (biraz cömert: hareketli hedef)
 function avBalikBul(x, y) {
@@ -8903,12 +8940,12 @@ function avSuCiz(T, t) {   // akıntı şeritleri: hücre yuvaları yerine su
   const bw = T.cols * T.cw;
   ctx.save();
   for (let r = 0; r < T.rows; r++) {
-    const y = T.y + r * T.ch, yon = r % 2 ? -1 : 1;
+    const y = T.y + r * T.ch, yon = avSeritYon(r);
     const g = ctx.createLinearGradient(0, y, 0, y + T.ch); g.addColorStop(0, r % 2 ? 'rgba(4,40,90,.35)' : 'rgba(6,52,110,.35)'); g.addColorStop(1, 'rgba(2,20,60,.45)');
     ctx.fillStyle = g; ctx.fillRect(T.x, y, bw, T.ch);
     ctx.strokeStyle = 'rgba(190,240,255,.10)'; ctx.lineWidth = 1.5;
     for (let q = 0; q < 2; q++) {
-      const yy = y + T.ch * (0.3 + q * 0.42), kay = (AV.t * avHiz(G.R, r) * T.cw * yon * 1.6) % 40;
+      const yy = y + T.ch * (0.3 + q * 0.42), kay = ((AV.off[r] || 0) * 1.6) % 40;
       ctx.setLineDash([10, 30]); ctx.lineDashOffset = -kay - q * 17; ctx.beginPath(); ctx.moveTo(T.x, yy); ctx.lineTo(T.x + bw, yy); ctx.stroke();
     }
     ctx.setLineDash([]);
@@ -8921,12 +8958,16 @@ function avSuCiz(T, t) {   // akıntı şeritleri: hücre yuvaları yerine su
   }
   ctx.restore();
 }
-function balikCiz(T, k, t) {
-  const s = karoBoyut(T, k), yon = k.yon || 1, col = KARO_RENK[Math.max(0, k.ci) % KARO_RENK.length];
+// o (isteğe bağlı): { x, y, w, h, aci, cirp } — oltaya takılmış balık (diz.js uçuşu)
+function balikCiz(T, k, t, o) {
+  const s = o ? { w: o.w, h: o.h } : karoBoyut(T, k), yon = k.yon || 1, col = KARO_RENK[Math.max(0, k.ci) % KARO_RENK.length];
   const uzun = [...k.txt].length > 2;   // kelime balığı: kuyruk küçük, gövde iri (yazı okunsun)
-  const ol = k.olcek || 1, kuyruk = uzun ? Math.min(s.w * 0.12, s.h * 0.4) : Math.min(s.w * 0.2, s.h * 0.45), bw = s.w - kuyruk * 0.6, bh = s.h * (uzun ? 0.9 : 0.8), bx = kuyruk * 0.3;
-  const x = k.x + (k.err > 0 ? Math.sin(t * 55) * k.err * 5 : 0), y = k.y, salla = Math.sin(t * 9 + k.id) * 0.38;
-  ctx.save(); ctx.translate(x, y); ctx.scale(yon * ol, ol);
+  const tur = uzun ? (k.id % 3 === 0 ? 2 : 0) : k.id % 4;   // 0 düz · 1 balon balığı · 2 çizgili · 3 benekli
+  const ol = k.olcek || 1, kuyruk = uzun ? Math.min(s.w * 0.12, s.h * 0.4) : Math.min(s.w * 0.2, s.h * 0.45);
+  const bw = (s.w - kuyruk * 0.6) * (tur === 1 ? 0.86 : 1), bh = s.h * (uzun ? 0.9 : tur === 1 ? 0.92 : 0.8), bx = kuyruk * 0.3;
+  const kac = k.kacT > 0 ? k.kacT : 0, cirp = o ? o.cirp || 0 : 0;
+  const x = (o ? o.x : k.x) + (k.err > 0 ? Math.sin(t * 55) * k.err * 5 : 0), y = o ? o.y : k.y, salla = Math.sin(t * (9 + kac * 30 + cirp * 30) + k.id) * (0.38 + kac * 0.3 + cirp * 0.3);
+  ctx.save(); ctx.translate(x, y); if (o && o.aci) ctx.rotate(o.aci); ctx.scale(yon * ol, ol);
   // kuyruk
   ctx.save(); ctx.translate(bx - bw / 2 + 3, 0); ctx.rotate(salla);
   ctx.beginPath(); ctx.moveTo(2, 0); ctx.quadraticCurveTo(-kuyruk * 0.5, -bh * 0.08, -kuyruk * 1.05, -bh * 0.46); ctx.quadraticCurveTo(-kuyruk * 0.7, 0, -kuyruk * 1.05, bh * 0.46); ctx.quadraticCurveTo(-kuyruk * 0.5, bh * 0.08, 2, 0);
@@ -8939,9 +8980,21 @@ function balikCiz(T, k, t) {
   const g = ctx.createLinearGradient(0, -bh / 2, 0, bh / 2); g.addColorStop(0, renkKat(col, 1.35)); g.addColorStop(0.45, col); g.addColorStop(1, renkKat(col, 0.62));
   ctx.fillStyle = g; ctx.shadowColor = 'rgba(0,10,30,.45)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(10,20,40,.5)'; ctx.stroke();
+  if (tur >= 2) {   // desen: gövdenin içinde
+    ctx.save(); ctx.beginPath(); ctx.ellipse(bx, 0, bw / 2 - 1, bh / 2 - 1, 0, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = tur === 2 ? 'rgba(255,255,255,.22)' : 'rgba(10,20,50,.16)';
+    if (tur === 2) for (let q = -1; q <= 1; q += 2) { ctx.beginPath(); ctx.ellipse(bx + q * bw * 0.28, 0, bw * 0.06, bh * 0.55, q * 0.15, 0, Math.PI * 2); ctx.fill(); }
+    else [[-0.3, -0.25], [-0.15, 0.28], [0.12, -0.32], [0.25, 0.25], [-0.36, 0.08]].forEach(d => { ctx.beginPath(); ctx.arc(bx + d[0] * bw, d[1] * bh, bh * 0.07, 0, 7); ctx.fill(); });
+    ctx.restore();
+  }
+  if (tur === 1) {   // balon balığı: dikenler
+    ctx.fillStyle = renkKat(col, 0.7);
+    for (let q = 0; q < 9; q++) { const a = -2.6 + q * 0.65; if (Math.abs(a) < 0.5) continue; const cx2 = bx + Math.cos(a) * bw / 2, cy2 = Math.sin(a) * bh / 2;
+      ctx.beginPath(); ctx.moveTo(cx2 + Math.cos(a + 0.25) * -3, cy2 + Math.sin(a + 0.25) * -3); ctx.lineTo(cx2 + Math.cos(a) * 5, cy2 + Math.sin(a) * 5); ctx.lineTo(cx2 + Math.cos(a - 0.25) * -3, cy2 + Math.sin(a - 0.25) * -3); ctx.fill(); }
+  }
   ctx.beginPath(); ctx.ellipse(bx - bw * 0.05, -bh * 0.22, bw * 0.32, bh * 0.12, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fill();   // parıltı
   // göz
-  const ex = bx + bw * (uzun ? 0.41 : 0.33), ey = -bh * (uzun ? 0.2 : 0.1), er = Math.max(2.5, bh * (uzun ? 0.09 : 0.12));
+  const ex = bx + bw * (uzun ? 0.41 : 0.33), ey = -bh * (uzun ? 0.2 : 0.1), er = Math.max(2.5, bh * (uzun ? 0.09 : 0.12)) * (1 + Math.min(1, kac * 2 + cirp) * 0.45);
   ctx.beginPath(); ctx.arc(ex, ey, er, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
   ctx.beginPath(); ctx.arc(ex + er * 0.25, ey, er * 0.55, 0, 7); ctx.fillStyle = '#10162a'; ctx.fill();
   ctx.beginPath(); ctx.arc(ex + er * 0.4, ey - er * 0.3, er * 0.2, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
@@ -8950,15 +9003,16 @@ function balikCiz(T, k, t) {
   if (k.altin) halka('#ffd23d', 3.5, 0.75 + 0.25 * Math.sin(t * 7));
   if (k.err > 0) halka('#ff3048', 3, Math.min(1, k.err));
   if (k.hint > 0) halka('#3dff7a', 3, Math.min(1, k.hint) * (0.6 + 0.4 * Math.sin(t * 12)));
-  if (R && R.tip === 'kur' && kolaylik().isik && k.txt === dizSiradaki(R)) halka('#fff3a0', 3, 0.45 + 0.3 * Math.sin(t * 4));
-  ctx.restore();
-  // yazı (aynalanmaz)
-  const tx = x + yon * (bx - bw * (uzun ? 0.04 : 0.06)) * ol;
-  let f = Math.round(bh * (uzun ? 0.56 : 0.6) * ol); ctx.save(); ctx.font = `700 ${f}px ${FONT}`;
-  const tw = ctx.measureText(k.txt).width, sig = bw * (uzun ? 0.86 : 0.74) * ol; if (tw > sig) { f = Math.max(8, Math.floor(f * sig / tw)); ctx.font = `700 ${f}px ${FONT}`; }
+  if (!o && R && R.tip === 'kur' && kolaylik().isik && k.txt === dizSiradaki(R)) halka('#fff3a0', 3, 0.45 + 0.3 * Math.sin(t * 4));
+  // yazı: gövdeyle birlikte döner, aynalanmaz
+  ctx.scale(yon, 1);
+  const tx = yon * (bx - bw * (uzun ? 0.04 : 0.06));
+  let f = Math.round(bh * (uzun ? 0.56 : 0.6)); ctx.font = `700 ${f}px ${FONT}`;
+  const tw = ctx.measureText(k.txt).width, sig = bw * (uzun ? 0.86 : 0.74); if (tw > sig) { f = Math.max(8, Math.floor(f * sig / tw)); ctx.font = `700 ${f}px ${FONT}`; }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  ctx.lineWidth = Math.max(3, f * 0.2); ctx.strokeStyle = 'rgba(8,20,44,.85)'; ctx.strokeText(k.txt, tx, y + 1);
-  ctx.fillStyle = '#fff'; ctx.fillText(k.txt, tx, y + 1); ctx.restore();
+  ctx.lineWidth = Math.max(3, f * 0.2); ctx.strokeStyle = 'rgba(8,20,44,.85)'; ctx.strokeText(k.txt, tx, 1);
+  ctx.fillStyle = '#fff'; ctx.fillText(k.txt, tx, 1);
+  ctx.restore();
   if (k.altin) { star(ctx, x + yon * bx * ol, y - bh * 0.62 * ol, Math.max(4, bh * 0.17), t * 2); ctx.fillStyle = '#ffe066'; ctx.fill(); }
   if (k.altin && Math.random() < 0.06) addP({ type: 'dot', x: x + rnd(-s.w / 2, s.w / 2), y: y + rnd(-s.h / 3, s.h / 3), vx: 0, vy: -20, life: 0.5, max: 0.5, col: '#ffe066', s: rnd(1.5, 3), gr: 0, drag: .95 });
 }
@@ -8968,9 +9022,18 @@ function tahtaTik(dt) {
   const T = G.T; if (!T || !T.cw) return;
   let hareket = false;
   const av = avAcik(G.R);
-  if (av) AV.t += dt * (G.slowT > 0 ? 0.35 : 1);
+  if (av) {
+    const sf = dt * (G.slowT > 0 ? 0.35 : 1); AV.t += sf;
+    for (let r = 0; r < T.rows; r++) {
+      const h = avSeritYon(r); if (AV.yon[r] == null) AV.yon[r] = h;
+      AV.yon[r] += clamp(h - AV.yon[r], -dt * 1.6, dt * 1.6);   // yavaşlar, durur, ters yöne hızlanır
+      AV.off[r] = (AV.off[r] || 0) + sf * avHiz(G.R, r) * T.cw * AV.yon[r];
+    }
+    avAkintiTik(T, dt);
+  }
   for (let r = 0; r < T.rows; r++) for (let c = 0; c < T.cols; c++) {
     const k = T.h[r][c]; if (!k) continue;
+    if (k.kacT > 0) { k.kacT = Math.max(0, k.kacT - dt); k.avEk = (k.avEk || 0) + (k.yon || 1) * T.cw * 4.5 * k.kacT * dt * 2.2; }   // yanlış dokunulan balık hızla kaçar
     const ah = av && !k.kilit ? avHedef(T, k) : null;
     const p = ah || hucreMerkez(r, c, k.span);
     if (ah) k.yon = ah.yon;
@@ -9683,6 +9746,7 @@ function birak(e, iptal) {
   if (pb && x >= pb.x && x <= pb.x + pb.w && y >= pb.y - 4 && y <= pb.y + pb.h + 4 && G.R && G.R.prompt && G.R.prompt.ses) { tekrarDinle(); return; }
   if (dizNoktaDokun(x, y)) return;   // diz.js: kutucuğa dokunma
   const h = avAcik(G.R) ? avBalikBul(x, y) : hucreBul(x, y); if (h) { G.imlec = h; dokun(h); }
+  else if (avAcik(G.R) && G.T && x > G.T.x && x < G.T.x + G.T.cols * G.T.cw && y > G.T.y && y < G.T.y + G.T.rows * G.T.ch) avKabarcik(x, y);
 }
 cv.addEventListener('pointerup', e => birak(e));
 cv.addEventListener('pointercancel', e => birak(e, true));
