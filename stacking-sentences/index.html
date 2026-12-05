@@ -3006,6 +3006,13 @@ DIL_SOZLUK.en = {
 "3 bölüm geç": "Clear 3 levels",
 "6 bölüm geç": "Clear 6 levels",
 "Kelimeyi görerek harfleri ara": "Find the letters while seeing the word",
+"🐟 Balık avı": "🐟 Fish catch",
+"Harf ve kelimeler balık olup yüzer; sıradakini yakala. Kapalıysa klasik tahta": "Letters and words swim as fish; catch the next one. Off: classic board",
+"🐟 Balık avı! Harfler ve kelimeler yüzüyor. Sıradakini taşıyan balığa dokun, yakala. (Ayarlar’dan kapatılabilir)": "🐟 Fish catch! Letters and words are swimming. Tap the fish carrying the next one to catch it. (Can be turned off in Settings)",
+"✨ KUSURSUZ!": "✨ PERFECT!",
+"⚡ HIZLI!": "⚡ FAST!",
+"🌟 ALTIN!": "🌟 GOLD!",
+"🔥 3 SERİ": "🔥 3 STREAK", "🔥 5 SERİ!": "🔥 5 STREAK!", "🔥🔥 8 SERİ!": "🔥🔥 8 STREAK!", "🌟 12 SERİ!!": "🌟 12 STREAK!!", "🌟 16 SERİ!!": "🌟 16 STREAK!!", "🌟 20 SERİ!!!": "🌟 20 STREAK!!!",
 "Cümleyi görerek kelimeleri ara": "Find the words while seeing the sentence",
 "Hatırlayarak diz · daha zor": "Spell from memory · harder",
 "Yalnız Türkçeyi görerek diz · daha zor": "Build it seeing only the Turkish · harder",
@@ -5173,7 +5180,7 @@ function bosKayit() {
   const ilkBolum = (seviyeRakipleri('A1')[0] || { id: 'A1-1' }).id;   // kolaydan zora: en kolay bölüm
   return { v: 1, baslangic: null, acik: { [ilkBolum]: true }, kolayGoc: true, yildiz: {}, kel: {}, tekrar: [], ders: {}, gorulen: {}, rehber: false, kelRehber: false,
     // ayar.ing*: İngilizceyi göster / gizle seçimi (Cümleler ve Kelimeler sekmesi; *Secildi: oyuncuya soruldu mu)
-    ayar: { muzik: true, efekt: true, ses: true, trSes: true, dizilis: true, ingCumle: true, ingKelime: false, ingCumleSecildi: true, ingGecis: false, ingKelimeSecildi: false, yonergeSes: true, titresim: true, hatirlat: false }, best: 0, tutGor: false, sonLvl: 'A1', sonSekme: 'cumle', seviyeTesti: null,
+    ayar: { muzik: true, efekt: true, ses: true, trSes: true, dizilis: true, ingCumle: true, ingKelime: false, ingCumleSecildi: true, ingGecis: false, ingKelimeSecildi: false, yonergeSes: true, balikAvi: true, titresim: true, hatirlat: false }, best: 0, tutGor: false, sonLvl: 'A1', sonSekme: 'cumle', seviyeTesti: null,
     istat: { dojo: 0, zafer: 0, online: 0, onlineGalibiyet: 0 }, sonKayit: 0,
     xp: 0, gunluk: { hedef: 50, gunler: {} }, seri: { gun: 0, enUzun: 0, sonGun: null, dondurma: 0, donan: [] },   // ilerleme.js
     gorev: { son: null, seri: 0, enUzun: 0, toplam: 0, gunler: {} },   // Günün Görevi (gorev.js)
@@ -6884,7 +6891,7 @@ function dokun(h) {
   if (K.kilit) return;
   G.secili = { r: h.r, c: h.c }; Ses.cal('al', { ses: 0.5 });
 }
-function karoMerkez(K) { return hucreMerkez(K.r, K.c, K.span); }
+function karoMerkez(K) { return avAcik(G.R) && G.T && G.T.h[K.r] && G.T.h[K.r][K.c] === K && !K.kilit ? { x: K.x, y: K.y } : hucreMerkez(K.r, K.c, K.span); }   // balık avı: balığın olduğu yer
 
 /* ---------------- doğru ve yanlış yerleştirme ---------------- */
 function dogruYerlesti(R, kazanc) {
@@ -7646,6 +7653,7 @@ function dizDokun(R, h) {
     return;
   }
   const i = dizSiradakiIndeks(R), p = karoMerkez(K);
+  if (avAcik(R)) { suSicrat(p.x, p.y, KARO_RENK[Math.max(0, K.ci) % KARO_RENK.length], Math.min(T.cw, T.ch) * 1.2); Ses.cal('tik', { ses: 0.5, hiz: 0.8 }); }   // balık yakalandı: suyun dışına sıçrar
   T.h[K.r][K.c] = null; K.zincir = 0; K.dus = false;
   K.ucus = { x0: p.x, y0: p.y, t: 0 }; K.yanlis = false;
   R.diz.yuva[i] = K; R.bosT = 0; G.ipucu = null;
@@ -7799,6 +7807,7 @@ function dizTik(dt) {
   [].concat(R.diz.yuva, R.diz.bonus || []).forEach(K => { if (!K) return; if (K.ucus) K.ucus.t += dt; if (K.inis > 0) K.inis = Math.max(0, K.inis - dt); if (K.yesil > 0) K.yesil = Math.max(0, K.yesil - dt); });
   if (R.diz.faz === 'diz' && R.tahtaHazir && !R.bitti && dizDolu(R) > 0) R.diz.sure = (R.diz.sure || 0) + dt;   // ilk dokunuştan sonra geçen süre (HIZLI)
   dizDalgaTik(dt);
+  if (avAcik(R)) rehberGoster('balik');
   if (R.diz.faz === 'diz' && R.tahtaHazir && !R.bitti && !R.diz.altinVerildi) { R.diz.altinT = (R.diz.altinT || 0) + dt; if (R.diz.altinT > 1.6 && !tahtaMesgul()) dizAltinSec(R); }
   if (R.diz.hazirBekle && !tahtaMesgul()) dizHazir();
   // güvenlik: gereken bir parça tahtada kalmadıysa (renk patlaması vb.) yukarıdan getirilir
@@ -7960,7 +7969,10 @@ function dizIpucu(R) {
   }
   if (R.diz.faz !== 'diz') return null;
   if (dizTamamMi(R)) { const need = hedefDizi(R), j = R.diz.yuva.findIndex((K, i) => K.txt !== need[i]); return j < 0 ? { hazir: true } : { yuvaGeri: j }; }
-  const txt = dizSiradaki(R), A = karolar(T, k => !k.kilit && !k.dus && k.txt === txt)[0];
+  const txt = dizSiradaki(R), ad = karolar(T, k => !k.kilit && !k.dus && k.txt === txt);
+  // balık avı: tahtanın içinde görünen (kenara en uzak) balık
+  const ic = k => Math.min(k.x - T.x, T.x + T.cols * T.cw - k.x);
+  const A = avAcik(R) ? ad.sort((a, b) => ic(b) - ic(a))[0] : ad[0];
   return A ? { dokun: konum(A) } : null;
 }
 function dizYanlisHamle(R) {   // test botu: cümlede olmayan bir karo
@@ -8029,6 +8041,7 @@ const ILKKEZ = {
   bonus: 'Aferin! Bildiğin her kelime 1 hamle. Taşları kaydır: aynı renkten 3 tane yan yana ya da alt alta gelince patlar.',
   sav: 'Alttaki cümlede bir hata var. Yanlış kelimeye dokun, sonra tahtadan doğrusuna dokun. Fazla kelimeyse sadece ona dokun.',
   harf: 'Kelimenin harflerine sırayla dokun, sonra HAZIRIM’a bas.',
+  balik: '🐟 Balık avı! Harfler ve kelimeler yüzüyor. Sıradakini taşıyan balığa dokun, yakala. (Ayarlar’dan kapatılabilir)',
   tanis: 'Yeni kelime! Kartı oku, sonra harflerine sırayla dokun.',
   tanisGizli: 'Yeni kelime! Türkçesine bak, İngilizcesinin harflerine sırayla dokun. Her 2 doğru harf 1 hak.',
   gosterge: 'Soldaki tüp hata göstergesi: yanlış yaptıkça dolar, tamamen dolarsa bölüm biter. Altındaki sayı kalan süre.',
@@ -8852,14 +8865,115 @@ function update(dt) {
   altCubukGuncelle();
 }
 // karoların hareketi: yer değiştirme kayarak, düşüş yerçekimiyle, yeni karo büyüyerek; hareket bitince kaskad adımı
+/* =====================================================================
+   BALIK AVI (5 Aralık 2026, kullanıcı isteği: "daha özgün, daha eğlenceli olsun")
+   Dokun-diz turunda (harf / kelime dizerken) tahtadaki karolar balığa dönüşür ve şeritlerde yüzer:
+   her satır bir akıntı, sırayla sağa / sola, farklı hızda; kenardan çıkan balık öbür kenardan girer.
+   Sıradaki harfi taşıyan balığa dokunup yakalarsın; sıçrayarak kutucuğa uçar. Kurallar aynı (tahta mantığı
+   aynı ızgara: balık yalnız görünüm ve dokunma). YAVAŞ gücü balıkları da yavaşlatır.
+   Dizme bitince (HAZIRIM, patlatma) balıklar ızgaraya süzülüp yeniden karo olur.
+   Kapalı: Ayarlar → Balık avı; rehberli ilk cümle ve seviye testi her zaman klasik tahta.
+   ===================================================================== */
+const AV = { t: 0 };
+function avAcik(R) {
+  return !!(R && R.diz && R.diz.faz === 'diz' && R.tahtaHazir && !R.bitti && D && !D.ilkCumle && !D.st && kayit && kayit.ayar.balikAvi !== false);
+}
+function avHiz(R, r) {
+  const li = D ? clamp(D.li | 0, 0, 5) : 0, taban = lerp(0.32, 0.7, li / 5) * (R && R.nazik ? 0.8 : 1);
+  return taban * [0.85, 1.1, 0.95, 1.2, 0.8, 1.05, 0.9][r % 7];
+}
+function avHedef(T, k) {
+  const r = k.r, yon = r % 2 ? -1 : 1, P = (T.cols + 1) * T.cw, v = avHiz(G.R, r) * T.cw;
+  const off = AV.t * v * yon + r * T.cw * 0.37, m = (((k.c + (k.span || 1) / 2) * T.cw + off) % P + P) % P;
+  return { x: T.x - T.cw * 0.5 + m, y: T.y + (r + 0.5) * T.ch + Math.sin(AV.t * 2.2 + k.c * 1.3 + r) * T.ch * 0.07, yon, P };
+}
+// dokunulan noktadaki balık (biraz cömert: hareketli hedef)
+function avBalikBul(x, y) {
+  const T = G.T; if (!T) return null;
+  if (x < T.x - 4 || x > T.x + T.cols * T.cw + 4 || y < T.y - 4 || y > T.y + T.rows * T.ch + 4) return null;
+  let en = null, ed = 1e9;
+  karolar(T, k => !k.kilit && !k.dus).forEach(k => {
+    const s = karoBoyut(T, k), dx = Math.abs(x - k.x), dy = Math.abs(y - k.y);
+    if (dx > s.w * 0.6 || dy > s.h * 0.62) return;
+    const d = dx / s.w + dy / s.h * 1.2; if (d < ed) { ed = d; en = k; }
+  });
+  return en ? { r: en.r, c: en.c } : null;
+}
+function avSuCiz(T, t) {   // akıntı şeritleri: hücre yuvaları yerine su
+  const bw = T.cols * T.cw;
+  ctx.save();
+  for (let r = 0; r < T.rows; r++) {
+    const y = T.y + r * T.ch, yon = r % 2 ? -1 : 1;
+    const g = ctx.createLinearGradient(0, y, 0, y + T.ch); g.addColorStop(0, r % 2 ? 'rgba(4,40,90,.35)' : 'rgba(6,52,110,.35)'); g.addColorStop(1, 'rgba(2,20,60,.45)');
+    ctx.fillStyle = g; ctx.fillRect(T.x, y, bw, T.ch);
+    ctx.strokeStyle = 'rgba(190,240,255,.10)'; ctx.lineWidth = 1.5;
+    for (let q = 0; q < 2; q++) {
+      const yy = y + T.ch * (0.3 + q * 0.42), kay = (AV.t * avHiz(G.R, r) * T.cw * yon * 1.6) % 40;
+      ctx.setLineDash([10, 30]); ctx.lineDashOffset = -kay - q * 17; ctx.beginPath(); ctx.moveTo(T.x, yy); ctx.lineTo(T.x + bw, yy); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.font = `700 ${Math.round(T.ch * 0.28)}px ${FONT}`; ctx.fillStyle = 'rgba(190,240,255,.16)'; ctx.textBaseline = 'middle';
+    ctx.textAlign = yon > 0 ? 'right' : 'left'; ctx.fillText(yon > 0 ? '»' : '«', yon > 0 ? T.x + bw - 3 : T.x + 3, y + T.ch / 2);
+  }
+  for (let i = 0; i < 7; i++) {   // yükselen kabarcıklar
+    const u = ((t * 0.18 + i * 0.37) % 1), x = T.x + bw * ((i * 0.618) % 1), yy = T.y + T.rows * T.ch * (1 - u);
+    ctx.beginPath(); ctx.arc(x + Math.sin(t * 2 + i) * 6, yy, 2 + (i % 3), 0, 7); ctx.strokeStyle = `rgba(220,250,255,${0.25 * (1 - u)})`; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  ctx.restore();
+}
+function balikCiz(T, k, t) {
+  const s = karoBoyut(T, k), yon = k.yon || 1, col = KARO_RENK[Math.max(0, k.ci) % KARO_RENK.length];
+  const uzun = [...k.txt].length > 2;   // kelime balığı: kuyruk küçük, gövde iri (yazı okunsun)
+  const ol = k.olcek || 1, kuyruk = uzun ? Math.min(s.w * 0.12, s.h * 0.4) : Math.min(s.w * 0.2, s.h * 0.45), bw = s.w - kuyruk * 0.6, bh = s.h * (uzun ? 0.9 : 0.8), bx = kuyruk * 0.3;
+  const x = k.x + (k.err > 0 ? Math.sin(t * 55) * k.err * 5 : 0), y = k.y, salla = Math.sin(t * 9 + k.id) * 0.38;
+  ctx.save(); ctx.translate(x, y); ctx.scale(yon * ol, ol);
+  // kuyruk
+  ctx.save(); ctx.translate(bx - bw / 2 + 3, 0); ctx.rotate(salla);
+  ctx.beginPath(); ctx.moveTo(2, 0); ctx.quadraticCurveTo(-kuyruk * 0.5, -bh * 0.08, -kuyruk * 1.05, -bh * 0.46); ctx.quadraticCurveTo(-kuyruk * 0.7, 0, -kuyruk * 1.05, bh * 0.46); ctx.quadraticCurveTo(-kuyruk * 0.5, bh * 0.08, 2, 0);
+  ctx.fillStyle = renkKat(col, 0.78); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(10,20,40,.45)'; ctx.stroke(); ctx.restore();
+  // sırt yüzgeci
+  ctx.beginPath(); ctx.moveTo(bx - bw * 0.2, -bh * 0.4); ctx.quadraticCurveTo(bx - bw * 0.05, -bh * (0.72 + 0.05 * Math.sin(t * 6 + k.id)), bx + bw * 0.18, -bh * 0.42); ctx.closePath();
+  ctx.fillStyle = renkKat(col, 0.8); ctx.fill();
+  // gövde
+  ctx.beginPath(); ctx.ellipse(bx, 0, bw / 2, bh / 2, 0, 0, Math.PI * 2);
+  const g = ctx.createLinearGradient(0, -bh / 2, 0, bh / 2); g.addColorStop(0, renkKat(col, 1.35)); g.addColorStop(0.45, col); g.addColorStop(1, renkKat(col, 0.62));
+  ctx.fillStyle = g; ctx.shadowColor = 'rgba(0,10,30,.45)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(10,20,40,.5)'; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(bx - bw * 0.05, -bh * 0.22, bw * 0.32, bh * 0.12, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fill();   // parıltı
+  // göz
+  const ex = bx + bw * (uzun ? 0.41 : 0.33), ey = -bh * (uzun ? 0.2 : 0.1), er = Math.max(2.5, bh * (uzun ? 0.09 : 0.12));
+  ctx.beginPath(); ctx.arc(ex, ey, er, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.beginPath(); ctx.arc(ex + er * 0.25, ey, er * 0.55, 0, 7); ctx.fillStyle = '#10162a'; ctx.fill();
+  ctx.beginPath(); ctx.arc(ex + er * 0.4, ey - er * 0.3, er * 0.2, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+  // durum parıltıları (ipucu, yanlış, altın, sıradaki)
+  const R = G.R, halka = (c2, kal, a) => { ctx.save(); ctx.globalAlpha = a; ctx.beginPath(); ctx.ellipse(bx, 0, bw / 2 + 3, bh / 2 + 3, 0, 0, Math.PI * 2); ctx.lineWidth = kal; ctx.strokeStyle = c2; ctx.shadowColor = c2; ctx.shadowBlur = 12; ctx.stroke(); ctx.restore(); };
+  if (k.altin) halka('#ffd23d', 3.5, 0.75 + 0.25 * Math.sin(t * 7));
+  if (k.err > 0) halka('#ff3048', 3, Math.min(1, k.err));
+  if (k.hint > 0) halka('#3dff7a', 3, Math.min(1, k.hint) * (0.6 + 0.4 * Math.sin(t * 12)));
+  if (R && R.tip === 'kur' && kolaylik().isik && k.txt === dizSiradaki(R)) halka('#fff3a0', 3, 0.45 + 0.3 * Math.sin(t * 4));
+  ctx.restore();
+  // yazı (aynalanmaz)
+  const tx = x + yon * (bx - bw * (uzun ? 0.04 : 0.06)) * ol;
+  let f = Math.round(bh * (uzun ? 0.56 : 0.6) * ol); ctx.save(); ctx.font = `700 ${f}px ${FONT}`;
+  const tw = ctx.measureText(k.txt).width, sig = bw * (uzun ? 0.86 : 0.74) * ol; if (tw > sig) { f = Math.max(8, Math.floor(f * sig / tw)); ctx.font = `700 ${f}px ${FONT}`; }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(3, f * 0.2); ctx.strokeStyle = 'rgba(8,20,44,.85)'; ctx.strokeText(k.txt, tx, y + 1);
+  ctx.fillStyle = '#fff'; ctx.fillText(k.txt, tx, y + 1); ctx.restore();
+  if (k.altin) { star(ctx, x + yon * bx * ol, y - bh * 0.62 * ol, Math.max(4, bh * 0.17), t * 2); ctx.fillStyle = '#ffe066'; ctx.fill(); }
+  if (k.altin && Math.random() < 0.06) addP({ type: 'dot', x: x + rnd(-s.w / 2, s.w / 2), y: y + rnd(-s.h / 3, s.h / 3), vx: 0, vy: -20, life: 0.5, max: 0.5, col: '#ffe066', s: rnd(1.5, 3), gr: 0, drag: .95 });
+}
 function tahtaTik(dt) {
   for (let i = PATLAYAN.length - 1; i >= 0; i--) { PATLAYAN[i].t += dt; if (PATLAYAN[i].t > 0.5) PATLAYAN.splice(i, 1); }
   for (let i = DUSEN.length - 1; i >= 0; i--) { const k = DUSEN[i]; k.vy += 1800 * dt; k.y += k.vy * dt; k.x += k.vx * dt; k.dt += dt; if (k.y > H + 80 || k.dt > 2) DUSEN.splice(i, 1); }
   const T = G.T; if (!T || !T.cw) return;
   let hareket = false;
+  const av = avAcik(G.R);
+  if (av) AV.t += dt * (G.slowT > 0 ? 0.35 : 1);
   for (let r = 0; r < T.rows; r++) for (let c = 0; c < T.cols; c++) {
     const k = T.h[r][c]; if (!k) continue;
-    const p = hucreMerkez(r, c, k.span);
+    const ah = av && !k.kilit ? avHedef(T, k) : null;
+    const p = ah || hucreMerkez(r, c, k.span);
+    if (ah) k.yon = ah.yon;
     if (k.geri) {
       // yanlış yere bırakılan karo hedefe uzanır, sonra yerine geri seker
       const g = k.geri; g.t += dt;
@@ -8872,7 +8986,8 @@ function tahtaTik(dt) {
       else hareket = true;
     } else {
       const dx = p.x - k.x, dy = p.y - k.y;
-      if (Math.abs(dx) + Math.abs(dy) > 0.6) { k.x += dx * Math.min(1, dt * 16); k.y += dy * Math.min(1, dt * 16); } else { k.x = p.x; k.y = p.y; }
+      if (ah && Math.abs(dx) > ah.P / 2) { k.x = p.x; k.y = p.y; }   // balık kenardan çıktı, öbür kenardan girer
+      else if (Math.abs(dx) + Math.abs(dy) > 0.6) { const h = ah ? 7 : 16; k.x += dx * Math.min(1, dt * h); k.y += dy * Math.min(1, dt * h); } else { k.x = p.x; k.y = p.y; }
     }
     if (k.buyu) { k.olcek = Math.min(1, k.olcek + dt * 5); if (k.olcek >= 1) k.buyu = false; else hareket = true; }
     jelKaro(k, dt);   // jöle.js: hareket yönünde uzama, titreyerek oturma
@@ -8938,7 +9053,9 @@ function drawTahta(t) {
   ctx.fillStyle = ust; ctx.fillRect(T.x - cp, T.y - cp, bw + 2 * cp, bh * 0.3); ctx.restore();
   ctx.save(); rr(ctx, T.x - cp, T.y - cp, bw + 2 * cp, bh + 2 * cp, kr + cp); ctx.lineWidth = 4; ctx.strokeStyle = DENIZ.kenar; ctx.shadowColor = DENIZ.kenar; ctx.shadowBlur = 14; ctx.stroke(); ctx.restore();
   rr(ctx, T.x - cp + 3, T.y - cp + 3, bw + 2 * cp - 6, bh + 2 * cp - 6, kr + cp - 3); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(20,8,40,.5)'; ctx.stroke();
-  for (let r = 0; r < T.rows; r++) for (let c = 0; c < T.cols; c++) {
+  const av = avAcik(R);
+  if (av) avSuCiz(T, t);
+  else for (let r = 0; r < T.rows; r++) for (let c = 0; c < T.cols; c++) {
     if (T.kilitli[r][c]) continue;
     const hx = T.x + c * T.cw + bosluk, hy = T.y + r * T.ch + bosluk, hw = T.cw - 2 * bosluk, hh = T.ch - 2 * bosluk;
     rr(ctx, hx, hy, hw, hh, kr * 0.9); ctx.fillStyle = DENIZ.hucre; ctx.fill();
@@ -8994,7 +9111,7 @@ function drawTahta(t) {
   }
   for (let r = 0; r < T.rows; r++) for (let c = 0; c < T.cols; c++) {
     const k = T.h[r][c]; if (!k || k === surukK || k.ci < 0 && !k.kilit) continue;
-    karoCizTahta(T, k, t);
+    if (av && !k.kilit) balikCiz(T, k, t); else karoCizTahta(T, k, t);
   }
   ctx.restore();
   // seçili karo, klavye imleci, sürükleme hedefi
@@ -9565,7 +9682,7 @@ function birak(e, iptal) {
   const pb = G.promptBox;
   if (pb && x >= pb.x && x <= pb.x + pb.w && y >= pb.y - 4 && y <= pb.y + pb.h + 4 && G.R && G.R.prompt && G.R.prompt.ses) { tekrarDinle(); return; }
   if (dizNoktaDokun(x, y)) return;   // diz.js: kutucuğa dokunma
-  const h = hucreBul(x, y); if (h) { G.imlec = h; dokun(h); }
+  const h = avAcik(G.R) ? avBalikBul(x, y) : hucreBul(x, y); if (h) { G.imlec = h; dokun(h); }
 }
 cv.addEventListener('pointerup', e => birak(e));
 cv.addEventListener('pointercancel', e => birak(e, true));
@@ -15263,7 +15380,7 @@ let ayarDonus = null;
 // oyunda: duraklatma ekranından açıldı · donus: menüden açıldıysa TAMAM'a basınca gidilecek ekran
 function ayarAc(oyunda, donus) {
   ayarDonus = oyunda ? showPause : (donus || ayarDonus || acilisAc);
-  const A = [['muzik', 'Müzik', 'Oyun ve menü müziği'], ['efekt', 'Efektler', 'Yerleştirme, kombo ve patlama sesleri'], ['titresim', 'Titreşim', 'Doğru ve yanlış hamlede telefon hafifçe titrer'], ['ses', 'İngilizce sesli okuma', 'Cümleler ve kelimeler okunur'], ['trSes', 'Türkçe sesli okuma', 'Kurulacak cümlenin Türkçesi okunur'], ['dizilis', 'İngilizce dizilişi', 'Her cümle tamamlanınca İngilizce sırası ve altında Türkçesi gösterilir'], ['yonergeSes', 'Yönergeleri sesli oku', 'Her turun başında ne yapacağını kısaca sesli söyler']];
+  const A = [['balikAvi', '🐟 Balık avı', 'Harf ve kelimeler balık olup yüzer; sıradakini yakala. Kapalıysa klasik tahta'], ['muzik', 'Müzik', 'Oyun ve menü müziği'], ['efekt', 'Efektler', 'Yerleştirme, kombo ve patlama sesleri'], ['titresim', 'Titreşim', 'Doğru ve yanlış hamlede telefon hafifçe titrer'], ['ses', 'İngilizce sesli okuma', 'Cümleler ve kelimeler okunur'], ['trSes', 'Türkçe sesli okuma', 'Kurulacak cümlenin Türkçesi okunur'], ['dizilis', 'İngilizce dizilişi', 'Her cümle tamamlanınca İngilizce sırası ve altında Türkçesi gösterilir'], ['yonergeSes', 'Yönergeleri sesli oku', 'Her turun başında ne yapacağını kısaca sesli söyler']];
   A.push(['olcum', 'Anonim kullanım verisi', 'Oyunu iyileştirmek için isimsiz oyun verisi gönderilir (isim ve yazı gönderilmez)']);
   if (Yerel.bildirimVar()) A.push(['hatirlat', 'Günlük hatırlatma', 'Hedefini tamamlamadığın günler akşam 19:00’da bir bildirim gelir']);
   let ic = '<div class="pen-ust"><h2>' + tt('Ayarlar') + '</h2></div>';
