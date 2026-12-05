@@ -7634,7 +7634,7 @@ function dizDokun(R, h) {
   if (R.diz.faz === 'bonus') { dizBonusKoy(R, K); return; }
   if (R.diz.faz !== 'diz' || dizTamamMi(R)) { if (dizTamamMi(R)) dizHazirSalla(); return; }
   if (dizKalan(R).indexOf(K.txt) < 0) {   // cümlede (kelimede) olmayan karo: uçmaz
-    K.err = 0.9; Ses.cal('geri', { ses: 0.6 }); dizSeriKir(R);
+    K.err = 0.9; Ses.cal('geri', { ses: 0.6 }); dizSeriKir(R); G.shake = Math.max(G.shake, 3);
     const p = karoMerkez(K);
     if (harfHakli(R)) ptHakYanlis(R, p.x, p.y);   // kelime turu: yanlış harf
     if (D.ilkCumle || R.nazik) { if (D.ilkCumle) ilkUyar(tt('Bu kelime cümlede yok. Parlayan kelimeye dokun.')); else popup(tt('Bu harf kelimede yok'), p.x, p.y - T.ch * 0.7, '#ffcf8a', Math.round(L.bh * 0.55), 1.1); return; }
@@ -7799,6 +7799,7 @@ function dizTik(dt) {
   [].concat(R.diz.yuva, R.diz.bonus || []).forEach(K => { if (!K) return; if (K.ucus) K.ucus.t += dt; if (K.inis > 0) K.inis = Math.max(0, K.inis - dt); if (K.yesil > 0) K.yesil = Math.max(0, K.yesil - dt); });
   if (R.diz.faz === 'diz' && R.tahtaHazir && !R.bitti && dizDolu(R) > 0) R.diz.sure = (R.diz.sure || 0) + dt;   // ilk dokunuştan sonra geçen süre (HIZLI)
   dizDalgaTik(dt);
+  if (R.diz.faz === 'diz' && R.tahtaHazir && !R.bitti && !R.diz.altinVerildi) { R.diz.altinT = (R.diz.altinT || 0) + dt; if (R.diz.altinT > 1.6 && !tahtaMesgul()) dizAltinSec(R); }
   if (R.diz.hazirBekle && !tahtaMesgul()) dizHazir();
   // güvenlik: gereken bir parça tahtada kalmadıysa (renk patlaması vb.) yukarıdan getirilir
   if (R.diz.faz === 'diz' && R.tahtaHazir && !R.bitti) {
@@ -7827,9 +7828,10 @@ function dizSeriKir(R) {
   if (D) D.dizSeri = 0;
 }
 function dizSeriSay(R, K, i) {
-  if (K.txt !== hedefDizi(R)[i]) { dizSeriKir(R); return; }
+  if (K.txt !== hedefDizi(R)[i]) { K.altin = 0; dizSeriKir(R); return; }
   if (!dizGoster()) return;
   K.dogruYer = true;
+  if (K.altin) dizAltinOdul(R, K, i);
   D.dizSeri = (D.dizSeri || 0) + 1;
   const m = DIZ_SERI[D.dizSeri] || (D.dizSeri > 20 && D.dizSeri % 5 === 0 ? '👑 ' + D.dizSeri + ' SERİ!!!' : null);
   if (m) {
@@ -7860,7 +7862,7 @@ function dizKutla(R, orta) {
   if (harf && R.w && !D.online && !D.st) sonra(0.15 + n * 0.065, () => { if (G.R === R) { Konus.soyle(R.w.en, { hiz: 0.85 }); R.soylendi = true; } });
   if (!dizGoster()) return;
   const kusursuz = !R.diz.yanlisSay && !R.hata;
-  const sure = R.diz.sure || 0, hizli = harf ? sure > 0 && sure < 1.2 + hedefTumu(R).length * 0.9 : sure > 0 && sure < 2 + hedefTumu(R).length * 1.3;
+  const sure = R.diz.sure || 0, hizli = sure > 0 && sure < dizHizSiniri(R);
   let y = g.kutu[0].y - L.bh * 2.4;
   if (kusursuz && !(R.nazik && !R.gizli) && R.tip !== 'kur') {   // görünen kartla tanışmada kolay; cümlede zaten "KUSURSUZ CÜMLE" var
     sonra(0.1 + n * 0.04, () => { if (G.R !== R) return; popup(tt('✨ KUSURSUZ!'), orta.x, y + L.bh * 0.9, '#9ff0c8', Math.round(L.bh * 0.8), 1.4, -30); Ses.cal('yukselis', { ses: 0.45 }); });
@@ -7873,6 +7875,62 @@ function dizKutla(R, orta) {
       popup(tt('⚡ HIZLI!') + (v ? '  +' + v : ''), orta.x, y, '#7fe7ff', Math.round(L.bh * 0.75), 1.4, -30);
     });
   }
+}
+// HIZLI için süre sınırı (ilk dokunuştan itibaren): harf başına 0,9 sn, kelime başına 1,3 sn
+function dizHizSiniri(R) { const n = hedefTumu(R).length; return R.hedef.tur === 'harf' ? 1.2 + n * 0.9 : 2 + n * 1.3; }
+const dizHizVar = R => dizGoster() && !R.nazik && R.diz && R.diz.faz === 'diz';
+/* ALTIN HARF / KELİME: her turda tahtadaki gereken karolardan biri bir süre sonra altına döner. Doğru kutucuğa
+   konursa ek puan ve 2 🪙 (jeton verilmeyen turlarda yalnız puan). Yanlış kutucuğa konursa altın söner. */
+function dizAltinSec(R) {
+  const T = G.T; if (!T || !dizGoster() || D.online || R.diz.altinVerildi) return;
+  const kalan = dizKalan(R), sira = dizSiradaki(R);
+  let aday = karolar(T, k => !k.kilit && !k.dus && kalan.indexOf(k.txt) >= 0 && k.txt !== sira);
+  if (!aday.length) aday = karolar(T, k => !k.kilit && !k.dus && kalan.indexOf(k.txt) >= 0);
+  if (!aday.length) return;
+  const K = pick(aday); K.altin = 1; R.diz.altinVerildi = true;
+  const m = karoMerkez(K); sparkBurst(m.x, m.y, '#ffd23d', 14, 160, 0.5, 'streak', 0); Ses.cal('tik', { ses: 0.5, hiz: 1.8 });
+}
+function dizAltinOdul(R, K, i) {
+  const g = dizGeo(R), k = g && g.kutu[i], x = k ? k.x + k.w / 2 : W / 2, y = k ? k.y : H / 2;
+  K.altin = 0;
+  const v = addScore(Math.round((R.hedef.tur === 'harf' ? 60 : 120) * (D.li + 1)), x, y);
+  popup(tt('🌟 ALTIN!') + (v ? ' +' + v : ''), x, y - L.bh * 1.5, '#ffd23d', Math.round(L.bh * 0.8), 1.5, -34);
+  dizJeton(2, x, y - L.bh * 0.4);
+  firework(x, y, '#ffd23d'); Ses.cal('yukselis', { ses: 0.5 });
+}
+// kutucuk satırının sağ üst köşesinde seri rozeti (3+)
+function dizSeriRozet(g, t) {
+  const n = D && D.dizSeri || 0; if (n < 3 || !dizGoster()) return;
+  const son = g.kutu[g.kutu.length - 1], ilk = g.kutu[0], r = Math.round(clamp(ilk.h * 0.42, 12, 17));
+  const x = Math.min(son.x + son.w - r * 1.55, W - r * 1.6 - 4), y = ilk.y - r * 0.55, ates = n >= 5, nb = 1 + 0.08 * Math.sin(t * (ates ? 10 : 5));
+  ctx.save(); ctx.translate(x, y); ctx.scale(nb, nb);
+  rr(ctx, -r * 1.55, -r * 0.8, r * 3.1, r * 1.6, r * 0.8);
+  const gr = ctx.createLinearGradient(0, -r, 0, r); gr.addColorStop(0, ates ? '#ffcf3a' : '#fff1a8'); gr.addColorStop(1, ates ? '#ff5a1f' : '#f3b52c');
+  ctx.fillStyle = gr; ctx.shadowColor = ates ? '#ff7a1f' : '#ffd23d'; ctx.shadowBlur = ates ? 14 : 6; ctx.fill(); ctx.shadowBlur = 0;
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(80,30,0,.55)'; ctx.stroke();
+  ctx.font = `700 ${Math.round(r * 1.05)}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#3a1600';
+  ctx.fillText('🔥' + n, 0, r * 0.06);
+  ctx.restore();
+}
+// HIZ FİTİLİ: kutucukların altında incecik çizgi; ilk dokunuştan sonra kısalır, bitmeden tamamlarsan ⚡ HIZLI
+function dizHizFitil(R, g, t) {
+  if (!dizHizVar(R) || dizTamamMi(R)) return;
+  const sin = dizHizSiniri(R), k = clamp(1 - (R.diz.sure || 0) / sin, 0, 1); if (k <= 0) return;
+  const x0 = g.kutu[0].x, x1 = Math.max(...g.kutu.map(b => b.x + b.w)), y = g.alt - 3, w = (x1 - x0) * k;
+  ctx.save();
+  rr(ctx, x0, y, x1 - x0, 4, 2); ctx.fillStyle = 'rgba(0,20,50,.5)'; ctx.fill();
+  rr(ctx, x0, y, Math.max(4, w), 4, 2); ctx.fillStyle = k > 0.5 ? '#7fe7ff' : k > 0.25 ? '#ffd23d' : '#ff8a3d';
+  ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8; ctx.fill(); ctx.shadowBlur = 0;
+  if (dizDolu(R) > 0) { ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⚡', x0 + Math.max(4, w), y + 2 + Math.sin(t * 20)); }
+  ctx.restore();
+}
+// HAYALET HARFLER: kart görünen tanışma turunda boş kutucuklarda silik harfler (öğrenirken nereye ne gelecek)
+function dizHayalet(R, k, i, sira, t) {
+  if (!R.nazik || R.gizli || R.diz.faz !== 'diz') return;
+  const ch = hedefDizi(R)[i]; if (!ch) return;
+  ctx.save(); ctx.font = `700 ${Math.round(k.h * 0.52)}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = i === sira ? `rgba(255,236,160,${0.45 + 0.2 * Math.sin(t * 6)})` : 'rgba(225,245,255,.2)';
+  ctx.fillText(ch, k.x + k.w / 2, k.y + k.h / 2 + 1); ctx.restore();
 }
 function dizDalgaTik(dt) {
   for (let i = DIZ_DALGA.length - 1; i >= 0; i--) { const d = DIZ_DALGA[i]; d.t += dt; if (d.t > 0.75 || d.R !== G.R) DIZ_DALGA.splice(i, 1); }
@@ -7923,13 +7981,14 @@ function drawDiz(t) {
   g.kutu.forEach((k, i) => {
     rr(ctx, k.x, k.y, k.w, k.h, Math.min(k.w, k.h) * 0.25); ctx.fillStyle = 'rgba(10,46,98,.82)'; ctx.fill();
     ctx.lineWidth = i === sira ? 3 : 2; ctx.strokeStyle = i === sira ? `rgba(255,200,50,${0.7 + 0.3 * Math.sin(t * 6)})` : 'rgba(225,245,255,.8)'; if (i === sira) { ctx.shadowColor = '#ffc832'; ctx.shadowBlur = 10; } ctx.stroke(); ctx.shadowBlur = 0;
-    const K = yuvalar[i]; if (!K) return;
+    const K = yuvalar[i]; if (!K) { dizHayalet(R, k, i, sira, t); return; }
     if (DIZ_DALGA.some(d => d.K === K && d.t >= 0)) return;   // kutlama dalgası çiziyor
     let x = k.x + k.w / 2, y = k.y + k.h / 2, olc = 1;
     if (K.ucus) {
       const u = clamp(K.ucus.t / 0.24, 0, 1), e = u * (2 - u); x = lerp(K.ucus.x0, x, e); y = lerp(K.ucus.y0, y, e) - Math.sin(u * Math.PI) * 24;
       olc = 1 + Math.sin(u * Math.PI) * 0.12;
-      if (u < 1 && Math.random() < 0.7) addP({ type: 'dot', x: x + rnd(-k.w * 0.2, k.w * 0.2), y: y + rnd(-4, 4), vx: rnd(-20, 20), vy: rnd(-20, 20), life: 0.3, max: 0.3, col: KARO_RENK[Math.max(0, K.ci) % KARO_RENK.length], s: rnd(2, 4), gr: 0, drag: .9 });
+      const ates = dizGoster() && (D.dizSeri || 0) >= 5;
+      if (u < 1) for (let q = ates ? 3 : 1; q > 0; q--) if (Math.random() < 0.75) addP({ type: 'dot', x: x + rnd(-k.w * 0.2, k.w * 0.2), y: y + rnd(-4, 4), vx: rnd(-20, 20), vy: ates ? rnd(-60, -10) : rnd(-20, 20), life: ates ? 0.45 : 0.3, max: ates ? 0.45 : 0.3, col: ates ? pick(['#ffd23d', '#ff8a3d', '#ff5a1f']) : KARO_RENK[Math.max(0, K.ci) % KARO_RENK.length], s: rnd(2, ates ? 5 : 4), gr: 0, drag: .9 });
       if (u >= 1) { K.ucus = null; dizIndi(K, k); }
     }
     let sx = olc, sy = olc;
@@ -7941,6 +8000,7 @@ function drawDiz(t) {
   });
   ctx.restore();
   dizDalgaCiz();
+  if (R.diz.faz === 'diz') { dizHizFitil(R, g, t); dizSeriRozet(g, t); }
   const playing = G.state === 'playing' && !R.bitti && !(typeof dzAcik !== 'undefined' && dzAcik);
   goster(hb, playing && dizTamamMi(R), g.kutu[0].y - 50);
   goster(bb, playing && R.diz.faz === 'bonus', g.alt + 2);
@@ -8986,6 +9046,15 @@ function karoCizTahta(T, k, t) {
     ctx.fillStyle = '#3a2400'; ctx.fillText(String(k.zincir), x0 + f * 0.7, y0 + f * 0.72); ctx.restore();
   }
   if (k.sil) { ctx.save(); ctx.strokeStyle = '#ff6b7d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 + 4, k.y); ctx.lineTo(x0 + s.w - 4, k.y); ctx.stroke(); ctx.restore(); }
+  if (k.altin && R && R.diz && R.diz.faz === 'diz') {   // ALTIN harf / kelime (diz.js)
+    kenar('#ffd23d', 3.5, 0.75 + 0.25 * Math.sin(t * 7));
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const p = (t * 0.9 + k.id * 0.37) % 1, gx = x0 + s.w * (-0.2 + p * 1.4);
+    const gr = ctx.createLinearGradient(gx - s.w * 0.25, y0, gx + s.w * 0.25, y0 + s.h); gr.addColorStop(0, 'rgba(255,220,80,0)'); gr.addColorStop(0.5, 'rgba(255,230,120,.45)'); gr.addColorStop(1, 'rgba(255,220,80,0)');
+    rr(ctx, x0 + 2, y0 + 2, s.w - 4, s.h - 4, Math.min(s.w, s.h) * 0.22); ctx.fillStyle = gr; ctx.fill(); ctx.restore();
+    star(ctx, x0 + s.w - 5, y0 + 5, Math.max(4, s.h * 0.13), t * 2); ctx.fillStyle = '#ffe066'; ctx.fill();
+    if (Math.random() < 0.06) addP({ type: 'dot', x: x0 + rnd(0, s.w), y: y0 + rnd(0, s.h), vx: 0, vy: -20, life: 0.5, max: 0.5, col: '#ffe066', s: rnd(1.5, 3), gr: 0, drag: .95 });
+  }
   if (k.err > 0) kenar('#ff3048', 3, Math.min(1, k.err));
   if (k.hint > 0) kenar('#3dff7a', 3, Math.min(1, k.hint) * (0.6 + 0.4 * Math.sin(t * 12)));
   if (k.parla > 0) kenar('#ffffff', 4, Math.min(0.9, k.parla));
