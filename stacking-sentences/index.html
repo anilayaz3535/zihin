@@ -7354,7 +7354,7 @@ function tanisYerlestir() {
   R.bitti = true;
   Olay.yay('kelimeTanisildi', { kelime: R.w.en });
   popup(R.gizli ? R.w.en + ' = ' + kisaAnlam(R.w.tr) : tt('YENİ KELİME'), T.x + T.cols * T.cw / 2, T.y + T.ch * 0.5, '#9ff0c8', Math.round(L.bh * 0.75), R.gizli ? 2 : 1.4);
-  if (R.gizli) Konus.soyle(R.w.en, { hiz: 0.85 });
+  if (R.gizli && !R.soylendi) Konus.soyle(R.w.en, { hiz: 0.85 });
   Ses.cal('kelime', { ses: 0.5, hiz: 1.335 });
   sonra(R.gizli ? 1.6 : 0.9, sonrakiTur);
 }
@@ -7634,7 +7634,7 @@ function dizDokun(R, h) {
   if (R.diz.faz === 'bonus') { dizBonusKoy(R, K); return; }
   if (R.diz.faz !== 'diz' || dizTamamMi(R)) { if (dizTamamMi(R)) dizHazirSalla(); return; }
   if (dizKalan(R).indexOf(K.txt) < 0) {   // cümlede (kelimede) olmayan karo: uçmaz
-    K.err = 0.9; Ses.cal('geri', { ses: 0.6 });
+    K.err = 0.9; Ses.cal('geri', { ses: 0.6 }); dizSeriKir(R);
     const p = karoMerkez(K);
     if (harfHakli(R)) ptHakYanlis(R, p.x, p.y);   // kelime turu: yanlış harf
     if (D.ilkCumle || R.nazik) { if (D.ilkCumle) ilkUyar(tt('Bu kelime cümlede yok. Parlayan kelimeye dokun.')); else popup(tt('Bu harf kelimede yok'), p.x, p.y - T.ch * 0.7, '#ffcf8a', Math.round(L.bh * 0.55), 1.1); return; }
@@ -7650,6 +7650,7 @@ function dizDokun(R, h) {
   K.ucus = { x0: p.x, y0: p.y, t: 0 }; K.yanlis = false;
   R.diz.yuva[i] = K; R.bosT = 0; G.ipucu = null;
   Ses.cal('kay', { ses: 0.6 }); Ses.nota(i, 0.35);
+  dizSeriSay(R, K, i);   // KEYİF: art arda doğru serisi
   // patlat.js: cümlede doğru yere konan her kelime anında +1 HAMLE (aynı kutucuk için bir kez)
   if (harfHakli(R)) {   // kelime turu: doğru yere konan harf (kutucuk başına bir kez) yarım hak; yanlış yere konan harf ceza
     const g = dizGeo(R), k = g && g.kutu[i], hx = k ? k.x + k.w / 2 : p.x, hy = k ? k.y : p.y;
@@ -7669,7 +7670,7 @@ function dizYuvaGeri(R, i) {
   if (!aday.length) return;
   const ust = Math.min(...aday.map(k => k.r)), eski = pick(aday.filter(k => k.r === ust));
   karoPatlat(eski, 0, 'kucuk');
-  R.diz.yuva[i] = null; K.ucus = null; K.yanlis = false;
+  R.diz.yuva[i] = null; K.ucus = null; K.yanlis = false; K.dogruYer = false; K.inis = 0; K.yesil = 0; dizSeriKir(R);
   hucreKoy(T, K, eski.r, eski.c); const p = karoMerkez(K); K.x = p.x; K.y = T.y - T.ch * 1.2; K.dus = true;
   Ses.cal('geri', { ses: 0.45 }); kaskadBaslat();
 }
@@ -7692,6 +7693,7 @@ function dizHazir() {
   const g = dizGeo(R), orta = g ? { x: (g.kutu[0].x + g.kutu[g.kutu.length - 1].x + g.kutu[0].w) / 2, y: g.kutu[0].y } : { x: W / 2, y: H / 2 };
   if (dogru) { dizDogru(R, orta); return; }
   R.diz.yuva.forEach((K, i) => { K.yanlis = K.txt !== need[i]; });
+  dizSeriKir(R);
   if (D.ilkCumle || R.nazik) {   // rehber ve tanışma: cezasız, yanlış yerdekiler geri döner
     if (D.ilkCumle) ilkUyar(tt('Sıra yanlış. Kırmızı kelimelere dokun, geri gelsinler.')); else popup(tt('Sıra yanlış: kırmızılara dokun'), orta.x, orta.y - 20, '#ffcf8a', Math.round(L.bh * 0.55), 1.4);
     Ses.cal('geri', { ses: 0.6 }); return;
@@ -7701,6 +7703,7 @@ function dizHazir() {
 function dizDogru(R, orta) {
   const h = R.hedef, need = hedefDizi(R);
   R.diz.yuva.forEach((K, i) => { K.ucus = null; D.istat.dogru++; Olay.yay('dogruHamle', { tip: R.tip, kelime: need[i] }); });
+  dizKutla(R, orta);   // KEYİF: dalga, kusursuz / hızlı, kelimenin sesi
   addCombo();
   const m = mult(), pts = addScore(Math.round((h.tur === 'harf' ? 20 : 50) * (D.li + 1) * m * need.length), orta.x, orta.y - 10);
   popup('+' + pts + (m > 1 ? '  x' + m : ''), orta.x, orta.y - L.bh * 1.6, '#ffe066', Math.round(L.bh * 0.66));
@@ -7723,7 +7726,7 @@ function dizDogru(R, orta) {
   if (R.tip === 'kur') dizCumleSkor(R, orta);
   R.diz.faz = 'patlat'; R.bekleyen = [];
   R.prompt = Object.assign({}, R.prompt, { ust: tt('✔ DOĞRU! PATLATMA'), ana: tt('Taşları kaydır: aynı renkten 3 tanesi yan yana ya da alt alta gelince patlar!'), alt: '', tr: false, dinle: false, sonuc: 'ok', ilerleme: false });
-  sonra(0.5, () => { if (G.R === R && R.diz.faz === 'patlat') ptAc(R, bitir); });
+  sonra(0.95, () => { if (G.R === R && R.diz.faz === 'patlat') ptAc(R, bitir); });   // kutlama dalgası görünsün (0,5 sn idi)
 }
 function dizYanlis(R, orta, yazi, need) {
   R.bitti = true; R.diz.faz = 'bitti'; rehberT = 0; rehberBos = 0; rehberGoster('yanlis');
@@ -7793,7 +7796,9 @@ function dizBonusBitir(R) {
 // her kare (engine.js update)
 function dizTik(dt) {
   const R = G.R; if (!R || !R.diz || G.state !== 'playing') return;
-  [].concat(R.diz.yuva, R.diz.bonus || []).forEach(K => { if (K && K.ucus) K.ucus.t += dt; });
+  [].concat(R.diz.yuva, R.diz.bonus || []).forEach(K => { if (!K) return; if (K.ucus) K.ucus.t += dt; if (K.inis > 0) K.inis = Math.max(0, K.inis - dt); if (K.yesil > 0) K.yesil = Math.max(0, K.yesil - dt); });
+  if (R.diz.faz === 'diz' && R.tahtaHazir && !R.bitti && dizDolu(R) > 0) R.diz.sure = (R.diz.sure || 0) + dt;   // ilk dokunuştan sonra geçen süre (HIZLI)
+  dizDalgaTik(dt);
   if (R.diz.hazirBekle && !tahtaMesgul()) dizHazir();
   // güvenlik: gereken bir parça tahtada kalmadıysa (renk patlaması vb.) yukarıdan getirilir
   if (R.diz.faz === 'diz' && R.tahtaHazir && !R.bitti) {
@@ -7805,6 +7810,83 @@ function dizTik(dt) {
     R.diz.bonusT += dt;
     if ((!R.diz.bonus.length && !tahtaMesgul() && !(G.T && G.T.kaskad)) || R.diz.bonusT > DIZ_BONUS_SN) dizBonusBitir(R);
   }
+}
+/* ---------------- KEYİF (5 Aralık 2026, kullanıcı isteği: "kelime ve harf dizme kısmı daha keyifli olsun") ----------------
+   Yalnız his ve geri bildirim; kurallar, puan tablosu ve hak / ceza aynı.
+   · Uçan karo arkasında kendi renginde ışıltı izi bırakır, kutucuğa oturunca esneyip zıplar (küçük kıvılcım).
+   · Doğru yere konan karo kutucukta bir an yeşil parlar (doğruluğun zaten belli olduğu turlarda; seviye testi ve rehberde değil).
+   · Art arda doğru: 3, 5, 8… doğru harf / kelimede "🔥 SERİ" yazısı; yanlışta sessizce sıfırlanır.
+   · Kelime / cümle doğru çıkınca karolar soldan sağa dalga gibi zıplar, notalar yükselir; harf turlarında kelime İngilizce okunur.
+   · Hiç yanlış dokunmadan bitirince ✨ KUSURSUZ, çabuk bitirince ⚡ HIZLI (küçük ek puan). */
+const DIZ_DALGA = [];   // kutlama dalgasındaki karolar: { K, x, y, w, h, t, R }
+const dizGoster = () => !!D && !D.st && !D.ilkCumle;   // doğru / yanlış anında gösterilebilir mi
+const DIZ_SERI = { 3: '🔥 3 SERİ', 5: '🔥 5 SERİ!', 8: '🔥🔥 8 SERİ!', 12: '🌟 12 SERİ!!', 16: '🌟 16 SERİ!!', 20: '👑 20 SERİ!!!' };
+function dizSeriKir(R) {
+  if (!R || !R.diz) return;
+  R.diz.yanlisSay = (R.diz.yanlisSay || 0) + 1;
+  if (D) D.dizSeri = 0;
+}
+function dizSeriSay(R, K, i) {
+  if (K.txt !== hedefDizi(R)[i]) { dizSeriKir(R); return; }
+  if (!dizGoster()) return;
+  K.dogruYer = true;
+  D.dizSeri = (D.dizSeri || 0) + 1;
+  const m = DIZ_SERI[D.dizSeri] || (D.dizSeri > 20 && D.dizSeri % 5 === 0 ? '👑 ' + D.dizSeri + ' SERİ!!!' : null);
+  if (m) {
+    const g = dizGeo(R), k = g && g.kutu[i];
+    popup(tt(m), k ? k.x + k.w / 2 : W / 2, k ? k.y - L.bh * 0.9 : H / 2, D.dizSeri >= 8 ? '#ffb347' : '#ffe066', Math.round(L.bh * (D.dizSeri >= 8 ? 0.8 : 0.65)), 1.2, -40);
+    Ses.cal('yukselis', { ses: 0.35 });
+  }
+}
+// karo kutucuğa oturdu (drawDiz uçuş bitince çağırır)
+function dizIndi(K, k) {
+  K.inis = 0.32;
+  const col = K.dogruYer ? '#3dff7a' : KARO_RENK[Math.max(0, K.ci) % KARO_RENK.length];
+  sparkBurst(k.x + k.w / 2, k.y + k.h / 2, col, 8, 140, 0.35, 'streak', 120);
+  if (K.dogruYer) { K.yesil = 0.7; ring(k.x + k.w / 2, k.y + k.h / 2, '#3dff7a', k.h * 0.3, k.h * 0.9, 0.35, 3); }
+}
+function dizKutla(R, orta) {
+  const g = dizGeo(R); if (!g) return;
+  const n = R.diz.yuva.length, son = R.hedef.pi >= R.hedef.parcalar.length - 1;
+  R.diz.yuva.forEach((K, i) => {
+    const k = g.kutu[i]; if (!K || !k) return;
+    K.inis = 0; K.yesil = 0;
+    DIZ_DALGA.push({ K, x: k.x, y: k.y, w: k.w, h: k.h, t: -i * 0.065, R, kalir: !son || R.tip === 'kur' ? 0 : 1 });
+    sonra(i * 0.065, () => { if (G.R === R) { Ses.nota(i + 2, 0.32); sparkBurst(k.x + k.w / 2, k.y, '#ffe066', 5, 160, 0.4, 'streak', 200); } });
+  });
+  if (!son) return;
+  const harf = R.hedef.tur === 'harf';
+  // harf turunda kelimenin İngilizcesi okunur (yerleşince ödül gibi); online yarışta ve seviye testinde okunmaz
+  if (harf && R.w && !D.online && !D.st) sonra(0.15 + n * 0.065, () => { if (G.R === R) { Konus.soyle(R.w.en, { hiz: 0.85 }); R.soylendi = true; } });
+  if (!dizGoster()) return;
+  const kusursuz = !R.diz.yanlisSay && !R.hata;
+  const sure = R.diz.sure || 0, hizli = harf ? sure > 0 && sure < 1.2 + hedefTumu(R).length * 0.9 : sure > 0 && sure < 2 + hedefTumu(R).length * 1.3;
+  let y = g.kutu[0].y - L.bh * 2.4;
+  if (kusursuz && !(R.nazik && !R.gizli) && R.tip !== 'kur') {   // görünen kartla tanışmada kolay; cümlede zaten "KUSURSUZ CÜMLE" var
+    sonra(0.1 + n * 0.04, () => { if (G.R !== R) return; popup(tt('✨ KUSURSUZ!'), orta.x, y + L.bh * 0.9, '#9ff0c8', Math.round(L.bh * 0.8), 1.4, -30); Ses.cal('yukselis', { ses: 0.45 }); });
+    y -= L.bh * 0.9;
+  }
+  if (hizli && !R.nazik) {
+    sonra(0.25 + n * 0.04, () => {
+      if (G.R !== R) return;
+      const v = addScore(Math.round((harf ? 30 : 80) * (D.li + 1) * hedefTumu(R).length), orta.x, orta.y);
+      popup(tt('⚡ HIZLI!') + (v ? '  +' + v : ''), orta.x, y, '#7fe7ff', Math.round(L.bh * 0.75), 1.4, -30);
+    });
+  }
+}
+function dizDalgaTik(dt) {
+  for (let i = DIZ_DALGA.length - 1; i >= 0; i--) { const d = DIZ_DALGA[i]; d.t += dt; if (d.t > 0.75 || d.R !== G.R) DIZ_DALGA.splice(i, 1); }
+}
+function dizDalgaCiz() {
+  DIZ_DALGA.forEach(d => {
+    if (d.t < 0 && d.R.diz.yuva.indexOf(d.K) >= 0) return;   // sırası gelmedi: kutucuktaki hâliyle çiziliyor
+    const u = clamp(d.t / 0.42, 0, 1), zip = Math.sin(u * Math.PI), cx = d.x + d.w / 2, cy = d.y + d.h / 2 - zip * d.h * 0.75;
+    const a = d.R.diz.yuva.indexOf(d.K) >= 0 ? 1 : clamp((0.75 - d.t) / 0.25, 0, 1);
+    ctx.save();
+    if (zip > 0.05) { ctx.shadowColor = '#3dff7a'; ctx.shadowBlur = 18 * zip; }
+    mucevherCiz(d.K, cx, cy, d.w - 4, d.h - 4, a, 1 + zip * 0.18, null, 0);
+    ctx.restore();
+  });
 }
 function dizHazirSalla() { const b = document.getElementById('diz-hazir'); if (b) { b.classList.remove('salla'); void b.offsetWidth; b.classList.add('salla'); } }
 
@@ -7842,12 +7924,23 @@ function drawDiz(t) {
     rr(ctx, k.x, k.y, k.w, k.h, Math.min(k.w, k.h) * 0.25); ctx.fillStyle = 'rgba(10,46,98,.82)'; ctx.fill();
     ctx.lineWidth = i === sira ? 3 : 2; ctx.strokeStyle = i === sira ? `rgba(255,200,50,${0.7 + 0.3 * Math.sin(t * 6)})` : 'rgba(225,245,255,.8)'; if (i === sira) { ctx.shadowColor = '#ffc832'; ctx.shadowBlur = 10; } ctx.stroke(); ctx.shadowBlur = 0;
     const K = yuvalar[i]; if (!K) return;
-    let x = k.x + k.w / 2, y = k.y + k.h / 2;
-    if (K.ucus) { const u = clamp(K.ucus.t / 0.24, 0, 1), e = u * (2 - u); x = lerp(K.ucus.x0, x, e); y = lerp(K.ucus.y0, y, e) - Math.sin(u * Math.PI) * 24; if (u >= 1) K.ucus = null; }
-    mucevherCiz(K, x, y, k.w - 4, k.h - 4, 1, 1, null, 0);
+    if (DIZ_DALGA.some(d => d.K === K && d.t >= 0)) return;   // kutlama dalgası çiziyor
+    let x = k.x + k.w / 2, y = k.y + k.h / 2, olc = 1;
+    if (K.ucus) {
+      const u = clamp(K.ucus.t / 0.24, 0, 1), e = u * (2 - u); x = lerp(K.ucus.x0, x, e); y = lerp(K.ucus.y0, y, e) - Math.sin(u * Math.PI) * 24;
+      olc = 1 + Math.sin(u * Math.PI) * 0.12;
+      if (u < 1 && Math.random() < 0.7) addP({ type: 'dot', x: x + rnd(-k.w * 0.2, k.w * 0.2), y: y + rnd(-4, 4), vx: rnd(-20, 20), vy: rnd(-20, 20), life: 0.3, max: 0.3, col: KARO_RENK[Math.max(0, K.ci) % KARO_RENK.length], s: rnd(2, 4), gr: 0, drag: .9 });
+      if (u >= 1) { K.ucus = null; dizIndi(K, k); }
+    }
+    let sx = olc, sy = olc;
+    if (K.inis > 0) { const v = K.inis / 0.32, s2 = Math.sin(v * Math.PI * 2) * v; sx = 1 + s2 * 0.18; sy = 1 - s2 * 0.18; y -= Math.sin(v * Math.PI) * 5; }
+    if (K.yesil > 0) { const a = K.yesil / 0.7; rr(ctx, k.x - 2, k.y - 2, k.w + 4, k.h + 4, Math.min(k.w, k.h) * 0.28); ctx.fillStyle = `rgba(61,255,122,${0.35 * a})`; ctx.shadowColor = '#3dff7a'; ctx.shadowBlur = 16 * a; ctx.fill(); ctx.shadowBlur = 0; }
+    if (sx !== 1 || sy !== 1) { ctx.save(); ctx.translate(x, y + (k.h - 4) / 2); ctx.scale(sx, sy); ctx.translate(-x, -y - (k.h - 4) / 2); mucevherCiz(K, x, y, k.w - 4, k.h - 4, 1, 1, null, 0); ctx.restore(); }
+    else mucevherCiz(K, x, y, k.w - 4, k.h - 4, 1, 1, null, 0);
     if (K.yanlis) { rr(ctx, k.x - 1, k.y - 1, k.w + 2, k.h + 2, Math.min(k.w, k.h) * 0.25); ctx.lineWidth = 3; ctx.strokeStyle = '#ff3048'; ctx.shadowColor = '#ff3048'; ctx.shadowBlur = 10; ctx.stroke(); ctx.shadowBlur = 0; }
   });
   ctx.restore();
+  dizDalgaCiz();
   const playing = G.state === 'playing' && !R.bitti && !(typeof dzAcik !== 'undefined' && dzAcik);
   goster(hb, playing && dizTamamMi(R), g.kutu[0].y - 50);
   goster(bb, playing && R.diz.faz === 'bonus', g.alt + 2);
