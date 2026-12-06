@@ -3013,7 +3013,7 @@ DIL_SOZLUK.en = {
 "🌊 AKINTI DÖNDÜ!": "🌊 CURRENT TURNED!",
 "🐍 Harf yılanı": "🐍 Letter snake", "Dizerken yılanı yönlendirip sıradaki harfi (kelimeyi) yersin. Kapalıysa balık avı ya da klasik tahta": "Steer the snake and eat the next letter (word). Off: fish catch or classic board",
 "🐍 Harf Yılanı! Parmağınla yılanı yönlendir. Sıradaki harfi ye, diğer baloncuklara çarpma!": "🐍 Letter Snake! Steer the snake with your finger. Eat the next letter, don't bump into other bubbles!",
-"SIRASI DEĞİL!": "NOT ITS TURN!", "TEK HAMLE!": "ONE SWIPE!", "TEK HAMLE x{n}!": "ONE SWIPE x{n}!", "AKIŞ x{n}!": "FLOW x{n}!", "ŞİMŞEK HIZI!": "LIGHTNING FAST!", "“{k}” kelimesine dokun. Sonra parmağını kaldırmadan sıradakine kaydır.": "Tap “{k}”. Then slide to the next one without lifting your finger.", "Sıradaki kelime hangisi? Ona kaydır.": "Which word is next? Slide to it.", "🐠 Balığınla yüz": "🐠 Swim with your fish", "Akvaryumundaki balığı parmağınla yüzdürüp sıradaki harfi (kelimeyi) yersin; yediklerin kuyruğunda dizilir. Kapalıysa aşağıdakiler": "Swim a fish from your aquarium with your finger and eat the next letter (word); what you eat lines up behind you. Off: the options below",
+"SIRASI DEĞİL!": "NOT ITS TURN!", "TEK HAMLE!": "ONE SWIPE!", "TEK HAMLE x{n}!": "ONE SWIPE x{n}!", "AKIŞ x{n}!": "FLOW x{n}!", "“{k}” kelimesine dokun. Sonra parmağını kaldırmadan sıradakine kaydır.": "Tap “{k}”. Then slide to the next one without lifting your finger.", "Sıradaki kelime hangisi? Ona kaydır.": "Which word is next? Slide to it.", "🐠 Balığınla yüz": "🐠 Swim with your fish", "Akvaryumundaki balığı parmağınla yüzdürüp sıradaki harfi (kelimeyi) yersin; yediklerin kuyruğunda dizilir. Kapalıysa aşağıdakiler": "Swim a fish from your aquarium with your finger and eat the next letter (word); what you eat lines up behind you. Off: the options below",
 "🐟 Balığını besle": "🐟 Feed your fish", "Harfleri sırayla balığına yedirirsin (dokun: batar, kaydır: fırlar). Kapalıysa balık avı ya da klasik": "Feed the letters in order to your fish (tap: sinks, swipe: throws). Off: fish catch or classic",
 "🐠 Balığınla yüz! Parmağını basılı tut, balığın peşinden gelsin. Sıradaki harfi ye, diğer baloncuklara çarpma!": "🐠 Swim with your fish! Hold your finger down and the fish follows. Eat the next letter, don't bump into other bubbles!", "😋 Doydum!": "😋 I'm full!", "Iyy!": "Yuck!", "{ad} acıktı! 🍽": "{ad} is hungry! 🍽",
 "🐠 Balığını besle": "🐠 Feed your fish", "Harfleri sırayla akvaryumundaki balığa yedirirsin (dokun: batar, kaydır: fırlar). Kapalıysa harf yılanı, balık avı ya da klasik": "Feed the letters in order to a fish from your aquarium (tap: it sinks, swipe: it flies). Off: letter snake, fish catch or classic",
@@ -9364,7 +9364,7 @@ function yilanDokun(x, y, basili) {
    ===================================================================== */
 const CK = { surukle: false, yol: [], px: 0, py: 0, tekHamle: true, adim: 0, kopT: 0, bos: 0, tekSeri: 0, karT: 0, don: 0, donYon: 1, yonT: 5, akis: 0, sonT: null, basT: null, izT: 0 };
 // AKIŞ: doğru parçalar arka arkaya hızlı gelirse (1,3 sn içinde) seri büyür; ip renklenip kalınlaşır, her 4'te bonus.
-// Cümle çabuk biterse ŞİMŞEK HIZI bonusu. Kaydırırken parmağın arkasında ışık izi.
+// Kaydırırken parmağın arkasında ışık izi.
 function ckRenk(n) { return n >= 12 ? '#ff7ad9' : n >= 8 ? '#ffb347' : n >= 4 ? '#ffe066' : '#7af0ff'; }
 // ZOR ÇARK (6 Aralık 2026, kullanıcı: "oyun çok basit oldu, biraz zorlaştır"): çark kaydırmadığın sürece yavaşça döner
 // (seviye arttıkça hızlanır, ara sıra yön değiştirir), daha çok tuzak parça, ipucu geç gelir, yanlış parçada bekleme payı kısa.
@@ -9404,6 +9404,67 @@ function ckAyir(lst, A, X = 'hx', Y = 'hy', tur = 12) {
     lst.forEach(sin); if (!var_) break;
   }
 }
+// ÇARKTA TÜRKÇE SORU (6 Aralık 2026, kullanıcı: "Kim? Ne yapıyor? Nerede? Ne zaman? Ne ile? diye soralım, daha öğretici olur"):
+// cümle kurarken çarkın ortasında sıradaki kelimenin cevap verdiği soru yazar (diziliş verisindeki SVOPT gruplarından).
+const DZ_KISI = /^(i|you|he|she|we|they|everyone|everybody|someone|somebody|nobody|no one|people|my (mother|father|mom|dad|brother|sister|friend|friends|parents|family|teacher|son|daughter|wife|husband)|(the |a |an |our |your |his |her |their )?(man|woman|men|women|boy|girl|boys|girls|child|children|kid|kids|baby|teacher|teachers|student|students|doctor|doctors|nurse|mother|father|mom|dad|brother|sister|friend|friends|family|parents|manager|boss|team|police|driver|author|authors|researcher|researchers|scientist|scientists|professor|minister|customer|customers|employee|employees|staff|engineer|engineers|lawyer|patient|patients|guest|guests|chef|waiter|pilot|neighbor|neighbour|grandmother|grandfather|uncle|aunt|cousin|king|queen|president|director|committee|government|company|participants|candidates|applicants|users|visitors|tourists|players|player|artist|writer|singer|farmer|worker|workers|girlfriend|boyfriend|wife|husband|son|daughter|colleague|colleagues|classmate|classmates|partner|grandparents|relatives|pilots?|dentist|mechanic|mechanics|athletes?|members?|volunteers?|residents?|citizens?|experts?|officials?|readers?|audience|crowd|everyone else))$/;
+// fiil sorusu öznenin kişisiyle çekimlenir: Biz → NE YAPTIK?, Ben → NE YAPIYORUM?  (k: 1 ben, 2 sen, 3 o, 4 biz, 5 siz, 6 onlar)
+const DZ_CEKIM = {
+  gecmis: ['YAPTIM', 'YAPTIN', 'YAPTI', 'YAPTIK', 'YAPTINIZ', 'YAPTILAR'],
+  simdi: ['YAPIYORUM', 'YAPIYORSUN', 'YAPIYOR', 'YAPIYORUZ', 'YAPIYORSUNUZ', 'YAPIYORLAR'],
+  genis: ['YAPARIM', 'YAPARSIN', 'YAPAR', 'YAPARIZ', 'YAPARSINIZ', 'YAPARLAR'],
+  gelecek: ['YAPACAĞIM', 'YAPACAKSIN', 'YAPACAK', 'YAPACAĞIZ', 'YAPACAKSINIZ', 'YAPACAKLAR'],
+  gereklilik: ['YAPMALIYIM', 'YAPMALISIN', 'YAPMALI', 'YAPMALIYIZ', 'YAPMALISINIZ', 'YAPMALILAR'],
+  mis: ['YAPMIŞTIM', 'YAPMIŞTIN', 'YAPMIŞTI', 'YAPMIŞTIK', 'YAPMIŞTINIZ', 'YAPMIŞLARDI'],
+  yeter: ['YAPABİLİRİM', 'YAPABİLİRSİN', 'YAPABİLİR', 'YAPABİLİRİZ', 'YAPABİLİRSİNİZ', 'YAPABİLİRLER'],
+  durum: ['NASILIM?', 'NASILSIN?', 'NASIL?', 'NASILIZ?', 'NASILSINIZ?', 'NASILLAR?']
+};
+function dzKisi(en, tr) {   // öznenin kişisi
+  const e = String(en || '').toLowerCase(), t = String(tr || '').toLocaleLowerCase('tr').trim();
+  if (e === 'i' || t === 'ben') return 1; if (e === 'we' || t === 'biz') return 4; if (e === 'they' || t === 'onlar') return 6;
+  if (e === 'you') return t === 'siz' ? 5 : 2; if (/ and /.test(e) && /^(my friend and i|.* and i)$/.test(e)) return 4;
+  return 3;
+}
+function dzSoru(rol, en, tr, k = 3) {
+  const ck = (z, soru = true) => soru ? 'NE ' + DZ_CEKIM[z][k - 1] + '?' : DZ_CEKIM[z][k - 1];
+  const e = String(en || '').toLowerCase().replace(/[’]/g, "'"), t = String(tr || '').toLocaleLowerCase('tr').replace(/\([^)]*\)/g, ' ').trim(), son = t.split(/\s+/).pop() || '';
+  const sonEn = e.split(/\s+/).pop(), kisi = DZ_KISI.test(e) || e.split(/\s+/).length <= 3 && (DZ_KISI.test(sonEn) || DZ_KISI.test(sonEn.replace(/s$/, ''))) || /^(my|your|his|her|our|their)$/.test(e.split(/\s+/)[0]) && /^(babam|annem|ablam|abim|kardeşim|arkadaşım)/.test(t);
+  const belirsiz = /(ists?|ians?|ees?|ers?|ors?|ants?|ents?|ics)$/.test(sonEn) || /^[A-Z]/.test(String(en).split(/\s+/).pop()) && String(en).split(/\s+/).length === 1 && !/^(It|This|That|These|Those|There)$/.test(en);
+  const isim = /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]+$/.test(String(en).trim()) && t === e && !/^(it|this|that)$/.test(e);
+  if (rol === 'S') return kisi || isim ? 'KİM?' : /^(it|this|that|these|those|there|everything|something|nothing)$/.test(e) ? 'NE?' : belirsiz ? 'KİM? / NE?' : 'NE?';
+  if (rol === 'V') {
+    const w = e.split(/\s+/);
+    if (/^(am|is|are|was|were|'m|'re|'s|be|been)$/.test(w[0]) && !w.some(x => /ing$/.test(x)) && !/(yor|acak|ecek|acağ|eceğ)/.test(t)) return ck('durum', false);
+    if (/^(will|'ll|won't)\b/.test(e) || /^(am|is|are) going to\b/.test(e) || /(acak|ecek|acağ|eceğ)/.test(son)) return ck('gelecek');
+    if (/yor/.test(son) || w.some(x => /ing$/.test(x)) && /^(am|is|are|'m|'re|'s)$/.test(w[0])) return ck('simdi');
+    if (/^(should|must|have to|has to|mustn't|shouldn't)\b/.test(e) || /(malı|meli)/.test(son)) return ck('gereklilik');
+    if (/^(had to|has to|have to)\b/.test(e)) return ck(/^had/.test(e) ? 'gecmis' : 'gereklilik');
+    if (/^had\b/.test(e) || /(mış|miş|muş|müş)/.test(son)) return ck('mis');
+    if (/^(can|could|can't|couldn't|cannot|may|might)\b/.test(e)) return ck('yeter');
+    if (/(d|t)(ı|i|u|ü)(m|n|k|nız|niz|nuz|nüz|lar|ler)?$/.test(son) || /^(did|didn't|was|were)\b/.test(e) || /^\w+ed$/.test(w[0])) return ck('gecmis');
+    return ck('genis');
+  }
+  if (rol === 'O' && (/^(me|him|her|us|them|you)$/.test(e) || kisi)) return /(bana|sana|ona|bize|size|onlara|[aeıi]?[ae])$/.test(son) && !/(n[ıiuü])$/.test(son) ? 'KİME?' : /[dt][ae]n$/.test(son) ? 'KİMDEN?' : /(y?l[ae])$/.test(son) ? 'KİMİNLE?' : 'KİMİ?';
+  if (rol === 'O') return false ? 'KİMİ?' : /(n[ıiuü]|[lmr][ıiuü]|[aeıioöü]y[ıiuü])$/.test(son) && son !== 'suyu' ? 'NEYİ?' : 'NE?';
+  if (rol === 'P') return /^(to|into|onto|towards|toward)\b/.test(e) ? 'NEREYE?' : /^(from|out of)\b/.test(e) || /[dt][ae]n$/.test(son) ? 'NEREDEN?' : /[dt][ae](dır|dir)?$/.test(son) ? 'NEREDE?' : /(y?[ae]|doğru|kadar)$/.test(son) ? 'NEREYE?' : 'NEREDE?';
+  if (rol === 'T') return /^(for|during)\b/.test(e) && !/^for (the )?(first|last)/.test(e) ? 'NE KADAR SÜRE?' : /^(every|always|usually|often|sometimes|never|rarely|once a|twice)\b/.test(e) ? 'NE SIKLIKLA?' : 'NE ZAMAN?';
+  if (rol === 'nasil') return /^(with|by|using)\b/.test(e) ? (/^with (my|his|her|our|their|your)? ?(friend|friends|family|mother|father|brother|sister|parents|team|colleagues)/.test(e) ? 'KİMİNLE?' : 'NE İLE?') : 'NASIL?';
+  if (rol === 'ek') return /^for\b/.test(e) ? 'NE İÇİN?' : /^with\b/.test(e) ? 'NE İLE?' : /^because\b/.test(e) ? 'NEDEN?' : 'EK BİLGİ';
+  if (rol === 'soru') return 'SORU KELİMESİ';
+  if (rol === 'baglac') return 'BAĞLAÇ';
+  if (rol === 'kalip') return 'KALIP';
+  return '';
+}
+function ckSorular(R) {
+  if (R.ckSoru !== undefined) return R.ckSoru;
+  R.ckSoru = null;
+  if (!R || R.tip !== 'kur' || !R.s || R.savM || !(R.hedef && R.hedef.tur === 'kelime')) return null;
+  const dz = dizilisHazir(R.s); if (!dz) return null;
+  const out = [], gr = dz.split('¦').map(q => q.split('§')), kisiAl = gi => { for (let j = gi; j >= 0; j--) if (gr[j][0] === 'S') return dzKisi(gr[j][1], gr[j][2]); const o = gr.find(a => a[0] === 'S'); return o ? dzKisi(o[1], o[2]) : 3; };
+  gr.forEach((a, gi) => { const n = String(a[1] || '').split(/\s+/).filter(Boolean).length, tr = /^\(.*\)$|^—$/.test(a[2] || '') ? '' : (a[2] || ''), sr = dzSoru(a[0], a[1], a[2], kisiAl(gi));
+    for (let j = 0; j < n; j++) out.push({ gi, rol: a[0], soru: sr, tr }); });
+  if (out.length !== hedefDizi(R).length) return null;
+  R.ckSoru = out; return out;
+}
 function ckHarfR(T) { const A = ylAlan(T); return clamp(A.w * 0.105, 30, 40); }
 function ckBoyut(T, K) {
   const A = ylAlan(T); let r = ckHarfR(T);
@@ -9420,11 +9481,7 @@ function carkTik(dt, R, T, A) {
   CK.olcek = 1; let alanTop = 0; YL.items.forEach(it => { const b = ckBoyut(T, it.K); alanTop += (b.w + 14) * (b.h + 14); });
   CK.olcek = clamp(Math.sqrt(A.w * A.h * 0.42 / Math.max(1, alanTop)), 0.6, 1);
   YL.items.forEach(it => { it.b = ckBoyut(T, it.K); if (it.sira == null) it.sira = Math.random(); });
-  if (!CK.surukle) {   // kaydırırken yerler sabit; bırakınca kalanlar çembere eşit dağılır (zor çarkta çember döner)
-    if (ckZor(R) && R.diz.faz === 'diz' && !dizTamamMi(R)) {
-      const li = clamp(D.li | 0, 0, 5); CK.don += dt * lerp(0.35, 0.75, li / 5) * CK.donYon;
-      CK.yonT -= dt; if (CK.yonT <= 0) { CK.yonT = rnd(3.5, 6.5); if (li >= 2) CK.donYon *= -1; }
-    }
+  if (!CK.surukle) {   // kaydırırken yerler sabit; bırakınca kalanlar çembere eşit dağılır (çark dönmez: kullanıcı isteği, 6 Ara 2026)
     const lst = YL.items.slice().sort((a, b) => a.sira - b.sira);
     lst.forEach((it, i) => { const a = -Math.PI / 2 + i * Math.PI * 2 / lst.length + CK.don; it.hx = g.cx + Math.cos(a) * g.r; it.hy = g.cy + Math.sin(a) * g.r * 0.92; });
     ckAyir(lst, A);
@@ -9468,11 +9525,6 @@ function ckDene(x, y) {   // parmak bir parçanın içine girdi mi?
         sparkBurst(A.x + A.w / 2, g2.cy, '#ffe066', 26 + 6 * Math.min(CK.tekSeri, 5), 380, 0.7, 'streak', 0); G.shake = Math.max(G.shake, 4);
         if (!D.ilkCumle && !D.st) addScore(bon, A.x + A.w / 2, g2.cy + L.bh);
       } else if (n >= 3) CK.tekSeri = 0;
-      const sure = CK.basT != null ? G.t - CK.basT : 99;
-      if (n >= 3 && sure < n * 0.85 + 0.6 && !D.ilkCumle) {
-        const g3 = ckGeo(T); sonra(0.45, () => popup(tt('ŞİMŞEK HIZI!'), A.x + A.w / 2, Math.min(A.y + A.h - L.bh, g3.cy + L.bh * 2.4), '#7af0ff', Math.round(L.bh * 0.8), 1.2, -36));
-        sparkBurst(A.x + A.w / 2, g3.cy, '#7af0ff', 22, 420, 0.6, 'streak', 0); if (!D.st) addScore(15 * n, A.x + A.w / 2, g3.cy + L.bh * 2);
-      }
       sonra(0.5, () => { if (G.R === R && dizTamamMi(R)) dizHazir(); });
     }
   }
@@ -9509,6 +9561,24 @@ function carkCiz(T, t, kat) {
     ebBalikCiz(KO.fx, KO.fy, KO.fyon > 0 ? 0 : Math.PI, b, hw, t, { parla: KO.sevin > 0 ? '#fff6b0' : null }); ctx.restore(); }
   // ortada: dizilen kelime
   const R = G.R; if (R && R.diz) {
+    const sq = ckSorular(R), si = dizSiradakiIndeks(R), q = sq && si >= 0 && yilanAcik(R) && !dizTamamMi(R) ? sq[si] : null;
+    if (q) {   // ortada soru; üstünde dizilen kelimeler (rol rengiyle), altında grubun Türkçesi
+      const rl = DZ_ROL[q.rol] || DZ_ROL.ek, ic = g.r - ckHarfR(T) * 0.55;
+      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      const sig = (txt, f, w, y, col, max) => { ctx.font = `${w} ${f}px ${FONT}`; const tw = ctx.measureText(txt).width; if (tw > max) { f = Math.max(11, Math.floor(f * max / tw)); ctx.font = `${w} ${f}px ${FONT}`; } ctx.lineWidth = Math.max(3, f * 0.18); ctx.strokeStyle = 'rgba(4,20,48,.8)'; ctx.strokeText(txt, g.cx, y); ctx.fillStyle = col; ctx.fillText(txt, g.cx, y); return f; };
+      const nab = 1 + 0.04 * Math.sin(G.t * 4);
+      ctx.save(); ctx.translate(g.cx, g.cy); ctx.scale(nab, nab); ctx.translate(-g.cx, -g.cy); ctx.shadowColor = rl[2]; ctx.shadowBlur = 14;
+      const f1 = sig(q.soru, Math.round(clamp(ic * 0.5, 22, 38)), 900, g.cy, rl[2], ic * 1.7); ctx.restore();
+      if (q.tr) sig('“' + q.tr + '”', Math.round(clamp(ic * 0.26, 14, 20)), 700, g.cy + f1 * 0.95, 'rgba(232,251,255,.92)', ic * 1.75);
+      const dolu = R.diz.yuva.slice(0, si).filter(Boolean);
+      if (dolu.length) { let f = Math.round(clamp(ic * 0.19, 11, 17)); ctx.font = `800 ${f}px ${FONT}`; const bosl = ctx.measureText(' ').width;
+        let tw = dolu.reduce((a, k) => a + ctx.measureText(k.txt).width, 0) + bosl * (dolu.length - 1); const mx = ic * 1.7; if (tw > mx) { f = Math.max(10, Math.floor(f * mx / tw)); ctx.font = `800 ${f}px ${FONT}`; tw = dolu.reduce((a, k) => a + ctx.measureText(k.txt).width, 0) + ctx.measureText(' ').width * (dolu.length - 1); }
+        let x = g.cx - tw / 2; const y = g.cy - f1 * 0.95; ctx.textAlign = 'left'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(4,20,48,.8)';
+        R.diz.yuva.slice(0, si).forEach((k, i) => { if (!k) return; const c = (DZ_ROL[sq[i].rol] || DZ_ROL.ek)[2], w = ctx.measureText(k.txt).width; ctx.strokeText(k.txt, x, y); ctx.fillStyle = c; ctx.fillText(k.txt, x, y); x += w + ctx.measureText(' ').width; }); }
+      ctx.restore();
+      if (!dolu.length && D && D.ilkCumle) { const hy = g.cy - g.r * 0.92 - ckHarfR(T) - 16; ctx.save(); ctx.font = `700 ${Math.round(clamp(A.w * 0.045, 13, 17))}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(232,251,255,.9)'; ctx.strokeStyle = 'rgba(4,20,48,.6)'; ctx.lineWidth = 4; const s2 = tt('Parmağını kaldırmadan') + ' ' + tt('sırayla kaydır 👆'); ctx.strokeText(s2, g.cx, hy); ctx.fillText(s2, g.cx, hy); ctx.restore(); }
+      return;
+    }
     const dolu = R.diz.yuva.filter(Boolean).map(k => k.txt), harf = R.hedef && R.hedef.tur === 'harf', s = dolu.join(harf ? '' : ' ');
     if (s) { let f = Math.round(g.r * 0.34); ctx.save(); ctx.font = `800 ${f}px ${FONT}`; const tw = ctx.measureText(s).width; if (tw > g.r * 1.5) { f = Math.max(12, Math.floor(f * g.r * 1.5 / tw)); ctx.font = `800 ${f}px ${FONT}`; }
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(4,20,48,.7)'; ctx.strokeText(s, g.cx, g.cy); ctx.fillStyle = '#fff6c8'; ctx.fillText(s, g.cx, g.cy); ctx.restore(); }
