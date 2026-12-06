@@ -1311,6 +1311,15 @@
   .akv-tur i{font-style:normal;font-size:30px;line-height:1.1}
   .akv-tur b{font-size:12px;line-height:1.15;text-align:center}
   .akv-tur small{font-size:11px;color:var(--n)}
+  .akv-tur[data-akid]{cursor:pointer}
+  .akv-tur.gizli{opacity:.55;border-style:dotted}
+  .akv-tur .akv-gz{font-style:normal;font-size:11px;font-weight:800;color:#ffb0b0;margin-top:2px}
+  .akv-gz-menu{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(0,15,35,.6)}
+  .akv-gz-kutu{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(300px,86%);padding:18px 16px;border-radius:20px;background:linear-gradient(#1b6fa3,#0d4a7d);border:2px solid #f3c24a;color:#fff;text-align:center}
+  .akv-gz-kutu i{font-style:normal;font-size:46px;line-height:1}
+  .akv-gz-kutu i img{max-width:120px;max-height:70px}
+  .akv-gz-kutu b{font-size:18px}
+  .akv-gz-kutu button{width:100%}
   .akv-tur.yok{opacity:.55;border-style:dashed}
   @media (prefers-reduced-motion:reduce){.akv-balik,.akv-balik i,.bt-samandira,.bt-balik,.bt-isik{animation:none}}
   @keyframes akYosun{0%{transform:rotate(-7deg)}100%{transform:rotate(7deg)}}   /* akvaryum bitkileri */
@@ -2423,7 +2432,7 @@ DIL_SOZLUK.en = {
 "Yanlış yazılmış kelimeyi işaretle": "Mark the misspelled word",
 "Yanlış kelimeyi işaretle": "Mark the wrong word",
 "HATAYI BUL · ": "FIND THE MISTAKE · ",
-"HATAYI BUL!": "FIND THE MISTAKE!", "HATAYI DÜZELT · Doğrusunu kur": "FIX THE MISTAKE · Build it correctly", "HATAYI DÜZELT!": "FIX THE MISTAKE!", "✔ PATLATMA ZAMANI": "✔ TIME TO POP", "BÖLÜM TAMAM": "LEVEL DONE", "{k} harfi doğru koydun": "You placed {k} letters correctly", "{k} kelimeyi doğru bildin": "You got {k} words right", "{n} HAMLE KAZANDIN!": "YOU EARNED {n} MOVES!", "PATLATMAYA BAŞLA": "START POPPING", "Doğru koyduğun her 2 harf 1 hamle": "Every 2 letters you place = 1 move", "İpucu göster": "Show hint", "İpucu gizle": "Hide hint", "Cümlenin doğrusunu kur": "Build the correct sentence", "HATA DÜZELTİLDİ!": "MISTAKE FIXED!",
+"HATAYI BUL!": "FIND THE MISTAKE!", "HATAYI DÜZELT · Doğrusunu kur": "FIX THE MISTAKE · Build it correctly", "HATAYI DÜZELT!": "FIX THE MISTAKE!", "VAZGEÇ": "CANCEL", "Akvaryumda değil": "Not in aquarium", "AKVARYUMA EKLE": "ADD TO AQUARIUM", "AKVARYUMDAN ÇIKAR": "REMOVE FROM AQUARIUM", "{a} akvaryumdan çıkarıldı": "{a} removed from the aquarium", "{a} akvaryuma eklendi": "{a} added to the aquarium", "✔ PATLATMA ZAMANI": "✔ TIME TO POP", "BÖLÜM TAMAM": "LEVEL DONE", "{k} harfi doğru koydun": "You placed {k} letters correctly", "{k} kelimeyi doğru bildin": "You got {k} words right", "{n} HAMLE KAZANDIN!": "YOU EARNED {n} MOVES!", "PATLATMAYA BAŞLA": "START POPPING", "Doğru koyduğun her 2 harf 1 hamle": "Every 2 letters you place = 1 move", "İpucu göster": "Show hint", "İpucu gizle": "Hide hint", "Cümlenin doğrusunu kur": "Build the correct sentence", "HATA DÜZELTİLDİ!": "MISTAKE FIXED!",
 "Bir eşleşme yanlış": "One match is wrong",
 "Bir kelime yanlış yazılmış": "One word is misspelled",
 "Tekrar: daha önce kaçırdığın hata": "Review: a mistake you missed before",
@@ -3565,6 +3574,7 @@ const ALANLAR = {
     if (x.v2 === 1) o.v2 = 1;   // 100 canlıya geçiş yapıldı
     if (x.onarim === 1) o.onarim = 1;
     if (nesneMi(x.sira)) { const sr = {}; ['k', 'o', 'b'].forEach(k => { if (Array.isArray(x.sira[k])) sr[k] = x.sira[k].filter(id => typeof id === 'string' && /^[a-z][a-z0-9]{1,19}$/.test(id)).slice(0, 150); }); o.sira = sr; }   // akvaryum kart sırası
+    if (Array.isArray(x.gizli)) o.gizli = x.gizli.filter(id => typeof id === 'string' && /^[a-z][a-z0-9]{1,19}$/.test(id)).slice(0, 300);   // akvaryumdan çıkarılan türler (koleksiyonda kalır)
     if (nesneMi(x.m)) {   // mağaza (magaza_patch): tanklar, süsler, yemler
       const m = x.m, id = y => typeof y === 'string' && /^[a-z]{2,12}$/.test(y), M = { t: [], s: {}, su: {}, ss: {}, y: tamSayi(m.y, 0, 99999) || 0, ay: tamSayi(m.ay, 0, 99999) || 0, bes: null, kul: tamSayi(m.kul, 0, 1e7) || 0, tk: {}, kg: {} };
       if (m.yg === 1) M.yg = 1;
@@ -8997,7 +9007,7 @@ function bsGorunum(R) { return besleTur(R) && BS.R === R && R.tahtaHazir; }
 function bsBalikSec() {   // oyuncunun akvaryumundan (yüzen türlerden) bir balık; yoksa Mavi Cerrah
   if (D && D.bsBalik) return D.bsBalik;
   const a = kayit && kayit.akvaryum && kayit.akvaryum.b, ad = [];
-  if (a) for (const id in a) { if (!(a[id] > 0) || CIKARILAN_CANLI.indexOf(id) >= 0) continue; const b = BALIKLAR.find(x => x.id === id); if (b && b.m === 'balik' && b.a >= 1.3) ad.push(b); }
+  if (a) for (const id in a) { if (!(a[id] > 0) || CIKARILAN_CANLI.indexOf(id) >= 0 || (kayit.akvaryum.gizli || []).indexOf(id) >= 0) continue; const b = BALIKLAR.find(x => x.id === id); if (b && b.m === 'balik' && b.a >= 1.3) ad.push(b); }
   const b = ad.length ? pick(ad) : BALIKLAR.find(x => x.id === 'c001') || BALIKLAR[0];
   akResim(b); if (D) D.bsBalik = b; return b;
 }
@@ -15300,6 +15310,8 @@ function akv() {
   }
   return a;
 }
+const akvGizli = id => { const g = akv().gizli; return !!(g && g.indexOf(id) >= 0); };
+function akvGizliYap(id, gizle) { const a = akv(); const g = (a.gizli || []).filter(x => x !== id); if (gizle) g.push(id); a.gizli = g; kaydet(); }
 const akvAdet = boy => BALIKLAR.filter(b => !boy || b.boy === boy).reduce((t, b) => t + (akv().b[b.id] || 0), 0);
 const akvTurSay = () => BALIKLAR.filter(b => akv().b[b.id] > 0).length;
 // oyuncunun kart sırası (TÜM AKVARYUMU GÖR'de sürüklenir); sırada olmayan türler sona eklenir
@@ -15311,7 +15323,7 @@ function akvSiraA(a, boy) {
 }
 // yüzecek bireyler: ilk 10 türden sırayla birer birer (her türden önce 1, sonra 2. …), en çok 20
 function akvBireyler(boy, yeni) {
-  const a = akv(); let turler = akvSira(boy).slice(0, AKV_TUR);
+  const a = akv(); let turler = akvSira(boy).filter(b => !akvGizli(b.id)).slice(0, AKV_TUR);   // çıkarılan türler yüzmez
   const yb = yeni && balikBul(yeni);
   if (yb && yb.boy === boy && (a.b[yb.id] || 0) > 0) turler = [yb].concat(turler.filter(b => b !== yb)).slice(0, AKV_TUR);   // yeni tutulan bu sefer mutlaka görünür
   const out = [];
@@ -15448,7 +15460,8 @@ function akvaryumAc(boy, o) {
   const bireyler = akvBireyler(akvBoy, o.yeni);
   const sekme = AKVARYUMLAR.map(X => `<button class="akv-sekme${X.boy === akvBoy ? ' secili' : ''}${akvAcik(X.boy) ? '' : ' kilitli'}" data-boy="${X.boy}"><i class="sk-i">${akvAcik(X.boy) ? X.i : '🔒'}</i> ${tt(X.ad)} <small>${akvAdet(X.boy)}</small></button>`).join('');
   const koleksiyon = turler.map(b => { const n = a.b[b.id] || 0, N = NADIRLIK[b.n];
-    return `<div class="akv-tur${n ? '' : ' yok'}" style="--n:${N.renk}"><i style="${n ? `filter:${balikFiltre(b)}` : ''}">${n ? b.e : '❔'}</i><b>${n ? esc(tt(b.ad)) : '???'}</b><small>${tt(N.ad)}${n > 1 ? ' · ×' + n : ''}</small></div>`; }).join('');
+    const gz = n && !o.misafir && akvGizli(b.id);
+    return `<div class="akv-tur${n ? '' : ' yok'}${gz ? ' gizli' : ''}" style="--n:${N.renk}"${n && !o.misafir ? ` data-akid="${b.id}" role="button" tabindex="0"` : ''}><i style="${n ? `filter:${balikFiltre(b)}` : ''}">${n ? b.e : '❔'}</i><b>${n ? esc(tt(b.ad)) : '???'}</b><small>${tt(N.ad)}${n > 1 ? ' · ×' + n : ''}</small>${gz ? `<em class="akv-gz">🚫 ${tt('Akvaryumda değil')}</em>` : ''}</div>`; }).join('');
   const kayipNot = a.kayip ? `<div class="akv-durum cok-ac">😢 ${tt('Aç kalan {n} balık hayatını kaybetti. Her gün Günlük Görev’i tamamlayıp yem ver!', { n: a.kayip })}</div>` : '';
   const ov2 = document.createElement('div'); ov2.id = 'akv-ov'; ov2.className = 'boy-' + akvBoy + (aclar ? ' bulanik' : '') + (o.misafir ? '' : ' tank-' + tankSecili(akvBoy));
   const TEMA = o.misafir ? null : tankSecili(akvBoy), TR = TEMA && TANK_RESIM[TEMA];   // seçili temalı akvaryum (Mercan Kayalığı temasız)
@@ -15558,6 +15571,25 @@ function akvaryumAc(boy, o) {
   const ya = $('#akv-yemal'); if (ya) ya.onclick = e => { e.stopPropagation(); Ses.cal('tik', { ses: 0.4 }); akvKapat(); magazaAc('yem'); };
   $('#ak-kol').onclick = () => { Ses.cal('tik', { ses: 0.4 }); $('#ak-kol-panel').hidden = false; };
   $('#ak-kol-kapat').onclick = () => { $('#ak-kol-panel').hidden = true; };
+  // koleksiyonda sahip olunan türe dokun: akvaryumdan çıkar / akvaryuma ekle
+  const kolEl = ov2.querySelector('.akv-koleksiyon');
+  if (kolEl && !o.misafir) kolEl.onclick = e => {
+    const kart = e.target.closest('[data-akid]'); if (!kart) return;
+    const id = kart.dataset.akid, b = balikBul(id); if (!b) return; Ses.cal('tik', { ses: 0.4 });
+    const gz = akvGizli(id), ic = ov2.querySelector('.ak-kol-ic');
+    let m = ov2.querySelector('.akv-gz-menu'); if (m) m.remove();
+    m = document.createElement('div'); m.className = 'akv-gz-menu';
+    m.innerHTML = `<div class="akv-gz-kutu"><i style="filter:${balikFiltre(b)}">${b.e}</i><b>${esc(tt(b.ad))}</b>
+      <button class="big" data-gz="${gz ? 'ekle' : 'cikar'}">${gz ? '🐟 ' + tt('AKVARYUMA EKLE') : '🚫 ' + tt('AKVARYUMDAN ÇIKAR')}</button>
+      <button class="sec" data-gz="vazgec">${tt('VAZGEÇ')}</button></div>`;
+    ov2.querySelector('#ak-kol-panel').appendChild(m);
+    m.onclick = ev => { const t = ev.target.closest('[data-gz]'); if (!t && ev.target !== m) return; const k = t ? t.dataset.gz : 'vazgec';
+      if (k === 'vazgec') { m.remove(); return; }
+      akvGizliYap(id, k === 'cikar'); Ses.cal(k === 'cikar' ? 'tik' : 'pop', { ses: 0.5 });
+      const sc = ic ? ic.scrollTop : 0; akvaryumAc(akvBoy, { kol: true, kolScroll: sc });
+      not(tt(k === 'cikar' ? '{a} akvaryumdan çıkarıldı' : '{a} akvaryuma eklendi', { a: tt(b.ad) }), 2200); };
+  };
+  if (o.kol) { $('#ak-kol-panel').hidden = false; const ic = ov2.querySelector('.ak-kol-ic'); if (ic) ic.scrollTop = o.kolScroll || 0; }
   const tm = $('#ak-tum'); if (tm) tm.onclick = () => { Ses.cal('tik', { ses: 0.4 }); akvTumAc(akvBoy); };
   const pyl = $('#ak-paylas'); if (pyl) pyl.onclick = () => { sesAc(); Ses.cal('tik', { ses: 0.4 }); akvPaylas(akvBoy); };
   const don = $('#ak-don'); if (don) don.onclick = () => { sesAc(); Ses.cal('tik', { ses: 0.4 }); if (AKV_MISAFIR && AKV_MISAFIR.link) kendiAkvaryumunaBasla(); else akvMisafirKapat(); };
