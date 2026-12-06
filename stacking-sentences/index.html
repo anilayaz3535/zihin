@@ -2423,7 +2423,7 @@ DIL_SOZLUK.en = {
 "Yanlış yazılmış kelimeyi işaretle": "Mark the misspelled word",
 "Yanlış kelimeyi işaretle": "Mark the wrong word",
 "HATAYI BUL · ": "FIND THE MISTAKE · ",
-"HATAYI BUL!": "FIND THE MISTAKE!", "HATAYI DÜZELT · Doğrusunu kur": "FIX THE MISTAKE · Build it correctly", "HATAYI DÜZELT!": "FIX THE MISTAKE!", "İpucu göster": "Show hint", "İpucu gizle": "Hide hint", "Cümlenin doğrusunu kur": "Build the correct sentence", "HATA DÜZELTİLDİ!": "MISTAKE FIXED!",
+"HATAYI BUL!": "FIND THE MISTAKE!", "HATAYI DÜZELT · Doğrusunu kur": "FIX THE MISTAKE · Build it correctly", "HATAYI DÜZELT!": "FIX THE MISTAKE!", "✔ PATLATMA ZAMANI": "✔ TIME TO POP", "BÖLÜM TAMAM": "LEVEL DONE", "{k} harfi doğru koydun": "You placed {k} letters correctly", "{k} kelimeyi doğru bildin": "You got {k} words right", "{n} HAMLE KAZANDIN!": "YOU EARNED {n} MOVES!", "PATLATMAYA BAŞLA": "START POPPING", "Doğru koyduğun her 2 harf 1 hamle": "Every 2 letters you place = 1 move", "İpucu göster": "Show hint", "İpucu gizle": "Hide hint", "Cümlenin doğrusunu kur": "Build the correct sentence", "HATA DÜZELTİLDİ!": "MISTAKE FIXED!",
 "Bir eşleşme yanlış": "One match is wrong",
 "Bir kelime yanlış yazılmış": "One word is misspelled",
 "Tekrar: daha önce kaçırdığın hata": "Review: a mistake you missed before",
@@ -7769,10 +7769,9 @@ function dizDogru(R, orta) {
   // patlat.js: hamle hakkı. Cümlede her doğru kelime yerleşirken +1 aldı (dizDokun); kelime sorusunda bilinen her 2 kelime 1 hak.
   if (!ptHakVar(R) || (R.tip !== 'kur' && !harfHakli(R))) { R.diz.faz = 'bitti'; bitir(); return; }
   if ((D.hak || 0) < 1) { R.diz.faz = 'bitti'; bitir(); return; }   // tam hak yok (kelime: ikinci doğruyu bekle; yanlışın telafisi)
+  if (!ptTopluSira()) { R.diz.faz = 'bitti'; bitir(); return; }   // patlatma bölümün sonunda toplu (kullanıcı isteği: oyun bölünmesin); haklar D.hak'ta birikir
   if (R.tip === 'kur') dizCumleSkor(R, orta);
-  R.diz.faz = 'patlat'; R.bekleyen = [];
-  R.prompt = Object.assign({}, R.prompt, { ust: tt('✔ DOĞRU! PATLATMA'), ana: tt('Taşları kaydır: aynı renkten 3 tanesi yan yana ya da alt alta gelince patlar!'), alt: '', tr: false, dinle: false, sonuc: 'ok', ilerleme: false });
-  sonra(0.95, () => { if (G.R === R && R.diz.faz === 'patlat') ptAc(R, bitir); });   // kutlama dalgası görünsün (0,5 sn idi)
+  ptToplu(R, bitir, 0.95);
 }
 function dizYanlis(R, orta, yazi, need) {
   R.bitti = true; R.diz.faz = 'bitti'; rehberT = 0; rehberBos = 0; rehberGoster('yanlis');
@@ -7786,6 +7785,7 @@ function dizYanlis(R, orta, yazi, need) {
     cumleHataKaydi(R, metin, dogruMetin, tt('Doğrusu: {c}', { c: R.s.en }));
     if (G.state !== 'playing') return;   // gösterge doldu
     if (D.online) sonra(2.4, () => { if (D && D.online && D.online.i >= D.online.liste.length) onlineBitir('tamam'); else sonrakiTur(); });
+    else if (ptTopluSira() && ptHakVar(R) && (D.hak || 0) >= 1 && kalanTur() === 0) ptToplu(R, () => sonra(0.4, sonrakiTur), 2.6);   // son cümle yanlış olsa da biriken haklar oynanır
     else sonra(2.8, sonrakiTur);
   } else {
     testHatasi(metin);
@@ -8325,6 +8325,7 @@ function ptHakDogru(R, x, y) {
     if (R.tip !== 'kur') ptHakYazisi(D.hakCeza ? tt('Yanlış harften sonra: {n} doğru harf daha hak vermez', { n: D.hakCeza }) : tt('Telafi edildi: sonraki doğru harfler hak verir'), x, y, '#ffcf8a', 0.5);
     else ptHakYazisi(D.hakCeza ? tt('Telafi: {n} doğru daha hamle vermez', { n: D.hakCeza }) : tt('Telafi edildi: sonraki doğrular hamle verir'), x, y, '#ffcf8a', 0.5); return;
   }
+  D.ptDogru = (D.ptDogru || 0) + 1; D.ptTip = R.tip === 'kur' ? 'kur' : 'harf';
   if (R.tip === 'kur') { ptHakEkle(1); ptHakYazisi(tt('+1 HAMLE'), x, y, '#3dff7a', 0.85); Ses.cal('kelime', { ses: 0.35, hiz: 1.6 }); return; }
   const h = ptHakEkle(0.5);
   if (h % 1) ptHakYazisi(tt('+1 HAK İÇİN BİR HARFE İHTİYACIN VAR'), x, y, '#9dffbf', 0.55);
@@ -8335,6 +8336,46 @@ function ptHakYanlis(R, x, y) {
   const n = PT_CEZA[R.tip]; D.hakCeza = (D.hakCeza || 0) + n;
   if (R.tip !== 'kur') { D.hak = Math.floor(D.hak || 0); D.hakCeza = n; ptHakYazisi(tt('YANLIŞ HARF: SONRAKİ {n} DOĞRU HAK VERMEZ', { n }), x, y - L.bh * 0.8, '#ff6b6b', 0.55); return; }   // yarım hak gider, ceza birikmez
   ptHakYazisi(tt('YANLIŞ: {n} DOĞRUNU GÖTÜRDÜ', { n }), x, y - L.bh * 0.8, '#ff6b6b', 0.62);
+}
+// bölümde kalan tur sayısı (bu tur sayılmaz); süreli Günlük Görev'de belli değil → -1
+function kalanTur() {
+  if (!D) return -1;
+  if (D.kelime) return D.kelime.kuyruk.length - D.kelime.i;
+  if (D.antrenman) return D.antrenman.kuyruk.length - D.antrenman.i;
+  if (D.online) return D.online.liste.length - D.online.i;
+  if (D.gunluk || D.st) return -1;
+  return D.plan ? D.plan.length - D.ti : -1;
+}
+// patlatma şimdi mi: online ve Günlük Görev eskisi gibi her doğru cümlede; diğerlerinde yalnız bölümün son turunda.
+// Son turlar yalnız klasik (dizilmeyen) hata turlarıysa bu, son dizilen tur sayılır.
+function ptTopluSira() {
+  if (!D || D.online || D.gunluk) return true;
+  const k = kalanTur(); if (k <= 0) return true;
+  if (D.plan && !D.kelime && !D.antrenman) { const kalan = D.plan.slice(D.ti); return kalan.every(t => t === 'sav') && YENI_DIZ.indexOf(dizTarz()) < 0; }
+  return false;
+}
+// patlatma öncesi bilgi kartı: kaç kelime doğru, kaç hamle; dokununca tahta açılır
+function ptToplu(R, bitir, gecikme) {
+  R.diz.faz = 'patlat'; R.bekleyen = [];
+  R.prompt = Object.assign({}, R.prompt, { ust: tt('✔ PATLATMA ZAMANI'), ana: tt('Taşları kaydır: aynı renkten 3 tanesi yan yana ya da alt alta gelince patlar!'), alt: '', tr: false, dinle: false, sonuc: 'ok', ilerleme: false });
+  sonra(gecikme, () => { if (G.R !== R || R.diz.faz !== 'patlat') return;
+    if (D.online || D.gunluk) { ptAc(R, bitir); return; }
+    ptBilgiGoster(() => { if (G.R === R && R.diz.faz === 'patlat') ptAc(R, bitir); }); });
+}
+function ptBilgiGoster(devam) {
+  const n = Math.floor(D.hak || 0), k = D.ptDogru || 0, harf = D.ptTip === 'harf';
+  let el = document.getElementById('pt-bilgi');
+  if (!el) { el = document.createElement('div'); el.id = 'pt-bilgi'; document.body.appendChild(el); }
+  el.style.cssText = 'position:fixed;inset:0;z-index:13;display:flex;align-items:center;justify-content:center;background:rgba(2,14,34,.55);';
+  el.innerHTML = `<div style="max-width:320px;margin:16px;padding:22px 20px 18px;border-radius:22px;text-align:center;background:linear-gradient(#123e72,#0a2347);border:3px solid #ffd23d;box-shadow:0 10px 30px rgba(0,0,0,.5);color:#e8fbff;font-family:${FONT}">
+    <div style="font-size:15px;font-weight:800;letter-spacing:1px;color:#9fe6ff">${esc(tt('BÖLÜM TAMAM'))}</div>
+    <div style="font-size:21px;font-weight:900;margin:12px 0 4px">${esc(tt(harf ? '{k} harfi doğru koydun' : '{k} kelimeyi doğru bildin', { k }))}</div>
+    <div style="font-size:30px;font-weight:900;color:#ffd23d;margin:6px 0 10px">${esc(tt('{n} HAMLE KAZANDIN!', { n }))}</div>
+    <div style="font-size:14px;opacity:.85">${esc(tt(harf ? 'Doğru koyduğun her 2 harf 1 hamle' : 'Bildiğin her kelime 1 hamle'))}</div>
+    <div style="margin-top:16px;display:inline-block;padding:11px 22px;border-radius:999px;background:#ffd23d;color:#3a2600;font-weight:900;font-size:17px">💎 ${esc(tt('PATLATMAYA BAŞLA'))}</div></div>`;
+  Ses.cal('yukselis', { ses: 0.5 });
+  const kapat = birKez(() => { el.style.display = 'none'; el.onclick = null; D.ptDogru = 0; Ses.cal('tik', { ses: 0.4 }); devam(); });
+  el.onclick = kapat;
 }
 function ptAc(R, bitti) {
   const pt = ptTahta();
