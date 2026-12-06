@@ -11,3 +11,6 @@ Aç: https://anilayaz3535.github.io/zihin/
 İngilizce cümle kurma oyunu (su altı / balık tutma sürümü). Tek dosya, internet gerekmez.
 
 Aç: https://anilayaz3535.github.io/zihin/stacking-sentences/
+
+Orijinal akvaryum sürümü (balık avı, sonraki dizme modlarından önceki hâli):
+https://anilayaz3535.github.io/zihin/stacking-sentences/orjinal.html
