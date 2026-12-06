@@ -2423,7 +2423,7 @@ DIL_SOZLUK.en = {
 "Yanlış yazılmış kelimeyi işaretle": "Mark the misspelled word",
 "Yanlış kelimeyi işaretle": "Mark the wrong word",
 "HATAYI BUL · ": "FIND THE MISTAKE · ",
-"HATAYI BUL!": "FIND THE MISTAKE!", "HATAYI DÜZELT · Doğrusunu kur": "FIX THE MISTAKE · Build it correctly", "HATAYI DÜZELT!": "FIX THE MISTAKE!", "Cümlenin doğrusunu kur": "Build the correct sentence", "HATA DÜZELTİLDİ!": "MISTAKE FIXED!",
+"HATAYI BUL!": "FIND THE MISTAKE!", "HATAYI DÜZELT · Doğrusunu kur": "FIX THE MISTAKE · Build it correctly", "HATAYI DÜZELT!": "FIX THE MISTAKE!", "İpucu göster": "Show hint", "İpucu gizle": "Hide hint", "Cümlenin doğrusunu kur": "Build the correct sentence", "HATA DÜZELTİLDİ!": "MISTAKE FIXED!",
 "Bir eşleşme yanlış": "One match is wrong",
 "Bir kelime yanlış yazılmış": "One word is misspelled",
 "Tekrar: daha önce kaçırdığın hata": "Review: a mistake you missed before",
@@ -5193,7 +5193,7 @@ function bosKayit() {
   const ilkBolum = (seviyeRakipleri('A1')[0] || { id: 'A1-1' }).id;   // kolaydan zora: en kolay bölüm
   return { v: 1, baslangic: null, acik: { [ilkBolum]: true }, kolayGoc: true, yildiz: {}, kel: {}, tekrar: [], ders: {}, gorulen: {}, rehber: false, kelRehber: false,
     // ayar.ing*: İngilizceyi göster / gizle seçimi (Cümleler ve Kelimeler sekmesi; *Secildi: oyuncuya soruldu mu)
-    ayar: { muzik: true, efekt: true, ses: true, trSes: true, dizilis: true, ingCumle: true, ingKelime: false, ingCumleSecildi: true, ingGecis: false, ingKelimeSecildi: false, yonergeSes: true, besle: true, yilan: true, balikAvi: true, titresim: true, hatirlat: false }, best: 0, tutGor: false, sonLvl: 'A1', sonSekme: 'cumle', seviyeTesti: null,
+    ayar: { muzik: true, efekt: true, ses: true, trSes: true, dizilis: true, ingCumle: true, ingKelime: false, ingCumleSecildi: true, ingGecis: false, ingKelimeSecildi: false, yonergeSes: true, besle: true, yilan: true, balikAvi: true, titresim: true, hatirlat: false, ckIpucu: true }, best: 0, tutGor: false, sonLvl: 'A1', sonSekme: 'cumle', seviyeTesti: null,
     istat: { dojo: 0, zafer: 0, online: 0, onlineGalibiyet: 0 }, sonKayit: 0,
     xp: 0, gunluk: { hedef: 50, gunler: {} }, seri: { gun: 0, enUzun: 0, sonGun: null, dondurma: 0, donan: [] },   // ilerleme.js
     gorev: { son: null, seri: 0, enUzun: 0, toplam: 0, gunler: {} },   // Günün Görevi (gorev.js)
@@ -9384,6 +9384,27 @@ function ckKarDugme(T) {   // 🔀 karıştır: çemberin sağ altında
   const g = ckGeo(T), A = g.A, rr_ = clamp(A.w * 0.06, 20, 26);
   return { x: Math.min(A.x + A.w - rr_ - 6, g.cx + g.r + ckHarfR(T) * 0.9), y: Math.min(A.y + A.h - rr_ - 6, g.cy + g.r * 0.92 + ckHarfR(T) * 0.6), r: rr_ };
 }
+// 💡 ipucu aç/kapa: çemberin sol altında; ortadaki Türkçe parçayı gösterir / gizler (ayar kalıcı)
+function ckIpucuAcik() { return !(kayit && kayit.ayar && kayit.ayar.ckIpucu === false); }
+function ckIpDugme(T) {
+  const g = ckGeo(T), A = g.A, k = ckKarDugme(T), h = k.r * 1.6, w = clamp(A.w * 0.3, 104, 132);
+  return { x: A.x + 8, y: k.y - h / 2, w, h };
+}
+function ckIpGorunur(R) { return !!(R && R.diz && R.diz.faz === 'diz' && !dizTamamMi(R) && ckSorular(R)); }
+function ckIpDugmeCiz(T) {
+  if (!ckIpGorunur(G.R)) return;
+  const d = ckIpDugme(T), ac = ckIpucuAcik();
+  ctx.save(); rr(ctx, d.x, d.y, d.w, d.h, d.h / 2); ctx.fillStyle = ac ? 'rgba(255,210,60,.92)' : 'rgba(10,40,80,.78)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = ac ? '#fff3b0' : 'rgba(200,240,255,.6)'; ctx.stroke();
+  let f = Math.round(d.h * 0.42); ctx.font = `900 ${f}px ${FONT}`; const yazi = '💡 ' + tt(ac ? 'İpucu gizle' : 'İpucu göster');
+  const tw = ctx.measureText(yazi).width; if (tw > d.w - 12) { f = Math.floor(f * (d.w - 12) / tw); ctx.font = `900 ${f}px ${FONT}`; }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ac ? '#3a2600' : '#e8fbff'; ctx.fillText(yazi, d.x + d.w / 2, d.y + d.h / 2 + 1); ctx.restore();
+}
+function ckIpBas(T, x, y) {
+  if (!ckIpGorunur(G.R)) return false; const d = ckIpDugme(T);
+  if (x < d.x - 6 || x > d.x + d.w + 6 || y < d.y - 6 || y > d.y + d.h + 6) return false;
+  if (YL.items.some(i => Math.abs(x - i.x) < i.b.w / 2 && Math.abs(y - i.y) < i.b.h / 2)) return false;   // üstünde kelime varsa kelime önce
+  kayit.ayar.ckIpucu = !ckIpucuAcik(); kaydet(); Ses.cal('tik', { ses: 0.4 }); return true;
+}
 function ckKaristir() {
   const sirala = () => YL.items.slice().sort((a, b) => a.sira - b.sira).map(it => it.K.id).join(), eski = sirala();
   for (let n = 0; n < 8; n++) { YL.items.forEach(it => { it.sira = Math.random(); }); if (YL.items.length < 3 || sirala() !== eski) break; }
@@ -9889,7 +9910,7 @@ function ckKop(it) {
   CK.yol = []; CK.kopT = 0.4; CK.tekHamle = false; CK.adim = 0; CK.ust = null; CK.akis = 0; CK.sonT = null;
   dizYanlisKaro(R, it.K, dizKalan(R).indexOf(it.K.txt) >= 0);
 }
-function carkBas(x, y) { const T = G.T; if (!T) return false; const A = ylAlan(T); if (x < A.x - 10 || x > A.x + A.w + 10 || y < A.y - 10 || y > A.y + A.h + 10) return false; const kd = ckKarDugme(T); if (YL.items.length > 2 && Math.hypot(x - kd.x, y - kd.y) < kd.r + 8 && !YL.items.some(i => Math.abs(x - i.x) < i.b.w / 2 && Math.abs(y - i.y) < i.b.h / 2)) { ckKaristir(); return 'cark'; } CK.bos = 0; CK.surukle = true; CK.px = x; CK.py = y; ckDene(x, y); ckUst(x, y); return 'cark'; }
+function carkBas(x, y) { const T = G.T; if (!T) return false; const A = ylAlan(T); if (x < A.x - 10 || x > A.x + A.w + 10 || y < A.y - 10 || y > A.y + A.h + 10) return false; if (ckIpBas(T, x, y)) return 'cark'; const kd = ckKarDugme(T); if (YL.items.length > 2 && Math.hypot(x - kd.x, y - kd.y) < kd.r + 8 && !YL.items.some(i => Math.abs(x - i.x) < i.b.w / 2 && Math.abs(y - i.y) < i.b.h / 2)) { ckKaristir(); return 'cark'; } CK.bos = 0; CK.surukle = true; CK.px = x; CK.py = y; ckDene(x, y); ckUst(x, y); return 'cark'; }
 function carkSurukle(x, y) {
   if (!CK.surukle) return;
   const n = Math.max(1, Math.ceil(Math.hypot(x - CK.px, y - CK.py) / 6));   // hızlı kaydırmada aradaki noktaları da yokla
@@ -9900,7 +9921,7 @@ function carkSurukle(x, y) {
 function carkBirak() { const u = CK.ust; CK.ust = null; if (u && G.R && u.K.txt !== dizSiradaki(G.R)) ckKop(u); CK.surukle = false; if (CK.yol.length) CK.tekHamle = false; CK.yol = []; CK.adim = 0; }
 function ckSoruAktif(R) { const sq = R && R.diz && ckSorular(R), si = sq ? dizSiradakiIndeks(R) : -1; return sq && si >= 0 && yilanAcik(R) && !dizTamamMi(R) ? sq[si] : null; }
 function ckSoruCiz(T) {
-  const R = G.R, q = ckSoruAktif(R); if (!q) return;
+  const R = G.R, q = ckSoruAktif(R); if (!q || !ckIpucuAcik()) return;
   const g = ckGeo(T), A = g.A, sq = ckSorular(R), si = dizSiradakiIndeks(R);
    // ortada soru; üstünde dizilen kelimeler (rol rengiyle), altında grubun Türkçesi
       const rl = DZ_ROL[q.rol] || DZ_ROL.ek, ic = g.r - ckHarfR(T) * 0.55;
@@ -9929,7 +9950,7 @@ function ckSoruCiz(T) {
 }
 function carkCiz(T, t, kat) {
   const g = ckGeo(T), A = g.A, b = YL.b, hw = Math.min(A.w * 0.24, 100);
-  if (kat === 'ust') { ckSoruCiz(T); carkIpCiz(); ckIpucuCiz(T, t); ckKarCiz(T, t); return; }
+  if (kat === 'ust') { ckSoruCiz(T); carkIpCiz(); ckIpucuCiz(T, t); ckKarCiz(T, t); ckIpDugmeCiz(T); return; }
   // çember zemini
   ctx.save(); ctx.beginPath(); ctx.ellipse(g.cx, g.cy, g.r + ckHarfR(T) + 10, (g.r + ckHarfR(T) + 10) * 0.92, 0, 0, 7);
   const zg = ctx.createRadialGradient(g.cx, g.cy, g.r * 0.2, g.cx, g.cy, g.r + ckHarfR(T) + 10); zg.addColorStop(0, 'rgba(120,210,255,.18)'); zg.addColorStop(1, 'rgba(120,210,255,.04)');
@@ -9940,7 +9961,7 @@ function carkCiz(T, t, kat) {
     ebBalikCiz(KO.fx, KO.fy, KO.fyon > 0 ? 0 : Math.PI, b, hw, t, { parla: KO.sevin > 0 ? '#fff6b0' : null }); ctx.restore(); }
   // ortada: dizilen kelime
   const R = G.R; if (R && R.diz) {
-    if (ckSoruAktif(R)) return;   // soru üst katmanda çizilir (parçaların üstünde okunur)
+    if (ckSoruAktif(R) && ckIpucuAcik()) return;   // soru üst katmanda çizilir (parçaların üstünde okunur)
     const dolu = R.diz.yuva.filter(Boolean).map(k => k.txt), harf = R.hedef && R.hedef.tur === 'harf', s = dolu.join(harf ? '' : ' ');
     if (s) { let f = Math.round(g.r * 0.34); ctx.save(); ctx.font = `800 ${f}px ${FONT}`; const tw = ctx.measureText(s).width; if (tw > g.r * 1.5) { f = Math.max(12, Math.floor(f * g.r * 1.5 / tw)); ctx.font = `800 ${f}px ${FONT}`; }
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(4,20,48,.7)'; ctx.strokeText(s, g.cx, g.cy); ctx.fillStyle = '#fff6c8'; ctx.fillText(s, g.cx, g.cy); ctx.restore(); }
