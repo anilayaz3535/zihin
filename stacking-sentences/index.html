@@ -2423,7 +2423,7 @@ DIL_SOZLUK.en = {
 "Yanlış yazılmış kelimeyi işaretle": "Mark the misspelled word",
 "Yanlış kelimeyi işaretle": "Mark the wrong word",
 "HATAYI BUL · ": "FIND THE MISTAKE · ",
-"HATAYI BUL!": "FIND THE MISTAKE!",
+"HATAYI BUL!": "FIND THE MISTAKE!", "HATAYI DÜZELT · Doğrusunu kur": "FIX THE MISTAKE · Build it correctly", "HATAYI DÜZELT!": "FIX THE MISTAKE!", "Cümlenin doğrusunu kur": "Build the correct sentence", "HATA DÜZELTİLDİ!": "MISTAKE FIXED!",
 "Bir eşleşme yanlış": "One match is wrong",
 "Bir kelime yanlış yazılmış": "One word is misspelled",
 "Tekrar: daha önce kaçırdığın hata": "Review: a mistake you missed before",
@@ -6346,7 +6346,8 @@ function savOku(o) { const m = savKopya(o); if (o.kelime) m.kelime = wAl(o.kelim
 function yarimKaydet(R) {
   const k = yarimAnahtar(); if (!k || !yarimKaydedilir() || !R) return;
   let tur;
-  if (R.tip === 'kur') tur = { tip: 'kur', s: sRef(R.s), dinle: !!R.dinle, tekrar: R.tekrar ? R.tekrar.k : null };
+  if (R.tip === 'kur' && R.savM) tur = { tip: 'sav', m: savYaz(R.savM) };
+  else if (R.tip === 'kur') tur = { tip: 'kur', s: sRef(R.s), dinle: !!R.dinle, tekrar: R.tekrar ? R.tekrar.k : null };
   else if (R.tip === 'sav') tur = { tip: 'sav', m: savYaz(R.m) };
   else if (R.tip === 'test') tur = { tip: 'test', it: Object.assign({}, R.it, { w: wRef(R.it.w), tekrar: R.it.tekrar ? 1 : 0 }) };
   else if (R.tip === 'tanis') tur = { tip: 'tanis', w: wRef(R.w) };
@@ -6572,7 +6573,24 @@ function turKur(s) {
   R.ilkBekle = 0.6;
   return R;
 }
+// HATALI CÜMLE → ÇARK (6 Aralık 2026, kullanıcı: "hatalı cümleyi düzeltme de ilk oyun gibi olsun"):
+// yeni dizme modlarında yanlış cümle üstte gösterilir, oyuncu doğrusunu çarkta (ya da seçili modda) kurar;
+// yanlış kelime tuzak olarak durur. Eşleşme soruları (kelime = anlam) klasik kalır.
+const YENI_DIZ = ['yilan', 'ahtapot', 'kacis', 'kule', 'kovala', 'ebe', 'kolay', 'cark'];
+function savCarkUygun(m) { return !!(m && m.dogruCumle && m.tip !== 'eslesme' && kayit && D && !D.ilkCumle && YENI_DIZ.indexOf(dizTarz()) >= 0); }
+function turSavCark(m) {
+  const kel = m.dogruCumle.split(/\s+/).map(t => t.replace(/[.,!?;:]+$/, '')).filter(Boolean);
+  const s = { en: m.dogruCumle, tr: m.tr, w: kel.map(k => [k]), i: -1, kaynak: null };
+  const R = { tip: 'kur', s, kaynak: null, dinle: false, tekrar: m.tekrar || null, hataKayit: false, savM: m };
+  R.hedef = { tur: 'kelime', parcalar: [{ yazi: s.en, dizi: kel }], pi: 0 };
+  const yanlis = m.tokens[m.idx]; R.cel = yanlis && kel.indexOf(yanlis) < 0 ? [yanlis] : [];
+  R.prompt = { ust: (m.tekrar ? tt('TEKRAR · ') : '') + tt('HATAYI DÜZELT · Doğrusunu kur'), ana: '✗ ' + m.tokens.join(' '), alt: m.tr, tr: false, ses: (b, bs) => Konus.tr(m.tr, { bitti: b, basladi: bs }) };
+  R.giris = () => { Ses.cal('yukle', { ses: 0.7 }); otoOku(R); banner(tt('HATAYI DÜZELT!'), tt(m.tip === 'yazim' ? 'Bir kelime yanlış yazılmış' : m.tekrar ? 'Tekrar: daha önce kaçırdığın hata' : 'Cümlenin doğrusunu kur'), '#ff6b7d', 1.3); };
+  R.ilkBekle = 1.0;
+  return R;
+}
 function turSav(m) {
+  if (savCarkUygun(m)) return turSavCark(m);
   const R = { tip: 'sav', m, satir: !!m.satir };
   // düzeltme karosu: tahtada bir yerde durur, oyuncu onu yanlış kelimenin üstüne kaydırır.
   // '' → fazla kelime (silinmeli): yanlış karoya dokunulur · sıra hatası: iki sabit karo birbirinin üstüne kaydırılır
@@ -7210,6 +7228,7 @@ function gostergeEkle(n) {
   if (n > 0 && G.hata >= HATA_MAX) gameOver();
 }
 function cumleHataKaydi(R, yanlis, dogru, kr) {
+  if (R.savM) { if (!R.hataKayit) { R.hataKayit = true; savHataKaydi(R.savM); } return; }   // hatalı cümle turu: hata kendi kaydına
   if (!R.hataKayit) { R.hataKayit = true; if (!D.st && !D.antrenman) srsHata({ tur: 'cumle', r: R.kaynak, i: R.s.i }); else if (D.antrenman) srsHata({ tur: 'cumle', r: R.kaynak, i: R.s.i }); kaydet(); }
   hataKaydet({ tip: 'cumle', en: R.s.en, tr: R.s.tr, yanlis, dogru, kural: kr });
 }
@@ -7781,7 +7800,8 @@ function dizCumleSkor(R, orta) {
   if (R.tekrar && temiz) { srsDogru(R.tekrar); if (D.antrenman) D.antrenman.hatirlanan++; }
   kaydet();
   addScore(1000 + (temiz ? 500 : 0), orta.x, orta.y);
-  banner(tt(temiz ? 'KUSURSUZ CÜMLE!' : 'CÜMLE TAMAM!'), s.en, '#ffd23d', 2.2);
+  banner(tt(R.savM ? 'HATA DÜZELTİLDİ!' : temiz ? 'KUSURSUZ CÜMLE!' : 'CÜMLE TAMAM!'), s.en, '#ffd23d', 2.2);
+  if (R.savM && R.savM.kural) duzeltme('💡 ' + R.savM.kural, true, 3.2);
   starFan(orta.x, orta.y);
   G.bombaDolum += 0.2 + (temiz ? 0.1 : 0);
   if (G.hata > 0) gostergeEkle(temiz ? -2 : -1);
