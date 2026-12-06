@@ -9126,7 +9126,7 @@ function ylItemler(R, T) {
   YL.items = YL.items.filter(it => T.h[it.K.r] && T.h[it.K.r][it.K.c] === it.K && !it.K.kilit);
   const kalan = dizKalan(R), say = {}; kalan.forEach(x => { say[x] = (say[x] || 0) + 1; });
   const var_ = {}; YL.items.forEach(it => { var_[it.K.txt] = (var_[it.K.txt] || 0) + 1; }); if (ebeMod() && EB.tut) var_[EB.tut.K.txt] = (var_[EB.tut.K.txt] || 0) + 1;
-  const li = D ? clamp(D.li | 0, 0, 5) : 0, nT = D && D.ilkCumle ? 0 : carkMod() ? (R.nazik ? 1 : li < 2 ? 2 : li < 4 ? 3 : 4) : kolayMod() ? (R.nazik ? 1 : li < 3 ? 1 : 2) : R.nazik ? 2 : Math.round(lerp(3, 6, li / 5)) + (R.tip === 'kur' ? 0 : 1);
+  const li = D ? clamp(D.li | 0, 0, 5) : 0, nT = D && D.ilkCumle ? 0 : carkMod() ? Math.min(R.nazik ? 1 : li < 2 ? 2 : li < 4 ? 3 : 4, Math.max(1, 10 - kalan.length)) : kolayMod() ? (R.nazik ? 1 : li < 3 ? 1 : 2) : R.nazik ? 2 : Math.round(lerp(3, 6, li / 5)) + (R.tip === 'kur' ? 0 : 1);
   const tuzakSay = YL.items.filter(it => !say[it.K.txt]).length;
   const kullan = new Set(YL.items.map(it => it.K)); if (ebeMod() && EB.tut) kullan.add(EB.tut.K);
   const ekle = K => {
@@ -9371,7 +9371,7 @@ function carkSifirla(R, T) { kolaySifirla(R, T); Object.assign(CK, { surukle: fa
 function ckGeo(T) {   // çember parça sayısına göre: az parça → küçük, toplu çember (başparmak kısa yolla gezer)
   const A = ylAlan(T), lst = YL.items.length ? YL.items : null, n = lst ? lst.length : 6;
   const cevre = lst ? lst.reduce((s, it) => s + Math.max(it.b ? it.b.w : 70, it.b ? it.b.h : 70) + 14, 0) : n * 84;
-  const enAz = ckHarfR(T) * 2.3, r = clamp(cevre / (Math.PI * 2), enAz, Math.min(A.w * 0.4, A.h * 0.3));
+  const enAz = ckHarfR(T) * 2.3, r = clamp(cevre / (Math.PI * 2), enAz, Math.min(A.w * 0.4, A.h * 0.34));
   const cy = Math.min(A.y + A.h * 0.6, A.y + A.h - r * 0.92 - ckHarfR(T) - 16);
   return { A, cx: A.x + A.w / 2, cy, r };
 }
@@ -9384,10 +9384,28 @@ function ckKaristir() {
   for (let n = 0; n < 8; n++) { YL.items.forEach(it => { it.sira = Math.random(); }); if (YL.items.length < 3 || sirala() !== eski) break; }
   CK.karT = 0.5; CK.bos = 0; Ses.cal('tik', { ses: 0.35 });
 }
+// parçalar birbirinin üstüne binmesin: çakışan çiftler kısa eksende itilir, alan dışına taşmaz
+function ckAyir(lst, A, X = 'hx', Y = 'hy', tur = 12) {
+  const ara = 8, sin = it => { it[X] = clamp(it[X], A.x + it.b.w / 2 + 4, A.x + A.w - it.b.w / 2 - 4); it[Y] = clamp(it[Y], A.y + it.b.h / 2 + 4, A.y + A.h - it.b.h / 2 - 4); };
+  for (let n = 0; n < tur; n++) {
+    let var_ = false;
+    for (let i = 0; i < lst.length; i++) for (let j = i + 1; j < lst.length; j++) {
+      const a = lst[i], b = lst[j]; let dx = b[X] - a[X], dy = b[Y] - a[Y];
+      const W = (a.b.w + b.b.w) / 2 + ara, H = (a.b.h + b.b.h) / 2 + ara;
+      if (Math.abs(dx) >= W || Math.abs(dy) >= H) continue; var_ = true;
+      let L = Math.hypot(dx, dy); if (L < 0.01) { dx = 1; dy = 0; L = 1; }
+      const ux = dx / L, uy = dy / L;   // merkezleri birleştiren yönde, ayrılmaya yetecek kadar it (yön sıçramaz)
+      const t = Math.min(Math.abs(ux) > 1e-3 ? (W - Math.abs(dx)) / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-3 ? (H - Math.abs(dy)) / Math.abs(uy) : 1e9) / 2 + 0.5;
+      a[X] -= ux * t; a[Y] -= uy * t; b[X] += ux * t; b[Y] += uy * t;
+    }
+    lst.forEach(sin); if (!var_) break;
+  }
+}
 function ckHarfR(T) { const A = ylAlan(T); return clamp(A.w * 0.105, 30, 40); }
 function ckBoyut(T, K) {
   const A = ylAlan(T); let r = ckHarfR(T);
   const n = YL.items.length; if (n > 8) r *= clamp(1 - (n - 8) * 0.06, 0.78, 1);   // çok parça: biraz küçül, çember taşmasın
+  r *= CK.olcek || 1;   // uzun kelimeler alana sığmıyorsa hepsi birlikte küçülür
   if ([...K.txt].length <= 2) return { w: r * 2, h: r * 2, r };
   const kr = r * 0.82; ctx.save(); ctx.font = `700 ${Math.round(kr * 1.05)}px ${FONT}`; const tw = ctx.measureText(K.txt).width; ctx.restore();
   return { w: Math.min(A.w * 0.44, Math.max(kr * 2.2, tw + kr * 1.1)), h: kr * 2, r: kr };
@@ -9396,6 +9414,8 @@ function carkTik(dt, R, T, A) {
   const g = ckGeo(T); CK.kopT = Math.max(0, CK.kopT - dt); CK.karT = Math.max(0, CK.karT - dt);
   if (!CK.surukle && R.diz.faz === 'diz' && !dizTamamMi(R)) CK.bos += dt;
   if (CK.surukle && CK.ust) { if (CK.ust.K.txt === dizSiradaki(R)) CK.ust = null; else { CK.ustT += dt; if (CK.ustT > (ckZor(R) ? 0.22 : 0.45)) ckKop(CK.ust); } }
+  CK.olcek = 1; let alanTop = 0; YL.items.forEach(it => { const b = ckBoyut(T, it.K); alanTop += (b.w + 14) * (b.h + 14); });
+  CK.olcek = clamp(Math.sqrt(A.w * A.h * 0.42 / Math.max(1, alanTop)), 0.6, 1);
   YL.items.forEach(it => { it.b = ckBoyut(T, it.K); if (it.sira == null) it.sira = Math.random(); });
   if (!CK.surukle) {   // kaydırırken yerler sabit; bırakınca kalanlar çembere eşit dağılır (zor çarkta çember döner)
     if (ckZor(R) && R.diz.faz === 'diz' && !dizTamamMi(R)) {
@@ -9404,12 +9424,15 @@ function carkTik(dt, R, T, A) {
     }
     const lst = YL.items.slice().sort((a, b) => a.sira - b.sira);
     lst.forEach((it, i) => { const a = -Math.PI / 2 + i * Math.PI * 2 / lst.length + CK.don; it.hx = g.cx + Math.cos(a) * g.r; it.hy = g.cy + Math.sin(a) * g.r * 0.92; });
+    ckAyir(lst, A);
   }
   YL.items.forEach(it => {
     it.dogus = Math.min(1, it.dogus + dt * 4);
     if (it.hx == null) { it.hx = g.cx; it.hy = g.cy; }
-    const k = 1 - Math.exp(-dt * 8); it.x += (it.hx - it.x) * k; it.y += (it.hy - it.y) * k; it.K.x = it.x; it.K.y = it.y;
+    const k = 1 - Math.exp(-dt * 8); it.x += (it.hx - it.x) * k; it.y += (it.hy - it.y) * k;
   });
+  ckAyir(YL.items, A, 'x', 'y', 6);   // kayarken de birbirinin içinden geçmesin
+  YL.items.forEach(it => { it.K.x = it.x; it.K.y = it.y; });
   // balık: çemberin üstünde gezinir
   KO.sevin = Math.max(0, KO.sevin - dt);
   if (Math.abs(KO.hedefX - KO.fx) < 10) KO.hedefX = rnd(A.x + A.w * 0.15, A.x + A.w * 0.85);
