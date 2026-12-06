@@ -1942,7 +1942,7 @@ window.NE_HATALAR = [
   ['A1', 'I am live in Izmir.', 'am', '', 'İzmir\'de yaşıyorum.', 'live bir fiildir; geniş zamanda am gelmez: I live in Izmir.'],
   ['A1', 'He is a engineer.', 'a', 'an', 'O bir mühendis.', 'Sesli harfle başlayan kelimeden önce an: an engineer.'],
   ['A1', 'We is students.', 'is', 'are', 'Biz öğrenciyiz.', 'we ile are kullanılır: We are students.'],
-  ['A1', 'Do you can help me?', 'Do', '', 'Bana yardım edebilir misin?', 'can ile soru kurulurken do kullanılmaz: Can you help me?'],
+  ['A1', 'Do you can help me?', 'Do', '', 'Bana yardım edebilir misin?', 'can ile soru kurulurken do kullanılmaz: Can you help me?', 'Can you help me?'],
   ['A1', 'She have a cat.', 'have', 'has', 'Onun bir kedisi var.', 'He / she / it ile has: She has a cat.'],
   ['A1', 'My mother cook dinner every evening.', 'cook', 'cooks', 'Annem her akşam yemek pişirir.', 'Tekil özneyle geniş zamanda fiil -s alır: cooks.'],
   ['A1', 'Is they your friends?', 'Is', 'Are', 'Onlar senin arkadaşların mı?', 'they ile are: Are they your friends?'],
@@ -1975,9 +1975,9 @@ window.NE_HATALAR = [
   ['B1', 'Can you borrow me your pen?', 'borrow', 'lend', 'Kalemini bana ödünç verir misin?', 'Ödünç vermek lend, ödünç almak borrow.'],
   ['B1', 'I am used to get up early.', 'get', 'getting', 'Erken kalkmaya alışkınım.', 'be used to (alışkın olmak) + -ing: used to getting up.'],
   ['B1', 'The police is coming.', 'is', 'are', 'Polis geliyor.', 'police her zaman çoğul sayılır: The police are coming.'],
-  ['B1', 'If I will see him, I will tell him.', 'will', '', 'Onu görürsem söyleyeceğim.', 'if cümlesinde will kullanılmaz: If I see him.'],
+  ['B1', 'If I will see him, I will tell him.', 'will', '', 'Onu görürsem söyleyeceğim.', 'if cümlesinde will kullanılmaz: If I see him.', 'If I see him, I will tell him.'],
   ['B1', 'I used to playing football.', 'playing', 'play', 'Eskiden futbol oynardım.', 'used to + yalın fiil: used to play.'],
-  ['B1', 'Although it was raining, but we went out.', 'but', '', 'Yağmur yağmasına rağmen dışarı çıktık.', 'although ile but aynı cümlede birlikte kullanılmaz.'],
+  ['B1', 'Although it was raining, but we went out.', 'but', '', 'Yağmur yağmasına rağmen dışarı çıktık.', 'although ile but aynı cümlede birlikte kullanılmaz.', 'Although it was raining, we went out.'],
   ['B1', 'This bridge was build in 1990.', 'build', 'built', 'Bu köprü 1990\'da yapıldı.', 'Edilgen: was + V3 → was built.'],
 ];
 
@@ -4949,7 +4949,9 @@ function kelimeSavunmaMaddesi() {
 
 /* ---------------- hafıza motoru: cümle ve hata tekrarları (5 kutu) ---------------- */
 const KUTU_ARALIK = [0, 10 * 60e3, 864e5, 3 * 864e5, 7 * 864e5, 21 * 864e5];
-function savKopya(m) { return { tip: m.tip || 'hata', tokens: m.tokens.slice(), idx: m.idx, idx2: m.idx2, dogru: m.dogru, tr: m.tr, kural: m.kural, dogruCumle: m.dogruCumle, klasik: !!m.klasik, satir: !!m.satir }; }
+// kayıtlı eski hatalarda yanlış kurulmuş doğru cümle (You can help me?) → listedeki 7. alan
+function savDogruCumle(m) { const hk = m && m.tokens && HATALAR.find(x => x[6] && tokenle(x[1]).join(' ') === m.tokens.join(' ')); return hk ? hk[6] : m && m.dogruCumle; }
+function savKopya(m) { return { tip: m.tip || 'hata', tokens: m.tokens.slice(), idx: m.idx, idx2: m.idx2, dogru: m.dogru, tr: m.tr, kural: m.kural, dogruCumle: savDogruCumle(m), klasik: !!m.klasik, satir: !!m.satir }; }
 function srsAnahtar(m) { return m.tur === 'cumle' ? 'c:' + m.r + ':' + m.i : 'h:' + m.m.tokens.join(' ') + '|' + m.m.idx; }
 function srsBul(k) { for (let i = 0; i < kayit.tekrar.length; i++) if (kayit.tekrar[i].k === k) return kayit.tekrar[i]; return null; }
 function srsHata(m) {
@@ -6501,7 +6503,7 @@ function savunmaMaddesi() {
     const tk = tokenle(h[1]), idx = tk.indexOf(h[2]);
     const dogruTk = tk.slice(); if (h[3]) dogruTk[idx] = h[3]; else dogruTk.splice(idx, 1);
     dogruTk[0] = buyukHarf(dogruTk[0]);
-    return { tokens: tk, idx, dogru: h[3], tr: h[4], kural: h[5], dogruCumle: dogruTk.join(' ') + (/\?$/.test(h[1]) ? '?' : '.'), klasik: true };
+    return { tokens: tk, idx, dogru: h[3], tr: h[4], kural: h[5], dogruCumle: h[6] || dogruTk.join(' ') + (/\?$/.test(h[1]) ? '?' : '.'), klasik: true };   // 7. alan: kelime değiştirmekle kurulamayan doğru cümle (Can you help me?)
   }
   const havuz = cumleler(havuzKaynagi()), adaylar = [];
   const enUzun = li >= 4 ? 14 : li >= 3 ? 12 : 9;
@@ -17309,7 +17311,7 @@ function hataDefteriHtml(tum) {
       ic += `<div>${dinleBtn(s.en)}${esc(s.en)}<small class="tr">${esc(s.tr)}</small><small>${kutu} · ${z}</small>${tmDugme(s.en)}</div>`;
     } else {
       const m = e.m, yan = m.tip === 'sira' ? m.tokens[m.idx] + ' ' + m.tokens[m.idx2] : m.tokens[m.idx];
-      ic += `<div>${dinleBtn(m.dogruCumle)}<s>${esc(yan)}</s> → <ins>${esc(m.tip === 'sira' ? m.tokens[m.idx2] + ' ' + m.tokens[m.idx] : (m.dogru || tt('(sil)')))}</ins><small>${esc(m.dogruCumle)}</small><small class="kr">${esc(m.kural || '')}</small><small>${kutu} · ${z}</small></div>`;
+      ic += `<div>${dinleBtn(savDogruCumle(m))}<s>${esc(yan)}</s> → <ins>${esc(m.tip === 'sira' ? m.tokens[m.idx2] + ' ' + m.tokens[m.idx] : (m.dogru || tt('(sil)')))}</ins><small>${esc(savDogruCumle(m))}</small><small class="kr">${esc(m.kural || '')}</small><small>${kutu} · ${z}</small></div>`;
     }
   });
   return ic + '</div>';
