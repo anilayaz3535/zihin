@@ -9341,15 +9341,24 @@ function yilanDokun(x, y, basili) {
 const CK = { surukle: false, yol: [], px: 0, py: 0, tekHamle: true, adim: 0, kopT: 0 };
 function carkMod() { return dizTarz() === 'cark'; }
 function carkSifirla(R, T) { kolaySifirla(R, T); Object.assign(CK, { surukle: false, yol: [], tekHamle: true, adim: 0, kopT: 0 }); }
-function ckGeo(T) { const A = ylAlan(T), r = Math.min(A.w * 0.36, A.h * 0.3); return { A, cx: A.x + A.w / 2, cy: A.y + A.h - r - Math.max(30, A.h * 0.07), r }; }
+function ckGeo(T) {   // çember parça sayısına göre: az parça → küçük, toplu çember (başparmak kısa yolla gezer)
+  const A = ylAlan(T), lst = YL.items.length ? YL.items : null, n = lst ? lst.length : 6;
+  const cevre = lst ? lst.reduce((s, it) => s + Math.max(it.b ? it.b.w : 70, it.b ? it.b.h : 70) + 14, 0) : n * 84;
+  const enAz = ckHarfR(T) * 2.3, r = clamp(cevre / (Math.PI * 2), enAz, Math.min(A.w * 0.4, A.h * 0.3));
+  const cy = Math.min(A.y + A.h * 0.6, A.y + A.h - r * 0.92 - ckHarfR(T) - 16);
+  return { A, cx: A.x + A.w / 2, cy, r };
+}
+function ckHarfR(T) { const A = ylAlan(T); return clamp(A.w * 0.105, 30, 40); }
 function ckBoyut(T, K) {
-  const A = ylAlan(T), r = clamp(A.w * 0.075, 22, 32);
+  const A = ylAlan(T); let r = ckHarfR(T);
+  const n = YL.items.length; if (n > 8) r *= clamp(1 - (n - 8) * 0.06, 0.78, 1);   // çok parça: biraz küçül, çember taşmasın
   if ([...K.txt].length <= 2) return { w: r * 2, h: r * 2, r };
-  ctx.save(); ctx.font = `700 ${Math.round(r * 0.9)}px ${FONT}`; const tw = ctx.measureText(K.txt).width; ctx.restore();
-  return { w: Math.min(A.w * 0.42, Math.max(r * 2, tw + r * 0.9)), h: r * 1.6, r: r * 0.8 };
+  const kr = r * 0.82; ctx.save(); ctx.font = `700 ${Math.round(kr * 1.05)}px ${FONT}`; const tw = ctx.measureText(K.txt).width; ctx.restore();
+  return { w: Math.min(A.w * 0.44, Math.max(kr * 2.2, tw + kr * 1.1)), h: kr * 2, r: kr };
 }
 function carkTik(dt, R, T, A) {
   const g = ckGeo(T); CK.kopT = Math.max(0, CK.kopT - dt);
+  if (CK.surukle && CK.ust) { if (CK.ust.K.txt === dizSiradaki(R)) CK.ust = null; else { CK.ustT += dt; if (CK.ustT > 0.45) ckKop(CK.ust); } }
   YL.items.forEach(it => { it.b = ckBoyut(T, it.K); if (it.sira == null) it.sira = Math.random(); });
   if (!CK.surukle) {   // kaydırırken yerler sabit; bırakınca kalanlar çembere eşit dağılır
     const lst = YL.items.slice().sort((a, b) => a.sira - b.sira);
@@ -9364,11 +9373,11 @@ function carkTik(dt, R, T, A) {
   KO.sevin = Math.max(0, KO.sevin - dt);
   if (Math.abs(KO.hedefX - KO.fx) < 10) KO.hedefX = rnd(A.x + A.w * 0.15, A.x + A.w * 0.85);
   const v = A.w * (KO.sevin > 0 ? 0.6 : 0.16), d = KO.hedefX - KO.fx; KO.fx += clamp(d, -v * dt, v * dt); if (Math.abs(d) > 4) KO.fyon = Math.sign(d);
-  KO.fy = Math.min(A.y + A.h * 0.17, g.cy - g.r - A.h * 0.12) + Math.sin(G.t * 1.3) * A.h * 0.025;
+  KO.fy = Math.min(A.y + A.h * 0.15, g.cy - g.r * 0.92 - ckHarfR(T) - 16 - A.h * 0.1) + Math.sin(G.t * 1.3) * A.h * 0.025;
 }
 function ckDene(x, y) {   // parmak bir parçanın içine girdi mi?
   const R = G.R; if (!R || R.diz.faz !== 'diz' || dizTamamMi(R)) return;
-  const it = YL.items.find(i => i.dogus > 0.5 && Math.abs(x - i.x) < i.b.w / 2 * 0.8 && Math.abs(y - i.y) < i.b.h / 2 * 0.8);
+  const it = YL.items.find(i => i.dogus > 0.5 && Math.abs(x - i.x) < i.b.w / 2 * 0.85 && Math.abs(y - i.y) < i.b.h / 2 * 0.85);
   if (!it) return;
   const T = G.T, A = ylAlan(T);
   if (it.K.txt === dizSiradaki(R)) {
@@ -9383,25 +9392,32 @@ function ckDene(x, y) {   // parmak bir parçanın içine girdi mi?
       if (CK.tekHamle && CK.surukle && n >= 3) { popup(tt('TEK HAMLE!'), A.x + A.w / 2, ckGeo(T).cy, '#ffe066', Math.round(L.bh * 0.9), 1.3, -30); sparkBurst(A.x + A.w / 2, ckGeo(T).cy, '#ffe066', 26, 380, 0.7, 'streak', 0); G.shake = Math.max(G.shake, 4); }
       sonra(0.5, () => { if (G.R === R && dizTamamMi(R)) dizHazir(); });
     }
-  } else {   // ip kopar
-    CK.yol = []; CK.kopT = 0.4; CK.tekHamle = false; CK.adim = 0;
-    dizYanlisKaro(R, it.K, dizKalan(R).indexOf(it.K.txt) >= 0);
   }
 }
-function carkBas(x, y) { const T = G.T; if (!T) return false; const A = ylAlan(T); if (x < A.x - 10 || x > A.x + A.w + 10 || y < A.y - 10 || y > A.y + A.h + 10) return false; CK.surukle = true; CK.px = x; CK.py = y; ckDene(x, y); return 'cark'; }
+// yanlış parçanın üstünden geçip gitmek serbest; parmak orada durursa (0,45 sn) ya da orada kalkarsa ip kopar
+function ckUst(x, y) {
+  const it = YL.items.find(i => i.dogus > 0.5 && Math.abs(x - i.x) < i.b.w / 2 * 0.62 && Math.abs(y - i.y) < i.b.h / 2 * 0.62) || null;
+  if (it !== CK.ust) { CK.ust = it; CK.ustT = 0; }
+}
+function ckKop(it) {
+  const R = G.R; if (!R || R.diz.faz !== 'diz' || dizTamamMi(R) || YL.items.indexOf(it) < 0) return;
+  CK.yol = []; CK.kopT = 0.4; CK.tekHamle = false; CK.adim = 0; CK.ust = null;
+  dizYanlisKaro(R, it.K, dizKalan(R).indexOf(it.K.txt) >= 0);
+}
+function carkBas(x, y) { const T = G.T; if (!T) return false; const A = ylAlan(T); if (x < A.x - 10 || x > A.x + A.w + 10 || y < A.y - 10 || y > A.y + A.h + 10) return false; CK.surukle = true; CK.px = x; CK.py = y; ckDene(x, y); ckUst(x, y); return 'cark'; }
 function carkSurukle(x, y) {
   if (!CK.surukle) return;
   const n = Math.max(1, Math.ceil(Math.hypot(x - CK.px, y - CK.py) / 6));   // hızlı kaydırmada aradaki noktaları da yokla
   for (let i = 1; i <= n; i++) ckDene(CK.px + (x - CK.px) * i / n, CK.py + (y - CK.py) * i / n);
-  CK.px = x; CK.py = y;
+  CK.px = x; CK.py = y; ckUst(x, y);
 }
-function carkBirak() { CK.surukle = false; if (CK.yol.length) CK.tekHamle = false; CK.yol = []; CK.adim = 0; }
+function carkBirak() { const u = CK.ust; CK.ust = null; if (u && G.R && u.K.txt !== dizSiradaki(G.R)) ckKop(u); CK.surukle = false; if (CK.yol.length) CK.tekHamle = false; CK.yol = []; CK.adim = 0; }
 function carkCiz(T, t, kat) {
   const g = ckGeo(T), A = g.A, b = YL.b, hw = Math.min(A.w * 0.24, 100);
   if (kat === 'ust') { carkIpCiz(); return; }
   // çember zemini
-  ctx.save(); ctx.beginPath(); ctx.ellipse(g.cx, g.cy, g.r + 44, (g.r + 44) * 0.92, 0, 0, 7);
-  const zg = ctx.createRadialGradient(g.cx, g.cy, g.r * 0.2, g.cx, g.cy, g.r + 44); zg.addColorStop(0, 'rgba(120,210,255,.18)'); zg.addColorStop(1, 'rgba(120,210,255,.04)');
+  ctx.save(); ctx.beginPath(); ctx.ellipse(g.cx, g.cy, g.r + ckHarfR(T) + 10, (g.r + ckHarfR(T) + 10) * 0.92, 0, 0, 7);
+  const zg = ctx.createRadialGradient(g.cx, g.cy, g.r * 0.2, g.cx, g.cy, g.r + ckHarfR(T) + 10); zg.addColorStop(0, 'rgba(120,210,255,.18)'); zg.addColorStop(1, 'rgba(120,210,255,.04)');
   ctx.fillStyle = zg; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = CK.kopT > 0 ? `rgba(255,48,72,${CK.kopT * 2})` : 'rgba(200,240,255,.25)'; ctx.stroke(); ctx.restore();
   // balık
   if (b) { const tak = KO.sevin > 0 ? (1 - KO.sevin / 0.9) * Math.PI * 2 : 0;
@@ -9412,7 +9428,7 @@ function carkCiz(T, t, kat) {
     const dolu = R.diz.yuva.filter(Boolean).map(k => k.txt), harf = R.hedef && R.hedef.tur === 'harf', s = dolu.join(harf ? '' : ' ');
     if (s) { let f = Math.round(g.r * 0.34); ctx.save(); ctx.font = `800 ${f}px ${FONT}`; const tw = ctx.measureText(s).width; if (tw > g.r * 1.5) { f = Math.max(12, Math.floor(f * g.r * 1.5 / tw)); ctx.font = `800 ${f}px ${FONT}`; }
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(4,20,48,.7)'; ctx.strokeText(s, g.cx, g.cy); ctx.fillStyle = '#fff6c8'; ctx.fillText(s, g.cx, g.cy); ctx.restore(); }
-    else if (yilanAcik(R)) { ctx.save(); ctx.font = `700 ${Math.round(clamp(A.w * 0.042, 12, 16))}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(232,251,255,.85)'; ctx.fillText(tt('Parmağını kaldırmadan'), g.cx, g.cy - 10); ctx.fillText(tt('sırayla kaydır 👆'), g.cx, g.cy + 12); ctx.restore(); }
+    else if (yilanAcik(R)) { const hy = g.cy - g.r * 0.92 - ckHarfR(T) - 16; ctx.save(); ctx.font = `700 ${Math.round(clamp(A.w * 0.045, 13, 17))}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(232,251,255,.9)'; ctx.strokeStyle = 'rgba(4,20,48,.6)'; ctx.lineWidth = 4; const s = tt('Parmağını kaldırmadan') + ' ' + tt('sırayla kaydır 👆'); ctx.strokeText(s, g.cx, hy); ctx.fillText(s, g.cx, hy); ctx.restore(); }
   }
 }
 function carkIpCiz() {
@@ -10513,7 +10529,7 @@ function drawTahta(t) {
   }
   if (bs) bsCiz(T, t);
   else if (yl && YL.R !== R) { }   // karolar daha iniyor: yalnız su
-  else if (yl) { if (carkMod()) carkCiz(T, t, 'alt'); if (!kuleMod()) YL.items.forEach(it => { yilanItemCiz(T, it, t); if (kovalaMod()) kvYuzCiz(it, t); }); yilanCiz(T, t); }
+  else if (yl) { if (carkMod()) carkCiz(T, t, 'alt'); if (!kuleMod()) YL.items.forEach(it => { yilanItemCiz(T, it, t); if (kovalaMod()) kvYuzCiz(it, t); if (carkMod() && CK.ust === it) { ctx.save(); ctx.globalAlpha = 0.35 + CK.ustT; ctx.lineWidth = 4; ctx.strokeStyle = '#ff5a6a'; rr(ctx, it.x - it.b.w / 2 - 3, it.y - it.b.h / 2 - 3, it.b.w + 6, it.b.h + 6, it.b.h / 2 + 3); ctx.stroke(); ctx.restore(); } }); yilanCiz(T, t); }
   else for (let r = 0; r < T.rows; r++) for (let c = 0; c < T.cols; c++) {
     const k = T.h[r][c]; if (!k || k === surukK || k.ci < 0 && !k.kilit) continue;
     if (av && !k.kilit) balikCiz(T, k, t); else karoCizTahta(T, k, t);
