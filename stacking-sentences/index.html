@@ -9406,75 +9406,291 @@ function ckAyir(lst, A, X = 'hx', Y = 'hy', tur = 12) {
 }
 // ÇARKTA TÜRKÇE SORU (6 Aralık 2026, kullanıcı: "Kim? Ne yapıyor? Nerede? Ne zaman? Ne ile? diye soralım, daha öğretici olur"):
 // cümle kurarken çarkın ortasında sıradaki kelimenin cevap verdiği soru yazar (diziliş verisindeki SVOPT gruplarından).
-const DZ_KISI = /^(i|you|he|she|we|they|everyone|everybody|someone|somebody|nobody|no one|people|my (mother|father|mom|dad|brother|sister|friend|friends|parents|family|teacher|son|daughter|wife|husband)|(the |a |an |our |your |his |her |their )?(man|woman|men|women|boy|girl|boys|girls|child|children|kid|kids|baby|teacher|teachers|student|students|doctor|doctors|nurse|mother|father|mom|dad|brother|sister|friend|friends|family|parents|manager|boss|team|police|driver|author|authors|researcher|researchers|scientist|scientists|professor|minister|customer|customers|employee|employees|staff|engineer|engineers|lawyer|patient|patients|guest|guests|chef|waiter|pilot|neighbor|neighbour|grandmother|grandfather|uncle|aunt|cousin|king|queen|president|director|committee|government|company|participants|candidates|applicants|users|visitors|tourists|players|player|artist|writer|singer|farmer|worker|workers|girlfriend|boyfriend|wife|husband|son|daughter|colleague|colleagues|classmate|classmates|partner|grandparents|relatives|pilots?|dentist|mechanic|mechanics|athletes?|members?|volunteers?|residents?|citizens?|experts?|officials?|readers?|audience|crowd|everyone else))$/;
-// fiil sorusu öznenin kişisiyle çekimlenir: Biz → NE YAPTIK?, Ben → NE YAPIYORUM?  (k: 1 ben, 2 sen, 3 o, 4 biz, 5 siz, 6 onlar)
-const DZ_CEKIM = {
+// Kişi bildiren isimler: verideki bütün özne/nesne baş isimleri tek tek gözden geçirilerek çıkarıldı (hayvanlar ve nesneler NE?)
+const DZS_INSAN = new Set(`i you he she we they me him her us them myself yourself himself herself ourselves yourselves themselves
+everyone everybody someone somebody anyone anybody nobody no-one whoever who whom people person persons man men woman women boy boys girl girls
+child children kid kids baby babies adult adults teenager teenagers teens youngster youngsters infant infants human humans adolescents
+mother mothers father fathers mom mum dad parent parents brother brothers sister sisters son sons daughter daughters wife wives husband husbands spouse
+grandmother grandfather grandma grandpa grandparents uncle aunt cousin cousins twins sibling siblings relative relatives family families ancestors
+girlfriend boyfriend bride groom widow friend friends neighbour neighbours neighbor neighbors colleague colleagues classmate classmates partner partners couple
+guest guests host hosts companion counterpart patron recipient successor
+teacher teachers student students pupil pupils tutor tutors instructor instructors educator educators professor professors lecturer principal learner learners
+trainee trainees intern interns undergraduate undergraduates faculty mentor mentors coach coaches
+doctor doctors nurse nurses dentist dentists surgeon surgeons physician physicians therapist therapists psychologist psychologists pharmacist pharmacists
+patient patients vet vets counsellor counsellors practitioner practitioners
+manager managers boss bosses director directors chairman chairwoman employee employees employer employers staff personnel worker workers clerk clerks
+secretary secretaries receptionist receptionists assistant assistants officer officers official officials executive executives founder founders owner owners
+seller sellers dealer dealers merchant merchants customer customers client clients supplier suppliers contractor contractors shareholders tenant tenants
+landlord landlords trustee trustees beneficiary beneficiaries agent agents operator operators associate associates coordinator coordinators
+administrator administrators consultant consultants applicant applicants candidate candidates nominee nominees recruits salesperson businessman businesswoman
+author authors writer writers poet poets novelist novelists journalist journalists reporter reporters editor editors columnist columnists commentator commentators
+correspondent correspondents critic critics reviewer reviewers translator translators broadcaster broadcasters photographer photographers painter painters
+artist artists designer designers musician musicians composer composers singer singers pianist pianists soprano dancer dancers actor actors actress actresses
+magician magicians clown clowns performer performers celebrity celebrities producer producers film-maker film-makers creator creators
+researcher researchers scientist scientists biologist biologists economist economists analyst analysts historian historians philosopher philosophers
+thinker thinkers archaeologists archaeologist expert experts engineer engineers technician technicians developers developer inventor inventors astronaut
+astronauts observer observers investigator investigators inspector inspectors detective detectives examiners examiner
+police policeman policemen policewoman soldier soldiers troops commander commanders army militia squad spies spy guard guards firefighters firefighter
+king kings queen queens prince princess emperor president presidents minister ministers mayor governor senator senators ambassador ambassadors
+diplomat diplomats envoy delegates delegate politician politicians dictator councillor councillors spokesperson spokesman spokeswoman leader leaders
+citizen citizens voters voter residents resident inhabitants villagers villager settlers immigrants immigrant refugees refugee protesters activist activists
+rebels peasants peasant monks monk priest priests pastor bishop imam elders tribe allies
+lawyer lawyers attorney attorneys solicitor prosecutor magistrate judge judges jury witness witnesses suspect suspects criminal criminals thief thieves
+offender offenders prisoner prisoners inmate inmates victim victims hostages killer murderer
+driver drivers pilot pilots postman waiter waiters waitress cook cooks chef chefs farmer farmers fisherman fishermen miners miner builders builder
+carpenter mechanic mechanics servant servants butler crew sailors sailor traveller travellers tourist tourists visitor visitors passenger passengers
+hikers hiker climbers climber divers diver cyclists cyclist motorist runner runners player players athlete athletes champion champions opponent opponents
+referee winner winners fans fan audience listener listeners readers reader subscriber subscribers participant participants member members
+volunteer volunteers shoppers shopper consumers consumer users user competitors competitor
+team teams committee panel council government governments authorities band gang crowd delegation coalition congregation generation generations
+aide aides helpers general cast policymakers stagehand understudy prompter extras villain hero heroes heroine wizard angels devil ghost lad guy lady gentleman sir madam
+elif mert zeynep ali ayşe ayse emre ahmet mehmet fatma darwin plato newton einstein curie sancar`.split(/\s+/).filter(Boolean));
+const DZS_MIKTAR = /^(some|many|most|all|none|one|half|few|each|both|several|thousands|hundreds|millions|billions|majority|minority|lot|lots|rest|any|either|neither|plenty|dozens|two|three|four|five|six|ten|twenty|fifty)$/;
+// grubun baş ismi: "the meaning of this word" → meaning, "some of the students" → students, "my mother's birthday" → birthday
+function dzBas(en) {
+  let w = String(en || '').toLowerCase().replace(/[’]/g, "'").replace(/[^a-zçğıöşü' -]/g, ' ').split(/\s+/).filter(Boolean);
+  for (let n = 0; n < 3; n++) {
+    const cut = w.findIndex((x, i) => i > 0 && /^(of|that|which|who|whom|whose|with|in|on|at|for|to|from|about|between|near|by|under|behind|than|like|as|using|including|during|and|or)$/.test(x));
+    if (cut > 0 && w[cut] === 'and' || cut > 0 && w[cut] === 'or') { const sol = w.slice(0, cut), sag = w.slice(cut + 1); return [sol[sol.length - 1], sag[sag.length - 1]].join('|'); }
+    const h = cut > 0 ? w.slice(0, cut) : w, bas = h[h.length - 1] || '';
+    if (DZS_MIKTAR.test(bas) && cut > 0 && w[cut] === 'of') { w = w.slice(cut + 1); continue; }
+    return bas.replace(/'s$/, '');
+  }
+  return '';
+}
+function dzInsanMi(b) { b = String(b || '').replace(/'s$/, ''); return DZS_INSAN.has(b) || DZS_INSAN.has(b.replace(/s$/, '')) || DZS_INSAN.has(b.replace(/es$/, '')); }
+function dzKisiMi(en) { const b = dzBas(en); return !!b && b.split('|').some(dzInsanMi); }
+// fiil sorusu öznenin kişisiyle çekimlenir (k: 1 ben, 2 sen, 3 o, 4 biz, 5 siz, 6 onlar)
+const DZS_CEKIM = {
   gecmis: ['YAPTIM', 'YAPTIN', 'YAPTI', 'YAPTIK', 'YAPTINIZ', 'YAPTILAR'],
   simdi: ['YAPIYORUM', 'YAPIYORSUN', 'YAPIYOR', 'YAPIYORUZ', 'YAPIYORSUNUZ', 'YAPIYORLAR'],
+  simdiGecmis: ['YAPIYORDUM', 'YAPIYORDUN', 'YAPIYORDU', 'YAPIYORDUK', 'YAPIYORDUNUZ', 'YAPIYORLARDI'],
   genis: ['YAPARIM', 'YAPARSIN', 'YAPAR', 'YAPARIZ', 'YAPARSINIZ', 'YAPARLAR'],
   gelecek: ['YAPACAĞIM', 'YAPACAKSIN', 'YAPACAK', 'YAPACAĞIZ', 'YAPACAKSINIZ', 'YAPACAKLAR'],
   gereklilik: ['YAPMALIYIM', 'YAPMALISIN', 'YAPMALI', 'YAPMALIYIZ', 'YAPMALISINIZ', 'YAPMALILAR'],
   mis: ['YAPMIŞTIM', 'YAPMIŞTIN', 'YAPMIŞTI', 'YAPMIŞTIK', 'YAPMIŞTINIZ', 'YAPMIŞLARDI'],
-  yapamaz: ['YAPAMAM', 'YAPAMAZSIN', 'YAPAMAZ', 'YAPAMAYIZ', 'YAPAMAZSINIZ', 'YAPAMAZLAR'],
   sart: ['YAPARDIM', 'YAPARDIN', 'YAPARDI', 'YAPARDIK', 'YAPARDINIZ', 'YAPARLARDI'],
+  yapamaz: ['YAPAMAM', 'YAPAMAZSIN', 'YAPAMAZ', 'YAPAMAYIZ', 'YAPAMAZSINIZ', 'YAPAMAZLAR'],
   yeter: ['YAPABİLİRİM', 'YAPABİLİRSİN', 'YAPABİLİR', 'YAPABİLİRİZ', 'YAPABİLİRSİNİZ', 'YAPABİLİRLER'],
-  durum: ['NASILIM?', 'NASILSIN?', 'NASIL?', 'NASILIZ?', 'NASILSINIZ?', 'NASILLAR?']
+  durum: ['NASILIM?', 'NASILSIN?', 'NASIL?', 'NASILIZ?', 'NASILSINIZ?', 'NASILLAR?'],
+  durumGecmis: ['NASILDIM?', 'NASILDIN?', 'NASILDI?', 'NASILDIK?', 'NASILDINIZ?', 'NASILDILAR?'],
+  kimlik: ['NEYİM?', 'NESİN?', 'NEDİR?', 'NEYİZ?', 'NESİNİZ?', 'NEDİRLER?'],
+  kimlikGecmis: ['NEYDİM?', 'NEYDİN?', 'NEYDİ?', 'NEYDİK?', 'NEYDİNİZ?', 'NEYDİLER?'],
+  var: ['NEYİM VAR?', 'NEYİN VAR?', 'NESİ VAR?', 'NEYİMİZ VAR?', 'NEYİNİZ VAR?', 'NELERİ VAR?'],
+  varGecmis: ['NEYİM VARDI?', 'NEYİN VARDI?', 'NESİ VARDI?', 'NEYİMİZ VARDI?', 'NEYİNİZ VARDI?', 'NELERİ VARDI?'],
+  yok: ['NEYİM YOK?', 'NEYİN YOK?', 'NESİ YOK?', 'NEYİMİZ YOK?', 'NEYİNİZ YOK?', 'NELERİ YOK?'],
+  yapamadi: ['YAPAMADIM', 'YAPAMADIN', 'YAPAMADI', 'YAPAMADIK', 'YAPAMADINIZ', 'YAPAMADILAR'],
+  yapabildi: ['YAPABİLDİM', 'YAPABİLDİN', 'YAPABİLDİ', 'YAPABİLDİK', 'YAPABİLDİNİZ', 'YAPABİLDİLER'],
+  mustHave: ['YAPMIŞ OLMALIYIM', 'YAPMIŞ OLMALISIN', 'YAPMIŞ OLMALI', 'YAPMIŞ OLMALIYIZ', 'YAPMIŞ OLMALISINIZ', 'YAPMIŞ OLMALILAR'],
+  shouldHave: ['YAPMALIYDIM', 'YAPMALIYDIN', 'YAPMALIYDI', 'YAPMALIYDIK', 'YAPMALIYDINIZ', 'YAPMALIYDILAR'],
+  couldHave: ['YAPABİLİRDİM', 'YAPABİLİRDİN', 'YAPABİLİRDİ', 'YAPABİLİRDİK', 'YAPABİLİRDİNİZ', 'YAPABİLİRLERDİ'],
+  mightHave: ['YAPMIŞ OLABİLİRİM', 'YAPMIŞ OLABİLİRSİN', 'YAPMIŞ OLABİLİR', 'YAPMIŞ OLABİLİRİZ', 'YAPMIŞ OLABİLİRSİNİZ', 'YAPMIŞ OLABİLİRLER'],
+  cantHave: ['YAPMIŞ OLAMAM', 'YAPMIŞ OLAMAZSIN', 'YAPMIŞ OLAMAZ', 'YAPMIŞ OLAMAYIZ', 'YAPMIŞ OLAMAZSINIZ', 'YAPMIŞ OLAMAZLAR'],
+  istekFiil: ['YAPMAK İSTERİM', 'YAPMAK İSTERSİN', 'YAPMAK İSTER', 'YAPMAK İSTERİZ', 'YAPMAK İSTERSİNİZ', 'YAPMAK İSTERLER'],
+  istek: ['NE İSTERİM?', 'NE İSTERSİN?', 'NE İSTER?', 'NE İSTERİZ?', 'NE İSTERSİNİZ?', 'NE İSTERLER?'],
+  yas: ['KAÇ YAŞINDAYIM?', 'KAÇ YAŞINDASIN?', 'KAÇ YAŞINDA?', 'KAÇ YAŞINDAYIZ?', 'KAÇ YAŞINDASINIZ?', 'KAÇ YAŞINDALAR?'],
+  kimKimlik: ['KİMİM?', 'KİMSİN?', 'KİMDİR?', 'KİMİZ?', 'KİMSİNİZ?', 'KİMDİRLER?'],
+  kimKimlikGecmis: ['KİMDİM?', 'KİMDİN?', 'KİMDİ?', 'KİMDİK?', 'KİMDİNİZ?', 'KİMDİLER?'],
+  kosulGenis: ['YAPARSAM', 'YAPARSAN', 'YAPARSA', 'YAPARSAK', 'YAPARSANIZ', 'YAPARLARSA'],
+  durumGelecek: ['NASIL OLACAĞIM?', 'NASIL OLACAKSIN?', 'NASIL OLACAK?', 'NASIL OLACAĞIZ?', 'NASIL OLACAKSINIZ?', 'NASIL OLACAKLAR?'],
+  durumKosul: ['NASILSAM?', 'NASILSAN?', 'NASILSA?', 'NASILSAK?', 'NASILSANIZ?', 'NASILSALAR?'],
+  durumSart: ['NASIL OLSAYDIM?', 'NASIL OLSAYDIN?', 'NASIL OLSAYDI?', 'NASIL OLSAYDIK?', 'NASIL OLSAYDINIZ?', 'NASIL OLSAYDILAR?'],
+  kimlikSart: ['NE OLSAYDIM?', 'NE OLSAYDIN?', 'NE OLSAYDI?', 'NE OLSAYDIK?', 'NE OLSAYDINIZ?', 'NE OLSAYDILAR?'],
+  gerekOlumsuz: ['YAPMAMALIYIM', 'YAPMAMALISIN', 'YAPMAMALI', 'YAPMAMALIYIZ', 'YAPMAMALISINIZ', 'YAPMAMALILAR'],
+  zorundaDegil: ['YAPMAK ZORUNDA DEĞİLİM', 'YAPMAK ZORUNDA DEĞİLSİN', 'YAPMAK ZORUNDA DEĞİL', 'YAPMAK ZORUNDA DEĞİLİZ', 'YAPMAK ZORUNDA DEĞİLSİNİZ', 'YAPMAK ZORUNDA DEĞİLLER'],
+  yokGecmis: ['NEYİM YOKTU?', 'NEYİN YOKTU?', 'NESİ YOKTU?', 'NEYİMİZ YOKTU?', 'NEYİNİZ YOKTU?', 'NELERİ YOKTU?']
 };
 function dzKisi(en, tr) {   // öznenin kişisi
-  const e = String(en || '').toLowerCase(), t = String(tr || '').toLocaleLowerCase('tr').trim();
+  const e = String(en || '').toLowerCase().trim(), t = String(tr || '').toLocaleLowerCase('tr').trim();
   if (e === 'i' || t === 'ben') return 1; if (e === 'we' || t === 'biz') return 4; if (e === 'they' || t === 'onlar') return 6;
-  if (e === 'you') return t === 'siz' ? 5 : 2; if (/ and /.test(e) && /^(my friend and i|.* and i)$/.test(e)) return 4;
+  if (e === 'you') return t === 'siz' ? 5 : 2;
+  if (/\band (i|me)$/.test(e) || /^(i|me) and\b/.test(e)) return 4;
+  if (/\band you$/.test(e) || /^you and\b/.test(e)) return 5;
   return 3;
 }
-function dzSoru(rol, en, tr, k = 3) {
-  const ck = (z, soru = true) => soru ? 'NE ' + DZ_CEKIM[z][k - 1] + '?' : DZ_CEKIM[z][k - 1];
-  const e = String(en || '').toLowerCase().replace(/[’]/g, "'"), t = String(tr || '').toLocaleLowerCase('tr').replace(/\([^)]*\)/g, ' ').trim(), son = t.split(/\s+/).pop() || '';
-  const sonEn = e.split(/\s+/).pop(), kisi = DZ_KISI.test(e) || e.split(/\s+/).length <= 3 && (DZ_KISI.test(sonEn) || DZ_KISI.test(sonEn.replace(/s$/, ''))) || /^(my|your|his|her|our|their)$/.test(e.split(/\s+/)[0]) && /^(babam|annem|ablam|abim|kardeşim|arkadaşım|baban|annen|babası|annesi)$/.test(t) || /^[A-Z][a-z]+ and [A-Z][a-z]+$/.test(String(en).trim());
-  const belirsiz = /(ists?|ians?|ees?|ers?|ors?|ants?|ents?|ics)$/.test(sonEn);
-  const isim = /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]+$/.test(String(en).trim()) && t.replace(/['’].*$/, '') === e && !/^(it|this|that)$/.test(e);
-  if (rol === 'S') return kisi || isim ? 'KİM?' : /^(it|this|that|these|those|there|everything|something|nothing)$/.test(e) ? 'NE?' : belirsiz ? 'KİM? / NE?' : 'NE?';
+const DZS_DUZENSIZ = /^(went|gave|saw|came|took|made|said|told|got|had|bought|brought|thought|found|left|felt|kept|met|ran|sat|stood|wrote|ate|drank|began|broke|chose|drove|fell|flew|forgot|knew|lost|paid|sold|sent|spent|spoke|swam|taught|understood|woke|won|wore|heard|held|built|caught|became|did|grew|threw|rode|sang|slept|hid|bit|fought|led|meant|lay|rose|shook|stole|struck|tore|drew|fed|dug|hung|lent|bent|sank|swore|wept|forgave|froze|overslept|overcame|withdrew|undertook|sought|bred|fled|knelt|leapt|lit|slid|spun|sprang|stung|swept|wound|rang|arose|awoke|bore|beat|bled|blew|burnt|clung|crept|dealt|dreamt|flung|forbade|foresaw|ground|leant|misled|mistook|overtook|shone|shot|shrank|slung|smelt|sped|spilt|spat|stank|strove|stuck|strung|swung|thrust|trod|wove|wrung|underwent|withheld|upheld|foretold|outgrew)$/;
+const DZS_SIFAT_ED = /^(bored|tired|excited|interested|worried|surprised|scared|pleased|disappointed|married|closed|crowded|located|born|lost|upset|injured|exhausted|delighted|impressed|confused|annoyed|satisfied|relaxed|embarrassed|frightened|shocked|amazed|prepared|qualified|experienced|retired|unemployed|dressed|engaged|convinced|determined|concerned|involved|limited|based|allowed|ashamed|stressed|depressed|overwhelmed|finished|done|gone|thrilled|broken|divorced|hurt|full|fed|amused|terrified|puzzled|fascinated|horrified|astonished|thrilled|bothered|disgusted|alarmed|relieved|scared|lucky|crowded|polluted|talented|skilled|educated|organised|organized|complicated|sophisticated|detailed|advanced|balanced|isolated|dedicated|committed|motivated|focused|unexpected|unknown|unprepared|unqualified)$/;
+const DZS_KATILIM = /^(\w+ed|made|done|built|written|given|taken|seen|known|found|held|sold|told|caught|bought|brought|sent|spent|paid|kept|left|lost|shown|grown|thrown|stolen|broken|chosen|driven|eaten|forgotten|hidden|spoken|worn|torn|understood|taught|thought|felt|heard|cut|put|set|hit|hurt|shut|begun|drawn|born|bitten|fallen|forbidden|forgiven|frozen|risen|shaken|woken|withdrawn|undertaken|overcome|sung|swept|won|fed|led|met)$/;
+// Türkçe yüklemin zamanı (soru Türkçe cümleye uysun): son kelimeden, soru eki (mı/mi…) ve "değil" atlanarak
+function dzTrZaman(t) {
+  const w = String(t || '').toLocaleLowerCase('tr').replace(/[()…?.!,]/g, ' ').split(/\s+/).filter(Boolean);
+  while (w.length > 1 && /^(m[ıiuü](y[ıiuü]m|s[ıiuü]n|y[ıiuü]z|s[ıiuü]n[ıiuü]z|d[ıiuü]r|yd[ıiuü]\S*)?|değil\S*)$/.test(w[w.length - 1])) w.pop();
+  const s = w[w.length - 1] || '';
+  if (!s) return null;
+  if (/(acak|ecek|acağ|eceğ)/.test(s)) return 'gelecek';
+  if (/(ıyordu|iyordu|uyordu|üyordu|yordu|yorlardı)/.test(s)) return 'simdiGecmis';
+  if (/(yor|makta|mekte)/.test(s)) return 'simdi';
+  if (/m[ae]l[ıi]/.test(s)) return 'gereklilik';
+  if (/[ae]bil/.test(s)) return 'yeter';
+  if (/m[ıiuü]şt[ıiuü]/.test(s)) return 'mis';
+  if (/(d|t)[ıiuü](m|n|k|nız|niz|nuz|nüz|lar|ler)?$/.test(s) && s.length > 3) return 'gecmis';
+  if (/m[ıiuü]ş(t[ıiuü]r|[ıi]m|s[ıi]n|[ıi]z|l[ae]r)?$/.test(s)) return 'gecmis';
+  if (/([aeıioöuü]r|m[ae]z)(ım|im|um|üm|sın|sin|sun|sün|ız|iz|uz|üz|sınız|siniz|sunuz|sünüz|lar|ler)?$/.test(s) || /m[ae](m|y[ıi]z)$/.test(s)) return 'genis';
+  return null;
+}
+// olumsuz fiil (didn't go, isn't working) → soru da olumsuz: NE YAPMADIM?, NE YAPMIYOR?
+function dzSoru(rol, en, tr, k = 3, o = {}) {
+  const r = dzSoruHam(rol, en, tr, k, o), e = String(en || '').toLowerCase().replace(/[’]/g, "'");
+  if (rol !== 'V' || !(o.olumsuz || /n't\b|\bnot\b|\bnever\b/.test(e)) || /\bnot only\b/.test(e) || typeof r !== 'string' || !/^NE YAP/.test(r) || /YAPAMA|YAPMAMA|YAPMA[ZY]|DEĞİL|OLAMAZ|YAPAMAZ/.test(r)) return r;
+  if ((o.olumsuz || /\bnever\b/.test(e)) && !/n't|\bnot\b/.test(e) && !/m[ae](d[ıi]|z|y[ıi]p|m[ıi]ş|yacak|yecek|yor)/.test(String(tr || '').toLocaleLowerCase('tr'))) return r;
+  const z = [[/^YAPTI/, 'YAPMADI'], [/^YAPIYOR/, 'YAPMIYOR'], [/^YAPACA/, 'YAPMAYACA'], [/^YAPMIŞ/, 'YAPMAMIŞ'], [/^YAPARDI/, 'YAPMAZDI'], [/^YAPILDI/, 'YAPILMADI'], [/^YAPILIYOR/, 'YAPILMIYOR'], [/^YAPILIR/, 'YAPILMAZ'], [/^YAPILMIŞ/, 'YAPILMAMIŞ'], [/^YAPILACAK/, 'YAPILMAYACAK'],
+    [/^YAPARIM/, 'YAPMAM'], [/^YAPARIZ/, 'YAPMAYIZ'], [/^YAPARSINIZ/, 'YAPMAZSINIZ'], [/^YAPARSIN/, 'YAPMAZSIN'], [/^YAPARLAR/, 'YAPMAZLAR'], [/^YAPAR\?/, 'YAPMAZ?']];
+  const g = r.slice(3), m = z.find(([a]) => a.test(g));
+  return m ? 'NE ' + g.replace(m[0], m[1]).replace('YAPMAZ??', 'YAPMAZ?') : 'YÜKLEM';
+}
+function dzSoruHam(rol, en, tr, k = 3, o = {}) {
+  const e = String(en || '').toLowerCase().replace(/[’]/g, "'").trim(), t = String(tr || '').toLocaleLowerCase('tr').replace(/\([^)]*\)/g, ' ').replace(/[?.!,]/g, ' ').trim();
+  const tw = t.split(/\s+/).filter(Boolean), son = tw[tw.length - 1] || '', w = e.split(/\s+/).filter(Boolean);
+  const ck = (z, soru = true) => { const x = DZS_CEKIM[z][Math.max(1, k) - 1]; return soru && !/\?$/.test(x) ? 'NE ' + x + '?' : x; };
+  const insan = dzKisiMi(en) || /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]+$/.test(String(en).trim()) && t.replace(/['’].*$/, '') === e;
+  if (rol === 'S' && /^(me|him|us|them)$/.test(e)) return 'NESNE';   // helped them pull off
+  if (rol === 'S') return /^to /.test(e) || /^\w+ing$/.test(w[0] || '') && w[0].length > 4 && !dzInsanMi(w[0]) ? 'NE?' : insan ? 'KİM?' : 'NE?';
   if (rol === 'V') {
-    const w = e.split(/\s+/), ingVar = w.some(x => /ing$/.test(x) && x.length > 4);
-    if (/^there\b/.test(e)) return /^there (will|'ll)\b/.test(e) ? 'NE OLACAK?' : /^there (was|were|has been|have been|had been|used)\b/.test(e) ? 'NE VARDI?' : 'NE VAR?';
-    const KATILIM = /^(\w+ed|made|done|built|written|given|taken|seen|known|found|held|sold|told|caught|bought|brought|sent|spent|paid|kept|left|lost|shown|grown|thrown|stolen|broken|chosen|driven|eaten|drunk|forgotten|hidden|spoken|worn|torn|won|understood|taught|thought|felt|heard|read|cut|put|set|hit|hurt|shut|run|begun|drawn|known|born|bitten|fallen|forbidden|forgiven|frozen|risen|shaken|woken|withdrawn|undertaken|overcome|overlooked)$/;
-    const eyi = w.findIndex(x => /^(am|is|are|was|were|be|been|being|isn't|aren't|wasn't|weren't)$/.test(x)), sonraki = eyi >= 0 ? w.slice(eyi + 1).filter(x => !/(ly|not|never|always|already|also|still|often|carefully)$/.test(x))[0] : null;
-    if (sonraki && KATILIM.test(sonraki) && /(ıl|il|ul|ül|[aeıioöuü]n)(ır|ir|ur|ür|dı|di|du|dü|mış|miş|muş|müş|ma|me|acak|ecek|abil|ebil|mak|mek|ıyor|iyor|uyor|üyor)/.test(son) && (!/(l[ıiuü]|s[ıiuü]z)(d[ıiuü]r)?$/.test(son) || /m[ae]l[ıi](d[ıi]r)?$/.test(son))) {
+    const ws = x => (' ' + t + ' ').includes(' ' + x + ' ');
+    if (k === 'kalip') return 'YÜKLEM';   // I wish / It's high time … sonrası (dilek kipi)
+    if (k === 'vurgu') return 'VURGU (It … that)';
+    if (/^there\b/.test(e)) return /^there (will|'ll)\b/.test(e) ? 'NE OLACAK?' : /^there (has been|have been)\b/.test(e) ? 'NE OLDU?' : /^there (wasn't|weren't|was not|were not)\b/.test(e) ? 'NE YOKTU?' : /^there (isn't|aren't|is not|are not|is no|are no)\b/.test(e) ? 'NE YOK?' : /^there (was|were|had been|used)\b/.test(e) ? 'NE VARDI?' : 'NE VAR?';
+    if (/^(off|up|down|out|away|back|over|in|on|around|through)$/.test(e)) return 'YÜKLEM';   // ayrılmış edat (put her off)
+    if (/^to (have|be)\b/.test(e) || /^(was|were) to\b/.test(e) || o.yalin) return 'YÜKLEM';
+    if (/^(must|should) be\b/.test(e) && !w.some(x => /ing$/.test(x)) && w[2] && !/^(a|an|the|my|your|his|her|our|their)$/.test(w[2]) && (!DZS_KATILIM.test(w[2]) || DZS_SIFAT_ED.test(w[2]))) return 'NASIL OLMALI?';
+    if (o.kosul === 2) return 'YÜKLEM';   // unless = -mezse
+    if (o.kosul) {   // If / Unless … yan cümlesi: koşul ekiyle sorulur
+      const bw = /^(am|is|are|was|were|'m|'re|'s)$/.test(w[0]), ad = w.slice(1).filter(x => !/^(not|very|so|too|quite|really)$/.test(x));
+      if (bw && !w.some(x => /ing$/.test(x) && x.length > 4) && !/n't|\bnot\b/.test(e) && ad.length && !DZS_KATILIM.test(ad[0])) {
+        if (/^(was|were)$/.test(w[0])) return /^(a|an|the|my|your|his|her|our|their)$/.test(ad[0]) ? ck('kimlikSart', false) : ck('durumSart', false);
+        return /^(a|an|the|my|your|his|her|our|their)$/.test(ad[0]) ? 'YÜKLEM' : ck('durumKosul', false);
+      }
+      if (!bw && w.length === 1 && /^\w+$/.test(w[0]) && !DZS_YRD.test(w[0]) && !/^(have|has|had|did|will|can|could|would|should|must|may|might|do|does)$/.test(w[0]) && !DZS_DUZENSIZ.test(w[0]) && !/ed$/.test(w[0])) return ck('kosulGenis');
+      if (/^(have|has)$/.test(w[0])) { /* have + var kuralına bırak */ } else
+      return 'YÜKLEM';
+    }
+    if (k === 'let' || /^let('s| us)\b/.test(e)) return /^(let's not|let us not|not)\b/.test(e) ? 'NE YAPMAYALIM?' : 'NE YAPALIM?';
+    if (/^to\b/.test(e)) return /m[ae]k için$/.test(t) ? 'NE YAPMAK İÇİN?' : /m[ae]y[ae]$/.test(son) ? 'NE YAPMAYA?' : /m[ae]y[ıi]$/.test(son) ? 'NE YAPMAYI?' : 'NE YAPMAK?';
+    if (k === 0) return /^(don't|do not|never)\b/.test(e) ? 'NE YAPMAMALISIN?' : 'NE YAPMALISIN?';   // öznesiz emir
+    if (/^(don't|doesn't|didn't|do not|does not) (have|need) to\b/.test(e)) return /^didn't/.test(e) ? 'YÜKLEM' : ck('zorundaDegil');
+    if (/^(mustn't|must not|shouldn't|should not|ought not to)\b/.test(e) && !/ have\b/.test(e)) return ck('gerekOlumsuz');
+    if (/^(wouldn't|would not) (be|have been)\b/.test(e) || /^(would|'d) (be|have been) \w+ing\b/.test(e)) return 'YÜKLEM';
+    if (/^(would|'d) (be|have been)\b/.test(e)) { const x = w[w[1] === 'have' ? 3 : 2] || ''; return x && (!DZS_KATILIM.test(x) || DZS_SIFAT_ED.test(x)) && !/^(a|an|the|my|your|his|her|our|their)$/.test(x) ? 'NASIL OLURDU?' : 'YÜKLEM'; }
+    if (/^(am|is|are|was|were|'m|'re|'s|isn't|aren't|wasn't|weren't)( not)? (said|thought|believed|reported|rumoured|rumored|alleged|supposed|expected|known|considered|claimed|estimated|presumed|understood)$/.test(e)) return 'YÜKLEM';
+    if (/^(has|have|had) become\b/.test(e) || /^became (a|an|the)\b/.test(e)) return /^(a|an|the)$/.test(w[w[0] === 'became' ? 1 : 2] || '') ? 'NE OLDU?' : 'NASIL OLDU?';
+    if (/^(used|use) to have\b/.test(e)) return ck('varGecmis', false);
+    if (/^(mine|yours|his|hers|ours|theirs)$/.test(e) || /^(am|is|are|was|were|isn't|aren't|wasn't|weren't)( not)? (mine|yours|his|hers|ours|theirs|\w+'s)$/.test(e)) return 'KİMİN?';
+    // sahip olmak: I have a pen = bir kalemim var → NEYİM VAR?
+    if (/^(have|has|had|don't have|doesn't have|didn't have|do not have|does not have|did not have|have got|has got|haven't got)$/.test(e) && (ws('var') || ws('vardı') || ws('vardır') || ws('yok') || ws('yoktu') || / (var|yok)(mı|dı|tu|dır|sa)?$/.test(' ' + t))) return ck(/(^| )yok/.test(t) ? (ws('yoktu') ? 'yokGecmis' : 'yok') : (ws('vardı') ? 'varGecmis' : 'var'), false);
+    if (/^(has|have|had|hasn't|haven't|hadn't|'ve|'s)( not)?( never| ever| always| just| already)? been$/.test(e)) return 'YÜKLEM';
+    // edilgen (kiplerden önce): should be examined → NE YAPILMALI?
+    const DUYGU = /^(bored|tired|excited|interested|worried|surprised|scared|frightened|pleased|disappointed|embarrassed|confused|annoyed|amazed|shocked|satisfied|relaxed|married|divorced|lost|closed|crowded|located|born|dressed|exhausted|delighted|thrilled|impressed|concerned|involved|prepared|qualified|experienced|organized|organised|retired|unemployed|injured|upset|limited|based|allowed|supposed|used|related|engaged|obsessed|fascinated|terrified|astonished|depressed|stressed|determined|committed|devoted|convinced|absorbed|ashamed|tempted|puzzled|amused|bored|thrilled|overwhelmed|exposed)$/;
+    const eyi = w.findIndex(x => /^(am|is|are|was|were|be|been|being|isn't|aren't|wasn't|weren't)$/.test(x)), sonraki = eyi >= 0 ? w.slice(eyi + 1).filter(x => !/(ly|^not|^never|^always|^already|^also|^still|^often|^just|^being|^been|^be)$/.test(x))[0] : null;
+    if (sonraki && DZS_KATILIM.test(sonraki) && !DUYGU.test(sonraki) && /(ıl|il|ul|ül|[aeıioöuü]n)(ır|ir|ur|ür|dı|di|du|dü|mış|miş|muş|müş|ma|me|ama|eme|acak|ecek|abil|ebil|mak|mek|ıyor|iyor|uyor|üyor)/.test(son) && (!/(l[ıiuü]|s[ıiuü]z)(d[ıiuü]r)?$/.test(son) || /m[ae]l[ıi](d[ıi]r)?$/.test(son))) {
       if (/^(will|'ll|shall)\b/.test(e)) return 'NE YAPILACAK?';
-      if (/^(must|should|ought|has to|have to|needs to|need to)\b/.test(e)) return 'NE YAPILMALI?';
+      if (/^(must|should|ought|has to|have to|needs to|need to)\b/.test(e)) return /^(should|must|ought to) have\b/.test(e) ? 'NE YAPILMALIYDI?' : 'NE YAPILMALI?';
       if (/^(can|could|may|might)\b/.test(e)) return 'NE YAPILABİLİR?';
+      if (/^(can't|cannot|couldn't)\b/.test(e)) return 'NE YAPILAMAZ?';
       if (/\bbeing\b/.test(e)) return 'NE YAPILIYOR?';
       if (/^(was|were|wasn't|weren't|had|has|have|did)\b/.test(e) || /\bbeen\b/.test(e)) return 'NE YAPILDI?';
       return 'NE YAPILIR?';
     }
-    if (k === 0) return 'NE YAPMALISIN?';   // öznesiz emir cümlesi: Turn left → NE YAPMALISIN?
-    if (/^(will|'ll|won't|shall)\b/.test(e) || /^(am|is|are|'m|'re|'s) going to\b/.test(e)) return ck('gelecek');
-    if (/^(would|'d|wouldn't)\b/.test(e)) return ck('sart');
-    if (/^(can't|cannot|couldn't|can not)\b/.test(e)) return ck('yapamaz');
+    // geçmişe dönük kipler
+    if (/^(needn't|need not) have\b/.test(e) || /^(must|might|may|could|should|can't|cannot|couldn't) have been\b/.test(e) && !DZS_KATILIM.test(w[3] || '')) return 'YÜKLEM';
+    if (/^must have\b/.test(e)) return ck('mustHave');
+    if (/^(should|shouldn't|ought to) have\b/.test(e)) return ck('shouldHave');
+    if (/^(could) have\b/.test(e)) return ck('couldHave');
+    if (/^(might|may) have\b/.test(e)) return ck('mightHave');
+    if (/^(can't|cannot|couldn't) have\b/.test(e)) return ck('cantHave');
+    if (/^(would|'d) like to\b/.test(e)) return 'NE ' + DZS_CEKIM.istekFiil[Math.max(1, k) - 1] + '?';
+    if (/^(would|'d) like\b/.test(e)) return DZS_CEKIM.istek[Math.max(1, k) - 1];
+    if (/^(would|'d) (rather|mind)\b/.test(e) || /^wouldn't mind\b/.test(e)) return 'YÜKLEM';
+    if (/^(will|'ll|won't) have$/.test(e)) return 'YÜKLEM';   // Our room will have a balcony (olacak)
+    if (/^(will|'ll|won't|shall)\b/.test(e) || /^(am|is|are|'m|'re|'s) going to\b/.test(e)) {
+      if (/^(will|'ll) be\b/.test(e) && !w.some(x => /ing$/.test(x)) && (!DZS_KATILIM.test(w[2] || '') || DZS_SIFAT_ED.test(w[2] || ''))) return /^(a|an|the|my|your|his|her|our|their)$/.test(w[2] || '') ? 'YÜKLEM' : ck('durumGelecek', false);
+      if (/^(won't|will not) be\b/.test(e)) return 'YÜKLEM';
+      return ck('gelecek');
+    }
+    if (/^(would|'d|wouldn't)\b/.test(e) || /^used to\b/.test(e)) return ck('sart');
+    if (/^(couldn't)\b/.test(e)) return ck(/m[ae]d[ıi]/.test(son) ? 'yapamadi' : 'yapamaz');
+    if (/^(can't|cannot|can not)\b/.test(e)) return ck('yapamaz');
+    if (/^could\b/.test(e) && /[ae]bild[ıi]/.test(son)) return ck('yapabildi');
     if (/^(can|could|may|might|be able to)\b/.test(e)) return ck('yeter');
     if (/^had to\b/.test(e)) return ck('gecmis');
     if (/^(should|shouldn't|must|mustn't|ought to|have to|has to|need to|needs to)\b/.test(e)) return ck('gereklilik');
     if (/^had\b/.test(e) && w.length > 1) return ck('mis');
-    if (/^(did|didn't|used to)\b/.test(e)) return ck('gecmis');
-    if (/^(have|has|haven't|hasn't|'ve|'s)\b/.test(w[0]) && w.length > 1 && !/^(to|got)$/.test(w[1])) return ck('gecmis');
-    if (/^(am|is|are|was|were|'m|'re|'s|be|been|isn't|aren't|wasn't|weren't)$/.test(w[0])) {
-      if (ingVar && /yor/.test(t)) return ck(/^(was|were|wasn't|weren't)$/.test(w[0]) ? 'gecmis' : 'simdi');
-      if (/^(a|an|the|my|your|his|her|our|their|this|that|not a|not an)$/.test(w[1] + (w[1] === 'not' ? ' ' + (w[2] || '') : ''))) return 'NE?';
-      return w.length === 1 ? 'EK FİİL (' + w[0] + ')' : ck('durum', false);
+    // bağlama fiilleri: looks familiar, felt tired → NASIL?
+    if (w.length > 1 && /^(look|looks|looked|seem|seems|seemed|feel|feels|felt|sound|sounds|sounded|smell|smells|smelled|smelt|taste|tastes|tasted|appear|appears|appeared|remain|remains|remained|stay|stays|stayed)$/.test(w[0]) && !/^(at|for|after|like|forward|into|up|out|on|to|as|around|in|of)$/.test(w[1])) return ck(/ed$|^(felt|smelt)$/.test(w[0]) ? 'durumGecmis' : 'durum', false);
+    if (w.length > 1 && /^(become|becomes|became)$/.test(w[0])) return w[0] === 'became' ? 'NASIL OLDU?' : 'NASIL OLUR?';
+    if (/^(am|is|are|was|were|'m|'re|'s|isn't|aren't|wasn't|weren't)$/.test(w[0])) {
+      const gecmis = /^(was|were|wasn't|weren't)$/.test(w[0]);
+      const SIFAT_ING = /^(interesting|boring|exciting|amazing|surprising|fascinating|confusing|disappointing|embarrassing|annoying|tiring|relaxing|charming|outstanding|missing|convincing|promising|challenging|demanding|rewarding|frightening|shocking|worrying|satisfying|encouraging|inspiring|refreshing|depressing|entertaining|moving|touching|striking|pleasing|amusing|appealing|astonishing|overwhelming|alarming|compelling|misleading|upcoming|ongoing|willing|loving|caring|thriving|growing|increasing|declining|existing|leading|pressing|lasting|fitting|insulting|terrifying|thrilling|stunning|puzzling|intriguing|exhausting|humiliating|frustrating|irritating|unwilling|outgoing|easygoing|daring|cunning|dashing|soothing|heartwarming|breathtaking|mouthwatering|time-consuming|good-looking|hard-working|long-lasting|far-reaching|wide-ranging|thought-provoking)$/;
+      const ingFiil = w.find(x => /ing$/.test(x) && x.length > 4 && !SIFAT_ING.test(x));
+      if (ingFiil && (/yor/.test(t) || /ken$/.test(son))) return /n't|\bnot\b/.test(e) ? 'YÜKLEM' : ck(gecmis ? 'simdiGecmis' : 'simdi');
+      if (ingFiil && w.indexOf(ingFiil) === 1 && /(m[ae]k|m[ae]kt[ıi]r|ş|[ıiuü]ş|m[ae])$/.test(son)) return gecmis ? 'NEYDİ?' : 'NEDİR?';   // My hobby is taking photographs (ulaç)
+      if (w.length === 1) return 'EK FİİL (' + w[0] + ')';
+      const ad = w.slice(1).filter(x => !/^(not|also|still|always|never|very|so|too|quite|really|often|usually|already|just|almost|nearly|exactly|only|about|over|under|around)$/.test(x));
+      if (/^(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|half|a quarter|quarter)\b/.test(ad.join(' '))) return /yaş/.test(t) ? ck('yas', false) : /(saat|o'clock|past|to)/.test(t + ' ' + e) && /(past|o'clock|half|quarter|saat)/.test(e + t) ? 'SAAT KAÇ?' : 'NE KADAR?';
+      const asil = String(en).trim().split(/\s+/); if (asil.length === 2 && /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]+$/.test(asil[1])) return /^(is|was)$/.test(w[0]) ? (gecmis ? 'KİMDİ?' : 'KİMDİR?') : ck(gecmis ? 'kimKimlikGecmis' : 'kimKimlik', false);
+      if (ad.length && DZS_KATILIM.test(ad[0]) && !DZS_SIFAT_ED.test(ad[0])) return 'YÜKLEM';   // Türkçesi edilgen olmayan V3 (is named after, is said to)
+      if (/^(a|an|the|my|your|his|her|our|their|this|that|one)$/.test(ad[0] || '')) return dzKisiMi(ad.join(' ')) && !/^(a|an|one)$/.test(ad[0]) ? ck(gecmis ? 'kimKimlikGecmis' : 'kimKimlik', false) : ck(gecmis ? 'kimlikGecmis' : 'kimlik', false);
+      return ck(gecmis ? 'durumGecmis' : 'durum', false);
     }
-    if (/(acak|ecek|acağ|eceğ)/.test(son)) return ck('gelecek');
-    if (/yor/.test(son)) return ck('simdi');
-    if (/(malı|meli)/.test(son)) return ck('gereklilik');
-    if (/(mış|miş|muş|müş)/.test(son)) return ck('mis');
-    const DUZENSIZ = /^(went|gave|saw|came|took|made|said|told|got|had|bought|brought|thought|found|left|felt|kept|met|ran|sat|stood|wrote|ate|drank|began|broke|chose|drove|fell|flew|forgot|knew|lost|paid|sold|sent|spent|spoke|swam|taught|understood|woke|won|wore|heard|held|built|caught|became|did|was|were|grew|threw|rode|sang|slept|hid|bit|fought|led|meant|lay|rose|shook|stole|struck|tore|drew)$/;
-    if (/(d|t)(ı|i|u|ü)(m|n|k|nız|niz|nuz|nüz|lar|ler)?$/.test(son) || DUZENSIZ.test(w[0]) || /^\w+ed$/.test(w[0])) return ck('gecmis');
-    return ck('genis');
+    const trz = dzTrZaman(t);
+    if (/^(did|didn't)\b/.test(e)) return ck('gecmis');
+    if (/^(have|has|haven't|hasn't|'ve)\b/.test(w[0]) && w.length > 1 && !/^(to|got)$/.test(w[1])) return ck(trz === 'simdi' ? 'simdi' : 'gecmis');
+    if (trz && trz !== 'yeter') return ck(trz);
+    if (DZS_DUZENSIZ.test(w[0]) || /^\w+ed$/.test(w[0]) && !/^(need|feed|seed|speed|bleed|breed|exceed|proceed|succeed|bed|shed|wed|embed)$/.test(w[0])) return ck('gecmis');
+    if (/^(put|cut|set|hit|let|read|hurt|shut|cost|quit|spread|upset|bet|burst|cast|broadcast|fit|split|shed|thrust)$/.test(w[0]) && k === 3 && !trz) return 'YÜKLEM';   // geçmiş mi geniş mi belli değil
+    if (o.dilek && !/s$/.test(w[0]) && !/ed$/.test(w[0])) return 'YÜKLEM';   // suggest that she reduce (dilek kipi)
+    if (/^(do|does|don't|doesn't)\b/.test(e) || /^\w+$/.test(w[0])) return ck('genis');
+    return 'YÜKLEM';
   }
-  if (rol === 'O' && (/^(me|him|her|us|them|you)$/.test(e) || kisi)) return /(bana|sana|ona|bize|size|onlara|[aeıi]?[ae])$/.test(son) && !/(n[ıiuü])$/.test(son) ? 'KİME?' : /[dt][ae]n$/.test(son) ? 'KİMDEN?' : /(y?l[ae])$/.test(son) ? 'KİMİNLE?' : 'KİMİ?';
-  if (rol === 'O') return false ? 'KİMİ?' : /(n[ıiuü]|[lmr][ıiuü]|[aeıioöü]y[ıiuü])$/.test(son) && son !== 'suyu' ? 'NEYİ?' : 'NE?';
-  if (rol === 'P') return /^(to|into|onto|towards|toward)\b/.test(e) ? 'NEREYE?' : /^(from|out of)\b/.test(e) || /[dt][ae]n$/.test(son) ? 'NEREDEN?' : /[dt][ae](dır|dir)?$/.test(son) ? 'NEREDE?' : /(y?[ae]|doğru|kadar)$/.test(son) ? 'NEREYE?' : 'NEREDE?';
-  if (rol === 'T') return /^(for|during)\b/.test(e) && !/^for (the )?(first|last)/.test(e) ? 'NE KADAR SÜRE?' : /^(every|always|usually|often|sometimes|never|rarely|once a|twice)\b/.test(e) ? 'NE SIKLIKLA?' : 'NE ZAMAN?';
-  if (rol === 'nasil') return /^(with|by|using)\b/.test(e) ? (/^with (my|his|her|our|their|your)? ?(friend|friends|family|mother|father|brother|sister|parents|team|colleagues)/.test(e) ? 'KİMİNLE?' : 'NE İLE?') : 'NASIL?';
-  if (rol === 'ek') return /^for\b/.test(e) ? 'NE İÇİN?' : /^with\b/.test(e) ? 'NE İLE?' : /^because\b/.test(e) ? 'NEDEN?' : 'EK BİLGİ';
+  if (rol === 'O') {
+    const tanimli = /^(the|this|that|these|those|my|your|his|her|its|our|their)$/.test(w[0] || '') || /^[A-Z]/.test(String(en).trim()) && w.length === 1, ek = /['’]/.test(son) ? son.split(/['’]/).pop() : null, trTek = tw.filter(x => !/^(bir|bu|şu|o|benim|senin|onun|bizim|sizin|onların)$/.test(x)).length === 1, belirsiz = /^(a|an|some|any|no|many|much|few|several|two|three|four|five|ten)$/.test(w[0] || '') || w.length === 1;
+    const yon = ek != null ? /^(y?[ae]|n[ae])$/.test(ek) : /(bana|sana|ona|bize|size|onlara)$/.test(son) || /([aeıioöuü]y[ae]|[ıiuü]m[ae]|[ıiuü]n[ae]|m[ıiuü]z[ae]|n[ıiuü]z[ae]|s[ıiuü]n[ae]|l[ae]r[ae])$/.test(son) && son.length > 3 && !/^(fasulye|türkiye|dünya|antalya|alanya|konya|hediye|saniye|bölge)$/.test(son) || /^(the|this|that|these|those|my|your|his|her|its|our|their)$/.test(w[0] || '') && trTek && /[^aeıioöuüy][ae]$/.test(son) && son.length > 3;
+    const bul = ek != null ? /^(y?[ıiuü]|n[ıiuü])$/.test(ek) : /(beni|seni|onu|bizi|sizi|onları|kendini|kendimi)$/.test(son) || /(n[ıiuü]|[aeıioöuü]y[ıiuü]|l[ae]r[ıi])$/.test(son) && son !== 'suyu' || tanimli && w.length === 2 && /[^aeıioöuü][ıiuü]$/.test(son) && trTek || /^(my|our)$/.test(w[0] || '') && /m([ıiuü]z)?[ıiuü]$/.test(son);
+    const ayr = ek != null ? /^[dt][ae]n$/.test(ek) : /(d[ae]n|t[ae]n)$/.test(son), ile = ek != null ? /^y?l[ae]$/.test(ek) : (/([aeıioöuü]yl[ae]|[^aeıioöuü]l[ae])$/.test(son) || / ile$/.test(t)) && son.length > 3 && !/^(cümle|aile|bile|hala|kola|lale|sele|bela|vila|çile|kale|şişe|masala|nokta)$/.test(son);
+    if (insan || /^(me|him|her|us|them|you|myself|yourself|himself|herself|ourselves|themselves)$/.test(e)) {
+      if (/(bana|sana|ona|bize|size|onlara)$/.test(son) || yon) return 'KİME?';
+      if (ayr) return 'KİMDEN?';
+      if (ile) return 'KİMİNLE?';
+      if (bul) return 'KİMİ?';
+      return 'NESNE';
+    }
+    if (w[0] === 'to' || /ing$/.test(w[0]) && w[0].length > 4) return /(m[ae]y[ıi]|m[ae]s[ıi]n[ıi]|d[ıi]ğ[ıi]n[ıi]|[ıiuü]ş[ıiuü]n[ıiuü])$/.test(son) ? 'NEYİ?' : 'NE?';
+    if (bul) return 'NEYİ?';
+    if (yon && !tanimli && !belirsiz) return 'NESNE';
+    if (yon) return 'NEYE?';
+    if (ile) return 'NE İLE?';
+    if (ayr) return 'NESNE';
+    if (belirsiz || !tanimli) return 'NE?';
+    return 'NESNE';
+  }
+  if (rol === 'P') {
+    if (/(d[ae]n|t[ae]n)$/.test(son) || /^(from|out of)\b/.test(e)) return 'NEREDEN?';
+    if (/(d[ae]|t[ae])(ki)?(d[ıiuü]r|y[ıi]m|y[ıi]z|s[ıi]n|l[ae]r)?$/.test(son) && !/^(to|into|onto|towards|toward)\b/.test(e)) return 'NEREDE?';
+    if (/^(to|into|onto|towards|toward)\b/.test(e) || /^(doğru|kadar)$/.test(son) || /(y[ae]|n[ae]|[ıiuü]m[ae]|m[ıiuü]z[ae]|l[ae]r[ae])$/.test(son) || /^(eve|okula|işe|yatağa|denize|dışarı|içeri|yukarı|aşağı)$/.test(son)) return 'NEREYE?';
+    if (/^(in|at|on|under|behind|inside|outside|near|next to|between|above|below|beside|opposite|around|here|there|everywhere|somewhere|nowhere|abroad|upstairs|downstairs|home)\b/.test(e) && !/[ae]$/.test(son)) return 'NEREDE?';
+    return 'YER';
+  }
+  if (rol === 'T') {
+    if (/^since\b/.test(e)) return 'NE ZAMANDAN BERİ?';
+    if (/^(until|till|by)\b/.test(e)) return 'NE ZAMANA KADAR?';
+    if (/^(for|during)\b/.test(e) && !/^for (the )?(first|last)/.test(e) && /\d|minute|hour|day|week|month|year|while|ages|decade|centur|long|night|weekend|summer|winter/.test(e)) return 'NE KADAR SÜRE?';
+    if (/^(a|an|one|two|three|four|five|six|seven|eight|nine|ten|\d+|a few|several|many|twenty|thirty) (more )?(second|minute|hour|day|week|month|year|decade)s?$/.test(e)) return 'NE KADAR SÜRE?';
+    if (/^(every|always|usually|often|sometimes|never|rarely|seldom|once a|twice|three times|occasionally|frequently|regularly|daily|weekly|monthly|yearly|annually|hardly ever|on (mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays|weekends))\b/.test(e)) return 'NE SIKLIKLA?';
+    if (/^(already|yet|still|just|ever|recently|lately|finally|eventually|currently|nowadays|immediately|suddenly|at last|at first|first|once|soon|again|anymore|any more|no longer)$/.test(e)) return 'ZAMAN';
+    return 'NE ZAMAN?';
+  }
+  if (rol === 'nasil') {
+    if (/^(with|together with|along with)\b/.test(e)) return dzKisiMi(e.replace(/^(together |along )?with /, '')) || /^with (me|him|her|us|them|you)\b/.test(e) ? 'KİMİNLE?' : 'NE İLE?';
+    if (/^by (bus|car|train|plane|taxi|bike|bicycle|boat|ship|air|sea|metro|tram|underground|subway|coach|ferry|email|e-mail|post|phone|mail|hand|credit card|card|cheque)\b/.test(e)) return 'NE İLE?';
+    if (/^(very much|a lot|so much|too much|a little|a bit|enough|completely|totally|entirely|fully|partly|slightly|greatly|deeply|highly|extremely)$/.test(e)) return 'NE KADAR?';
+    return 'NASIL?';
+  }
+  if (rol === 'ek') {
+    if (/için$/.test(t)) return /^for\b/.test(e) && dzKisiMi(e.replace(/^for /, '')) ? 'KİMİN İÇİN?' : 'NE İÇİN?';
+    if (/(yüzünden|nedeniyle|dolayı|sebebiyle)$/.test(t) || /^because of\b/.test(e)) return 'NEDEN?';
+    if (/(hakkında|konusunda)$/.test(t) && /^about\b/.test(e)) return 'NE HAKKINDA?';
+    if (/^with\b/.test(e) && (/(y?l[ae]|ile)$/.test(son))) return dzKisiMi(e.replace(/^with /, '')) || /^with (me|him|her|us|them|you)\b/.test(e) ? 'KİMİNLE?' : 'NE İLE?';
+    return 'EK BİLGİ';
+  }
   if (rol === 'soru') return 'SORU KELİMESİ';
   if (rol === 'baglac') return 'BAĞLAÇ';
   if (rol === 'kalip') return 'KALIP';
@@ -9482,8 +9698,8 @@ function dzSoru(rol, en, tr, k = 3) {
 }
 // grup içinde gömülü yer / zaman / kiminle ifadesi ayrı soru olur: "camping | near the lake" → NE? | NEREDE?
 // (yalnız -ing ya da to + fiil öbeklerinde; "the meaning of this word", "putting on" gibi tamlama/deyimler bölünmez)
-const DZ_SORU_ZAMAN = /^(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays|january|february|march|april|may|june|july|august|september|october|november|december|morning|mornings|afternoon|evening|evenings|night|weekend|weekends|summer|winter|spring|autumn|noon|midnight|breakfast|lunch|dinner|class|school|work|\d.*|the (morning|afternoon|evening|night|weekend|summer|winter|spring|autumn|holidays?|break|meeting|lesson|class|match|game|party|concert|film|movie|exam|end|beginning|day|week|month|year|past|future)|a (while|moment|minute|week|month|year))\b/;
-const DZ_SORU_YER = /^(the |a |an |my |your |his |her |our |their |this |that )?(\w+ )?(station|office|beach|cinema|school|park|gym|market|city|country|airport|hospital|library|museum|shop|shops|store|home|restaurant|cafe|café|bank|hotel|zoo|theatre|theater|stadium|pool|sea|lake|river|mountains?|village|town|centre|center|church|mosque|garden|kitchen|class|classroom|party|concert|doctor|dentist|seaside|countryside|island|forest|camp|farm|university|college|work|bed|London|Paris|Istanbul|İstanbul|Ankara|Izmir|İzmir|America|England|Turkey|Germany|Italy|Spain|France|Japan)\b/;
+const DZS_SORU_ZAMAN = /^(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays|january|february|march|april|may|june|july|august|september|october|november|december|morning|mornings|afternoon|evening|evenings|night|weekend|weekends|summer|winter|spring|autumn|noon|midnight|breakfast|lunch|dinner|class|school|work|\d.*|the (morning|afternoon|evening|night|weekend|summer|winter|spring|autumn|holidays?|break|meeting|lesson|class|match|game|party|concert|film|movie|exam|end|beginning|day|week|month|year|past|future)|a (while|moment|minute|week|month|year))\b/;
+const DZS_SORU_YER = /^(the |a |an |my |your |his |her |our |their |this |that )?(\w+ )?(station|office|beach|cinema|school|park|gym|market|city|country|airport|hospital|library|museum|shop|shops|store|home|restaurant|cafe|café|bank|hotel|zoo|theatre|theater|stadium|pool|sea|lake|river|mountains?|village|town|centre|center|church|mosque|garden|kitchen|class|classroom|party|concert|doctor|dentist|seaside|countryside|island|forest|camp|farm|university|college|work|bed|London|Paris|Istanbul|İstanbul|Ankara|Izmir|İzmir|America|England|Turkey|Germany|Italy|Spain|France|Japan)\b/;
 function dzAyir(rol, en) {
   if (!/^(O|S|ek)$/.test(rol)) return [];
   const w = String(en).split(/\s+/).filter(Boolean), lw = w.map(x => x.toLowerCase());
@@ -9492,30 +9708,72 @@ function dzAyir(rol, en) {
   for (let i = 1; i < lw.length - 1; i++) {
     const p = lw[i], ard = lw.slice(i + 1).join(' '), bel = /^(the|a|an|my|your|his|her|its|our|their|this|that|these|those|us|me|him|them|you|[A-Z])/.test(w[i + 1]) || /^(the|a|an|my|your|his|her|our|their|this|that|us|me|him|them|you)\b/.test(ard);
     if (!fiilli(i) || !bel) continue;
-    if (/^(in|at|near|under|behind|inside|outside|around|across|through|beside|above|below|by)$/.test(p) && p !== 'by') return [{ i, soru: /^(in|at)$/.test(p) && DZ_SORU_ZAMAN.test(ard) ? 'NE ZAMAN?' : 'NEREDE?' }];
-    if (/^(to|into|towards)$/.test(p) && lw[0] !== 'to' && DZ_SORU_YER.test(w.slice(i + 1).join(' '))) return [{ i, soru: 'NEREYE?' }];
+    if (/^(in|at|near|under|behind|inside|outside|around|across|through|beside|above|below|by)$/.test(p) && p !== 'by') return [{ i, soru: /^(in|at)$/.test(p) && DZS_SORU_ZAMAN.test(ard) ? 'NE ZAMAN?' : 'NEREDE?' }];
+    if (/^(to|into|towards)$/.test(p) && lw[0] !== 'to' && DZS_SORU_YER.test(w.slice(i + 1).join(' '))) return [{ i, soru: 'NEREYE?' }];
     if (p === 'from' && !/^(us|me|him|her|them|you)$/.test(lw[i + 1])) return [{ i, soru: 'NEREDEN?' }];
-    if (/^(before|after|during)$/.test(p) && DZ_SORU_ZAMAN.test(ard)) return [{ i, soru: 'NE ZAMAN?' }];
-    if (p === 'with') return [{ i, soru: /^(us|me|him|her|them|you|my|his|her|our|their)\b/.test(ard) || DZ_KISI.test(ard) ? 'KİMİNLE?' : 'NE İLE?' }];
+    if (/^(before|after|during)$/.test(p) && DZS_SORU_ZAMAN.test(ard)) return [{ i, soru: 'NE ZAMAN?' }];
+    if (p === 'with') return [{ i, soru: /^(us|me|him|her|them|you|my|his|her|our|their)\b/.test(ard) || dzKisiMi(ard) ? 'KİMİNLE?' : 'NE İLE?' }];
     if (p === 'for' && /^(us|me|him|her|them|you|the family|my family|children|people|the children|everyone)\b/.test(ard)) return [{ i, soru: 'KİMİN İÇİN?' }];
   }
   return [];
+}
+// bir cümlenin diziliş gruplarından kelime başına soru listesi
+const DZS_YRD = /^(has|have|had|do|does|did|will|can|could|should|would|may|might|must|is|are|am|was|were|shall)(n't)?$/;
+function dzSorular(gr) {
+  const L = x => String(x || '').toLowerCase().replace(/[’]/g, "'").trim();
+  // tek başına yardımcı fiil: ardından (yalnız özne/zarf aradan) asıl fiil gelir → Had the archive been…, Why has the study attracted…
+  const yalnizYrd = gi => { if (gr[gi][0] !== 'V' || !DZS_YRD.test(L(gr[gi][1]))) return false;
+    for (let j = gi + 1; j < gr.length; j++) { const r = gr[j][0]; if (r === 'V') return true; if (!/^(S|nasil|T|ek|soru)$/.test(r)) return false; } return false; };
+  // ettirgen: had/have/get + nesne + V3 → We had the kitchen painted
+  const ettirgen = gi => gi >= 2 && gr[gi][0] === 'V' && /^(\w+ed|done|made|cut|built|taken|written|sent)$/.test(L(gr[gi][1]).split(' ')[0]) && gr[gi - 1][0] === 'O' && gr[gi - 2][0] === 'V' && /^((am|is|are|was|were|'m|'re|'s) )?(had|have|has|get|gets|got|having|getting)$/.test(L(gr[gi - 2][1]));
+  const ettirgenYrd = gi => gi + 2 < gr.length && ettirgen(gi + 2);
+  // her fiil en yakın kullanılmamış özneyi alır (The candidate that I interviewed was … → was: candidate)
+  const kisiler = [], yigin = []; let sonS = null;
+  gr.forEach((a, gi) => {
+    if (a[0] === 'S') { yigin.push(a); sonS = a; return; }
+    if (a[0] !== 'V' || yalnizYrd(gi) || ettirgenYrd(gi)) return;
+    const once = gr[gi - 1], ilgi = once && once[0] === 'baglac' && /^(who|which|that)$/.test(L(once[1]));
+    const kalipOnce = gr.slice(0, gi).find(x => x[0] === 'kalip' && /(wish|high time|if only|would rather|'d rather|’d rather|had better|'d better|as if|as though)/i.test(x[1]));
+    if (kalipOnce && !gr.slice(gr.indexOf(kalipOnce), gi).some(x => x[0] === 'baglac')) { if (yigin.length) yigin.pop(); kisiler[gi] = 'kalip'; return; }
+    if (once && once[0] === 'kalip' && /^(let's|let us)$/i.test(L(once[1]))) { kisiler[gi] = 'let'; return; }
+    const sIt = yigin.length && L(yigin[yigin.length - 1][1]) === 'it', sonra = gr[gi + 1];
+    if (sIt && /^(is|was)\b/.test(L(a[1])) && sonra && sonra[0] === 'baglac' && /^(that|who)$/.test(L(sonra[1]))) { yigin.pop(); kisiler[gi] = 'vurgu'; return; }
+    const emir = gr.slice(0, gi).every(x => /^(kalip|ek|nasil|T|baglac)$/.test(x[0])), lutfen = once && once[0] === 'kalip' && /please/i.test(once[1]);
+    if (ilgi && !yigin.length) kisiler[gi] = 3;
+    else if (yigin.length) { const o = yigin.pop(); kisiler[gi] = dzKisi(o[1], o[2]); }
+    else if (emir || lutfen) kisiler[gi] = 0;
+    else kisiler[gi] = sonS ? dzKisi(sonS[1], sonS[2]) : 3;
+  });
+  // fiilin zamanını belirleyen önceki yardımcı (Did you enjoy → did enjoy)
+  const yrd = gi => { for (let j = gi - 1; j >= 0; j--) { const r = gr[j][0]; if (r === 'baglac') return ''; if (r === 'V') return yalnizYrd(j) ? L(gr[j][1]) : ''; if (r === 'soru') { const m = L(gr[j][1]).match(/\b(do|does|did|will|can|could|should|must|have|has|had|is|are|am|was|were|would|may|might|shall)(n't)?$/); if (m) return m[0]; } } return ''; };
+  const out = [], yerRol = { 'NEREDE?': 'P', 'NEREYE?': 'P', 'NEREDEN?': 'P', 'NE ZAMAN?': 'T', 'KİMİNLE?': 'nasil', 'NE İLE?': 'nasil', 'KİMİN İÇİN?': 'ek' };
+  gr.forEach((a, gi) => {
+    const n = String(a[1] || '').split(/\s+/).filter(Boolean).length, tr = /^\(.*\)$|^—$/.test(a[2] || '') ? '' : (a[2] || '');
+    const bas = (soru, rol = a[0]) => { for (let j = 0; j < n; j++) out.push({ gi, rol, soru, tr: '' }); };
+    if (yalnizYrd(gi) || ettirgenYrd(gi)) return bas('YARDIMCI FİİL', 'soru');
+    let sr;
+    if (ettirgen(gi)) { const y = L(gr[gi - 2][1]), k = kisiler[gi] != null ? kisiler[gi] : 3; sr = 'NE ' + (/ing$/.test(y) ? (/^(was|were)\b/.test(y) ? ['YAPTIRIYORDUM', 'YAPTIRIYORDUN', 'YAPTIRIYORDU', 'YAPTIRIYORDUK', 'YAPTIRIYORDUNUZ', 'YAPTIRIYORLARDI'] : ['YAPTIRIYORUM', 'YAPTIRIYORSUN', 'YAPTIRIYOR', 'YAPTIRIYORUZ', 'YAPTIRIYORSUNUZ', 'YAPTIRIYORLAR']) : /^(had|got)$/.test(y) ? ['YAPTIRDIM', 'YAPTIRDIN', 'YAPTIRDI', 'YAPTIRDIK', 'YAPTIRDINIZ', 'YAPTIRDILAR'] : ['YAPTIRIRIM', 'YAPTIRIRSIN', 'YAPTIRIR', 'YAPTIRIRIZ', 'YAPTIRIRSINIZ', 'YAPTIRIRLAR'])[Math.max(1, k | 0) - 1] + '?'; }
+    else if (a[0] === 'O' && gi > 0 && gr[gi - 1][0] === 'V' && /^(cost|costs|weigh|weighs|weighed|lasts|lasted|measures|measured)$/.test(L(gr[gi - 1][1]).split(' ').pop())) sr = 'NE KADAR?';
+    else { const ya = a[0] === 'V' ? yrd(gi) : '', op = {};
+      if (a[0] === 'V' && gi >= 2 && /^(O|S)$/.test(gr[gi - 1][0]) && gr[gi - 2][0] === 'V' && /^(help|helps|helped|make|makes|made|let|lets|watch|watched|see|saw|hear|heard|feel|felt|notice|noticed)$/.test(L(gr[gi - 2][1]).split(' ').pop()) && /^[a-z]+$/.test(L(a[1]).split(' ')[0]) && !/(ed|ing)$/.test(L(a[1]).split(' ')[0])) op.yalin = 1;   // helped them pull off (yalın mastar)
+      if (a[0] === 'V') for (let j = gi - 1; j >= 0 && gr[j][0] !== 'baglac' && !(gr[j][0] === 'V' && !yalnizYrd(j)); j--) if (/^(ek|T|nasil)$/.test(gr[j][0]) && /^(never|not)\b/.test(L(gr[j][1]))) op.olumsuz = 1;   // Never before have I …
+      if (a[0] === 'V') { for (let j = gi - 1; j >= 0; j--) { const r = gr[j][0], x = L(gr[j][1]);
+          if (r === 'V' && !yalnizYrd(j)) { if (j > 0 && gr[j + 1] && gr[j + 1][0] === 'baglac' && /^that$/.test(L(gr[j + 1][1])) && /^(suggest|suggests|suggested|recommend|recommends|recommended|insist|insists|insisted|demand|demands|demanded|propose|proposed|require|required|request|requested|ask|asked)$/.test(x.split(' ').pop())) op.dilek = 1; break; }
+          if (r === 'baglac' || r === 'kalip') { if (/^(if|even if|as long as|in case)$/.test(x)) op.kosul = 1; if (/^unless$/.test(x)) op.kosul = 2; if (/^that$/.test(x)) continue; break; } } }
+      sr = dzSoru(a[0], ya && !/^(do|does)$/.test(ya) ? ya + ' ' + a[1] : a[1], a[2], a[0] === 'V' ? (kisiler[gi] != null ? kisiler[gi] : 3) : 3, op); }
+    if (a[0] === 'O' && /^(NEYİ|NEYE)\?$/.test(sr) && gi > 0 && gr[gi - 1][0] === 'V' && /^(\w+ )?(have|has|had|have got|has got)$/.test(L(gr[gi - 1][1])) && (/^(will|'ll) have$/.test(L(gr[gi - 1][1])) || / (var|yok|vardı|yoktu|varsa)[a-zçğıöşü]*$|^(var|yok)/.test(' ' + L(gr[gi - 1][2])))) sr = 'NE?';   // has a big collection (var)
+    if (a[0] === 'T' && /^for\b/.test(L(a[1])) && /(d[ıiuü]r|t[ıiuü]r)$/.test(L(a[2]))) sr = 'NE ZAMANDIR?';   // for five years = beş yıldır
+    const ay = dzAyir(a[0], a[1]);
+    for (let j = 0; j < n; j++) { const b = ay.filter(x => j >= x.i).pop(); out.push(b ? { gi: gi + 0.5, rol: yerRol[b.soru] || a[0], soru: b.soru, tr: '' } : { gi, rol: a[0], soru: sr, tr }); }
+  });
+  return out;
 }
 function ckSorular(R) {
   if (R.ckSoru !== undefined) return R.ckSoru;
   R.ckSoru = null;
   if (!R || R.tip !== 'kur' || !R.s || R.savM || !(R.hedef && R.hedef.tur === 'kelime')) return null;
   const dz = dizilisHazir(R.s); if (!dz) return null;
-  const out = [], gr = dz.split('¦').map(q => q.split('§')), kisiAl = gi => { for (let j = gi; j >= 0; j--) if (gr[j][0] === 'S') return dzKisi(gr[j][1], gr[j][2]);
-    if (gr[gi][0] === 'V' && gr.slice(0, gi).every(a => /^(kalip|ek|nasil|T)$/.test(a[0]))) return 0;   // öznesiz emir
-    const o = gr.find(a => a[0] === 'S'); return o ? dzKisi(o[1], o[2]) : 3; },
-    yrd = gi => { let j = gi - 1; while (j >= 0 && gr[j][0] !== 'soru' && gr[j][0] !== 'baglac' && !(gr[j][0] === 'V' && !yalnizYrd(j)) && !(gr[j][0] === 'V' && yalnizYrd(j))) j--; if (j < 0 || !(gr[j][0] === 'soru' || yalnizYrd(j))) return ''; const m = String(gr[j][1]).toLowerCase().match(/\b(do|does|did|will|can|could|should|must|have|has|had|is|are|am|was|were|would|may|might|shall)\b(n't)?$/); return m ? m[0] : ''; };
-  const yalnizYrd = gi => { if (gr[gi][0] !== 'V' || !/^(has|have|had|do|does|did|will|can|could|should|would|may|might|must|is|are|am|was|were|shall)(n't)?$/i.test(String(gr[gi][1]).trim())) return false;
-    for (let j = gi + 1; j < gr.length && gr[j][0] !== 'baglac'; j++) if (gr[j][0] === 'V') return true; return false; };
-  gr.forEach((a, gi) => { if (yalnizYrd(gi)) { const n = String(a[1]).split(/\s+/).filter(Boolean).length; for (let j = 0; j < n; j++) out.push({ gi, rol: 'soru', soru: 'YARDIMCI FİİL', tr: '' }); return; }
-    const n = String(a[1] || '').split(/\s+/).filter(Boolean).length, tr = /^\(.*\)$|^—$/.test(a[2] || '') ? '' : (a[2] || ''), ya = a[0] === 'V' ? yrd(gi) : '', sr = dzSoru(a[0], ya && !/^(do|does)$/.test(ya) ? ya + ' ' + a[1] : a[1], a[2], kisiAl(gi)), ay = dzAyir(a[0], a[1]);
-    const yerRol = { 'NEREDE?': 'P', 'NEREYE?': 'P', 'NEREDEN?': 'P', 'NE ZAMAN?': 'T', 'KİMİNLE?': 'nasil', 'NE İLE?': 'nasil', 'KİMİN İÇİN?': 'ek' };
-    for (let j = 0; j < n; j++) { const b = ay.filter(x => j >= x.i).pop(); out.push(b ? { gi: gi + 0.5, rol: yerRol[b.soru] || a[0], soru: b.soru, tr: '' } : { gi, rol: a[0], soru: sr, tr }); } });
+  const out = dzSorular(dz.split('¦').map(q => q.split('§')));
   if (out.length !== hedefDizi(R).length) return null;
   R.ckSoru = out; return out;
 }
