@@ -9374,7 +9374,7 @@ function carkSifirla(R, T) { kolaySifirla(R, T); Object.assign(CK, { surukle: fa
 function ckGeo(T) {   // çember parça sayısına göre: az parça → küçük, toplu çember (başparmak kısa yolla gezer)
   const A = ylAlan(T), lst = YL.items.length ? YL.items : null, n = lst ? lst.length : 6;
   const cevre = lst ? lst.reduce((s, it) => s + Math.max(it.b ? it.b.w : 70, it.b ? it.b.h : 70) + 14, 0) : n * 84;
-  const enAz = ckHarfR(T) * 2.3, r = clamp(cevre / (Math.PI * 2), enAz, Math.min(A.w * 0.4, A.h * 0.34));
+  const enAz = ckHarfR(T) * (G.R && ckSorular(G.R) ? 3.3 : 2.3), r = clamp(cevre / (Math.PI * 2), enAz, Math.min(A.w * 0.4, A.h * 0.34));
   const cy = Math.min(A.y + A.h * 0.6, A.y + A.h - r * 0.92 - ckHarfR(T) - 16);
   return { A, cx: A.x + A.w / 2, cy, r };
 }
@@ -9415,6 +9415,8 @@ const DZ_CEKIM = {
   gelecek: ['YAPACAĞIM', 'YAPACAKSIN', 'YAPACAK', 'YAPACAĞIZ', 'YAPACAKSINIZ', 'YAPACAKLAR'],
   gereklilik: ['YAPMALIYIM', 'YAPMALISIN', 'YAPMALI', 'YAPMALIYIZ', 'YAPMALISINIZ', 'YAPMALILAR'],
   mis: ['YAPMIŞTIM', 'YAPMIŞTIN', 'YAPMIŞTI', 'YAPMIŞTIK', 'YAPMIŞTINIZ', 'YAPMIŞLARDI'],
+  yapamaz: ['YAPAMAM', 'YAPAMAZSIN', 'YAPAMAZ', 'YAPAMAYIZ', 'YAPAMAZSINIZ', 'YAPAMAZLAR'],
+  sart: ['YAPARDIM', 'YAPARDIN', 'YAPARDI', 'YAPARDIK', 'YAPARDINIZ', 'YAPARLARDI'],
   yeter: ['YAPABİLİRİM', 'YAPABİLİRSİN', 'YAPABİLİR', 'YAPABİLİRİZ', 'YAPABİLİRSİNİZ', 'YAPABİLİRLER'],
   durum: ['NASILIM?', 'NASILSIN?', 'NASIL?', 'NASILIZ?', 'NASILSINIZ?', 'NASILLAR?']
 };
@@ -9427,20 +9429,44 @@ function dzKisi(en, tr) {   // öznenin kişisi
 function dzSoru(rol, en, tr, k = 3) {
   const ck = (z, soru = true) => soru ? 'NE ' + DZ_CEKIM[z][k - 1] + '?' : DZ_CEKIM[z][k - 1];
   const e = String(en || '').toLowerCase().replace(/[’]/g, "'"), t = String(tr || '').toLocaleLowerCase('tr').replace(/\([^)]*\)/g, ' ').trim(), son = t.split(/\s+/).pop() || '';
-  const sonEn = e.split(/\s+/).pop(), kisi = DZ_KISI.test(e) || e.split(/\s+/).length <= 3 && (DZ_KISI.test(sonEn) || DZ_KISI.test(sonEn.replace(/s$/, ''))) || /^(my|your|his|her|our|their)$/.test(e.split(/\s+/)[0]) && /^(babam|annem|ablam|abim|kardeşim|arkadaşım)/.test(t);
-  const belirsiz = /(ists?|ians?|ees?|ers?|ors?|ants?|ents?|ics)$/.test(sonEn) || /^[A-Z]/.test(String(en).split(/\s+/).pop()) && String(en).split(/\s+/).length === 1 && !/^(It|This|That|These|Those|There)$/.test(en);
-  const isim = /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]+$/.test(String(en).trim()) && t === e && !/^(it|this|that)$/.test(e);
+  const sonEn = e.split(/\s+/).pop(), kisi = DZ_KISI.test(e) || e.split(/\s+/).length <= 3 && (DZ_KISI.test(sonEn) || DZ_KISI.test(sonEn.replace(/s$/, ''))) || /^(my|your|his|her|our|their)$/.test(e.split(/\s+/)[0]) && /^(babam|annem|ablam|abim|kardeşim|arkadaşım|baban|annen|babası|annesi)$/.test(t) || /^[A-Z][a-z]+ and [A-Z][a-z]+$/.test(String(en).trim());
+  const belirsiz = /(ists?|ians?|ees?|ers?|ors?|ants?|ents?|ics)$/.test(sonEn);
+  const isim = /^[A-ZÇĞİÖŞÜ][a-zçğıöşü]+$/.test(String(en).trim()) && t.replace(/['’].*$/, '') === e && !/^(it|this|that)$/.test(e);
   if (rol === 'S') return kisi || isim ? 'KİM?' : /^(it|this|that|these|those|there|everything|something|nothing)$/.test(e) ? 'NE?' : belirsiz ? 'KİM? / NE?' : 'NE?';
   if (rol === 'V') {
-    const w = e.split(/\s+/);
-    if (/^(am|is|are|was|were|'m|'re|'s|be|been)$/.test(w[0]) && !w.some(x => /ing$/.test(x)) && !/(yor|acak|ecek|acağ|eceğ)/.test(t)) return ck('durum', false);
-    if (/^(will|'ll|won't)\b/.test(e) || /^(am|is|are) going to\b/.test(e) || /(acak|ecek|acağ|eceğ)/.test(son)) return ck('gelecek');
-    if (/yor/.test(son) || w.some(x => /ing$/.test(x)) && /^(am|is|are|'m|'re|'s)$/.test(w[0])) return ck('simdi');
-    if (/^(should|must|have to|has to|mustn't|shouldn't)\b/.test(e) || /(malı|meli)/.test(son)) return ck('gereklilik');
-    if (/^(had to|has to|have to)\b/.test(e)) return ck(/^had/.test(e) ? 'gecmis' : 'gereklilik');
-    if (/^had\b/.test(e) || /(mış|miş|muş|müş)/.test(son)) return ck('mis');
-    if (/^(can|could|can't|couldn't|cannot|may|might)\b/.test(e)) return ck('yeter');
-    if (/(d|t)(ı|i|u|ü)(m|n|k|nız|niz|nuz|nüz|lar|ler)?$/.test(son) || /^(did|didn't|was|were)\b/.test(e) || /^\w+ed$/.test(w[0])) return ck('gecmis');
+    const w = e.split(/\s+/), ingVar = w.some(x => /ing$/.test(x) && x.length > 4);
+    if (/^there\b/.test(e)) return /^there (will|'ll)\b/.test(e) ? 'NE OLACAK?' : /^there (was|were|has been|have been|had been|used)\b/.test(e) ? 'NE VARDI?' : 'NE VAR?';
+    const KATILIM = /^(\w+ed|made|done|built|written|given|taken|seen|known|found|held|sold|told|caught|bought|brought|sent|spent|paid|kept|left|lost|shown|grown|thrown|stolen|broken|chosen|driven|eaten|drunk|forgotten|hidden|spoken|worn|torn|won|understood|taught|thought|felt|heard|read|cut|put|set|hit|hurt|shut|run|begun|drawn|known|born|bitten|fallen|forbidden|forgiven|frozen|risen|shaken|woken|withdrawn|undertaken|overcome|overlooked)$/;
+    const eyi = w.findIndex(x => /^(am|is|are|was|were|be|been|being|isn't|aren't|wasn't|weren't)$/.test(x)), sonraki = eyi >= 0 ? w.slice(eyi + 1).filter(x => !/(ly|not|never|always|already|also|still|often|carefully)$/.test(x))[0] : null;
+    if (sonraki && KATILIM.test(sonraki) && /(ıl|il|ul|ül|[aeıioöuü]n)(ır|ir|ur|ür|dı|di|du|dü|mış|miş|muş|müş|ma|me|acak|ecek|abil|ebil|mak|mek|ıyor|iyor|uyor|üyor)/.test(son) && (!/(l[ıiuü]|s[ıiuü]z)(d[ıiuü]r)?$/.test(son) || /m[ae]l[ıi](d[ıi]r)?$/.test(son))) {
+      if (/^(will|'ll|shall)\b/.test(e)) return 'NE YAPILACAK?';
+      if (/^(must|should|ought|has to|have to|needs to|need to)\b/.test(e)) return 'NE YAPILMALI?';
+      if (/^(can|could|may|might)\b/.test(e)) return 'NE YAPILABİLİR?';
+      if (/\bbeing\b/.test(e)) return 'NE YAPILIYOR?';
+      if (/^(was|were|wasn't|weren't|had|has|have|did)\b/.test(e) || /\bbeen\b/.test(e)) return 'NE YAPILDI?';
+      return 'NE YAPILIR?';
+    }
+    if (k === 0) return 'NE YAPMALISIN?';   // öznesiz emir cümlesi: Turn left → NE YAPMALISIN?
+    if (/^(will|'ll|won't|shall)\b/.test(e) || /^(am|is|are|'m|'re|'s) going to\b/.test(e)) return ck('gelecek');
+    if (/^(would|'d|wouldn't)\b/.test(e)) return ck('sart');
+    if (/^(can't|cannot|couldn't|can not)\b/.test(e)) return ck('yapamaz');
+    if (/^(can|could|may|might|be able to)\b/.test(e)) return ck('yeter');
+    if (/^had to\b/.test(e)) return ck('gecmis');
+    if (/^(should|shouldn't|must|mustn't|ought to|have to|has to|need to|needs to)\b/.test(e)) return ck('gereklilik');
+    if (/^had\b/.test(e) && w.length > 1) return ck('mis');
+    if (/^(did|didn't|used to)\b/.test(e)) return ck('gecmis');
+    if (/^(have|has|haven't|hasn't|'ve|'s)\b/.test(w[0]) && w.length > 1 && !/^(to|got)$/.test(w[1])) return ck('gecmis');
+    if (/^(am|is|are|was|were|'m|'re|'s|be|been|isn't|aren't|wasn't|weren't)$/.test(w[0])) {
+      if (ingVar && /yor/.test(t)) return ck(/^(was|were|wasn't|weren't)$/.test(w[0]) ? 'gecmis' : 'simdi');
+      if (/^(a|an|the|my|your|his|her|our|their|this|that|not a|not an)$/.test(w[1] + (w[1] === 'not' ? ' ' + (w[2] || '') : ''))) return 'NE?';
+      return w.length === 1 ? 'EK FİİL (' + w[0] + ')' : ck('durum', false);
+    }
+    if (/(acak|ecek|acağ|eceğ)/.test(son)) return ck('gelecek');
+    if (/yor/.test(son)) return ck('simdi');
+    if (/(malı|meli)/.test(son)) return ck('gereklilik');
+    if (/(mış|miş|muş|müş)/.test(son)) return ck('mis');
+    const DUZENSIZ = /^(went|gave|saw|came|took|made|said|told|got|had|bought|brought|thought|found|left|felt|kept|met|ran|sat|stood|wrote|ate|drank|began|broke|chose|drove|fell|flew|forgot|knew|lost|paid|sold|sent|spent|spoke|swam|taught|understood|woke|won|wore|heard|held|built|caught|became|did|was|were|grew|threw|rode|sang|slept|hid|bit|fought|led|meant|lay|rose|shook|stole|struck|tore|drew)$/;
+    if (/(d|t)(ı|i|u|ü)(m|n|k|nız|niz|nuz|nüz|lar|ler)?$/.test(son) || DUZENSIZ.test(w[0]) || /^\w+ed$/.test(w[0])) return ck('gecmis');
     return ck('genis');
   }
   if (rol === 'O' && (/^(me|him|her|us|them|you)$/.test(e) || kisi)) return /(bana|sana|ona|bize|size|onlara|[aeıi]?[ae])$/.test(son) && !/(n[ıiuü])$/.test(son) ? 'KİME?' : /[dt][ae]n$/.test(son) ? 'KİMDEN?' : /(y?l[ae])$/.test(son) ? 'KİMİNLE?' : 'KİMİ?';
@@ -9454,14 +9480,42 @@ function dzSoru(rol, en, tr, k = 3) {
   if (rol === 'kalip') return 'KALIP';
   return '';
 }
+// grup içinde gömülü yer / zaman / kiminle ifadesi ayrı soru olur: "camping | near the lake" → NE? | NEREDE?
+// (yalnız -ing ya da to + fiil öbeklerinde; "the meaning of this word", "putting on" gibi tamlama/deyimler bölünmez)
+const DZ_SORU_ZAMAN = /^(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays|january|february|march|april|may|june|july|august|september|october|november|december|morning|mornings|afternoon|evening|evenings|night|weekend|weekends|summer|winter|spring|autumn|noon|midnight|breakfast|lunch|dinner|class|school|work|\d.*|the (morning|afternoon|evening|night|weekend|summer|winter|spring|autumn|holidays?|break|meeting|lesson|class|match|game|party|concert|film|movie|exam|end|beginning|day|week|month|year|past|future)|a (while|moment|minute|week|month|year))\b/;
+const DZ_SORU_YER = /^(the |a |an |my |your |his |her |our |their |this |that )?(\w+ )?(station|office|beach|cinema|school|park|gym|market|city|country|airport|hospital|library|museum|shop|shops|store|home|restaurant|cafe|café|bank|hotel|zoo|theatre|theater|stadium|pool|sea|lake|river|mountains?|village|town|centre|center|church|mosque|garden|kitchen|class|classroom|party|concert|doctor|dentist|seaside|countryside|island|forest|camp|farm|university|college|work|bed|London|Paris|Istanbul|İstanbul|Ankara|Izmir|İzmir|America|England|Turkey|Germany|Italy|Spain|France|Japan)\b/;
+function dzAyir(rol, en) {
+  if (!/^(O|S|ek)$/.test(rol)) return [];
+  const w = String(en).split(/\s+/).filter(Boolean), lw = w.map(x => x.toLowerCase());
+  if (/^(according|being|looking|depending|regarding|concerning|including)$/.test(lw[0])) return [];
+  const fiilli = (i) => lw.slice(0, i).some(x => /ing$/.test(x) && x.length > 4) || lw[0] === 'to' || (lw[0] === 'about' || lw[0] === 'for') && /ing$/.test(lw[1] || '');
+  for (let i = 1; i < lw.length - 1; i++) {
+    const p = lw[i], ard = lw.slice(i + 1).join(' '), bel = /^(the|a|an|my|your|his|her|its|our|their|this|that|these|those|us|me|him|them|you|[A-Z])/.test(w[i + 1]) || /^(the|a|an|my|your|his|her|our|their|this|that|us|me|him|them|you)\b/.test(ard);
+    if (!fiilli(i) || !bel) continue;
+    if (/^(in|at|near|under|behind|inside|outside|around|across|through|beside|above|below|by)$/.test(p) && p !== 'by') return [{ i, soru: /^(in|at)$/.test(p) && DZ_SORU_ZAMAN.test(ard) ? 'NE ZAMAN?' : 'NEREDE?' }];
+    if (/^(to|into|towards)$/.test(p) && lw[0] !== 'to' && DZ_SORU_YER.test(w.slice(i + 1).join(' '))) return [{ i, soru: 'NEREYE?' }];
+    if (p === 'from' && !/^(us|me|him|her|them|you)$/.test(lw[i + 1])) return [{ i, soru: 'NEREDEN?' }];
+    if (/^(before|after|during)$/.test(p) && DZ_SORU_ZAMAN.test(ard)) return [{ i, soru: 'NE ZAMAN?' }];
+    if (p === 'with') return [{ i, soru: /^(us|me|him|her|them|you|my|his|her|our|their)\b/.test(ard) || DZ_KISI.test(ard) ? 'KİMİNLE?' : 'NE İLE?' }];
+    if (p === 'for' && /^(us|me|him|her|them|you|the family|my family|children|people|the children|everyone)\b/.test(ard)) return [{ i, soru: 'KİMİN İÇİN?' }];
+  }
+  return [];
+}
 function ckSorular(R) {
   if (R.ckSoru !== undefined) return R.ckSoru;
   R.ckSoru = null;
   if (!R || R.tip !== 'kur' || !R.s || R.savM || !(R.hedef && R.hedef.tur === 'kelime')) return null;
   const dz = dizilisHazir(R.s); if (!dz) return null;
-  const out = [], gr = dz.split('¦').map(q => q.split('§')), kisiAl = gi => { for (let j = gi; j >= 0; j--) if (gr[j][0] === 'S') return dzKisi(gr[j][1], gr[j][2]); const o = gr.find(a => a[0] === 'S'); return o ? dzKisi(o[1], o[2]) : 3; };
-  gr.forEach((a, gi) => { const n = String(a[1] || '').split(/\s+/).filter(Boolean).length, tr = /^\(.*\)$|^—$/.test(a[2] || '') ? '' : (a[2] || ''), sr = dzSoru(a[0], a[1], a[2], kisiAl(gi));
-    for (let j = 0; j < n; j++) out.push({ gi, rol: a[0], soru: sr, tr }); });
+  const out = [], gr = dz.split('¦').map(q => q.split('§')), kisiAl = gi => { for (let j = gi; j >= 0; j--) if (gr[j][0] === 'S') return dzKisi(gr[j][1], gr[j][2]);
+    if (gr[gi][0] === 'V' && gr.slice(0, gi).every(a => /^(kalip|ek|nasil|T)$/.test(a[0]))) return 0;   // öznesiz emir
+    const o = gr.find(a => a[0] === 'S'); return o ? dzKisi(o[1], o[2]) : 3; },
+    yrd = gi => { let j = gi - 1; while (j >= 0 && gr[j][0] !== 'soru' && gr[j][0] !== 'baglac' && !(gr[j][0] === 'V' && !yalnizYrd(j)) && !(gr[j][0] === 'V' && yalnizYrd(j))) j--; if (j < 0 || !(gr[j][0] === 'soru' || yalnizYrd(j))) return ''; const m = String(gr[j][1]).toLowerCase().match(/\b(do|does|did|will|can|could|should|must|have|has|had|is|are|am|was|were|would|may|might|shall)\b(n't)?$/); return m ? m[0] : ''; };
+  const yalnizYrd = gi => { if (gr[gi][0] !== 'V' || !/^(has|have|had|do|does|did|will|can|could|should|would|may|might|must|is|are|am|was|were|shall)(n't)?$/i.test(String(gr[gi][1]).trim())) return false;
+    for (let j = gi + 1; j < gr.length && gr[j][0] !== 'baglac'; j++) if (gr[j][0] === 'V') return true; return false; };
+  gr.forEach((a, gi) => { if (yalnizYrd(gi)) { const n = String(a[1]).split(/\s+/).filter(Boolean).length; for (let j = 0; j < n; j++) out.push({ gi, rol: 'soru', soru: 'YARDIMCI FİİL', tr: '' }); return; }
+    const n = String(a[1] || '').split(/\s+/).filter(Boolean).length, tr = /^\(.*\)$|^—$/.test(a[2] || '') ? '' : (a[2] || ''), ya = a[0] === 'V' ? yrd(gi) : '', sr = dzSoru(a[0], ya && !/^(do|does)$/.test(ya) ? ya + ' ' + a[1] : a[1], a[2], kisiAl(gi)), ay = dzAyir(a[0], a[1]);
+    const yerRol = { 'NEREDE?': 'P', 'NEREYE?': 'P', 'NEREDEN?': 'P', 'NE ZAMAN?': 'T', 'KİMİNLE?': 'nasil', 'NE İLE?': 'nasil', 'KİMİN İÇİN?': 'ek' };
+    for (let j = 0; j < n; j++) { const b = ay.filter(x => j >= x.i).pop(); out.push(b ? { gi: gi + 0.5, rol: yerRol[b.soru] || a[0], soru: b.soru, tr: '' } : { gi, rol: a[0], soru: sr, tr }); } });
   if (out.length !== hedefDizi(R).length) return null;
   R.ckSoru = out; return out;
 }
@@ -9548,9 +9602,29 @@ function carkSurukle(x, y) {
   if (CK.yol.length && G.t - CK.izT > 0.035) { CK.izT = G.t; sparkBurst(x, y, ckRenk(CK.akis), 1 + (CK.akis >= 4 ? 1 : 0), 70, 0.35, 'streak', 0); }
 }
 function carkBirak() { const u = CK.ust; CK.ust = null; if (u && G.R && u.K.txt !== dizSiradaki(G.R)) ckKop(u); CK.surukle = false; if (CK.yol.length) CK.tekHamle = false; CK.yol = []; CK.adim = 0; }
+function ckSoruAktif(R) { const sq = R && R.diz && ckSorular(R), si = sq ? dizSiradakiIndeks(R) : -1; return sq && si >= 0 && yilanAcik(R) && !dizTamamMi(R) ? sq[si] : null; }
+function ckSoruCiz(T) {
+  const R = G.R, q = ckSoruAktif(R); if (!q) return;
+  const g = ckGeo(T), A = g.A, sq = ckSorular(R), si = dizSiradakiIndeks(R);
+   // ortada soru; üstünde dizilen kelimeler (rol rengiyle), altında grubun Türkçesi
+      const rl = DZ_ROL[q.rol] || DZ_ROL.ek, ic = g.r - ckHarfR(T) * 0.55;
+      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      const sig = (txt, f, w, y, col, max, zemin) => { ctx.font = `${w} ${f}px ${FONT}`; const tw = ctx.measureText(txt).width; if (tw > max) { f = Math.max(11, Math.floor(f * max / tw)); ctx.font = `${w} ${f}px ${FONT}`; } if (zemin) { const tw2 = ctx.measureText(txt).width; ctx.save(); ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(4,20,48,.62)'; rr(ctx, g.cx - tw2 / 2 - f * 0.35, y - f * 0.62, tw2 + f * 0.7, f * 1.24, f * 0.5); ctx.fill(); ctx.restore(); } ctx.lineWidth = Math.max(3, f * 0.18); ctx.strokeStyle = 'rgba(4,20,48,.8)'; ctx.strokeText(txt, g.cx, y); ctx.fillStyle = col; ctx.fillText(txt, g.cx, y); return f; };
+      const nab = 1 + 0.04 * Math.sin(G.t * 4);
+      ctx.save(); ctx.translate(g.cx, g.cy); ctx.scale(nab, nab); ctx.translate(-g.cx, -g.cy); ctx.shadowColor = rl[2]; ctx.shadowBlur = 14;
+      const f1 = sig(q.soru, Math.round(clamp(ic * 0.5, 22, 38)), 900, g.cy, rl[2], ic * 1.7); ctx.restore();
+      if (q.tr) sig('“' + q.tr + '”', Math.round(clamp(ic * 0.26, 14, 20)), 700, g.cy + f1 * 0.95, 'rgba(232,251,255,.95)', ic * 1.9, true);
+      const dolu = R.diz.yuva.slice(0, si).filter(Boolean);
+      if (dolu.length) { let f = Math.round(clamp(ic * 0.19, 11, 17)); ctx.font = `800 ${f}px ${FONT}`; const bosl = ctx.measureText(' ').width;
+        let tw = dolu.reduce((a, k) => a + ctx.measureText(k.txt).width, 0) + bosl * (dolu.length - 1); const mx = ic * 1.7; if (tw > mx) { f = Math.max(10, Math.floor(f * mx / tw)); ctx.font = `800 ${f}px ${FONT}`; tw = dolu.reduce((a, k) => a + ctx.measureText(k.txt).width, 0) + ctx.measureText(' ').width * (dolu.length - 1); }
+        let x = g.cx - tw / 2; const y = g.cy - f1 * 0.95; ctx.fillStyle = 'rgba(4,20,48,.62)'; rr(ctx, x - f * 0.4, y - f * 0.65, tw + f * 0.8, f * 1.3, f * 0.5); ctx.fill(); ctx.textAlign = 'left'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(4,20,48,.8)';
+        R.diz.yuva.slice(0, si).forEach((k, i) => { if (!k) return; const c = (DZ_ROL[sq[i].rol] || DZ_ROL.ek)[2], w = ctx.measureText(k.txt).width; ctx.strokeText(k.txt, x, y); ctx.fillStyle = c; ctx.fillText(k.txt, x, y); x += w + ctx.measureText(' ').width; }); }
+      ctx.restore();
+      if (!dolu.length && D && D.ilkCumle) { const hy = g.cy - g.r * 0.92 - ckHarfR(T) - 16; ctx.save(); ctx.font = `700 ${Math.round(clamp(A.w * 0.045, 13, 17))}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(232,251,255,.9)'; ctx.strokeStyle = 'rgba(4,20,48,.6)'; ctx.lineWidth = 4; const s2 = tt('Parmağını kaldırmadan') + ' ' + tt('sırayla kaydır 👆'); ctx.strokeText(s2, g.cx, hy); ctx.fillText(s2, g.cx, hy); ctx.restore(); }
+}
 function carkCiz(T, t, kat) {
   const g = ckGeo(T), A = g.A, b = YL.b, hw = Math.min(A.w * 0.24, 100);
-  if (kat === 'ust') { carkIpCiz(); ckIpucuCiz(T, t); ckKarCiz(T, t); return; }
+  if (kat === 'ust') { ckSoruCiz(T); carkIpCiz(); ckIpucuCiz(T, t); ckKarCiz(T, t); return; }
   // çember zemini
   ctx.save(); ctx.beginPath(); ctx.ellipse(g.cx, g.cy, g.r + ckHarfR(T) + 10, (g.r + ckHarfR(T) + 10) * 0.92, 0, 0, 7);
   const zg = ctx.createRadialGradient(g.cx, g.cy, g.r * 0.2, g.cx, g.cy, g.r + ckHarfR(T) + 10); zg.addColorStop(0, 'rgba(120,210,255,.18)'); zg.addColorStop(1, 'rgba(120,210,255,.04)');
@@ -9561,24 +9635,7 @@ function carkCiz(T, t, kat) {
     ebBalikCiz(KO.fx, KO.fy, KO.fyon > 0 ? 0 : Math.PI, b, hw, t, { parla: KO.sevin > 0 ? '#fff6b0' : null }); ctx.restore(); }
   // ortada: dizilen kelime
   const R = G.R; if (R && R.diz) {
-    const sq = ckSorular(R), si = dizSiradakiIndeks(R), q = sq && si >= 0 && yilanAcik(R) && !dizTamamMi(R) ? sq[si] : null;
-    if (q) {   // ortada soru; üstünde dizilen kelimeler (rol rengiyle), altında grubun Türkçesi
-      const rl = DZ_ROL[q.rol] || DZ_ROL.ek, ic = g.r - ckHarfR(T) * 0.55;
-      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-      const sig = (txt, f, w, y, col, max) => { ctx.font = `${w} ${f}px ${FONT}`; const tw = ctx.measureText(txt).width; if (tw > max) { f = Math.max(11, Math.floor(f * max / tw)); ctx.font = `${w} ${f}px ${FONT}`; } ctx.lineWidth = Math.max(3, f * 0.18); ctx.strokeStyle = 'rgba(4,20,48,.8)'; ctx.strokeText(txt, g.cx, y); ctx.fillStyle = col; ctx.fillText(txt, g.cx, y); return f; };
-      const nab = 1 + 0.04 * Math.sin(G.t * 4);
-      ctx.save(); ctx.translate(g.cx, g.cy); ctx.scale(nab, nab); ctx.translate(-g.cx, -g.cy); ctx.shadowColor = rl[2]; ctx.shadowBlur = 14;
-      const f1 = sig(q.soru, Math.round(clamp(ic * 0.5, 22, 38)), 900, g.cy, rl[2], ic * 1.7); ctx.restore();
-      if (q.tr) sig('“' + q.tr + '”', Math.round(clamp(ic * 0.26, 14, 20)), 700, g.cy + f1 * 0.95, 'rgba(232,251,255,.92)', ic * 1.75);
-      const dolu = R.diz.yuva.slice(0, si).filter(Boolean);
-      if (dolu.length) { let f = Math.round(clamp(ic * 0.19, 11, 17)); ctx.font = `800 ${f}px ${FONT}`; const bosl = ctx.measureText(' ').width;
-        let tw = dolu.reduce((a, k) => a + ctx.measureText(k.txt).width, 0) + bosl * (dolu.length - 1); const mx = ic * 1.7; if (tw > mx) { f = Math.max(10, Math.floor(f * mx / tw)); ctx.font = `800 ${f}px ${FONT}`; tw = dolu.reduce((a, k) => a + ctx.measureText(k.txt).width, 0) + ctx.measureText(' ').width * (dolu.length - 1); }
-        let x = g.cx - tw / 2; const y = g.cy - f1 * 0.95; ctx.textAlign = 'left'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(4,20,48,.8)';
-        R.diz.yuva.slice(0, si).forEach((k, i) => { if (!k) return; const c = (DZ_ROL[sq[i].rol] || DZ_ROL.ek)[2], w = ctx.measureText(k.txt).width; ctx.strokeText(k.txt, x, y); ctx.fillStyle = c; ctx.fillText(k.txt, x, y); x += w + ctx.measureText(' ').width; }); }
-      ctx.restore();
-      if (!dolu.length && D && D.ilkCumle) { const hy = g.cy - g.r * 0.92 - ckHarfR(T) - 16; ctx.save(); ctx.font = `700 ${Math.round(clamp(A.w * 0.045, 13, 17))}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(232,251,255,.9)'; ctx.strokeStyle = 'rgba(4,20,48,.6)'; ctx.lineWidth = 4; const s2 = tt('Parmağını kaldırmadan') + ' ' + tt('sırayla kaydır 👆'); ctx.strokeText(s2, g.cx, hy); ctx.fillText(s2, g.cx, hy); ctx.restore(); }
-      return;
-    }
+    if (ckSoruAktif(R)) return;   // soru üst katmanda çizilir (parçaların üstünde okunur)
     const dolu = R.diz.yuva.filter(Boolean).map(k => k.txt), harf = R.hedef && R.hedef.tur === 'harf', s = dolu.join(harf ? '' : ' ');
     if (s) { let f = Math.round(g.r * 0.34); ctx.save(); ctx.font = `800 ${f}px ${FONT}`; const tw = ctx.measureText(s).width; if (tw > g.r * 1.5) { f = Math.max(12, Math.floor(f * g.r * 1.5 / tw)); ctx.font = `800 ${f}px ${FONT}`; }
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(4,20,48,.7)'; ctx.strokeText(s, g.cx, g.cy); ctx.fillStyle = '#fff6c8'; ctx.fillText(s, g.cx, g.cy); ctx.restore(); }
