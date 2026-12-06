@@ -9126,7 +9126,7 @@ function ylItemler(R, T) {
   YL.items = YL.items.filter(it => T.h[it.K.r] && T.h[it.K.r][it.K.c] === it.K && !it.K.kilit);
   const kalan = dizKalan(R), say = {}; kalan.forEach(x => { say[x] = (say[x] || 0) + 1; });
   const var_ = {}; YL.items.forEach(it => { var_[it.K.txt] = (var_[it.K.txt] || 0) + 1; }); if (ebeMod() && EB.tut) var_[EB.tut.K.txt] = (var_[EB.tut.K.txt] || 0) + 1;
-  const li = D ? clamp(D.li | 0, 0, 5) : 0, nT = D && D.ilkCumle ? 0 : (kolayMod() || carkMod()) ? (R.nazik ? 1 : li < 3 ? 1 : 2) : R.nazik ? 2 : Math.round(lerp(3, 6, li / 5)) + (R.tip === 'kur' ? 0 : 1);
+  const li = D ? clamp(D.li | 0, 0, 5) : 0, nT = D && D.ilkCumle ? 0 : carkMod() ? (R.nazik ? 1 : li < 2 ? 2 : li < 4 ? 3 : 4) : kolayMod() ? (R.nazik ? 1 : li < 3 ? 1 : 2) : R.nazik ? 2 : Math.round(lerp(3, 6, li / 5)) + (R.tip === 'kur' ? 0 : 1);
   const tuzakSay = YL.items.filter(it => !say[it.K.txt]).length;
   const kullan = new Set(YL.items.map(it => it.K)); if (ebeMod() && EB.tut) kullan.add(EB.tut.K);
   const ekle = K => {
@@ -9360,11 +9360,14 @@ function yilanDokun(x, y, basili) {
    Parçalar (harf / kelime) bir çember üzerinde. Parmağını kaldırmadan sırayla üstlerinden KAYDIR:
    her doğru parça yerine uçar, arkanda parlayan bir ip çizilir, her adımda bir nota yükselir.
    Kelimeyi tek kaydırışta bitirirsen TEK HAMLE kutlaması. Tek tek dokunmak da olur.
-   Yanlış parçaya girersen ip kopar (yanlış hamle cezası aynı). Süre baskısı, hareketli hedef yok.
+   Yanlış parçaya girersen ip kopar (yanlış hamle cezası aynı). Süre baskısı yok; zor çarkta (ilk cümle ve nazik tur hariç) çember yavaşça döner.
    ===================================================================== */
-const CK = { surukle: false, yol: [], px: 0, py: 0, tekHamle: true, adim: 0, kopT: 0, bos: 0, tekSeri: 0, karT: 0 };
+const CK = { surukle: false, yol: [], px: 0, py: 0, tekHamle: true, adim: 0, kopT: 0, bos: 0, tekSeri: 0, karT: 0, don: 0, donYon: 1, yonT: 5 };
+// ZOR ÇARK (6 Aralık 2026, kullanıcı: "oyun çok basit oldu, biraz zorlaştır"): çark kaydırmadığın sürece yavaşça döner
+// (seviye arttıkça hızlanır, ara sıra yön değiştirir), daha çok tuzak parça, ipucu geç gelir, yanlış parçada bekleme payı kısa.
+function ckZor(R) { return !!(R && !R.nazik && D && !D.ilkCumle); }
 function carkMod() { return dizTarz() === 'cark'; }
-function carkSifirla(R, T) { kolaySifirla(R, T); Object.assign(CK, { surukle: false, yol: [], tekHamle: true, adim: 0, kopT: 0, bos: 0, karT: 0 }); }
+function carkSifirla(R, T) { kolaySifirla(R, T); Object.assign(CK, { surukle: false, yol: [], tekHamle: true, adim: 0, kopT: 0, bos: 0, karT: 0, don: 0, donYon: Math.random() < 0.5 ? -1 : 1, yonT: rnd(4, 7) }); }
 function ckGeo(T) {   // çember parça sayısına göre: az parça → küçük, toplu çember (başparmak kısa yolla gezer)
   const A = ylAlan(T), lst = YL.items.length ? YL.items : null, n = lst ? lst.length : 6;
   const cevre = lst ? lst.reduce((s, it) => s + Math.max(it.b ? it.b.w : 70, it.b ? it.b.h : 70) + 14, 0) : n * 84;
@@ -9392,11 +9395,15 @@ function ckBoyut(T, K) {
 function carkTik(dt, R, T, A) {
   const g = ckGeo(T); CK.kopT = Math.max(0, CK.kopT - dt); CK.karT = Math.max(0, CK.karT - dt);
   if (!CK.surukle && R.diz.faz === 'diz' && !dizTamamMi(R)) CK.bos += dt;
-  if (CK.surukle && CK.ust) { if (CK.ust.K.txt === dizSiradaki(R)) CK.ust = null; else { CK.ustT += dt; if (CK.ustT > 0.45) ckKop(CK.ust); } }
+  if (CK.surukle && CK.ust) { if (CK.ust.K.txt === dizSiradaki(R)) CK.ust = null; else { CK.ustT += dt; if (CK.ustT > (ckZor(R) ? 0.22 : 0.45)) ckKop(CK.ust); } }
   YL.items.forEach(it => { it.b = ckBoyut(T, it.K); if (it.sira == null) it.sira = Math.random(); });
-  if (!CK.surukle) {   // kaydırırken yerler sabit; bırakınca kalanlar çembere eşit dağılır
+  if (!CK.surukle) {   // kaydırırken yerler sabit; bırakınca kalanlar çembere eşit dağılır (zor çarkta çember döner)
+    if (ckZor(R) && R.diz.faz === 'diz' && !dizTamamMi(R)) {
+      const li = clamp(D.li | 0, 0, 5); CK.don += dt * lerp(0.35, 0.75, li / 5) * CK.donYon;
+      CK.yonT -= dt; if (CK.yonT <= 0) { CK.yonT = rnd(3.5, 6.5); if (li >= 2) CK.donYon *= -1; }
+    }
     const lst = YL.items.slice().sort((a, b) => a.sira - b.sira);
-    lst.forEach((it, i) => { const a = -Math.PI / 2 + i * Math.PI * 2 / lst.length; it.hx = g.cx + Math.cos(a) * g.r; it.hy = g.cy + Math.sin(a) * g.r * 0.92; });
+    lst.forEach((it, i) => { const a = -Math.PI / 2 + i * Math.PI * 2 / lst.length + CK.don; it.hx = g.cx + Math.cos(a) * g.r; it.hy = g.cy + Math.sin(a) * g.r * 0.92; });
   }
   YL.items.forEach(it => {
     it.dogus = Math.min(1, it.dogus + dt * 4);
@@ -9475,7 +9482,7 @@ function carkCiz(T, t, kat) {
 function ckIpucuCiz(T, t) {
   const R = G.R; if (!R || !R.diz || R.diz.faz !== 'diz' || dizTamamMi(R) || CK.surukle && CK.yol.length) return;
   const ilk = D && D.ilkCumle && dizDolu(R) === 0;
-  if (!(CK.bos > 5.5 || G.ipucu || ilk)) return;
+  if (!(CK.bos > (ckZor(R) ? 12 : 5.5) || G.ipucu || ilk)) return;
   const it = YL.items.find(i => i.K.txt === dizSiradaki(R) && i.dogus > 0.5); if (!it) return;
   const p = 0.5 + 0.5 * Math.sin(t * 6);
   ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = `rgba(125,255,143,${0.55 + 0.45 * p})`; ctx.shadowColor = '#3cbb4a'; ctx.shadowBlur = 16;
