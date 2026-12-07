@@ -69,6 +69,11 @@
   .p3{position:absolute;left:50%;top:44px;transform:translateX(-50%);color:#fcdeb1;font-weight:700;font-size:15px;text-shadow:0 0 8px #f1a427;animation:p3 2.6s infinite;white-space:nowrap}
   @keyframes p3{0%,48%{opacity:0;margin-top:0}56%{opacity:1}90%{opacity:1;margin-top:-22px}100%{opacity:0;margin-top:-26px}}
   .ctxt{position:absolute;left:0;right:0;text-align:center;font-weight:700}
+  .ckd{position:absolute;left:50%;width:136px;height:136px;margin-left:-68px;border-radius:50%;border:2px solid rgba(200,240,255,.35);background:radial-gradient(rgba(120,210,255,.18),rgba(120,210,255,.04))}
+  .ckb{position:absolute;transform:translateX(-50%);font-style:normal;padding:4px 9px;border-radius:14px;background:var(--c);color:#fff;font-weight:800;font-size:14px;white-space:nowrap;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.4);text-shadow:0 1px 0 rgba(0,0,0,.5)}
+  .ckb.sek{animation:ckbsek 2.6s infinite ease-in-out}
+  @keyframes ckbsek{0%,40%{transform:translateX(-50%)}45%{transform:translateX(-62%);box-shadow:0 0 0 3px #ff3048}50%{transform:translateX(-38%)}55%{transform:translateX(-58%)}60%,100%{transform:translateX(-50%)}}
+  .ckm{position:absolute;left:0;right:0;text-align:center;font-weight:900;font-size:20px;color:#19f0ff;text-shadow:0 0 10px #19f0ff}
   .chips{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:4px;align-items:center}
   .chips span{border:1px solid #f2ac3a;color:#fce5c2;border-radius:4px;padding:1px 6px;font-weight:700;font-size:13px;background:rgba(54,29,46,.8)}
   .chips em{color:#fcdeb1;font-style:normal}
@@ -2432,7 +2437,7 @@ DIL_SOZLUK.en = {
 "Yanlış yazılmış kelimeyi işaretle": "Mark the misspelled word",
 "Yanlış kelimeyi işaretle": "Mark the wrong word",
 "HATAYI BUL · ": "FIND THE MISTAKE · ",
-"HATAYI BUL!": "FIND THE MISTAKE!", "HATAYI DÜZELT · Doğrusunu kur": "FIX THE MISTAKE · Build it correctly", "HATAYI DÜZELT!": "FIX THE MISTAKE!", "VAZGEÇ": "CANCEL", "Akvaryumda değil": "Not in aquarium", "AKVARYUMA EKLE": "ADD TO AQUARIUM", "AKVARYUMDAN ÇIKAR": "REMOVE FROM AQUARIUM", "{a} akvaryumdan çıkarıldı": "{a} removed from the aquarium", "{a} akvaryuma eklendi": "{a} added to the aquarium", "✔ PATLATMA ZAMANI": "✔ TIME TO POP", "BÖLÜM TAMAM": "LEVEL DONE", "{k} harfi doğru koydun": "You placed {k} letters correctly", "{k} kelimeyi doğru bildin": "You got {k} words right", "{n} HAMLE KAZANDIN!": "YOU EARNED {n} MOVES!", "PATLATMAYA BAŞLA": "START POPPING", "Doğru koyduğun her 2 harf 1 hamle": "Every 2 letters you place = 1 move", "İpucu göster": "Show hint", "İpucu gizle": "Hide hint", "Cümlenin doğrusunu kur": "Build the correct sentence", "HATA DÜZELTİLDİ!": "MISTAKE FIXED!",
+"HATAYI BUL!": "FIND THE MISTAKE!", "HATAYI DÜZELT · Doğrusunu kur": "FIX THE MISTAKE · Build it correctly", "HATAYI DÜZELT!": "FIX THE MISTAKE!", "{l} seviyesinden başlamak ister misin?": "Do you want to start from {l}?", "Önceki seviyeler de açılır.": "Earlier levels unlock too.", "VAZGEÇ": "CANCEL", "Akvaryumda değil": "Not in aquarium", "AKVARYUMA EKLE": "ADD TO AQUARIUM", "AKVARYUMDAN ÇIKAR": "REMOVE FROM AQUARIUM", "{a} akvaryumdan çıkarıldı": "{a} removed from the aquarium", "{a} akvaryuma eklendi": "{a} added to the aquarium", "✔ PATLATMA ZAMANI": "✔ TIME TO POP", "BÖLÜM TAMAM": "LEVEL DONE", "{k} harfi doğru koydun": "You placed {k} letters correctly", "{k} kelimeyi doğru bildin": "You got {k} words right", "{n} HAMLE KAZANDIN!": "YOU EARNED {n} MOVES!", "PATLATMAYA BAŞLA": "START POPPING", "Doğru koyduğun her 2 harf 1 hamle": "Every 2 letters you place = 1 move", "İpucu göster": "Show hint", "İpucu gizle": "Hide hint", "Cümlenin doğrusunu kur": "Build the correct sentence", "HATA DÜZELTİLDİ!": "MISTAKE FIXED!",
 "Bir eşleşme yanlış": "One match is wrong",
 "Bir kelime yanlış yazılmış": "One word is misspelled",
 "Tekrar: daha önce kaçırdığın hata": "Review: a mistake you missed before",
@@ -17194,7 +17199,7 @@ function haritaAc(lvl) {
   if (SEVIYELER.indexOf(aktifLvlK) >= 0 && !seviyeAcikMi(aktifLvlK)) aktifLvlK = sonAcikSeviye();
   if (kayit.sonSekme) aktifYol = kayit.sonSekme;
   const hz = srsHazir().length + kelHazir().length;
-  const sec = l => { const ac = SEVIYELER.indexOf(l) < 0 || seviyeAcikMi(l); return `<option value="${l}"${l === aktifLvlK ? ' selected' : ''}${ac ? '' : ' disabled'}>${ac ? '' : '🔒 '}${SEVIYELER.indexOf(l) >= 0 ? l + ' · ' : ''}${esc(seviyeAd(l))}</option>`; };
+  const sec = l => { const ac = SEVIYELER.indexOf(l) < 0 || seviyeAcikMi(l); return `<option value="${l}"${l === aktifLvlK ? ' selected' : ''}>${ac ? '' : '🔒 '}${SEVIYELER.indexOf(l) >= 0 ? l + ' · ' : ''}${esc(seviyeAd(l))}</option>`; };
   goster(`<div class="kariyer">
     <div class="ust-satir"><button class="geri" id="k-geri">${tt('← Geri')}</button><span class="k-ad">👤 ${esc(p.ad)} · ${esc(kayit.sonLvl || 'A1')}</span></div>
     <button class="big devam-btn" id="k-devam"></button>
@@ -17210,7 +17215,9 @@ function haritaAc(lvl) {
     <div class="k-alt"><button id="k-tekrar" class="${hz ? 'hazir' : ''}">${tt('🔁 Tekrar')}${hz ? `<em>${hz}</em>` : ''}</button><button id="k-defter">${tt('📕 Defterim')}</button></div>
   </div>`, 'genis', 'harita');
   $('#k-geri').onclick = () => acilisAc();
-  $('#k-sev').onchange = e => { aktifLvlK = e.target.value; kayit.sonLvl = aktifLvlK; kaydet(); Ses.cal('tik', { ses: 0.4 }); listeCiz(); devamGuncelle(); };
+  $('#k-sev').onchange = e => { const l = e.target.value;
+    if (SEVIYELER.indexOf(l) >= 0 && !seviyeAcikMi(l)) { e.target.value = aktifLvlK; seviyeAcSor(l); return; }   // kilitli seviye: onayla, aç ve oradan başla
+    aktifLvlK = l; kayit.sonLvl = aktifLvlK; kaydet(); Ses.cal('tik', { ses: 0.4 }); listeCiz(); devamGuncelle(); };
   $('#k-st').onclick = () => { sesAc(); stBaslat(); };
   $('#k-tekrar').onclick = antrenmanBaslat;
   $('#k-defter').onclick = () => defterAc();
@@ -17223,6 +17230,22 @@ function haritaAc(lvl) {
     if (aktifYol === 'kelime') paketBaslat(s); else cumleDojo(s);
   };
   listeCiz(); devamGuncelle();
+}
+// istediğin seviyeden başla (kullanıcı isteği): kilitli seviye seçilince sorulur; evet → o seviye ve öncekiler açılır
+function seviyeAcSor(l) {
+  Ses.cal('tik', { ses: 0.4 });
+  let el = document.getElementById('sev-sor'); if (el) el.remove();
+  el = document.createElement('div'); el.id = 'sev-sor';
+  el.style.cssText = 'position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(2,14,34,.6)';
+  el.innerHTML = `<div style="max-width:320px;margin:16px;padding:20px 18px 16px;border-radius:20px;text-align:center;background:linear-gradient(#123e72,#0a2347);border:3px solid #ffd23d;color:#e8fbff;font-family:${FONT}">
+    <div style="font-size:40px;font-weight:900;color:#ffd23d">${l}</div>
+    <div style="font-size:18px;font-weight:900;margin:6px 0">${esc(tt('{l} seviyesinden başlamak ister misin?', { l }))}</div>
+    <div style="font-size:14px;opacity:.85;margin-bottom:14px">${esc(tt(SEV_ACIK[l] ? SEV_ACIK[l][1] : ''))}<br>${esc(tt('Önceki seviyeler de açılır.'))}</div>
+    <button class="big" data-e="1" style="width:100%">${esc(tt('{l}’DEN BAŞLA', { l }))}</button>
+    <button class="sec" data-e="0" style="width:100%;margin-top:8px">${esc(tt('VAZGEÇ'))}</button></div>`;
+  document.body.appendChild(el);
+  el.onclick = ev => { const b = ev.target.closest('[data-e]'); if (!b && ev.target !== el) return; el.remove();
+    if (b && b.dataset.e === '1') { sesAc(); seviyeUygula(l); Ses.cal('pop', { ses: 0.5 }); haritaAc(l); not(tt('{l} seviyesinden başlıyorsun.', { l })); } };
 }
 function devamGuncelle() {
   const b = $('#k-devam'); if (!b) return;
@@ -17534,44 +17557,71 @@ const KEYS = 'Klavye: ← → ↑ ↓ karo seç · Enter / Boşluk al ve bırak 
 const RK = ['#ff4757', '#ffc312', '#2ed573', '#1e90ff', '#a55eea'];
 const MK = (txt, ci, cls = '', st = '') => `<i class="${cls}" style="--c:${RK[ci]};${st}">${txt}</i>`;
 const MG = (sutun, karolar, top = 30) => `<div class="mg" style="grid-template-columns:repeat(${sutun},auto);top:${top}px">${karolar}</div>`;
+// çark demosu: çember, çevresinde kelime baloncukları, ortada Türkçe ipucu (CKD); konum yüzdesi [sol, üst]
+const CKB = (txt, ci, x, y, cls = '') => `<i class="ckb ${cls}" style="--c:${RK[ci]};left:${x}%;top:${y}px">${txt}</i>`;
+const CKD = (ic, top = 6) => `<div class="ckd" style="top:${top}px"></div>${ic}`;
 const SLIDES = [
   { t: 'AMAÇ', demo: `<div class="ctxt" style="top:12px;font-size:22px;color:#ffe48a">A1 → C2 · Sınav · Hayat</div>
       <div class="chips" style="top:52px;bottom:auto"><span>CÜMLELER<em> · bölümler</em></span><span>KELİMELER<em> · paketler</em></span></div>
-      <div class="ctxt" style="top:96px;color:#9feeff;font-size:14px">9.000 cümle · 11.000 kelime</div>`,
-    txt: `Bu oyunda oynayarak İngilizce öğrenirsin. <b>KARİYER</b>’de seviyeler var: A1’den C2’ye. <b class="gold">CÜMLELER</b>’de cümle kurarsın, <b class="gold">KELİMELER</b>’de kelime öğrenirsin. <b>▶ DEVAM ET</b>’e dokununca sıradaki bölüm açılır. <b>ONLINE KAPIŞMA</b>’da arkadaşınla yarışırsın.` },
-  { t: 'CÜMLEYİ KUR', demo: `<div class="dtr" style="top:6px">“Ben sıcak kahve içerim.”</div>
-      ${MG(6, MK('HOT', 0) + MK('ICE', 3) + MK('TEA', 4) + MK('SHE', 2) + MK('COLD', 1) + MK('MILK', 0) +
-        MK('I', 3, 'z') + MK('DRINK', 2, 'z') + MK('HOT', 1, 'z') + MK('COFFEE', 4, 'gel', '--dx:-40px;--dy:-29px') + MK('AND', 0) + MK('WATER', 2) +
-        MK('DRANK', 1) + MK('SUGAR', 3) + MK('CUP', 0) + MK('IS', 4) + MK('FAST', 2) + MK('YOU', 1), 34)}`,
-    txt: `Önce ne yapacağın kısaca sesli söylenir ve Türkçe cümle yazılır. Sonra tahtaya İngilizce kelime karoları düşer. Cümlenin kelimelerine <b>sırayla dokun</b>: her biri tahtanın altındaki <b>kutucuğa</b> uçar. Yanlış sıraya koyduğun kelimeye kutucukta dokunursan geri döner. Kutucuklar dolunca <b class="gold">HAZIRIM</b>’a bas. Doğruysa <b>🪙 jeton</b> kazanırsın, yanlışsa jeton kaybedersin. Türkçe yazıya dokunursan sesli dinlersin.` },
-  { t: 'TUZAK KELİMELER', demo: `<div class="dtr" style="top:6px">“Ben sıcak kahve içerim.”</div>
-      ${MG(4, MK('I', 3, 'z') + MK('DRINKS', 0, 'sek', '--dx:44px') + MK('COFFEE', 4) + MK('AM', 1), 44)}
-      <div class="p3" style="top:96px;color:#ffb0b8;text-shadow:0 0 8px #ff3048">YANLIŞ KELİME!</div>`,
-    txt: `Tahtada <b>tuzak</b> kelimeler de var. Örneğin <i>drink</i> yerine <i>drinks</i>. Cümlede olmayan bir kelimeye dokunursan kutucuğa gitmez, <b>sallanır</b> ve hata göstergesi biraz dolar. Bazı kelimeler biraz sonra <b>yukarıdan düşer</b>; bulamazsan biraz bekle.` },
-  { t: 'HATAYI BUL', demo: `${MG(4, MK('GOES', 2, 'gel', '--dx:46px;--dy:-34px') + MK('TEA', 0) + MK('RUN', 3) + MK('CAT', 4), 22)}
-      ${MG(4, MK('SHE', 0, 'k') + MK('GO', 0, 'k') + MK('TO', 0, 'k') + MK('SCHOOL', 0, 'k'), 86)}`,
-    txt: `Bazen tahtanın altında <b>yanlışı olan</b> bir İngilizce cümle durur. Doğru kelimeyi tahtada bul ve <b>yanlış kelimenin üstüne sürükle</b>. Cümlede fazladan bir kelime varsa o kelimeye <b>dokun</b>.` },
-  { t: 'KELİME PAKETLERİ', demo: `<div class="ctxt" style="top:4px;color:#ffe48a;font-size:16px">“raf” · isim</div>
-      ${MG(6, MK('S', 3, 'z') + MK('H', 1, 'z') + MK('E', 4, 'z') + MK('L', 2, 'gel', '--dx:0px;--dy:30px') + MK('K', 0) + MK('A', 3) +
-        MK('O', 1) + MK('T', 2) + MK('R', 0) + MK('F', 4) + MK('N', 3) + MK('I', 2), 34)}`,
-    txt: `Yeni kelime önce bir <b>kartta</b> gösterilir; dinlemek için yazıya dokun. Sonra o kelimenin <b>harflerine</b> sırayla dokunursun; harfler kutucuklara uçar, sonra <b>HAZIRIM</b>’a basarsın. Bazen Türkçesini, bazen İngilizcesini, bazen de cümledeki <b>boşluğa</b> gelen kelimeyi kurarsın. Ne yapacağın her seferinde <b>sesli söylenir</b>.` },
+      <div class="ctxt" style="top:96px;color:#9feeff;font-size:14px">🎣 KARİYER · 🎓 ANTRENMAN</div>`,
+    txt: `Bu oyunda oynayarak İngilizce öğrenirsin. Seviyeler A1’den C2’ye gider; sınav ve günlük hayat yolları da var. <b>İstediğin seviyeden başlayabilirsin</b>: seviye listesinden seç ya da <b>Seviyeni ölç</b> ile seviyeni bul. <b class="gold">CÜMLELER</b>’de cümle kurarsın, <b class="gold">KELİMELER</b>’de kelime öğrenirsin. <b>▶ DEVAM ET</b>’e dokununca sıradaki bölüm açılır.` },
+  { t: 'KELİME ÇARKI', demo: CKD(CKB('I', 3, 44, 8) + CKB('made', 2, 76, 50) + CKB('a recording', 4, 56, 104) + CKB('of my voice', 1, 24, 92) + CKB('make', 0, 20, 40) +
+      '<div class="ckm" style="top:62px">“Ben”</div>'),
+    txt: `Üstte Türkçe cümle yazar: <i>“Sesimin bir kaydını yaptım.”</i> İngilizce kelimeler bir <b>çemberin</b> etrafında durur. Kelimelerin üstünden <b>sırayla parmağını kaydır</b>; her doğru kelime alttaki <b>kutucuğa</b> yerleşir. Parmağını hiç kaldırmadan bitirirsen <b class="gold">TEK HAMLE</b> bonusu alırsın. Acele yok; istersen parça parça da kaydırabilirsin.` },
+  { t: 'ORTADAKİ İPUCU', demo: `<div class="ctxt" style="top:10px;font-size:15px;color:#9feeff">I · made · a recording of my voice</div>
+      <div class="ctxt" style="top:40px;font-size:24px;color:#ff4d6d;text-shadow:0 0 10px #ff4d6d">“yaptım”</div>
+      <div class="ctxt" style="top:76px;font-size:13px;color:#fce5c2">Ben → I · yaptım → made</div>
+      <div class="pill" style="--c:#ffd23d;left:4%;bottom:8px">💡 İpucu gizle</div><div class="pill" style="--c:#4dc3ff;right:4%;bottom:8px">🔀</div>`,
+    txt: `Çemberin ortasında <b>sıradaki kelimenin Türkçesi</b> yazar: “Ben” iken <b>I</b>, “yaptım” iken <b>made</b>, “sesimin bir kaydını” iken <b>a recording of my voice</b>. Kelimeleri kendin bulmak istersen sol alttaki <b class="gold">💡 İpucu gizle</b>’ye bas; tekrar basınca ipucu geri gelir. Sağ alttaki <b>🔀</b> kelimelerin yerini karıştırır.` },
+  { t: 'TUZAK KELİMELER', demo: CKD(CKB('I', 3, 44, 8) + CKB('make', 0, 74, 52, 'sek') + CKB('made', 2, 26, 52) + CKB('am', 1, 44, 104)) +
+      '<div class="p3" style="top:62px;color:#ffb0b8;text-shadow:0 0 8px #ff3048">YANLIŞ KELİME!</div>',
+    txt: `Çemberde <b>tuzak</b> kelimeler de var; örneğin <i>made</i> yerine <i>make</i>. Cümlede olmayan bir kelimeye kaydırırsan kelime <b>sallanır</b> ve hata göstergesi biraz dolar. Takılırsan bir süre sonra sıradaki kelime <b>parlar</b>. Art arda hızlı ve doğru kaydırınca <b class="gold">AKIŞ</b> serisi büyür, puanın artar.` },
+  { t: 'HATAYI DÜZELT', demo: `<div class="ctxt" style="top:8px;font-size:16px;color:#ffb0b8">✗ Do you can help me?</div><div class="ctxt" style="top:32px;font-size:13px;color:#fce5c2">Bana yardım edebilir misin?</div>
+      <div class="chips" style="bottom:44px"><span>Can</span><span>you</span><span>help</span><span>me</span></div>
+      <div class="ctxt" style="bottom:12px;top:auto;font-size:15px;color:#3dff7a">✔ Can you help me?</div>`,
+    txt: `Bazen üstte <b>yanlışı olan</b> bir İngilizce cümle çıkar (✗ ile). Türkçesine bakıp cümlenin <b>doğrusunu</b> çarkta kur. Yanlış kelime çarkta <b>tuzak</b> olarak durur; ona kaydırma. Bitince kuralın kısa açıklaması gösterilir.` },
+  { t: 'KELİME PAKETLERİ', demo: `<div class="ctxt" style="top:4px;color:#ffe48a;font-size:16px">“raf” · isim</div>` + CKD(CKB('S', 3, 46, 22) + CKB('H', 1, 70, 58) + CKB('E', 4, 54, 104) + CKB('L', 2, 22, 92) + CKB('F', 0, 20, 46), 18),
+    txt: `Yeni kelime önce bir <b>kartta</b> gösterilir; dinlemek için yazıya dokun. Sonra kelimenin <b>harfleri</b> çemberde durur; harflerin üstünden sırayla kaydırıp kelimeyi yazarsın. Bazen Türkçesi, bazen İngilizcesi sorulur, bazen de cümledeki <b>boşluğa</b> gelen kelimeyi bulursun.` },
   { t: 'SÜRE VE HATA GÖSTERGESİ', demo: `<div class="ctxt" style="top:10px;color:#9feeff;font-size:14px">⏱ SÜRE</div><div class="mbar" style="top:34px;--c:#3dff7a"><u></u></div>
       <div class="ctxt" style="top:62px;color:#ffb0b8;font-size:14px">HATA GÖSTERGESİ</div><div class="mbar" style="top:86px;--c:#ff4d5e"><u style="animation-direction:reverse"></u></div>
       <div class="ctxt" style="top:110px;color:#ff6b78;font-size:12px">DOLARSA OYUN BİTER</div>`,
-    txt: `Her turun bir <b>süresi</b> var; süre Türkçe yazının altındaki çubukta azalır. Cümlede olmayan kelimeye dokunursan, cümle yanlış çıkarsa ya da süre biterse soldaki <b class="red">hata göstergesi</b> dolar. Gösterge tamamen dolarsa <b>oyun biter</b>. Cümleyi doğru kurunca gösterge biraz <b>boşalır</b>.` },
-  { t: 'RENK PATLAMASI', demo: `${MG(5, MK('CAT', 3) + MK('RUN', 0, 'pt') + MK('BIG', 0, 'pt') + MK('SUN', 0, 'pt') + MK('YES', 4) +
-        MK('DOG', 1) + MK('AND', 2) + MK('TEA', 4) + MK('BUT', 3) + MK('NOW', 1), 24)}
-      <div class="ctxt" style="top:92px;color:#3dff7a;font-size:18px">ZİNCİRLEME KOMBO!</div>
-      <div class="pill" style="--c:#ff7a3c;left:50%;bottom:6px;margin-left:-74px">💣 CÜMLE BOMBASI</div>`,
-    txt: `Cümlede doğru yerdeki her kelime <b>1 hamle hakkı</b>, kelime sorularında bildiğin her <b>2 kelime 1 hak</b> kazandırır. Cümle doğru çıkınca <b>PATLATMA</b> tahtası açılır: bir taşı <b>sağa, sola, yukarı ya da aşağı</b> kaydır. Aynı renkten <b>3 taş</b> yan yana ya da alt alta gelirse <b>patlar</b>, üsttekiler düşer, zincirleme patlamalar olur. 4'lü sıra 🚀 <b>roket</b>, 2×2 kare <b>pervane</b>, L / T 💣 <b>bomba</b>, 5'li sıra 🌈 <b>ışık topu</b> yapar. Online yarışta tahta <b>süreli</b>: süre bitince kalan hamleler yanar. Her patlama <b>🪙 jeton</b>; üstteki <b>hedefi</b> doldurunca ek ödül.` },
-  { t: 'KOMBO, JOKER, GÜÇLER', demo: `<div class="pill" style="--c:#ff8a2a;left:50%;top:12px;margin-left:-70px;font-size:16px">ATEŞ · 10 · x4</div>
+    txt: `Her turun bir <b>süresi</b> var; süre Türkçe yazının altındaki çubukta azalır. Tuzak kelimeye kaydırırsan, cümle yanlış çıkarsa ya da süre biterse soldaki <b class="red">hata göstergesi</b> dolar. Gösterge tamamen dolarsa <b>oyun biter</b>. Cümleyi doğru kurunca gösterge biraz boşalır.` },
+  { t: 'PATLATMA (BÖLÜM SONU)', demo: `<div class="ctxt" style="top:8px;color:#9feeff;font-size:13px">BÖLÜM TAMAM</div><div class="ctxt" style="top:28px;color:#fff;font-size:15px">16 kelimeyi doğru bildin</div>
+      <div class="ctxt" style="top:52px;color:#ffd23d;font-size:22px">16 HAMLE KAZANDIN!</div>
+      <div class="pill" style="--c:#ffd23d;left:50%;bottom:10px;margin-left:-82px">💎 PATLATMAYA BAŞLA</div>`,
+    txt: `Doğru yere koyduğun her kelime <b>+1 HAMLE</b> kazandırır (kelime paketlerinde her <b>2 doğru harf 1 hamle</b>). Hamleler bölüm boyunca birikir; oyun arada bölünmez. Bölümün <b>son cümlesinden sonra</b> kaç kelimeyi doğru bildiğin ve kaç hamle kazandığın gösterilir, sonra <b class="gold">PATLATMA</b> tahtası açılır: taşları kaydır, aynı renkten <b>3 taş</b> yan yana ya da alt alta gelince patlar. Patlayan her taş 🪙 kazandırır.` },
+  { t: 'KOMBO, JOKER, GÜÇLER', demo: `<div class="pill" style="--c:#ff8a2a;left:50%;top:12px;margin-left:-56px;font-size:16px">AKIŞ x4!</div>
       <div class="pill" style="--c:#4dc3ff;left:4%;bottom:22px">⏳ YAVAŞ</div><div class="pill pj" style="--c:#ffd23d;left:50%;bottom:22px;margin-left:-44px">🃏 JOKER</div><div class="pill" style="--c:#ff7a3c;right:4%;bottom:22px">💣 BOMBA</div>`,
-    txt: `Art arda doğru karo koydukça <b>KOMBO</b> artar ve daha çok puan alırsın. Seri uzayınca ödül kazanırsın: ⏳ <b>YAVAŞ</b> süreyi yavaşlatır, 🃏 <b>JOKER</b> bir karonun Türkçesini gösterir. Ödüller alttaki <b>kutularda</b> durur; kullanmak için kutuya dokun.` },
+    txt: `Art arda doğru kelime koydukça <b>seri</b> büyür ve daha çok puan alırsın. Ödüller alttaki <b>kutularda</b> durur: ⏳ <b>YAVAŞ</b> süreyi yavaşlatır, 🃏 <b>JOKER</b> bir kelimenin Türkçesini gösterir, 💣 <b>CÜMLE BOMBASI</b> hata göstergesini 2 dilim boşaltır. Kullanmak için kutuya dokun.` },
+  { t: 'AKVARYUM', demo: `<div class="ctxt" style="top:14px;font-size:30px">🐠 🐢 🐍 🦈</div>
+      <div class="chips" style="bottom:48px"><span>🎣 Balık tut</span><span>📖 Koleksiyon</span><span>🍤 Yem</span></div>
+      <div class="ctxt" style="bottom:14px;top:auto;color:#9feeff;font-size:13px">Karta dokun → akvaryumdan çıkar / ekle</div>`,
+    txt: `<b>KARİYER</b>’de bitirdiğin her bölüm bir <b>🎣 balık tutma</b> hakkı verir; tuttuğun canlılar akvaryumunda yüzer. Her gün Günlük Görev’i bitirip <b>yem</b> ver. 📖 <b>Koleksiyon</b>’da bir canlının kartına dokunarak onu <b>akvaryumdan çıkarabilir</b> ya da <b>yeniden ekleyebilirsin</b>.` },
   { t: 'TEKRAR VE İLERLEME', demo: `<div class="ctxt" style="top:14px;font-size:20px;color:#ffd23d">10 dk · 1 · 3 · 7 · 21 gün</div>
       <div class="chips" style="bottom:52px"><span>📕 Hata Defteri</span><span>📗 Kelime Defteri</span><span>🔁 Antrenman</span></div>
       <div class="ctxt" style="bottom:14px;top:auto;color:#9feeff;font-size:13px">📖 Her bölümün dersi · Türkçe mantığıyla gör</div>`,
-    txt: `Yanlış yaptığın cümle ve kelimeler sonra yeniden <b>karşına çıkar</b>; böylece unutmazsın. <b>🔁 Tekrar</b> düğmesi zamanı gelenleri sorar. Her bölümün bir <b>📖 dersi</b> var. <b>Seviyeni ölç</b> ile seviyeni bulabilirsin.` }
-];function showTutorial(sonra) {
+    txt: `Yanlış yaptığın cümle ve kelimeler sonra yeniden <b>karşına çıkar</b>; böylece unutmazsın. <b>🔁 Tekrar</b> düğmesi zamanı gelenleri sorar. Her bölümün bir <b>📖 dersi</b> var. <b>🎓 ANTRENMAN</b>’da İngilizce görünür ve baskı yoktur; <b>🎣 KARİYER</b>’de İngilizce gizlidir ve her başarı bir balık kazandırır.` }
+];
+// anlatımın İngilizcesi (çark oyunu, 7 Aralık 2026)
+(function () { const E = DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), T = [
+  ['KELİME ÇARKI', 'WORD WHEEL'], ['ORTADAKİ İPUCU', 'THE HINT IN THE MIDDLE'], ['HATAYI DÜZELT', 'FIX THE MISTAKE'], ['PATLATMA (BÖLÜM SONU)', 'POPPING (END OF LEVEL)'], ['AKVARYUM', 'AQUARIUM']];
+  T.forEach(([a, b]) => { E[a] = b; });
+  const X = [
+    'You learn English by playing. Levels go from A1 to C2; there are exam and everyday-life paths too. <b>You can start from any level</b>: pick it from the level list or find yours with <b>Test your level</b>. In <b class="gold">SENTENCES</b> you build sentences, in <b class="gold">WORDS</b> you learn words. Tap <b>▶ CONTINUE</b> to open the next level.',
+    'The Turkish sentence is shown at the top: <i>“Sesimin bir kaydını yaptım.”</i> The English words sit around a <b>circle</b>. <b>Slide your finger over the words in order</b>; each correct word lands in a <b>box</b> below. Finish without lifting your finger for a <b class="gold">ONE MOVE</b> bonus. No rush: you can also slide in pieces.',
+    'The middle of the circle shows <b>the Turkish of the next word</b>: “Ben” means <b>I</b>, “yaptım” means <b>made</b>, “sesimin bir kaydını” means <b>a recording of my voice</b>. To find the words yourself, tap <b class="gold">💡 Hide hint</b> at the bottom left; tap again to bring it back. <b>🔀</b> at the bottom right shuffles the words.',
+    'The circle also has <b>trap</b> words, e.g. <i>make</i> instead of <i>made</i>. Slide to a word that is not in the sentence and it <b>shakes</b> and the mistake meter fills a little. If you get stuck, the next word <b>glows</b> after a while. Quick correct slides in a row grow your <b class="gold">FLOW</b> streak and your score.',
+    'Sometimes an English sentence <b>with a mistake</b> appears at the top (marked ✗). Look at its Turkish and build the <b>correct</b> sentence in the wheel. The wrong word stays in the wheel as a <b>trap</b>; avoid it. A short rule is shown when you finish.',
+    'A new word is first shown on a <b>card</b>; tap the text to listen. Then its <b>letters</b> sit on the circle; slide over them in order to spell the word. Sometimes you are asked the Turkish, sometimes the English, sometimes the word for the <b>gap</b> in a sentence.',
+    'Each round has a <b>time</b> limit; it runs down in the bar under the Turkish text. Sliding to a trap word, a wrong sentence or running out of time fills the <b class="red">mistake meter</b> on the left. If it fills up, the <b>game is over</b>. Building a sentence correctly empties it a little.',
+    'Each word you place correctly earns <b>+1 MOVE</b> (in word packs, <b>every 2 correct letters = 1 move</b>). Moves add up through the level; the game is not interrupted. <b>After the last sentence</b> you see how many words you got right and how many moves you earned, then the <b class="gold">POPPING</b> board opens: slide stones; <b>3 of the same color</b> in a row or column pop. Every popped stone earns 🪙.',
+    'Correct words in a row grow your <b>streak</b> and your score. Rewards wait in the <b>boxes</b> below: ⏳ <b>SLOW</b> slows the timer, 🃏 <b>JOKER</b> shows the Turkish of a word, 💣 <b>SENTENCE BOMB</b> empties the mistake meter by 2 notches. Tap a box to use it.',
+    'Every level you finish in <b>CAREER</b> gives a <b>🎣 fishing</b> chance; the creatures you catch swim in your aquarium. Finish the Daily Task every day and <b>feed</b> them. In 📖 <b>Collection</b>, tap a creature’s card to <b>remove it from the aquarium</b> or <b>add it back</b>.',
+    'Sentences and words you got wrong <b>come back</b> later so you do not forget them. The <b>🔁 Review</b> button asks the ones that are due. Every level has a <b>📖 lesson</b>. In <b>🎓 PRACTICE</b> the English is visible and there is no pressure; in <b>🎣 CAREER</b> the English is hidden and every success earns a fish.'];
+  SLIDES.forEach((sl, i) => { if (X[i]) E[sl.txt] = X[i]; });
+  Object.assign(E, { '🎣 KARİYER · 🎓 ANTRENMAN': '🎣 CAREER · 🎓 PRACTICE', 'Karta dokun → akvaryumdan çıkar / ekle': 'Tap a card → remove / add', '🎣 Balık tut': '🎣 Go fishing', '📖 Koleksiyon': '📖 Collection', '🍤 Yem': '🍤 Food', 'Bana yardım edebilir misin?': 'Can you help me?', 'BÖLÜM TAMAM': 'LEVEL DONE', '16 kelimeyi doğru bildin': 'You got 16 words right', '16 HAMLE KAZANDIN!': 'YOU EARNED 16 MOVES!', '💎 PATLATMAYA BAŞLA': '💎 START POPPING', '💡 İpucu gizle': '💡 Hide hint', 'AKIŞ x4!': 'FLOW x4!', 'Ben → I · yaptım → made · sesimin bir kaydını → a recording of my voice': 'Ben → I · yaptım → made · sesimin bir kaydını → a recording of my voice' });
+})();
+function showTutorial(sonra) {
   tutSonra = sonra || null; tutIdx = 0;
   goster(`<div class="tut">${logoHtml('sm')}<div class="sub">${tt('NASIL OYNANIR?')}</div>
     ${SLIDES.map((sl, i) => `<div class="slide"><div class="st"><i>${i + 1}/${SLIDES.length}</i>${tt(sl.t)}</div><div class="demo">${demoCevir(sl.demo)}</div><div class="stxt">${tt(sl.txt)}</div></div>`).join('')}
