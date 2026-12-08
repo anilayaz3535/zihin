@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<!-- yayın: 2026-12-08 · renkli öğe izi -->
+<!-- yayın: 2026-12-08 · patlatma kaldırıldı -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Stacking Sentences</title>
@@ -8317,7 +8317,10 @@ function ptEnRenk(g, haric) {
 }
 
 /* ---------------- açma / kapama ---------------- */
-const ptHakVar = R => !!D && !D.ilkCumle && !D.st && !(R && R.nazik && !R.gizli);
+// PATLATMA KAPALI (8 Aralık 2026, kullanıcı isteği: "patlatma bölümünü kaldır, istemiyorum"): hamle hakkı toplanmaz, tahta hiç açılmaz.
+// Geri açmak için PT_KAPALI = false yeter.
+const PT_KAPALI = true;
+const ptHakVar = R => !PT_KAPALI && !!D && !D.ilkCumle && !D.st && !(R && R.nazik && !R.gizli);
 const harfHakli = R => !!R && (R.tip === 'test' || (R.tip === 'tanis' && !!R.gizli)) && ptHakVar(R);   // kelime turu: her 2 doğru harf 1 hak
 const ptSureli = () => !!(D && D.online);   // süre yalnız online yarışta
 function ptHakEkle(n) { D.hak = Math.round(((D.hak || 0) + n) * 2) / 2; return D.hak; }
@@ -17557,7 +17560,7 @@ function showPause() {
     <div class="sub">${yer}${tt(' · SKOR {n}', { n: G.score })}</div>
     ${D && D.online ? '<p class="aciklama kucuk" style="text-align:center">' + tt('Online maçta süre durmaz; rakibin oynamaya devam ediyor.') + '</p>' : ''}
     <button class="big" id="p-devam">${tt('DEVAM')}</button>
-    <div class="row">${dersR ? '<button class="sec" id="p-ders">' + tt('📖 DERSİ GÖR') + '</button>' : ''}<button class="sec" id="p-nas">${tt('NASIL OYNANIR?')}</button><button class="sec" id="p-ayar">${tt('⚙ AYARLAR')}</button></div><div class="surum-etiket" style="opacity:.55;font-size:11px;margin-top:10px;text-align:center">sürüm 08.12 · renkli öğe izi</div>
+    <div class="row">${dersR ? '<button class="sec" id="p-ders">' + tt('📖 DERSİ GÖR') + '</button>' : ''}<button class="sec" id="p-nas">${tt('NASIL OYNANIR?')}</button><button class="sec" id="p-ayar">${tt('⚙ AYARLAR')}</button></div><div class="surum-etiket" style="opacity:.55;font-size:11px;margin-top:10px;text-align:center">sürüm 08.12-b · patlatma yok</div>
     <div class="row"><button class="sec" id="p-cik">${cik}</button>${yarimKaydedilir() ? `<button class="sec" id="p-kaydetme">${tt('✖ KAYDETMEDEN ÇIK')}</button>` : ''}</div>
     <div class="row"><button class="sec" id="p-menu">${tt('🏠 ANA MENÜ')}</button></div>
     ${yarimKaydedilir() ? '<p class="aciklama kucuk" style="text-align:center">' + tt('Kaydedip çıkarsan Kariyer’de “Kaldığın yerden” ile bu turdan devam edersin. Kaydetmeden çıkarsan bölüm baştan başlar.') + '</p>' : ''}
@@ -17636,10 +17639,6 @@ const SLIDES = [
       <div class="ctxt" style="top:62px;color:#ffb0b8;font-size:14px">HATA GÖSTERGESİ</div><div class="mbar" style="top:86px;--c:#ff4d5e"><u style="animation-direction:reverse"></u></div>
       <div class="ctxt" style="top:110px;color:#ff6b78;font-size:12px">DOLARSA OYUN BİTER</div>`,
     txt: `Her turun bir <b>süresi</b> var; süre Türkçe yazının altındaki çubukta azalır. Tuzak kelimeye kaydırırsan, cümle yanlış çıkarsa ya da süre biterse soldaki <b class="red">hata göstergesi</b> dolar. Gösterge tamamen dolarsa <b>oyun biter</b>. Cümleyi doğru kurunca gösterge biraz boşalır.` },
-  { t: 'PATLATMA (BÖLÜM SONU)', demo: `<div class="ctxt" style="top:8px;color:#9feeff;font-size:13px">BÖLÜM TAMAM</div><div class="ctxt" style="top:28px;color:#fff;font-size:15px">16 kelimeyi doğru bildin</div>
-      <div class="ctxt" style="top:52px;color:#ffd23d;font-size:22px">16 HAMLE KAZANDIN!</div>
-      <div class="pill" style="--c:#ffd23d;left:50%;bottom:10px;margin-left:-82px">💎 PATLATMAYA BAŞLA</div>`,
-    txt: `Doğru yere koyduğun her kelime <b>+1 HAMLE</b> kazandırır (kelime paketlerinde her <b>2 doğru harf 1 hamle</b>). Hamleler bölüm boyunca birikir; oyun arada bölünmez. Bölümün <b>son cümlesinden sonra</b> kaç kelimeyi doğru bildiğin ve kaç hamle kazandığın gösterilir, sonra <b class="gold">PATLATMA</b> tahtası açılır: taşları kaydır, aynı renkten <b>3 taş</b> yan yana ya da alt alta gelince patlar. Patlayan her taş 🪙 kazandırır.` },
   { t: 'KOMBO, JOKER, GÜÇLER', demo: `<div class="pill" style="--c:#ff8a2a;left:50%;top:12px;margin-left:-56px;font-size:16px">AKIŞ x4!</div>
       <div class="pill" style="--c:#4dc3ff;left:4%;bottom:22px">⏳ YAVAŞ</div><div class="pill pj" style="--c:#ffd23d;left:50%;bottom:22px;margin-left:-44px">🃏 JOKER</div><div class="pill" style="--c:#ff7a3c;right:4%;bottom:22px">💣 BOMBA</div>`,
     txt: `Art arda doğru kelime koydukça <b>seri</b> büyür ve daha çok puan alırsın. Ödüller alttaki <b>kutularda</b> durur: ⏳ <b>YAVAŞ</b> süreyi yavaşlatır, 🃏 <b>JOKER</b> bir kelimenin Türkçesini gösterir, 💣 <b>CÜMLE BOMBASI</b> hata göstergesini 2 dilim boşaltır. Kullanmak için kutuya dokun.` },
