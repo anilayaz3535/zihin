@@ -2,9 +2,10 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Okyanus Birleştir</title>
+<meta name="claude:search" content="Dairesel bir birleştirme oyunu: çarkın kenarından deniz canlılarını içeri atarsın, merkeze çekilen iki aynı canlı birleşip bir üst canlıya dönüşür ve İngilizce adı söylenir. Karidesten balinaya on bir canlılık zincir, atış hakkı, rekor ve zincir bonusu var. Suika ya da Watermelon Game tarzı, mavi su ve sarı halka görünümlü.">
 <!-- OKYANUS BİRLEŞTİR (8 Aralık 2026, deneme): dairesel birleştirme oyunu. Yerçekimi merkeze çeker.
      Parmağını çarkın kenarında gezdirip nişan al, bırakınca deniz canlısı içeri atılır. Aynı iki canlı
      değince birleşip bir üst canlıya dönüşür ve İngilizce adı söylenir. Kenara taşarsa oyun biter.
@@ -69,8 +70,9 @@ function soyle(m) { try { const s = speechSynthesis; if (!s) return; s.cancel();
   sesli = sesli || (s.getVoices() || []).find(v => /^en(-|_)US/i.test(v.lang)) || null; if (sesli) u.voice = sesli; s.speak(u); } catch (e) {} }
 
 // ---------------- durum ----------------
-let G = null, sahne = 'menu', kesif = JSON.parse(localStorage.getItem('birles.kesif') || '[0,1]');
-const rekor = () => +localStorage.getItem('birles.rekor') || 0;
+const LS = { al(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+let G = null, sahne = 'menu', kesif = (() => { try { return JSON.parse(LS.al('birles.kesif') || '[0,1]'); } catch (e) { return [0, 1]; } })();
+const rekor = () => +LS.al('birles.rekor') || 0;
 function alan() { const R = Math.min(W * 0.46, (H - 230) * 0.5, 330); return { cx: W / 2, cy: 128 + R + Math.max(0, (H - 230 - 2 * R) * 0.35), R }; }
 function yeniOyun() {
   G = { cisim: [], siradaki: rasgele(), sonra: rasgele(), aci: Math.PI / 2, atis: ATIS, puan: 0, bekle: 0, yazi: [], parca: [], sarsinti: 0, zincir: 0, zincirT: 0, tasma: 0, bitti: false, bitisT: 0, en: 0, id: 0, banner: null };
@@ -137,13 +139,13 @@ function birles(a, b, ekle) {
   if (G.zincir >= 2) yazi('ZİNCİR ×' + G.zincir, A.cx, A.cy - A.R - 34, '#ff7ad9', 22, true);
   patlat(mx, my, TUR[t].c, 14 + t * 3); sBirles(t + G.zincir); titre(15 + t * 3); G.sarsinti = Math.min(0.35, 0.06 + t * 0.03);
   soyle(TUR[t].en);
-  if (kesif.indexOf(t) < 0) { kesif.push(t); localStorage.setItem('birles.kesif', JSON.stringify(kesif)); G.banner = { t, sure: 2.6 }; }
+  if (kesif.indexOf(t) < 0) { kesif.push(t); LS.koy('birles.kesif', JSON.stringify(kesif)); G.banner = { t, sure: 2.6 }; }
 }
 function yazi(m, px, py, renk, boy, sabit) { G.yazi.push({ m, x: px, y: py, renk, boy, omur: 1.3, t: 0, sabit }); }
 function patlat(px, py, renk, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 80 + Math.random() * 260; G.parca.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, renk, omur: 0.5 + Math.random() * 0.4, t: 0 }); } }
 function bitir(neden) {
   if (G.bitti) return; G.bitti = true; sSon();
-  const yeniRekor = G.puan > rekor(); if (yeniRekor) localStorage.setItem('birles.rekor', G.puan);
+  const yeniRekor = G.puan > rekor(); if (yeniRekor) LS.koy('birles.rekor', G.puan);
   setTimeout(() => sonKart(neden, yeniRekor), 700);
 }
 
