@@ -8388,8 +8388,10 @@ function ptToplu(R, bitir, gecikme) {
    Bölümün çark cümleleri bitince, balık tutmadan önce: bölümde doğru kurulan son 3 cümle yeniden gelir.
    Ortada Türkçe yerine istenen ÖĞE yazar (ÖZNE, FİİL, NESNE…) rol renginde; ip her kelimede o rengi alır,
    cümle bitince S–V–O–P–T şeridi. Cezasız (nazik): yanlış kelime yalnız ipi koparır. */
+// KAPALI (8 Aralık 2026, kullanıcı: "çarkın keyfini vermedi"): bölüm doğrudan çarkla başlar. Geri açmak için IP_TUR_ACIK = true.
+const IP_TUR_ACIK = false;
 function ipTurSonraki() {
-  if (!D || !D.plan || D.ilkCumle || D.online || D.gunluk || D.kelime || D.st || !carkMod()) return false;
+  if (!IP_TUR_ACIK || !D || !D.plan || D.ilkCumle || D.online || D.gunluk || D.kelime || D.st || !carkMod()) return false;
   if (!D.ipTur) {
     if (D.ti !== 0) return false;
     // bölümün başında: havuzdan 3 cümle (3 kelime ve üstü); üçüncüsü mümkünse soruya çevrilebilen (You can swim → Can you swim?)
@@ -17663,7 +17665,7 @@ function showPause() {
     <div class="sub">${yer}${tt(' · SKOR {n}', { n: G.score })}</div>
     ${D && D.online ? '<p class="aciklama kucuk" style="text-align:center">' + tt('Online maçta süre durmaz; rakibin oynamaya devam ediyor.') + '</p>' : ''}
     <button class="big" id="p-devam">${tt('DEVAM')}</button>
-    <div class="row">${dersR ? '<button class="sec" id="p-ders">' + tt('📖 DERSİ GÖR') + '</button>' : ''}<button class="sec" id="p-nas">${tt('NASIL OYNANIR?')}</button><button class="sec" id="p-ayar">${tt('⚙ AYARLAR')}</button></div><div class="surum-etiket" style="opacity:.55;font-size:11px;margin-top:10px;text-align:center">sürüm 08.12-e · ip turu başta</div>
+    <div class="row">${dersR ? '<button class="sec" id="p-ders">' + tt('📖 DERSİ GÖR') + '</button>' : ''}<button class="sec" id="p-nas">${tt('NASIL OYNANIR?')}</button><button class="sec" id="p-ayar">${tt('⚙ AYARLAR')}</button></div><div class="surum-etiket" style="opacity:.55;font-size:11px;margin-top:10px;text-align:center">sürüm 08.12-f · çark</div>
     <div class="row"><button class="sec" id="p-cik">${cik}</button>${yarimKaydedilir() ? `<button class="sec" id="p-kaydetme">${tt('✖ KAYDETMEDEN ÇIK')}</button>` : ''}</div>
     <div class="row"><button class="sec" id="p-menu">${tt('🏠 ANA MENÜ')}</button></div>
     ${yarimKaydedilir() ? '<p class="aciklama kucuk" style="text-align:center">' + tt('Kaydedip çıkarsan Kariyer’de “Kaldığın yerden” ile bu turdan devam edersin. Kaydetmeden çıkarsan bölüm baştan başlar.') + '</p>' : ''}
