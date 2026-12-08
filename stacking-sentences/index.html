@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<!-- yayın: 2026-12-08 · renkli ip her cümlede -->
+<!-- yayın: 2026-12-08 · renkli ip turu -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Stacking Sentences</title>
@@ -6467,6 +6467,7 @@ function sonrakiTur() {
     D.st.i = D.st.kayit.length + 1; D.turYazi = D.st.i + '/' + D.st.n;
     turBaslat(turTest(stSoru())); return;
   }
+  if ((D.ti === 0 || D.ipTur) && ipTurSonraki()) return;   // RENKLİ İP TURU bölümün başında (kullanıcı isteği: "çarktan önce gelsin"), sonra çark cümleleri
   if (D.ti >= D.plan.length) { dojoBitti(true); return; }
   const tip = D.plan[D.ti++]; D.turYazi = D.ti + '/' + D.plan.length;
   if (tip === 'kur') turBaslat(turKur(cumleSec())); else turBaslat(turSav(savunmaMaddesi()));
@@ -7774,9 +7775,11 @@ function dizDogru(R, orta) {
   R.diz.toplanan.push(...R.diz.yuva);
   if (h.pi < h.parcalar.length - 1) {   // öbeğin sıradaki kelimesi
     popup(h.parcalar[h.pi].yazi + ' ✔', orta.x, orta.y - L.bh, '#3dff7a', Math.round(L.bh * 0.75), 1.3);
-    h.pi++; R.diz.yuva = hedefDizi(R).map(() => null);
+    if (R.ipMod === 'genis') { popup(tt('UZUNLUK ×{n}', { n: h.pi + 1 }), orta.x, orta.y + L.bh * 0.4, '#ffd23d', Math.round(L.bh * 0.7), 1.2, -30); addScore(15 * (h.pi + 1), orta.x, orta.y); }
+    h.pi++; R.diz.yuva = hedefDizi(R).map(() => null); R.ckRolD = null;
     kaskadBaslat(); return;
   }
+  if (R.tip === 'kur' && R.s && !R.ipTur && D.plan && !D.ilkCumle) (D.ipListe = D.ipListe || []).push(R.s);   // renkli ip turu için
   dizJeton(DIZ_JETON.dogru, orta.x, orta.y - L.bh * 0.6);
   const bitir = () => {
     R.diz.faz = 'bitti';
@@ -7831,7 +7834,7 @@ function dizCumleBitti(R) {
   dizCumleSkor(R, orta);
   R.bitti = true;
   if (D.online) { if (D.online.i >= D.online.liste.length) onlineBitir('tamam'); else sonra(1.2, sonrakiTur); }
-  else if (dizilisAcikMi() && !D.st && !(carkMod() && ckSorular(R))) { const devam = birKez(() => sonra(0.3, sonrakiTur)); sonra(0.6, () => dizilisGoster(R.s, devam)); }   // çarkta parçalar oyun içinde gösterildi: kart yok
+  else if (dizilisAcikMi() && !D.st && !(carkMod() && (ckSorular(R) || R.ipTur))) { const devam = birKez(() => sonra(0.3, sonrakiTur)); sonra(0.6, () => dizilisGoster(R.s, devam)); }   // çarkta parçalar oyun içinde gösterildi: kart yok
   else sonra(1.2, sonrakiTur);
   if (T) kaskadBaslat();
 }
@@ -8380,6 +8383,83 @@ function ptToplu(R, bitir, gecikme) {
   sonra(gecikme, () => { if (G.R !== R || R.diz.faz !== 'patlat') return;
     if (D.online || D.gunluk) { ptAc(R, bitir); return; }
     ptBilgiGoster(() => { if (G.R === R && R.diz.faz === 'patlat') ptAc(R, bitir); }); });
+}
+/* RENKLİ İP TURU (8 Aralık 2026, kullanıcı isteği: "çark ile balık tut'un arasında ip oyunu olsun")
+   Bölümün çark cümleleri bitince, balık tutmadan önce: bölümde doğru kurulan son 3 cümle yeniden gelir.
+   Ortada Türkçe yerine istenen ÖĞE yazar (ÖZNE, FİİL, NESNE…) rol renginde; ip her kelimede o rengi alır,
+   cümle bitince S–V–O–P–T şeridi. Cezasız (nazik): yanlış kelime yalnız ipi koparır. */
+function ipTurSonraki() {
+  if (!D || !D.plan || D.ilkCumle || D.online || D.gunluk || D.kelime || D.st || !carkMod()) return false;
+  if (!D.ipTur) {
+    if (D.ti !== 0) return false;
+    // bölümün başında: havuzdan 3 cümle (3 kelime ve üstü); üçüncüsü mümkünse soruya çevrilebilen (You can swim → Can you swim?)
+    const l = [], gor = {};
+    for (let k = 0; k < 14 && l.length < 3; k++) { const c = cumleSec(); if (!c || !c.w || c.w.length < 3 || gor[c.en]) continue; if (l.length === 2 && k < 12 && !ipSoruCumle(c)) continue; gor[c.en] = 1; l.push(c); }
+    D.cumleTekrar = null; D.dinle = false;
+    if (!l.length) return false;
+    D.ipTur = { liste: l, i: 0 };
+    ipTurBilgi(() => ipTurSonraki());
+    return true;
+  }
+  const t = D.ipTur; if (t.i >= t.liste.length) return false;
+  const s0 = t.liste[t.i++]; D.turYazi = '🌈 ' + t.i + '/' + t.liste.length; D.dinle = false; D.cumleTekrar = null;
+  // 1. cümle: RENKLİ ÖĞE İZİ · 2.: CÜMLE GENİŞLETME · 3.: SORU ↔ OLUMLU (uygunsa; değilse genişletme / iz)
+  const sira = ['iz', 'genis', 'soru'][t.i - 1] || 'iz';
+  let R = null;
+  if (sira === 'soru') { const sq = ipSoruCumle(s0); if (sq) { R = turKur(sq); R.ipMod = 'soru'; R.prompt = Object.assign({}, R.prompt, { ust: '🌈 ' + tt('SORU YAP'), ana: s0.en, tr: false, alt: s0.tr, ses: (b, bs) => Konus.soyle(s0.en, { hiz: 0.9, bitti: b, basladi: bs }) }); } }
+  if (!R && sira !== 'iz') { R = ipGenisTur(s0); }
+  if (!R) { R = turKur(s0); R.ipMod = 'iz'; R.prompt = Object.assign({}, R.prompt, { ust: '🌈 ' + tt('RENKLİ ÖĞE İZİ') }); }
+  R.ipTur = true; R.nazik = true; R.ckSoru = undefined; turBaslat(R);
+  return true;
+}
+// kelimelerin rolleri, doğrudan diziliş parçalarından (R gerekmeden)
+function ipRoller(s) {
+  const nz = w => String(w).toLowerCase().replace(/[^a-z0-9']/g, ''), kel = [];
+  ((dizilisCumle(s) || {}).parcalar || []).forEach(p => String(p.en || '').split(/\s+/).forEach(w => { const n = nz(w); if (n) kel.push({ n, rol: p.rol }); }));
+  let j = 0; return s.w.map(o => { const n = nz(o[0]); for (let k = j; k < kel.length; k++) if (kel[k].n === n) { j = k + 1; return kel[k].rol; } return null; });
+}
+// CÜMLE GENİŞLETME: cümle öbek öbek kurulur (özne+fiil → +nesne → +yer/zaman); her öbekte UZUNLUK ×n
+function ipGenisTur(s) {
+  let rl; try { rl = ipRoller(s); } catch (e) { return null; }
+  const kel = s.w.map(o => o[0]); let vSon = -1; rl.forEach((x, i) => { if (x === 'V') vSon = i; });
+  if (vSon < 0 || vSon >= kel.length - 1) return null;
+  let oSon = vSon; for (let i = vSon + 1; i < kel.length && (rl[i] === 'O' || rl[i] === 'V'); i++) oSon = i;
+  const kes = [vSon + 1]; if (oSon > vSon && oSon < kel.length - 1) kes.push(oSon + 1);
+  const R = turKur(s), parca = []; let b = 0;
+  kes.concat([kel.length]).forEach(e => { if (e > b) { parca.push({ yazi: kel.slice(0, e).join(' '), dizi: kel.slice(b, e) }); b = e; } });
+  if (parca.length < 2) return null;
+  R.hedef = { tur: 'kelime', parcalar: parca, pi: 0 }; R.ipMod = 'genis';
+  R.prompt = Object.assign({}, R.prompt, { ust: '🌈 ' + tt('CÜMLE GENİŞLETME · önce kısa, sonra uzat') });
+  return R;
+}
+// SORU ↔ OLUMLU: "You can swim." → "Can you swim?" (yardımcı fiil başa geçer)
+const IP_YARD = ['am', 'is', 'are', 'was', 'were', 'can', 'will', 'could', 'should', 'would', 'must'];
+const IP_ZAMIR = ['i', 'you', 'he', 'she', 'it', 'we', 'they'];
+function ipSoruCumle(s) {
+  const kel = s.w.map(o => o[0]); if (kel.length < 3) return null;
+  const y = String(kel[1]).toLowerCase(), oz = String(kel[0]).toLowerCase();
+  if (IP_YARD.indexOf(y) < 0 || IP_ZAMIR.indexOf(oz) < 0 || /\?\s*$/.test(s.en)) return null;
+  const buyuk = w => w.charAt(0).toUpperCase() + w.slice(1);
+  const w = s.w.map(o => o.slice()); w[0] = [oz === 'i' ? 'I' : oz]; w[1] = [buyuk(y), 'Do', 'Does'];
+  const yeni = [w[1], w[0]].concat(w.slice(2));
+  const en = yeni.map(o => o[0]).join(' ') + '?';
+  return Object.assign({}, s, { en, w: yeni, dz: null, ref: '__soru:' + en });
+}
+function ipTurBilgi(devam) {
+  let el = document.getElementById('ip-bilgi');
+  if (!el) { el = document.createElement('div'); el.id = 'ip-bilgi'; document.body.appendChild(el); }
+  el.style.cssText = 'position:fixed;inset:0;z-index:13;display:flex;align-items:center;justify-content:center;background:rgba(2,14,34,.55);';
+  const rl = ['S', 'V', 'O', 'P', 'T'].map(k => `<span style="display:inline-block;margin:3px;padding:4px 9px;border-radius:10px;background:${DZ_ROL[k][2]};color:#08172e;font-weight:900;font-size:13px">${DZ_ROL[k][0]} · ${esc(tt(DZ_ROL[k][1]))}</span>`).join('');
+  el.innerHTML = `<div style="max-width:330px;margin:16px;padding:22px 20px 18px;border-radius:22px;text-align:center;background:linear-gradient(#123e72,#0a2347);border:3px solid #19f0ff;box-shadow:0 10px 30px rgba(0,0,0,.5);color:#e8fbff;font-family:${FONT}">
+    <div style="font-size:15px;font-weight:800;letter-spacing:1px;color:#9fe6ff">${esc(tt('ISINMA'))}</div>
+    <div style="font-size:26px;font-weight:900;margin:10px 0 6px;color:#fff">🌈 ${esc(tt('RENKLİ İP TURU'))}</div>
+    <div style="font-size:14px;opacity:.9;line-height:1.4">${esc(tt('3 kısa oyun: renkli öğe izi, cümle genişletme, soru yap. Ortada hangi öğe yazıyorsa o kelimeye kaydır; ip o öğenin rengini alır.'))}</div>
+    <div style="margin:12px 0 4px">${rl}</div>
+    <div style="font-size:12px;opacity:.7">${esc(tt('Ceza yok · sonra kelime çarkı'))}</div>
+    <div style="margin-top:14px;display:inline-block;padding:11px 22px;border-radius:999px;background:#19f0ff;color:#04263a;font-weight:900;font-size:17px">${esc(tt('İPİ BAĞLA'))} 👆</div></div>`;
+  Ses.cal('yukselis', { ses: 0.5 });
+  const kapat = birKez(() => { el.style.display = 'none'; el.onclick = null; Ses.cal('tik', { ses: 0.4 }); devam(); });
+  el.onclick = kapat;
 }
 function ptBilgiGoster(devam) {
   const n = Math.floor(D.hak || 0), k = D.ptDogru || 0, harf = D.ptTip === 'harf';
@@ -9450,7 +9530,7 @@ function ckIpDugme(T) {
   const g = ckGeo(T), A = g.A, k = ckKarDugme(T), h = k.r * 1.6, w = clamp(A.w * 0.3, 104, 132);
   return { x: A.x + 8, y: k.y - h / 2, w, h };
 }
-function ckIpGorunur(R) { return !!(R && R.diz && R.diz.faz === 'diz' && !dizTamamMi(R) && ckSorular(R)); }
+function ckIpGorunur(R) { return !!(R && !R.ipTur && R.diz && R.diz.faz === 'diz' && !dizTamamMi(R) && ckSorular(R)); }
 function ckIpDugmeCiz(T) {
   if (!ckIpGorunur(G.R)) return;
   const d = ckIpDugme(T), ac = ckIpucuAcik();
@@ -9983,7 +10063,7 @@ function carkSurukle(x, y) {
 function carkBirak() { const u = CK.ust; CK.ust = null; if (u && G.R && u.K.txt !== dizSiradaki(G.R)) ckKop(u); CK.surukle = false; if (CK.yol.length) CK.tekHamle = false; CK.yol = []; CK.adim = 0; }
 function ckSoruAktif(R) { const sq = R && R.diz && ckSorular(R), si = sq ? dizSiradakiIndeks(R) : -1; return sq && si >= 0 && yilanAcik(R) && !dizTamamMi(R) ? sq[si] : null; }
 function ckSoruCiz(T) {
-  const R = G.R, q = ckSoruAktif(R); if (!q || !ckIpucuAcik()) return;
+  const R = G.R, q = ckSoruAktif(R); if (!q || !(ckIpucuAcik() || R.ipTur)) return;
   const g = ckGeo(T), A = g.A, sq = ckSorular(R), si = dizSiradakiIndeks(R);
    // ortada soru; üstünde dizilen kelimeler (rol rengiyle), altında grubun Türkçesi
       const rl = DZ_ROL[q.rol] || DZ_ROL.ek, ic = g.r - ckHarfR(T) * 0.55;
@@ -9992,7 +10072,9 @@ function ckSoruCiz(T) {
       const nab = 1 + 0.04 * Math.sin(G.t * 4);
       ctx.save(); ctx.translate(g.cx, g.cy); ctx.scale(nab, nab); ctx.translate(-g.cx, -g.cy); ctx.shadowColor = rl[2]; ctx.shadowBlur = 14;
       let f1, altY;
-      if (q.tr) { const parca = q.tr, mx = ic * 1.8; let bf = Math.round(clamp(ic * 0.36, 18, 32)); ctx.font = `900 ${bf}px ${FONT}`;
+      if (R.ipTur) { const ad = tt(rl[1]).toLocaleUpperCase('tr'), bf = Math.round(clamp(ic * 0.4, 20, 34)), yy = g.cy - bf * 0.3; f1 = sig(ad, bf, 900, yy, rl[2], ic * 1.7);
+        if (q.tr) sig(q.tr, Math.round(clamp(ic * 0.2, 12, 17)), 800, yy + f1 * 0.95, '#e8fbff', ic * 1.8); altY = null; ckSoruCiz.ustY = yy - f1 * 0.95; }
+      else if (q.tr) { const parca = q.tr, mx = ic * 1.8; let bf = Math.round(clamp(ic * 0.36, 18, 32)); ctx.font = `900 ${bf}px ${FONT}`;
         const sw = parca.split(' '); let satir = [parca];
         if (ctx.measureText(parca).width > mx && sw.length > 1) { let en = 1e9, k = 1; for (let i = 1; i < sw.length; i++) { const d = Math.max(ctx.measureText(sw.slice(0, i).join(' ')).width, ctx.measureText(sw.slice(i).join(' ')).width); if (d < en) { en = d; k = i; } } satir = [sw.slice(0, k).join(' '), sw.slice(k).join(' ')]; }
         const yy = g.cy - (satir.length - 1) * bf * 0.55; f1 = sig(satir[0], bf, 900, yy, rl[2], mx); if (satir[1]) sig(satir[1], f1, 900, yy + f1 * 1.1, rl[2], mx);
@@ -10001,7 +10083,7 @@ function ckSoruCiz(T) {
         const f2 = sig(q.fiil, Math.round(clamp(ic * 0.3, 15, 24)), 900, yy + f1 * 0.92, rl[2], ic * 1.8); altY = yy + f1 * 0.92 + f2 * 1.35; }
       else { f1 = sig(q.soru, Math.round(clamp(ic * 0.5, 22, 38)), 900, g.cy, rl[2], ic * 1.7); altY = g.cy + f1 * 0.95; }
       ctx.restore();
-      if (q.tr) {} else ckSoruCiz.ustY = null;
+      if (q.tr || R.ipTur) {} else ckSoruCiz.ustY = null;
       const dolu = R.diz.yuva.slice(0, si).filter(Boolean);
       if (dolu.length) { let f = Math.round(clamp(ic * 0.19, 11, 17)); ctx.font = `800 ${f}px ${FONT}`; const bosl = ctx.measureText(' ').width;
         let tw = dolu.reduce((a, k) => a + ctx.measureText(k.txt).width, 0) + bosl * (dolu.length - 1); const mx = ic * 1.7; if (tw > mx) { f = Math.max(10, Math.floor(f * mx / tw)); ctx.font = `800 ${f}px ${FONT}`; tw = dolu.reduce((a, k) => a + ctx.measureText(k.txt).width, 0) + ctx.measureText(' ').width * (dolu.length - 1); }
@@ -10023,7 +10105,7 @@ function carkCiz(T, t, kat) {
     ebBalikCiz(KO.fx, KO.fy, KO.fyon > 0 ? 0 : Math.PI, b, hw, t, { parla: KO.sevin > 0 ? '#fff6b0' : null }); ctx.restore(); }
   // ortada: dizilen kelime
   const R = G.R; if (R && R.diz) {
-    if (ckSoruAktif(R) && ckIpucuAcik()) return;   // soru üst katmanda çizilir (parçaların üstünde okunur)
+    if (ckSoruAktif(R) && (ckIpucuAcik() || R.ipTur)) return;   // soru üst katmanda çizilir (parçaların üstünde okunur)
     const dolu = R.diz.yuva.filter(Boolean).map(k => k.txt), harf = R.hedef && R.hedef.tur === 'harf', s = dolu.join(harf ? '' : ' ');
     if (s) { let f = Math.round(g.r * 0.34); ctx.save(); ctx.font = `800 ${f}px ${FONT}`; const tw = ctx.measureText(s).width; if (tw > g.r * 1.5) { f = Math.max(12, Math.floor(f * g.r * 1.5 / tw)); ctx.font = `800 ${f}px ${FONT}`; }
       ctx.textBaseline = 'middle'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(4,20,48,.7)';
@@ -17581,7 +17663,7 @@ function showPause() {
     <div class="sub">${yer}${tt(' · SKOR {n}', { n: G.score })}</div>
     ${D && D.online ? '<p class="aciklama kucuk" style="text-align:center">' + tt('Online maçta süre durmaz; rakibin oynamaya devam ediyor.') + '</p>' : ''}
     <button class="big" id="p-devam">${tt('DEVAM')}</button>
-    <div class="row">${dersR ? '<button class="sec" id="p-ders">' + tt('📖 DERSİ GÖR') + '</button>' : ''}<button class="sec" id="p-nas">${tt('NASIL OYNANIR?')}</button><button class="sec" id="p-ayar">${tt('⚙ AYARLAR')}</button></div><div class="surum-etiket" style="opacity:.55;font-size:11px;margin-top:10px;text-align:center">sürüm 08.12-c · renkli ip</div>
+    <div class="row">${dersR ? '<button class="sec" id="p-ders">' + tt('📖 DERSİ GÖR') + '</button>' : ''}<button class="sec" id="p-nas">${tt('NASIL OYNANIR?')}</button><button class="sec" id="p-ayar">${tt('⚙ AYARLAR')}</button></div><div class="surum-etiket" style="opacity:.55;font-size:11px;margin-top:10px;text-align:center">sürüm 08.12-e · ip turu başta</div>
     <div class="row"><button class="sec" id="p-cik">${cik}</button>${yarimKaydedilir() ? `<button class="sec" id="p-kaydetme">${tt('✖ KAYDETMEDEN ÇIK')}</button>` : ''}</div>
     <div class="row"><button class="sec" id="p-menu">${tt('🏠 ANA MENÜ')}</button></div>
     ${yarimKaydedilir() ? '<p class="aciklama kucuk" style="text-align:center">' + tt('Kaydedip çıkarsan Kariyer’de “Kaldığın yerden” ile bu turdan devam edersin. Kaydetmeden çıkarsan bölüm baştan başlar.') + '</p>' : ''}
