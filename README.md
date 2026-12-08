@@ -14,3 +14,6 @@ Aç: https://anilayaz3535.github.io/zihin/stacking-sentences/
 
 Orijinal akvaryum sürümü (balık avı, sonraki dizme modlarından önceki hâli):
 https://anilayaz3535.github.io/zihin/stacking-sentences/orjinal.html
+
+Çark Oyunu 1 (7 Aralık sürümü: seviye seçimi + çark anlatımı, renkli ip turundan önceki hâli):
+https://anilayaz3535.github.io/zihin/stacking-sentences/cark1.html
