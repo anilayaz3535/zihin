@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<!-- yayın: 2026-12-08 · patlatma kaldırıldı -->
+<!-- yayın: 2026-12-08 · renkli ip her cümlede -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Stacking Sentences</title>
@@ -10027,7 +10027,7 @@ function carkCiz(T, t, kat) {
     const dolu = R.diz.yuva.filter(Boolean).map(k => k.txt), harf = R.hedef && R.hedef.tur === 'harf', s = dolu.join(harf ? '' : ' ');
     if (s) { let f = Math.round(g.r * 0.34); ctx.save(); ctx.font = `800 ${f}px ${FONT}`; const tw = ctx.measureText(s).width; if (tw > g.r * 1.5) { f = Math.max(12, Math.floor(f * g.r * 1.5 / tw)); ctx.font = `800 ${f}px ${FONT}`; }
       ctx.textBaseline = 'middle'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(4,20,48,.7)';
-      if (!harf && ckSorular(R)) {   // RENKLİ ÖĞE İZİ: her kelime rolünün renginde
+      if (!harf && R.diz.yuva.some((k, i) => k && ckRol(R, i))) {   // RENKLİ ÖĞE İZİ: her kelime rolünün renginde
         const tw2 = ctx.measureText(s).width, bo = ctx.measureText(' ').width; let x = g.cx - tw2 / 2; ctx.textAlign = 'left';
         R.diz.yuva.forEach((k, i) => { if (!k) return; const w = ctx.measureText(k.txt).width; ctx.strokeText(k.txt, x, g.cy); ctx.fillStyle = ckRolRenk(R, i) || '#fff6c8'; ctx.fillText(k.txt, x, g.cy); x += w + bo; });
       } else { ctx.textAlign = 'center'; ctx.strokeText(s, g.cx, g.cy); ctx.fillStyle = '#fff6c8'; ctx.fillText(s, g.cx, g.cy); }
@@ -10063,23 +10063,44 @@ function carkIpCiz() {
     if (CK.yol.some(p => p.rc)) {   // RENKLİ ÖĞE İZİ: her parça, vardığı kelimenin rol rengiyle (özne mavi, fiil kırmızı, nesne yeşil, yer mor, zaman sarı)
       const seg = (a, b, c, w, al, blur) => { ctx.globalAlpha = al; ctx.lineWidth = w; ctx.strokeStyle = c; ctx.shadowColor = c; ctx.shadowBlur = blur; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); };
       const son = CK.yol[CK.yol.length - 1], parmak = CK.surukle ? { x: CK.px, y: CK.py } : null;
-      for (let i = 1; i < CK.yol.length; i++) seg(CK.yol[i - 1], CK.yol[i], CK.yol[i].rc || '#ffffff', 13 + ek, 0.55, 14 + ek * 2 * nb);
-      if (parmak) seg(son, parmak, '#ffffff', 10, 0.3, 0);
-      for (let i = 1; i < CK.yol.length; i++) seg(CK.yol[i - 1], CK.yol[i], CK.yol[i].rc || '#ffffff', 6, 1, 0);
-      if (parmak) seg(son, parmak, 'rgba(255,255,255,.85)', 4, 1, 0);
-      ctx.globalAlpha = 0.7; ctx.shadowBlur = 0; ciz(1.6, '#ffffff'); ctx.globalAlpha = 1;
+      for (let i = 1; i < CK.yol.length; i++) seg(CK.yol[i - 1], CK.yol[i], CK.yol[i].rc || '#ffffff', 18 + ek, 0.5, 18 + ek * 2 * nb);
+      if (parmak) seg(son, parmak, '#ffffff', 12, 0.3, 0);
+      for (let i = 1; i < CK.yol.length; i++) seg(CK.yol[i - 1], CK.yol[i], CK.yol[i].rc || '#ffffff', 10, 1, 0);
+      if (parmak) seg(son, parmak, 'rgba(255,255,255,.85)', 5, 1, 0);
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
     } else { ctx.shadowColor = rk; ctx.shadowBlur = 14 + ek * 2 * nb; ctx.globalAlpha = 0.6; ciz(12 + ek, rk); ctx.globalAlpha = 1; ctx.shadowBlur = 0; ciz(5, '#ffffff'); }
     ctx.shadowBlur = 0;
-    CK.yol.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, p.rc ? 8 : 7, 0, 7); ctx.fillStyle = p.rc || p.col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); });
+    CK.yol.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, p.rc ? 10 : 7, 0, 7); ctx.fillStyle = p.rc || p.col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); });
     ctx.restore();
   }
 }
 // rol rengi: ckSorular'daki rol (S/V/O/P/T…) → DZ_ROL rengi; diziliş bilgisi olmayan cümlede null (eski ip)
-function ckRolRenk(R, i) { const sq = R && R.diz && ckSorular(R), q = sq && i >= 0 ? sq[i] : null; return q ? (DZ_ROL[q.rol] || DZ_ROL.ek)[2] : null; }
+function ckRolRenk(R, i) { const r = ckRol(R, i); return r ? (DZ_ROL[r] || DZ_ROL.ek)[2] : null; }
+// kelimenin rolü: önce çarkın soru listesi; yoksa cümlenin diziliş parçalarıyla (hazır ya da otomatik) kelime kelime eşleştirme
+function ckRol(R, i) {
+  if (!R || !R.diz || i < 0) return null;
+  const sq = ckSorular(R); if (sq && sq[i]) return sq[i].rol;
+  if (R.tip !== 'kur' || !R.s || !(R.hedef && R.hedef.tur === 'kelime')) return null;
+  const h = R.hedef; if (!R.ckRolD || R.ckRolD.pi !== h.pi) {
+    let roller = [];
+    try {
+      const nz = w => String(w).toLowerCase().replace(/[^a-z0-9']/g, '');
+      const pr = (dizilisCumle(R.s) || {}).parcalar || [], kel = [];
+      pr.forEach(p => String(p.en || '').split(/\s+/).forEach(w => { const n = nz(w); if (n) kel.push({ n, rol: p.rol }); }));
+      let ofs = 0; for (let k = 0; k < h.pi; k++) ofs += (h.parcalar[k].dizi || []).length;
+      const tum = h.parcalar.reduce((a, q) => a.concat(q.dizi || []), []);
+      let j = 0; const esle = tum.map(t => { const ws = String(t).split(/\s+/).map(nz).filter(Boolean); if (!ws.length) return null;
+        for (let k = j; k < kel.length; k++) if (kel[k].n === ws[0]) { j = k + ws.length; return kel[k].rol; } return null; });
+      roller = esle.slice(ofs, ofs + hedefDizi(R).length);
+    } catch (e) { roller = []; }
+    R.ckRolD = { pi: h.pi, roller };
+  }
+  return R.ckRolD.roller[i] || null;
+}
 // cümle bitince: aynı gruptaki ardışık kelimeler tek blok; S–V–O–P–T şeridi çemberin üstünde ~3 sn (ya da yeni cümleye kadar) kalır
 function ckIzKur(R) {
-  const sq = ckSorular(R); if (!sq) { CK.iz = null; return; }
-  const gr = []; R.diz.yuva.forEach((K, i) => { const q = sq[i]; if (!K || !q) return; const o = gr[gr.length - 1]; if (o && o.gi === q.gi && o.rol === q.rol) o.en += ' ' + K.txt; else gr.push({ gi: q.gi, rol: q.rol, en: K.txt }); });
+  const sq = ckSorular(R);
+  const gr = []; R.diz.yuva.forEach((K, i) => { const rol = ckRol(R, i), q = sq && sq[i] ? sq[i] : rol ? { gi: 'r' + rol, rol } : null; if (!K || !q) return; const o = gr[gr.length - 1]; if (o && o.gi === q.gi && o.rol === q.rol) o.en += ' ' + K.txt; else gr.push({ gi: q.gi, rol: q.rol, en: K.txt }); });
   CK.iz = gr.length ? { R, s: R.s, t0: G.t, gr } : null;
 }
 function ckIzCiz() {
@@ -17560,7 +17581,7 @@ function showPause() {
     <div class="sub">${yer}${tt(' · SKOR {n}', { n: G.score })}</div>
     ${D && D.online ? '<p class="aciklama kucuk" style="text-align:center">' + tt('Online maçta süre durmaz; rakibin oynamaya devam ediyor.') + '</p>' : ''}
     <button class="big" id="p-devam">${tt('DEVAM')}</button>
-    <div class="row">${dersR ? '<button class="sec" id="p-ders">' + tt('📖 DERSİ GÖR') + '</button>' : ''}<button class="sec" id="p-nas">${tt('NASIL OYNANIR?')}</button><button class="sec" id="p-ayar">${tt('⚙ AYARLAR')}</button></div><div class="surum-etiket" style="opacity:.55;font-size:11px;margin-top:10px;text-align:center">sürüm 08.12-b · patlatma yok</div>
+    <div class="row">${dersR ? '<button class="sec" id="p-ders">' + tt('📖 DERSİ GÖR') + '</button>' : ''}<button class="sec" id="p-nas">${tt('NASIL OYNANIR?')}</button><button class="sec" id="p-ayar">${tt('⚙ AYARLAR')}</button></div><div class="surum-etiket" style="opacity:.55;font-size:11px;margin-top:10px;text-align:center">sürüm 08.12-c · renkli ip</div>
     <div class="row"><button class="sec" id="p-cik">${cik}</button>${yarimKaydedilir() ? `<button class="sec" id="p-kaydetme">${tt('✖ KAYDETMEDEN ÇIK')}</button>` : ''}</div>
     <div class="row"><button class="sec" id="p-menu">${tt('🏠 ANA MENÜ')}</button></div>
     ${yarimKaydedilir() ? '<p class="aciklama kucuk" style="text-align:center">' + tt('Kaydedip çıkarsan Kariyer’de “Kaldığın yerden” ile bu turdan devam edersin. Kaydetmeden çıkarsan bölüm baştan başlar.') + '</p>' : ''}
