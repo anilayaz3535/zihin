@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Okyanus Birleştir</title>
-<meta name="claude:search" content="Dairesel bir birleştirme oyunu: çarkın kenarından deniz canlılarını içeri atarsın, merkeze çekilen iki aynı canlı birleşip bir üst canlıya dönüşür ve İngilizce adı söylenir. Karidesten balinaya on bir canlılık zincir, atış hakkı, rekor ve zincir bonusu var. Suika ya da Watermelon Game tarzı, mavi su ve sarı halka görünümlü.">
-<!-- OKYANUS BİRLEŞTİR (8 Aralık 2026, deneme): dairesel birleştirme oyunu. Yerçekimi merkeze çeker.
+<title>Cümle Birleştir</title>
+<meta name="claude:search" content="İngilizce cümle kurdurtan dairesel bir birleştirme oyunu: çarkın kenarından kelime baloncuklarını içeri atarsın, iki aynı kelime birleşince cümle bir kelime uzar ve sesli okunur. En büyük iki parça birleşince cümle tamamlanır, Türkçesiyle gösterilir. A1, A2, B1 seviyeleri, atış hakkı ve rekor var; Suika ya da Watermelon Game tarzı, mavi su ve sarı halka görünümlü.">
+<!-- CÜMLE BİRLEŞTİR (8 Aralık 2026, deneme; ilk adı Okyanus Birleştir): dairesel birleştirme oyunu.
+     Kullanıcı: "oyun güzel ama ingilizce geri planda kalıyor" → canlılar yerine cümlenin kelimeleri birleşir. Yerçekimi merkeze çeker.
      Parmağını çarkın kenarında gezdirip nişan al, bırakınca deniz canlısı içeri atılır. Aynı iki canlı
      değince birleşip bir üst canlıya dönüşür ve İngilizce adı söylenir. Kenara taşarsa oyun biter.
      Atış sayısı = bölümde kazanılan hamle hakları (denemede 30). Ana oyuna dokunmaz. -->
@@ -24,6 +25,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .buyuk{font-size:52px;font-weight:900;color:#ffd23d;line-height:1;margin:8px 0 2px;text-shadow:0 0 24px #ffb30066}
 .btn{display:block;width:100%;margin-top:16px;padding:15px;border:0;border-radius:18px;font:inherit;font-size:18px;font-weight:900;color:#3a2600;background:linear-gradient(180deg,#ffe69a,#ffc83d 55%,#e9a514);box-shadow:0 6px 0 #a86a00,0 12px 24px rgba(0,0,0,.4)}
 .btn:active{transform:translateY(3px);box-shadow:0 3px 0 #a86a00}
+.sev{display:flex;gap:6px;justify-content:center;margin-top:14px}
+.sev button{flex:1;padding:10px 0;border-radius:12px;border:1px solid #4fb6ff66;background:#0a1d3d;color:#cfe3ff;font:inherit;font-size:15px;font-weight:800}
+.sev button.sec{background:#4fb6ff;color:#04203f;border-color:#4fb6ff}
+.liste{max-height:30vh;overflow:auto;margin:8px 0 0;text-align:left}
+.liste div{padding:8px 10px;border-radius:12px;background:#0a1d3d;margin-top:6px;font-size:14px;cursor:pointer}
+.liste div b{display:block;color:#fff}.liste div span{font-size:12.5px;color:#9fc7ee}
 .zincir{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:12px 0 4px;font-size:22px}
 .zincir span{display:flex;flex-direction:column;align-items:center;font-size:9px;font-weight:800;color:#9fc7ee;width:46px}
 .zincir span i{font-style:normal;font-size:24px;line-height:1.1}
@@ -40,22 +47,17 @@ function boyut() { DPR = Math.min(3, devicePixelRatio || 1); W = innerWidth; H =
 addEventListener('resize', boyut); boyut();
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 
-// ---------------- canlılar: 11 basamak ----------------
+// ---------------- cümle basamakları (8 Aralık 2026, kullanıcı: "ingilizce geri planda kalıyor") ----------------
+// Her basamak cümlenin bir kelimesi: iki "I" birleşince "can" olur ve "I can" okunur; en büyük iki parça birleşince cümle tamamlanır.
+const CUMLE = {"A1":[["Can you pass the salt?","Tuzu uzatabilir misin?",["Can","you","pass","the","salt"]],["This is a special event.","Bu özel bir etkinlik.",["This","is","a","special","event"]],["She wants a blue backpack.","Mavi bir sırt çantası istiyor.",["She","wants","a","blue","backpack"]],["He doesn't like watching videos.","O (erkek) video izlemeyi sevmez.",["He","doesn't","like","watching","videos"]],["I don't play the piano.","Ben piyano çalmam.",["I","don't","play","the","piano"]],["The girls dance every Friday.","Kızlar her cuma dans eder.",["The","girls","dance","every","Friday"]],["She wants a colorful postcard.","Renkli bir kartpostal istiyor.",["She","wants","a","colorful","postcard"]],["My father is busy today.","Babam bugün meşgul.",["My","father","is","busy","today"]],["I have a reading lamp.","Bende bir okuma lambası var.",["I","have","a","reading","lamp"]],["Art is my favourite subject.","Resim en sevdiğim ders.",["Art","is","my","favourite","subject"]],["She is filling the bath.","O (kız) küveti dolduruyor.",["She","is","filling","the","bath"]],["He does not drink coffee.","Kahve içmez.",["He","does","not","drink","coffee"]],["He is drinking orange juice.","O (erkek) portakal suyu içiyor.",["He","is","drinking","orange","juice"]],["My cousin is eating pizza.","Kuzenim pizza yiyor.",["My","cousin","is","eating","pizza"]],["I have a blue backpack.","Bende mavi bir sırt çantası var.",["I","have","a","blue","backpack"]],["I have a street map.","Bende bir sokak haritası var.",["I","have","a","street","map"]],["I have a black wallet.","Bende siyah bir cüzdan var.",["I","have","a","black","wallet"]],["She wants a street map.","Bir sokak haritası istiyor.",["She","wants","a","street","map"]],["I am making my bed.","Yatağımı topluyorum.",["I","am","making","my","bed"]],["Can I pay by card?","Kartla ödeyebilir miyim?",["Can","I","pay","by","card"]],["This book costs fifty pounds.","Bu kitap elli sterlin.",["This","book","costs","fifty","pounds"]],["I have a small mirror.","Bende küçük bir ayna var.",["I","have","a","small","mirror"]],["I have a colorful postcard.","Bende renkli bir kartpostal var.",["I","have","a","colorful","postcard"]],["Do we turn left here?","Burada sola mı dönüyoruz?",["Do","we","turn","left","here"]],["I am not watching TV.","Televizyon izlemiyorum.",["I","am","not","watching","TV"]],["I have a warm blanket.","Bende sıcak tutan bir battaniye var.",["I","have","a","warm","blanket"]],["Is this a city bicycle?","Bu, bir şehir bisikleti mi?",["Is","this","a","city","bicycle"]],["An apple costs sixty cents.","Bir elma altmış sent.",["An","apple","costs","sixty","cents"]],["I am covering my ears.","Kulaklarımı kapatıyorum.",["I","am","covering","my","ears"]],["Listening is an important skill.","Dinlemek önemli bir beceridir.",["Listening","is","an","important","skill"]],["I have a shopping basket.","Bende bir alışveriş sepeti var.",["I","have","a","shopping","basket"]],["Can you describe your room?","Odanı tarif edebilir misin?",["Can","you","describe","your","room"]],["I have a new notebook.","Bende yeni bir defter var.",["I","have","a","new","notebook"]],["Is this a digital watch?","Bu, bir dijital kol saati mi?",["Is","this","a","digital","watch"]],["The bakery opens at eight.","Fırın saat sekizde açılır.",["The","bakery","opens","at","eight"]],["My birthday is in January.","Doğum günüm ocakta.",["My","birthday","is","in","January"]],["She is closing her eyes.","O (kız) gözlerini kapatıyor.",["She","is","closing","her","eyes"]],["I don't have a pen.","Kalemim yok.",["I","don't","have","a","pen"]],["I need a light jacket.","Bana hafif bir ceket gerekiyor.",["I","need","a","light","jacket"]],["I have a kitchen cupboard.","Bende bir mutfak dolabı var.",["I","have","a","kitchen","cupboard"]],["Do you remember my name?","Adımı hatırlıyor musun?",["Do","you","remember","my","name"]],["Is this a street map?","Bu, bir sokak haritası mi?",["Is","this","a","street","map"]],["Can I borrow your pen?","Kalemini ödünç alabilir miyim?",["Can","I","borrow","your","pen"]],["Is this a colorful postcard?","Bu, renkli bir kartpostal mi?",["Is","this","a","colorful","postcard"]],["My uncle is a baker.","Amcam bir fırıncı.",["My","uncle","is","a","baker"]]],"A2":[["Can we share this table?","Bu masayı paylaşabilir miyiz?",["Can","we","share","this","table"]],["She enjoys reading short stories.","Kısa hikâyeler okumak onun hoşuna gider.",["She","enjoys","reading","short","stories"]],["She enjoys visiting local museums.","Yerel müzeleri gezmek onun hoşuna gider.",["She","enjoys","visiting","local","museums"]],["Are you going to dive?","Dalış yapacak mısın?",["Are","you","going","to","dive"]],["We will meet new people.","Yeni insanlarla tanışacağız.",["We","will","meet","new","people"]],["My sister is very clever.","Kız kardeşim çok zekidir.",["My","sister","is","very","clever"]],["Will you bring your passport?","Pasaportunu getirecek misin?",["Will","you","bring","your","passport"]],["My father bought a kite.","Babam bir uçurtma aldı.",["My","father","bought","a","kite"]],["The tickets won't be expensive.","Biletler pahalı olmayacak.",["The","tickets","won't","be","expensive"]],["We need medical help now.","Şimdi tıbbi yardıma ihtiyacımız var.",["We","need","medical","help","now"]],["It was sunny and warm.","Hava güneşli ve ılıktı.",["It","was","sunny","and","warm"]],["I like doing the laundry.","Çamaşır yıkamak hoşuma gider.",["I","like","doing","the","laundry"]],["We were hungry and thirsty.","Aç ve susamıştık.",["We","were","hungry","and","thirsty"]],["Her smile was really lovely.","Onun (kız) gülümsemesi gerçekten çok güzeldi.",["Her","smile","was","really","lovely"]],["She enjoys baking fresh bread.","Taze ekmek pişirmek onun hoşuna gider.",["She","enjoys","baking","fresh","bread"]],["Do not forget your ticket.","Biletini unutma.",["Do","not","forget","your","ticket"]],["She won't come with us.","O (kız) bizimle gelmeyecek.",["She","won't","come","with","us"]],["The nurse was very helpful.","Hemşire çok yardımseverdi.",["The","nurse","was","very","helpful"]],["The thunder woke me up.","Gök gürültüsü beni uyandırdı.",["The","thunder","woke","me","up"]],["She enjoys recycling plastic bottles.","Plastik şişeleri geri dönüştürmek onun hoşuna gider.",["She","enjoys","recycling","plastic","bottles"]],["I like using public transport.","Toplu taşıma kullanmak hoşuma gider.",["I","like","using","public","transport"]],["Her illness was not dangerous.","Onun (kızın) hastalığı tehlikeli değildi.",["Her","illness","was","not","dangerous"]],["Elif has long curly hair.","Elif'in uzun kıvırcık saçları var.",["Elif","has","long","curly","hair"]],["She decided to study abroad.","Yurt dışında okumaya karar verdi.",["She","decided","to","study","abroad"]],["I won't forget my torch.","Fenerimi unutmayacağım.",["I","won't","forget","my","torch"]],["She enjoys using public transport.","Toplu taşıma kullanmak onun hoşuna gider.",["She","enjoys","using","public","transport"]],["We beat the other team.","Diğer takımı yendik.",["We","beat","the","other","team"]],["She enjoys packing a suitcase.","Bavul hazırlamak onun hoşuna gider.",["She","enjoys","packing","a","suitcase"]],["Will the water be clean?","Su temiz olacak mı?",["Will","the","water","be","clean"]],["Go straight along this road.","Bu yol boyunca dümdüz git.",["Go","straight","along","this","road"]],["My mother will love Rome.","Annem Roma'ya bayılacak.",["My","mother","will","love","Rome"]],["He repaired my bicycle yesterday.","Dün bisikletimi tamir etti.",["He","repaired","my","bicycle","yesterday"]],["Did you see the film?","Filmi gördün mü?",["Did","you","see","the","film"]],["We sat under the trees.","Ağaçların altında oturduk.",["We","sat","under","the","trees"]],["Suddenly, the lights went out.","Aniden ışıklar söndü.",["Suddenly","the","lights","went","out"]],["This drug helps with pain.","Bu ilaç ağrıya iyi gelir.",["This","drug","helps","with","pain"]],["What was the final score?","Final skoru neydi?",["What","was","the","final","score"]],["Everyone can make a mistake.","Herkes hata yapabilir.",["Everyone","can","make","a","mistake"]],["This holiday will be amazing.","Bu tatil harika olacak.",["This","holiday","will","be","amazing"]],["I like doing regular exercise.","Düzenli egzersiz yapmak hoşuma gider.",["I","like","doing","regular","exercise"]],["I normally sleep eight hours.","Normalde sekiz saat uyurum.",["I","normally","sleep","eight","hours"]],["We haven't got any milk.","Hiç sütümüz yok.",["We","haven't","got","any","milk"]],["We flew our kite high.","Uçurtmamızı yükseğe uçurduk.",["We","flew","our","kite","high"]],["I wore my new shoes.","Yeni ayakkabılarımı giydim.",["I","wore","my","new","shoes"]],["The flowers smelled very nice.","Çiçekler çok güzel kokuyordu.",["The","flowers","smelled","very","nice"]]],"B1":[["This is your last chance.","Bu senin son şansın.",["This","is","your","last","chance"]],["Our shuttle hasn't left yet.","Servisimiz henüz kalkmadı.",["Our","shuttle","hasn't","left","yet"]],["This is the worst quality.","Bu en kötü kalite.",["This","is","the","worst","quality"]],["This tea is too hot.","Bu çay çok sıcak (içilemez).",["This","tea","is","too","hot"]],["Have you ever eaten sushi?","Hiç suşi yedin mi?",["Have","you","ever","eaten","sushi"]],["Children mustn't play with matches.","Çocuklar kibritle oynamamalı.",["Children","mustn't","play","with","matches"]],["He has run two marathons.","O (erkek) iki maraton koştu.",["He","has","run","two","marathons"]],["We must help our community.","Topluluğumuza yardım etmeliyiz.",["We","must","help","our","community"]],["Suddenly, the lights went out.","Aniden ışıklar söndü.",["Suddenly","the","lights","went","out"]],["Have you ever studied biology?","Hiç biyoloji çalıştın mı?",["Have","you","ever","studied","biology"]],["We should discuss air pollution.","Hava kirliliği konusunu tartışmalıyız.",["We","should","discuss","air","pollution"]],["Have you ever tried surfing?","Hiç sörf yapmayı denedin mi?",["Have","you","ever","tried","surfing"]],["Have they woken up yet?","Henüz uyandılar mı?",["Have","they","woken","up","yet"]],["This image is too dark.","Bu görüntü fazla karanlık.",["This","image","is","too","dark"]],["Prices are higher this year.","Fiyatlar bu yıl daha yüksek.",["Prices","are","higher","this","year"]],["Time is an important factor.","Zaman önemli bir faktördür.",["Time","is","an","important","factor"]],["Someone has stolen my bike!","Biri bisikletimi çaldı!",["Someone","has","stolen","my","bike"]],["The door closed by itself.","Kapı kendi kendine kapandı.",["The","door","closed","by","itself"]],["He asked where I lived.","Nerede yaşadığımı sordu.",["He","asked","where","I","lived"]],["What does this symbol mean?","Bu sembol ne anlama geliyor?",["What","does","this","symbol","mean"]],["Leather is stronger than plastic.","Deri plastikten daha sağlam.",["Leather","is","stronger","than","plastic"]],["Rain is likely this afternoon.","Bu öğleden sonra yağmur yağması muhtemel.",["Rain","is","likely","this","afternoon"]],["We should discuss staff training.","Personel eğitimi konusunu tartışmalıyız.",["We","should","discuss","staff","training"]],["Have you heard the news?","Haberi duydun mu?",["Have","you","heard","the","news"]],["Your story doesn't make sense.","Hikâyen mantıklı değil.",["Your","story","doesn't","make","sense"]],["Pink is the brightest colour.","Pembe en parlak renk.",["Pink","is","the","brightest","colour"]],["Please turn down the music.","Lütfen müziğin sesini kıs.",["Please","turn","down","the","music"]],["Everyone has to pay tax.","Herkes vergi ödemek zorunda.",["Everyone","has","to","pay","tax"]],["Can you identify the problem?","Sorunu belirleyebilir misin?",["Can","you","identify","the","problem"]],["Silk is softer than wool.","İpek yünden daha yumuşak.",["Silk","is","softer","than","wool"]],["Please carry the glasses carefully.","Lütfen bardakları dikkatlice taşı.",["Please","carry","the","glasses","carefully"]],["Can I open the window?","Pencereyi açabilir miyim?",["Can","I","open","the","window"]],["Are potatoes cheaper than tomatoes?","Patates domatesten daha mı ucuz?",["Are","potatoes","cheaper","than","tomatoes"]],["Is this the original painting?","Bu orijinal tablo mu?",["Is","this","the","original","painting"]],["Did you notice anything strange?","Garip bir şey fark ettin mi?",["Did","you","notice","anything","strange"]],["Surely you remember my name?","Adımı hatırlıyorsundur herhalde?",["Surely","you","remember","my","name"]],["The visitors were mainly students.","Ziyaretçiler çoğunlukla öğrenciydi.",["The","visitors","were","mainly","students"]],["Apples are sweeter than oranges.","Elmalar portakallardan daha tatlı.",["Apples","are","sweeter","than","oranges"]],["Could I have some water?","Biraz su alabilir miyim?",["Could","I","have","some","water"]],["I have lost my ticket.","Biletimi kaybettim.",["I","have","lost","my","ticket"]],["Zeynep can speak English perfectly.","Zeynep mükemmel İngilizce konuşabiliyor.",["Zeynep","can","speak","English","perfectly"]],["These trousers aren't long enough.","Bu pantolon yeterince uzun değil.",["These","trousers","aren't","long","enough"]],["Painting is her greatest passion.","Resim yapmak onun (kızın) en büyük tutkusu.",["Painting","is","her","greatest","passion"]],["Peppers are spicier than tomatoes.","Biberler domateslerden daha acı.",["Peppers","are","spicier","than","tomatoes"]],["This battery lasts the longest.","En uzun bu pil dayanır.",["This","battery","lasts","the","longest"]]]};
 const TUR = [
-  { e: '🦐', en: 'shrimp', tr: 'karides', r: 0.070, c: '#ff9bb0' },
-  { e: '🐟', en: 'fish', tr: 'balık', r: 0.088, c: '#6fc8ff' },
-  { e: '🦀', en: 'crab', tr: 'yengeç', r: 0.108, c: '#ff7a59' },
-  { e: '🐠', en: 'clownfish', tr: 'palyaço balığı', r: 0.128, c: '#ffb347' },
-  { e: '🪼', en: 'jellyfish', tr: 'denizanası', r: 0.150, c: '#d59cff' },
-  { e: '🦑', en: 'squid', tr: 'kalamar', r: 0.172, c: '#ff8fd0' },
-  { e: '🐙', en: 'octopus', tr: 'ahtapot', r: 0.196, c: '#c77dff' },
-  { e: '🐢', en: 'turtle', tr: 'kaplumbağa', r: 0.222, c: '#5fd38d' },
-  { e: '🐬', en: 'dolphin', tr: 'yunus', r: 0.250, c: '#59b7ff' },
-  { e: '🦈', en: 'shark', tr: 'köpek balığı', r: 0.282, c: '#8fa9c4' },
-  { e: '🐳', en: 'whale', tr: 'balina', r: 0.318, c: '#4f8dff' },
+  { e: '🦐', r: 0.125, c: '#ff9bb0' },
+  { e: '🐟', r: 0.155, c: '#6fc8ff' },
+  { e: '🐠', r: 0.190, c: '#ffb347' },
+  { e: '🐢', r: 0.230, c: '#5fd38d' },
+  { e: '🐬', r: 0.275, c: '#59b7ff' },
 ];
-const PUAN = TUR.map((_, i) => (i + 1) * (i + 2) / 2);
-const ATIS = 30, BOY = 1.6;
+const PUAN = [1, 3, 6, 10, 15], ATIS = 30, SEVLER = ['A1', 'A2', 'B1'];
 
 // ---------------- ses ----------------
 let ac = null;
@@ -63,6 +65,7 @@ function sesAc() { try { ac = ac || new (window.AudioContext || window.webkitAud
 function ton(f, d, tip = 'sine', v = .12, gec = 0, kay = 0) { if (!ac) return; const t = ac.currentTime + gec, o = ac.createOscillator(), g = ac.createGain(); o.type = tip; o.frequency.setValueAtTime(f, t); if (kay) o.frequency.exponentialRampToValueAtTime(kay, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + .02); }
 const sAt = () => { ton(420, .12, 'triangle', .08, 0, 260); };
 const sBirles = k => { const f = 330 * Math.pow(2, Math.min(k, 14) / 12); ton(f, .18, 'triangle', .1); ton(f * 1.5, .22, 'sine', .07, .05); };
+const sCumle = () => { [523, 659, 784, 1046, 1318].forEach((f, i) => ton(f, .32, 'triangle', .09, i * .06)); };
 const sSon = () => { [392, 330, 262, 196].forEach((f, i) => ton(f, .3, 'sawtooth', .05, i * .12)); };
 const titre = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 let sesli = null;
@@ -71,15 +74,21 @@ function soyle(m) { try { const s = speechSynthesis; if (!s) return; s.cancel();
 
 // ---------------- durum ----------------
 const LS = { al(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-let G = null, sahne = 'menu', kesif = (() => { try { return JSON.parse(LS.al('birles.kesif') || '[0,1]'); } catch (e) { return [0, 1]; } })();
-const rekor = () => +LS.al('birles.rekor') || 0;
-function alan() { const R = Math.min(W * 0.46, (H - 230) * 0.5, 330); return { cx: W / 2, cy: 128 + R + Math.max(0, (H - 230 - 2 * R) * 0.35), R }; }
+let G = null, sahne = 'menu', seviye = SEVLER.indexOf(LS.al('birles.sev')) >= 0 ? LS.al('birles.sev') : 'A1';
+const rekor = () => +LS.al('birles.rekor.' + seviye) || 0;
+const kel = t => G.cumle.kel[t], ibare = t => G.cumle.kel.slice(0, t + 1).join(' ');
+function yeniCumle() {
+  const l = CUMLE[seviye]; let c, k = 0; do { c = l[Math.floor(Math.random() * l.length)]; } while (G.gorulen.indexOf(c[0]) >= 0 && ++k < 30);
+  G.gorulen.push(c[0]); G.cumle = { en: c[0], tr: c[1], kel: c[2] }; G.en = G.cisim.reduce((m, q) => Math.max(m, q.t), 0); G.yeniT = 1.2;
+}
+function alan() { const R = Math.min(W * 0.46, (H - 250) * 0.5, 330); return { cx: W / 2, cy: 150 + R + Math.max(0, (H - 250 - 2 * R) * 0.35), R }; }
 function yeniOyun() {
-  G = { cisim: [], siradaki: rasgele(), sonra: rasgele(), aci: Math.PI / 2, atis: ATIS, puan: 0, bekle: 0, yazi: [], parca: [], sarsinti: 0, zincir: 0, zincirT: 0, tasma: 0, bitti: false, bitisT: 0, en: 0, id: 0, banner: null };
+  G = { cisim: [], siradaki: rasgele(), sonra: rasgele(), aci: Math.PI / 2, atis: ATIS, puan: 0, bekle: 0, yazi: [], parca: [], sarsinti: 0, zincir: 0, zincirT: 0, tasma: 0, bitti: false, bitisT: 0, en: 0, id: 0, banner: null, gorulen: [], biten: [], yeniT: 0 };
+  yeniCumle();
   sahne = 'oyun';
 }
-function rasgele() { const r = Math.random(); return r < .4 ? 0 : r < .72 ? 1 : r < .9 ? 2 : 3; }
-function cisim(t, px, py, vx = 0, vy = 0) { const A = alan(); return { t, x: px, y: py, vx, vy, r: TUR[t].r * BOY * A.R, id: ++G.id, dog: 0, yas: 0 }; }
+function rasgele() { const r = Math.random(); return r < .55 ? 0 : r < .88 ? 1 : 2; }
+function cisim(t, px, py, vx = 0, vy = 0) { const A = alan(); return { t, x: px, y: py, vx, vy, r: TUR[t].r * A.R, id: ++G.id, dog: 0, yas: 0 }; }
 
 // ---------------- girdi: parmak kenarda gezer = nişan ----------------
 let basili = false;
@@ -89,7 +98,7 @@ cv.addEventListener('pointermove', e => { if (basili && sahne === 'oyun') nisan(
 addEventListener('pointerup', () => { if (!basili) return; basili = false; at(); });
 function at() {
   if (G.bitti || G.bekle > 0 || G.atis <= 0) return;
-  const A = alan(), t = G.siradaki, r = TUR[t].r * BOY * A.R, d = A.R - r - 2;
+  const A = alan(), t = G.siradaki, r = TUR[t].r * A.R, d = A.R - r - 2;
   const c = cisim(t, A.cx + Math.cos(G.aci) * d, A.cy + Math.sin(G.aci) * d, -Math.cos(G.aci) * 260, -Math.sin(G.aci) * 260);
   G.cisim.push(c); G.siradaki = G.sonra; G.sonra = rasgele(); G.atis--; G.bekle = 0.45; sAt(); titre(8);
 }
@@ -130,22 +139,24 @@ function birles(a, b, ekle) {
   const A = alan(), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
   G.zincir = G.zincirT > 0 ? G.zincir + 1 : 1; G.zincirT = 1.1;
   const kat = Math.min(G.zincir, 5);
-  if (a.t === TUR.length - 1) {   // iki balina: dev bonus, ikisi de kaybolur
-    G.puan += 500 * kat; yazi('WHALE PARTY! +' + 500 * kat, mx, my, '#ffd23d', 30); patlat(mx, my, '#4f8dff', 60); sBirles(16); titre([30, 40, 60]); G.sarsinti = 0.5; return;
+  if (a.t === TUR.length - 1) {   // en büyük iki parça: CÜMLE TAMAM, ikisi de kaybolur, sıradaki cümle
+    const b2 = 100 * kat; G.puan += b2; G.biten.push(G.cumle);
+    yazi('🐳 +' + b2, mx, my, '#ffd23d', 30); patlat(mx, my, '#4f8dff', 70); patlat(mx, my, '#ffd23d', 40); sCumle(); titre([30, 40, 60]); G.sarsinti = 0.5;
+    G.banner = { en: G.cumle.en, tr: G.cumle.tr, sure: 3.2 }; soyle(G.cumle.en);
+    setTimeout(() => { if (G && !G.bitti) yeniCumle(); }, 50); return;
   }
   const t = a.t + 1, c = cisim(t, mx, my, (a.vx + b.vx) / 2, (a.vy + b.vy) / 2); c.dog = 1; c.yas = 0.6; ekle.push(c);
   const p = PUAN[t] * kat; G.puan += p; G.en = Math.max(G.en, t);
-  yazi(TUR[t].en + '!', mx, my - c.r - 6, '#ffffff', 18 + t * 1.6); yazi('+' + p + (kat > 1 ? '  ×' + kat : ''), mx, my - c.r + 18, '#ffd23d', 15);
+  yazi(ibare(t), mx, my - c.r - 10, '#ffffff', 16 + t * 2); yazi('+' + p + (kat > 1 ? '  ×' + kat : ''), mx, my - c.r + 14, '#ffd23d', 14);
   if (G.zincir >= 2) yazi('ZİNCİR ×' + G.zincir, A.cx, A.cy - A.R - 34, '#ff7ad9', 22, true);
   patlat(mx, my, TUR[t].c, 14 + t * 3); sBirles(t + G.zincir); titre(15 + t * 3); G.sarsinti = Math.min(0.35, 0.06 + t * 0.03);
-  soyle(TUR[t].en);
-  if (kesif.indexOf(t) < 0) { kesif.push(t); LS.koy('birles.kesif', JSON.stringify(kesif)); G.banner = { t, sure: 2.6 }; }
+  soyle(ibare(t));
 }
 function yazi(m, px, py, renk, boy, sabit) { G.yazi.push({ m, x: px, y: py, renk, boy, omur: 1.3, t: 0, sabit }); }
 function patlat(px, py, renk, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 80 + Math.random() * 260; G.parca.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, renk, omur: 0.5 + Math.random() * 0.4, t: 0 }); } }
 function bitir(neden) {
   if (G.bitti) return; G.bitti = true; sSon();
-  const yeniRekor = G.puan > rekor(); if (yeniRekor) LS.koy('birles.rekor', G.puan);
+  const yeniRekor = G.puan > rekor(); if (yeniRekor) LS.koy('birles.rekor.' + seviye, G.puan);
   setTimeout(() => sonKart(neden, yeniRekor), 700);
 }
 
@@ -162,9 +173,10 @@ function canli(c, t, px, py, r, olcek = 1) {
   gr.addColorStop(0, '#ffffffcc'); gr.addColorStop(0.25, T.c); gr.addColorStop(1, T.c + 'aa');
   x.beginPath(); x.arc(px, py, r, 0, TAU); x.fillStyle = gr; x.fill();
   x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.55)'; x.stroke();
-  x.font = `${Math.round(r * 1.15)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000';
-  x.fillText(T.e, px, py + r * 0.04);
-  if (r > 24) metin(T.en, px, py + r * 0.62, Math.max(9, Math.min(15, r * 0.24)), '#fff', 800);
+  x.globalAlpha *= 0.55; x.font = `${Math.round(r * 0.62)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000';
+  x.fillText(T.e, px, py - r * 0.5); x.globalAlpha /= 0.55;
+  const w = kel(t); x.font = `900 100px -apple-system,system-ui,sans-serif`; const olc = x.measureText(w).width / 100;
+  metin(w, px, py + r * 0.1, Math.max(9, Math.min(r * 0.62, r * 1.7 / Math.max(olc, 0.5))), '#fff', 900);
 }
 let son = performance.now(), zaman = 0;
 function dongu(simdi) {
@@ -173,7 +185,7 @@ function dongu(simdi) {
   const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b2b55'); bg.addColorStop(1, '#03101f'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
   if (G) {
     if (sahne === 'oyun' && !G.bitti) { const n = 3; for (let i = 0; i < n; i++) adim(dt / n); }
-    G.bekle = Math.max(0, G.bekle - dt); G.zincirT = Math.max(0, G.zincirT - dt); G.sarsinti = Math.max(0, G.sarsinti - dt);
+    G.bekle = Math.max(0, G.bekle - dt); G.yeniT = Math.max(0, G.yeniT - dt); G.zincirT = Math.max(0, G.zincirT - dt); G.sarsinti = Math.max(0, G.sarsinti - dt);
     ciz(dt);
   }
   requestAnimationFrame(dongu);
@@ -190,7 +202,7 @@ function ciz(dt) {
   for (let i = 0; i < 24; i++) { const a = i * TAU / 24; daire(A.cx + Math.cos(a) * (A.R + 5), A.cy + Math.sin(a) * (A.R + 5), 2.5, (Math.floor(zaman * 4) + i) % 2 ? '#fff' : '#ffe9a0'); }
   // nişan çizgisi
   if (!G.bitti && G.atis > 0) {
-    const r = TUR[G.siradaki].r * BOY * A.R, d = A.R - r - 2, px = A.cx + Math.cos(G.aci) * d, py = A.cy + Math.sin(G.aci) * d;
+    const r = TUR[G.siradaki].r * A.R, d = A.R - r - 2, px = A.cx + Math.cos(G.aci) * d, py = A.cy + Math.sin(G.aci) * d;
     x.setLineDash([6, 8]); x.beginPath(); x.moveTo(px, py); x.lineTo(A.cx, A.cy); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.stroke(); x.setLineDash([]);
     const ox = A.cx + Math.cos(G.aci) * (A.R + 30), oy = A.cy + Math.sin(G.aci) * (A.R + 30);
     x.save(); x.translate(ox, oy); x.rotate(G.aci + Math.PI); x.beginPath(); x.moveTo(14, 0); x.lineTo(-6, -11); x.lineTo(-6, 11); x.closePath(); x.fillStyle = '#ffd23d'; x.fill(); x.restore();
@@ -206,48 +218,69 @@ function ciz(dt) {
   for (const y of G.yazi) { x.globalAlpha = clamp((y.omur - y.t) * 3, 0, 1); metin(y.m, y.x, y.y - (y.sabit ? 0 : y.t * 40), y.boy * (y.t < 0.12 ? 0.6 + y.t * 3.3 : 1), y.renk); }
   x.globalAlpha = 1;
   // üst bilgi
-  metin(G.puan.toLocaleString('tr-TR'), W / 2, 40, 34, '#fff');
-  metin('REKOR ' + Math.max(rekor(), G.puan).toLocaleString('tr-TR'), W / 2, 68, 12, '#9fc7ee', 800, false);
+  metin(G.puan.toLocaleString('tr-TR'), W / 2, 32, 28, '#fff');
+  metin('REKOR ' + Math.max(rekor(), G.puan).toLocaleString('tr-TR') + '  ·  ' + seviye + '  ·  ' + G.biten.length + ' cümle', W / 2, 56, 11, '#9fc7ee', 800, false);
+  cumleSeridi(A);
   hap(16, 24, '🎯 ' + G.atis, G.atis <= 5 ? '#ff6b6b' : '#ffd23d');
   // sıradaki
   x.font = '800 10px system-ui,sans-serif'; x.fillStyle = '#9fc7ee'; x.textAlign = 'right'; x.fillText('SONRAKİ', W - 18, 22);
   canli(null, G.sonra, W - 40, 50, 20);
-  // alt: evrim zinciri
-  const n = TUR.length, bw = Math.min(42, (W - 20) / n), bx = W / 2 - bw * n / 2, by = H - 44;
-  for (let i = 0; i < n; i++) { const var_ = kesif.indexOf(i) >= 0, px = bx + bw * (i + .5);
-    x.globalAlpha = var_ ? 1 : 0.25; x.font = `${Math.round(bw * 0.55)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000';
-    x.fillText(var_ ? TUR[i].e : '❔', px, by); x.globalAlpha = 1;
-    if (i === G.en && G.en > 1) { x.beginPath(); x.arc(px, by, bw * 0.48, 0, TAU); x.strokeStyle = '#ffd23d'; x.lineWidth = 2; x.stroke(); }
-    if (i < n - 1) { x.fillStyle = 'rgba(159,199,238,.4)'; x.fillText('›', px + bw / 2, by); } }
-  metin('iki aynı canlı birleşince bir üstü olur', W / 2, H - 16, 11, '#7fa8cf', 700, false);
-  // yeni canlı keşfi
+  // cümle tamam afişi
   if (G.banner) { const b = G.banner; b.sure -= dt; if (b.sure <= 0) G.banner = null; else {
-    const a = clamp(b.sure * 3, 0, 1); x.globalAlpha = a; const by2 = A.cy - A.R * 0.1;
-    x.fillStyle = 'rgba(2,10,30,.8)'; x.beginPath(); x.roundRect(W / 2 - 140, by2 - 44, 280, 88, 20); x.fill(); x.strokeStyle = '#ffd23d'; x.lineWidth = 2; x.stroke();
-    metin('YENİ CANLI!', W / 2, by2 - 24, 13, '#ffd23d', 900, false);
-    metin(TUR[b.t].e + '  ' + TUR[b.t].en, W / 2, by2 + 4, 26, '#fff');
-    metin('= ' + TUR[b.t].tr, W / 2, by2 + 30, 14, '#9fe6ff', 700, false); x.globalAlpha = 1; } }
+    const a = clamp(b.sure * 3, 0, 1); x.globalAlpha = a; const by2 = A.cy;
+    x.fillStyle = 'rgba(2,10,30,.86)'; x.beginPath(); x.roundRect(14, by2 - 52, W - 28, 104, 22); x.fill(); x.strokeStyle = '#3dff7a'; x.lineWidth = 2.5; x.stroke();
+    metin('🐳 CÜMLE TAMAM!', W / 2, by2 - 30, 14, '#3dff7a', 900, false);
+    x.font = '900 100px system-ui,sans-serif'; const o = x.measureText(b.en).width / 100;
+    metin(b.en, W / 2, by2 + 2, Math.min(26, (W - 60) / Math.max(o, 1)), '#fff');
+    metin(b.tr, W / 2, by2 + 32, 14, '#9fe6ff', 700, false); x.globalAlpha = 1; } }
+}
+// üstte: Türkçesi + kelime kutuları (ulaşılan basamağa kadar yanar); altta: basamak merdiveni
+function cumleSeridi(A) {
+  const c = G.cumle, n = c.kel.length, y0 = 76;
+  metin(c.tr, W / 2, y0, 14, '#ffe9a0', 800, false);
+  x.font = '900 15px system-ui,sans-serif'; const ws = c.kel.map(w => x.measureText(w).width + 18), gap = 5;
+  const top = ws.reduce((a, b) => a + b, 0) + gap * (n - 1), olc = Math.min(1, (W - 24) / top); let px = W / 2 - top * olc / 2;
+  const yanip = G.yeniT > 0 ? Math.floor(G.yeniT * 8) % 2 : 0;
+  c.kel.forEach((w, i) => { const bw = ws[i] * olc, ok = i <= G.en;
+    x.fillStyle = yanip ? '#ffd23d55' : ok ? TUR[i].c : 'rgba(255,255,255,.08)'; x.beginPath(); x.roundRect(px, y0 + 14, bw, 28, 9); x.fill();
+    if (i === G.en + 1) { x.strokeStyle = '#ffd23d'; x.lineWidth = 2; x.stroke(); }
+    x.save(); x.translate(px + bw / 2, y0 + 29); x.scale(olc, olc); metin(w, 0, 0, 15, ok ? '#fff' : 'rgba(255,255,255,.45)', 900, ok); x.restore();
+    px += bw + gap * olc; });
+  // alt merdiven
+  const by = H - 46, adim = Math.min(64, (W - 20) / (n + 1)), bx = W / 2 - adim * (n + 1) / 2;
+  for (let i = 0; i <= n; i++) { const cx = bx + adim * (i + 0.5);
+    x.font = `${Math.round(adim * 0.36)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000';
+    x.globalAlpha = i <= G.en + 1 ? 1 : 0.35; x.fillText(i < n ? TUR[i].e : '🐳', cx, by - 8);
+    metin(i < n ? c.kel[i] : '✔', cx, by + 14, Math.min(12, adim * 0.2), '#cfe3ff', 800, false); x.globalAlpha = 1;
+    if (i < n) { x.fillStyle = 'rgba(159,199,238,.5)'; x.font = '800 14px system-ui'; x.fillText('›', cx + adim / 2, by - 8); } }
+  metin('iki aynı kelime birleşince cümle bir kelime uzar', W / 2, H - 12, 11, '#7fa8cf', 700, false);
 }
 function hap(px, py, m, renk) { x.font = '900 15px system-ui,sans-serif'; const w = x.measureText(m).width + 22; x.fillStyle = 'rgba(2,10,30,.6)'; x.beginPath(); x.roundRect(px, py - 15, w, 30, 15); x.fill(); x.strokeStyle = renk; x.lineWidth = 2; x.stroke(); x.fillStyle = renk; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(m, px + 11, py + 1); }
 
 // ---------------- kartlar ----------------
 function kart(html) { const k = document.createElement('div'); k.className = 'kart'; k.innerHTML = `<div>${html}</div>`; document.body.appendChild(k); return k; }
-function zincirHtml() { return '<div class="zincir">' + TUR.map((t, i) => `<span class="${kesif.indexOf(i) >= 0 ? '' : 'yok'}"><i>${kesif.indexOf(i) >= 0 ? t.e : '❔'}</i>${kesif.indexOf(i) >= 0 ? t.en : '?'}</span>`).join('') + '</div>'; }
+const kac = m => String(m).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function menu() {
   sahne = 'menu';
-  const k = kart(`<div class="ust">BÖLÜM SONU · DENEME</div><h1>Okyanus Birleştir</h1>
-    <p>Parmağını çarkın <b>kenarında</b> gezdir, nişan al, bırak. İki <b>aynı</b> canlı değince birleşir ve bir üstü olur. Adı İngilizce söylenir.</p>
-    <p>Canlılar kenara taşarsa oyun biter. <b>${ATIS} atış</b> hakkın var.</p>
-    ${zincirHtml()}<p style="font-size:12px">Balinaya ulaşabilir misin? Rekor: <b>${rekor().toLocaleString('tr-TR')}</b></p>
+  const k = kart(`<div class="ust">BÖLÜM SONU · DENEME</div><h1>Cümle Birleştir</h1>
+    <p>Parmağını çarkın <b>kenarında</b> gezdir, nişan al, bırak.</p>
+    <p>Her baloncuk cümlenin bir kelimesi. İki <b>aynı</b> kelime değince birleşir ve cümle <b>bir kelime uzar</b>: <b>I</b> + <b>I</b> → <b>I can</b> → <b>I can swim</b>… Her birleşmede cümle sesli okunur.</p>
+    <p>En büyük iki parçayı birleştir: <b>cümle tamam</b> 🐳, sıradaki cümle gelir. Taşarsa oyun biter, <b>${ATIS} atış</b> hakkın var.</p>
+    <div class="sev">${SEVLER.map(s => `<button class="${s === seviye ? 'sec' : ''}">${s}</button>`).join('')}</div>
+    <p style="font-size:12px;margin-top:10px">Rekor: <b class="rk">${rekor().toLocaleString('tr-TR')}</b></p>
     <button class="btn">BAŞLA</button>`);
+  k.querySelectorAll('.sev button').forEach(b => b.onclick = () => { seviye = b.textContent; LS.koy('birles.sev', seviye); k.querySelectorAll('.sev button').forEach(q => q.classList.toggle('sec', q === b)); k.querySelector('.rk').textContent = rekor().toLocaleString('tr-TR'); });
   k.querySelector('.btn').onclick = () => { sesAc(); k.remove(); yeniOyun(); };
 }
 function sonKart(neden, yeni) {
+  const liste = G.biten.length ? '<div class="liste">' + G.biten.map(c => `<div><b>${kac(c.en)}</b><span>${kac(c.tr)}</span></div>`).join('') + '</div>' : '<p>Bu sefer cümle tamamlanmadı. En büyük iki parçayı birleştirmeyi dene!</p>';
   const k = kart(`<div class="ust">${neden}</div><div class="buyuk">${G.puan.toLocaleString('tr-TR')}</div>
     <p>${yeni ? '🏆 <b>YENİ REKOR!</b>' : 'Rekor: ' + rekor().toLocaleString('tr-TR')}</p>
-    <p>En büyük canlın: <b>${TUR[G.en].e} ${TUR[G.en].en}</b> (${TUR[G.en].tr})</p>
-    ${zincirHtml()}<button class="btn">TEKRAR</button>`);
+    <p style="margin-top:10px"><b>${G.biten.length}</b> cümle tamamladın</p>${liste}
+    <button class="btn">TEKRAR</button><p style="margin-top:10px"><a href="#" class="mn" style="color:#9fc7ee">seviye değiştir</a></p>`);
+  k.querySelectorAll('.liste div').forEach((d, i) => d.onclick = () => soyle(G.biten[i].en));
   k.querySelector('.btn').onclick = () => { k.remove(); yeniOyun(); };
+  k.querySelector('.mn').onclick = e => { e.preventDefault(); k.remove(); menu(); };
 }
 yeniOyun(); sahne = 'menu'; menu();
 requestAnimationFrame(dongu);

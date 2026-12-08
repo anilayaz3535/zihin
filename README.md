@@ -19,5 +19,5 @@ https://anilayaz3535.github.io/zihin/stacking-sentences/orjinal.html
 https://anilayaz3535.github.io/zihin/stacking-sentences/cark1.html
 
 Bölüm sonu denemeleri (Patlatma yerine, oynanabilir):
-- Okyanus Birleştir: https://anilayaz3535.github.io/zihin/stacking-sentences/birlestir.html
+- Cümle Birleştir: https://anilayaz3535.github.io/zihin/stacking-sentences/birlestir.html
 - Cümle Kulesi: https://anilayaz3535.github.io/zihin/stacking-sentences/kule.html
