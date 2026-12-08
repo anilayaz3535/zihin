@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<!-- yayın: 2026-12-07 · seviye seçimi + çark anlatımı -->
+<!-- yayın: 2026-12-08 · renkli öğe izi -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Stacking Sentences</title>
@@ -9421,7 +9421,7 @@ function yilanDokun(x, y, basili) {
    Kelimeyi tek kaydırışta bitirirsen TEK HAMLE kutlaması. Tek tek dokunmak da olur.
    Yanlış parçaya girersen ip kopar (yanlış hamle cezası aynı). Süre baskısı yok; zor çarkta (ilk cümle ve nazik tur hariç) çember yavaşça döner.
    ===================================================================== */
-const CK = { surukle: false, yol: [], px: 0, py: 0, tekHamle: true, adim: 0, kopT: 0, bos: 0, tekSeri: 0, karT: 0, don: 0, donYon: 1, yonT: 5, akis: 0, sonT: null, basT: null, izT: 0 };
+const CK = { surukle: false, yol: [], px: 0, py: 0, tekHamle: true, adim: 0, kopT: 0, bos: 0, tekSeri: 0, karT: 0, don: 0, donYon: 1, yonT: 5, akis: 0, sonT: null, basT: null, izT: 0, iz: null };
 // AKIŞ: doğru parçalar arka arkaya hızlı gelirse (1,3 sn içinde) seri büyür; ip renklenip kalınlaşır, her 4'te bonus.
 // Kaydırırken parmağın arkasında ışık izi.
 function ckRenk(n) { return n >= 12 ? '#ff7ad9' : n >= 8 ? '#ffb347' : n >= 4 ? '#ffe066' : '#7af0ff'; }
@@ -9933,9 +9933,10 @@ function ckDene(x, y) {   // parmak bir parçanın içine girdi mi?
   if (!it) return;
   const T = G.T, A = ylAlan(T);
   if (it.K.txt === dizSiradaki(R)) {
-    CK.yol.push({ x: it.x, y: it.y, col: KARO_RENK[Math.max(0, it.K.ci) % KARO_RENK.length] });
+    const rc = ckRolRenk(R, dizSiradakiIndeks(R));   // RENKLİ ÖĞE İZİ: ip, kelimenin rolünün rengini alır
+    CK.yol.push({ x: it.x, y: it.y, col: KARO_RENK[Math.max(0, it.K.ci) % KARO_RENK.length], rc });
     Ses.nota(CK.adim++, 0.5); Ses.cal('kelime', { ses: 0.18, hiz: 1.2 });
-    ring(it.x, it.y, '#ffffff', it.b.r * 0.6, it.b.r * 1.8, 0.35, 3); sparkBurst(it.x, it.y, KARO_RENK[Math.max(0, it.K.ci) % KARO_RENK.length], 8, 200, 0.4, 'streak', 0);
+    ring(it.x, it.y, '#ffffff', it.b.r * 0.6, it.b.r * 1.8, 0.35, 3); sparkBurst(it.x, it.y, rc || KARO_RENK[Math.max(0, it.K.ci) % KARO_RENK.length], 8, 200, 0.4, 'streak', 0);
     YL.items.splice(YL.items.indexOf(it), 1); CK.bos = 0;
     const simdi = G.t; CK.akis = CK.sonT != null && simdi - CK.sonT < 1.3 ? CK.akis + 1 : 1; CK.sonT = simdi; if (CK.basT == null) CK.basT = simdi;
     if (CK.akis >= 4 && CK.akis % 4 === 0 && !D.ilkCumle) {
@@ -9947,6 +9948,7 @@ function ckDene(x, y) {   // parmak bir parçanın içine girdi mi?
     KO.sevin = 0.9; KO.hedefX = clamp(KO.fx + KO.fyon * A.w * 0.3, A.x + A.w * 0.12, A.x + A.w * 0.88);
     if (dizTamamMi(R)) {
       const n = R.diz.yuva.filter(Boolean).length;
+      ckIzKur(R);
       if (CK.tekHamle && CK.surukle && n >= 3) {
         CK.tekSeri++; const g2 = ckGeo(T), bon = 50 * Math.min(CK.tekSeri, 5) * (n >= 5 ? 2 : 1);
         popup(CK.tekSeri > 1 ? tt('TEK HAMLE x{n}!', { n: CK.tekSeri }) : tt('TEK HAMLE!'), A.x + A.w / 2, g2.cy, '#ffe066', Math.round(L.bh * 0.9), 1.3, -30);
@@ -10021,7 +10023,12 @@ function carkCiz(T, t, kat) {
     if (ckSoruAktif(R) && ckIpucuAcik()) return;   // soru üst katmanda çizilir (parçaların üstünde okunur)
     const dolu = R.diz.yuva.filter(Boolean).map(k => k.txt), harf = R.hedef && R.hedef.tur === 'harf', s = dolu.join(harf ? '' : ' ');
     if (s) { let f = Math.round(g.r * 0.34); ctx.save(); ctx.font = `800 ${f}px ${FONT}`; const tw = ctx.measureText(s).width; if (tw > g.r * 1.5) { f = Math.max(12, Math.floor(f * g.r * 1.5 / tw)); ctx.font = `800 ${f}px ${FONT}`; }
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(4,20,48,.7)'; ctx.strokeText(s, g.cx, g.cy); ctx.fillStyle = '#fff6c8'; ctx.fillText(s, g.cx, g.cy); ctx.restore(); }
+      ctx.textBaseline = 'middle'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(4,20,48,.7)';
+      if (!harf && ckSorular(R)) {   // RENKLİ ÖĞE İZİ: her kelime rolünün renginde
+        const tw2 = ctx.measureText(s).width, bo = ctx.measureText(' ').width; let x = g.cx - tw2 / 2; ctx.textAlign = 'left';
+        R.diz.yuva.forEach((k, i) => { if (!k) return; const w = ctx.measureText(k.txt).width; ctx.strokeText(k.txt, x, g.cy); ctx.fillStyle = ckRolRenk(R, i) || '#fff6c8'; ctx.fillText(k.txt, x, g.cy); x += w + bo; });
+      } else { ctx.textAlign = 'center'; ctx.strokeText(s, g.cx, g.cy); ctx.fillStyle = '#fff6c8'; ctx.fillText(s, g.cx, g.cy); }
+      ctx.restore(); }
     else if (yilanAcik(R)) { const hy = g.cy - g.r * 0.92 - ckHarfR(T) - 16; ctx.save(); ctx.font = `700 ${Math.round(clamp(A.w * 0.045, 13, 17))}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(232,251,255,.9)'; ctx.strokeStyle = 'rgba(4,20,48,.6)'; ctx.lineWidth = 4; const s = tt('Parmağını kaldırmadan') + ' ' + tt('sırayla kaydır 👆'); ctx.strokeText(s, g.cx, hy); ctx.fillText(s, g.cx, hy); ctx.restore(); }
   }
 }
@@ -10045,14 +10052,56 @@ function ckKarCiz(T, t) {
   ctx.translate(d.x, d.y); ctx.rotate(don); ctx.font = `${Math.round(d.r * 1.05)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🔀', 0, 1); ctx.restore();
 }
 function carkIpCiz() {
+  ckIzCiz();
   if (CK.yol.length) {
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const ciz = (w, c) => { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); CK.yol.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); if (CK.surukle) ctx.lineTo(CK.px, CK.py); ctx.stroke(); };
     const rk = ckRenk(CK.akis), ek = Math.min(CK.akis, 12) * 0.5, nb = 0.5 + 0.5 * Math.sin(G.t * 10);
-    ctx.shadowColor = rk; ctx.shadowBlur = 14 + ek * 2 * nb; ctx.globalAlpha = 0.6; ciz(12 + ek, rk); ctx.globalAlpha = 1; ctx.shadowBlur = 0; ciz(5, '#ffffff');
-    CK.yol.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, 7); ctx.fillStyle = p.col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); });
+    if (CK.yol.some(p => p.rc)) {   // RENKLİ ÖĞE İZİ: her parça, vardığı kelimenin rol rengiyle (özne mavi, fiil kırmızı, nesne yeşil, yer mor, zaman sarı)
+      const seg = (a, b, c, w, al, blur) => { ctx.globalAlpha = al; ctx.lineWidth = w; ctx.strokeStyle = c; ctx.shadowColor = c; ctx.shadowBlur = blur; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); };
+      const son = CK.yol[CK.yol.length - 1], parmak = CK.surukle ? { x: CK.px, y: CK.py } : null;
+      for (let i = 1; i < CK.yol.length; i++) seg(CK.yol[i - 1], CK.yol[i], CK.yol[i].rc || '#ffffff', 13 + ek, 0.55, 14 + ek * 2 * nb);
+      if (parmak) seg(son, parmak, '#ffffff', 10, 0.3, 0);
+      for (let i = 1; i < CK.yol.length; i++) seg(CK.yol[i - 1], CK.yol[i], CK.yol[i].rc || '#ffffff', 6, 1, 0);
+      if (parmak) seg(son, parmak, 'rgba(255,255,255,.85)', 4, 1, 0);
+      ctx.globalAlpha = 0.7; ctx.shadowBlur = 0; ciz(1.6, '#ffffff'); ctx.globalAlpha = 1;
+    } else { ctx.shadowColor = rk; ctx.shadowBlur = 14 + ek * 2 * nb; ctx.globalAlpha = 0.6; ciz(12 + ek, rk); ctx.globalAlpha = 1; ctx.shadowBlur = 0; ciz(5, '#ffffff'); }
+    ctx.shadowBlur = 0;
+    CK.yol.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, p.rc ? 8 : 7, 0, 7); ctx.fillStyle = p.rc || p.col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); });
     ctx.restore();
   }
+}
+// rol rengi: ckSorular'daki rol (S/V/O/P/T…) → DZ_ROL rengi; diziliş bilgisi olmayan cümlede null (eski ip)
+function ckRolRenk(R, i) { const sq = R && R.diz && ckSorular(R), q = sq && i >= 0 ? sq[i] : null; return q ? (DZ_ROL[q.rol] || DZ_ROL.ek)[2] : null; }
+// cümle bitince: aynı gruptaki ardışık kelimeler tek blok; S–V–O–P–T şeridi çemberin üstünde ~3 sn (ya da yeni cümleye kadar) kalır
+function ckIzKur(R) {
+  const sq = ckSorular(R); if (!sq) { CK.iz = null; return; }
+  const gr = []; R.diz.yuva.forEach((K, i) => { const q = sq[i]; if (!K || !q) return; const o = gr[gr.length - 1]; if (o && o.gi === q.gi && o.rol === q.rol) o.en += ' ' + K.txt; else gr.push({ gi: q.gi, rol: q.rol, en: K.txt }); });
+  CK.iz = gr.length ? { R, s: R.s, t0: G.t, gr } : null;
+}
+function ckIzCiz() {
+  const iz = CK.iz, T = G.T; if (!iz || !T) return;
+  const ya = G.t - iz.t0, R = G.R;
+  if (ya > 3 || !R || R !== iz.R || R.s !== iz.s || (R.diz && dizDolu(R) > 0 && !dizTamamMi(R))) { CK.iz = null; return; }   // yeni cümle başlayınca biter
+  const g = ckGeo(T), A = g.A, mx = Math.min(A.w * 0.86, 420), h = Math.round(clamp(A.w * 0.075, 24, 32)), ar = 4;
+  let f = Math.round(h * 0.56); ctx.save(); ctx.font = `800 ${f}px ${FONT}`;
+  const pad = f * 0.7, ag = iz.gr.map(o => ctx.measureText(o.en).width + pad * 2);
+  const top = ag.reduce((a, b) => a + b, 0) + ar * (ag.length - 1), olc = Math.min(1, mx / top); if (olc < 1) { f = Math.max(9, Math.floor(f * olc)); ctx.font = `800 ${f}px ${FONT}`; }
+  const gs = ag.map(w => w * olc), tg = gs.reduce((a, b) => a + b, 0) + ar * (gs.length - 1);
+  let x = g.cx - tg / 2; const y = g.cy - g.r * 0.92 - ckHarfR(T) - h * 0.9, sn = ya > 2.5 ? Math.max(0, (3 - ya) / 0.5) : 1;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  iz.gr.forEach((o, i) => {
+    const k = clamp((ya - i * 0.12) / 0.25, 0, 1), w = gs[i]; if (k <= 0) { x += w + ar; return; }
+    const rl = DZ_ROL[o.rol] || DZ_ROL.ek, sc = 0.5 + 0.5 * k;
+    ctx.save(); ctx.globalAlpha = k * sn; ctx.translate(x + w / 2, y); ctx.scale(sc, sc);
+    ctx.shadowColor = rl[2]; ctx.shadowBlur = 12; ctx.fillStyle = rl[2]; rr(ctx, -w / 2, -h / 2, w, h, h * 0.32); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = '#08172e'; ctx.font = `800 ${f}px ${FONT}`; ctx.fillText(o.en, 0, 1);
+    const fh = Math.round(clamp(h * 0.42, 10, 13)); ctx.font = `900 ${fh}px ${FONT}`; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(4,20,48,.85)';
+    const et = rl[0] + ' · ' + tt(rl[1]); if (ctx.measureText(et).width < w + 6) { ctx.strokeText(et, 0, -h / 2 - fh * 0.75); ctx.fillStyle = rl[2]; ctx.fillText(et, 0, -h / 2 - fh * 0.75); }
+    else { ctx.strokeText(rl[0], 0, -h / 2 - fh * 0.75); ctx.fillStyle = rl[2]; ctx.fillText(rl[0], 0, -h / 2 - fh * 0.75); }
+    ctx.restore(); x += w + ar;
+  });
+  ctx.restore();
 }
 
 /* =====================================================================
