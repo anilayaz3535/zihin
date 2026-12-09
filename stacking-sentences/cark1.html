@@ -8172,14 +8172,14 @@ function rehberTik(dt) {
   if (G.jokers + G.slows > 0) rehberGoster('guc');
 }
 
-/* Patlatma taşlarının resimleri (2 Aralık 2026, kullanıcının gönderdiği mücevher görsellerinden kesildi; arka plan saydam).
-   Sıra = renk: 0 kırmızı yuvarlak, 1 sarı yastık, 2 yeşil zümrüt, 3 mor damla. Üretim: görsel → 160 px WebP (base64). */
-const PT_TAS_RENK = ['#e2382c', '#f5b324', '#1fa866', '#8e4fd6'];
+/* Patlatma taşlarının resimleri: akvaryumdaki profesyonel balık çizimleri (9 Aralık 2026, kullanıcı isteği: taşlar renkli balık).
+   Sıra = renk: 0 mor-pembe Anthias, 1 sarı cerrah, 2 yeşil kirpi balığı, 3 mavi cerrah — renk ve biçim ayrı. */
+const PT_TAS_RENK = ['#d43fc8', '#f5c518', '#8fd23a', '#2f6fe0'];
 const PT_TAS_RESIM = [
-  'varlik/062800abd89a.webp',
-  'varlik/509c378c6a59.webp',
-  'varlik/dac546aee94a.webp',
-  'varlik/91d0fa7924fb.webp'
+  'varlik/575d5558f50e.webp',
+  'varlik/270d75db5fa5.webp',
+  'varlik/c9dedae9e329.webp',
+  'varlik/8568a130240f.webp'
 ].map(src => { const im = new Image(); im.src = src; return im; });
 
 /* =====================================================================
@@ -8750,7 +8750,7 @@ function ptSprite(ci, ozel, px) {
   const cv = document.createElement('canvas'), s = Math.round(px * DPR); cv.width = cv.height = s;
   const g = cv.getContext('2d'), m = s / 2, R = s * 0.42; g.imageSmoothingQuality = 'high';
   const col = ci >= 0 ? PT_TAS_RENK[ci] : '#ffffff';
-  const resim = null, hazir = !!(resim && resim.complete && resim.naturalWidth);
+  const resim = ci >= 0 && ozel !== 'r' && ozel !== 'b' && PT_TAS_RESIM[ci], hazir = !!(resim && resim.complete && resim.naturalWidth);
   const yol = () => {
     g.beginPath();
     if (ozel === 'r') { g.arc(m, m, R, 0, Math.PI * 2); return; }
@@ -8783,7 +8783,11 @@ function ptSprite(ci, ozel, px) {
     g.strokeStyle = '#c9a26b'; g.lineWidth = s * 0.05; g.beginPath(); g.moveTo(m + R * 0.4, m - R * 0.6); g.quadraticCurveTo(m + R * 0.7, m - R * 1.0, m + R * 0.55, m - R * 1.1); g.stroke();
     g.fillStyle = '#ffd23d'; g.beginPath(); g.arc(m + R * 0.55, m - R * 1.1, s * 0.05, 0, Math.PI * 2); g.fill();
   } else {
-    if (ci >= 0) ptBalikCiz(g, s, ci, col);   // renkli balık (kullanıcı isteği: patlatma taşları balık)
+    if (hazir) {   // balık resmi: oranı korunarak hücreye sığdırılır, altında yumuşak gölge
+      const iw = resim.naturalWidth, ih = resim.naturalHeight, k = Math.min(s * 0.96 / iw, s * 0.9 / ih), w = iw * k, h = ih * k;
+      g.shadowColor = 'rgba(0,20,40,.5)'; g.shadowBlur = s * 0.06; g.shadowOffsetY = s * 0.03;
+      g.drawImage(resim, (s - w) / 2, (s - h) / 2, w, h); g.shadowColor = 'transparent';
+    }
     else {
       const gr = g.createRadialGradient(m - R * 0.35, m - R * 0.4, R * 0.1, m, m, R * 1.15);
       gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.22, col); gr.addColorStop(1, ptKoyu(col));
@@ -8806,51 +8810,6 @@ function ptSprite(ci, ozel, px) {
   g.restore();
   if (hazir || !resim) PT.sprite[anahtar] = cv;
   return cv;
-}
-// patlatma taşı: renkli balık. Her rengin deseni de ayrı (kırmızı düz, sarı çizgili, yeşil benekli, mor uzun yüzgeçli) → renk körü de ayırır
-function ptBalikCiz(g, s, ci, col) {
-  const m = s / 2, R = s * 0.42, bx = m + R * 0.12, rx = R * 0.72, ry = R * (ci === 3 ? 0.66 : 0.58), koyu = ptKoyu(col);
-  const yuz = g.createLinearGradient(0, m - R, 0, m + R); yuz.addColorStop(0, col); yuz.addColorStop(1, koyu);   // kuyruk ve yüzgeç rengi
-  const govde = () => { g.beginPath(); g.ellipse(bx, m, rx, ry, 0, 0, Math.PI * 2); };
-  g.save();
-  g.shadowColor = 'rgba(0,20,40,.55)'; g.shadowBlur = s * 0.08; g.shadowOffsetY = s * 0.04;
-  // kuyruk
-  g.beginPath(); g.moveTo(bx - rx * 0.8, m);
-  g.quadraticCurveTo(bx - rx * 1.25, m - ry * 0.4, bx - rx * 1.5, m - ry * 1.05);
-  g.quadraticCurveTo(bx - rx * 1.28, m, bx - rx * 1.5, m + ry * 1.05);
-  g.quadraticCurveTo(bx - rx * 1.25, m + ry * 0.4, bx - rx * 0.8, m); g.closePath();
-  g.fillStyle = yuz; g.fill(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = Math.max(1, s * 0.015); g.stroke();
-  // sırt ve karın yüzgeci (mor: uzun yelken yüzgeç)
-  const yy = ci === 3 ? 1.75 : 1.3;
-  g.beginPath(); g.moveTo(bx - rx * 0.45, m - ry * 0.8); g.quadraticCurveTo(bx - rx * 0.15, m - ry * yy, bx + rx * 0.4, m - ry * 0.85); g.closePath(); g.fillStyle = yuz; g.fill();
-  if (ci === 3) { g.beginPath(); g.moveTo(bx - rx * 0.35, m + ry * 0.8); g.quadraticCurveTo(bx - rx * 0.05, m + ry * 1.6, bx + rx * 0.3, m + ry * 0.85); g.closePath(); g.fill(); }
-  // gövde
-  govde();
-  const gr = g.createRadialGradient(bx + rx * 0.1, m - ry * 0.45, ry * 0.1, bx, m, rx * 1.1);
-  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.25, col); gr.addColorStop(1, koyu);
-  g.fillStyle = gr; g.fill(); g.shadowColor = 'transparent';
-  // desen
-  g.save(); govde(); g.clip();
-  if (ci === 1) { g.fillStyle = 'rgba(255,255,255,.85)'; [-0.25, 0.3].forEach(f => { g.beginPath(); g.ellipse(bx + rx * f, m, rx * 0.11, ry * 1.1, 0, 0, Math.PI * 2); g.fill(); }); g.strokeStyle = 'rgba(60,30,0,.55)'; g.lineWidth = s * 0.015; [-0.25, 0.3].forEach(f => { g.beginPath(); g.ellipse(bx + rx * f, m, rx * 0.11, ry * 1.1, 0, 0, Math.PI * 2); g.stroke(); }); }
-  else if (ci === 2) { g.fillStyle = 'rgba(255,255,200,.75)'; [[-0.35, -0.2, 0.13], [0, 0.3, 0.11], [0.05, -0.35, 0.09], [-0.5, 0.35, 0.08], [0.35, 0.25, 0.08]].forEach(([a, b, r]) => { g.beginPath(); g.arc(bx + rx * a, m + ry * b, s * r * 0.55, 0, Math.PI * 2); g.fill(); }); }
-  else if (ci === 3) { g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = s * 0.018; for (let i = 0; i < 3; i++) for (let j = -1; j <= 1; j++) { g.beginPath(); g.arc(bx - rx * (0.55 - i * 0.28), m + ry * j * 0.42, s * 0.05, -1.2, 1.2); g.stroke(); } }   // pullar
-  // parlama
-  g.beginPath(); g.ellipse(bx + rx * 0.05, m - ry * 0.5, rx * 0.5, ry * 0.18, -0.15, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.45)'; g.fill();
-  g.restore();
-  // kontur
-  govde(); g.lineWidth = Math.max(1, s * 0.025); g.strokeStyle = 'rgba(255,255,255,.7)'; g.stroke();
-  // solungaç ve yan yüzgeç
-  g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = Math.max(1, s * 0.02);
-  g.beginPath(); g.arc(bx + rx * 0.15, m, ry * 0.6, -1.0, 1.0); g.stroke();
-  g.beginPath(); g.moveTo(bx + rx * 0.05, m + ry * 0.15); g.quadraticCurveTo(bx - rx * 0.25, m + ry * 0.35, bx - rx * 0.15, m + ry * 0.55); g.quadraticCurveTo(bx + rx * 0.05, m + ry * 0.45, bx + rx * 0.05, m + ry * 0.15); g.fillStyle = koyu; g.fill();
-  // göz
-  const ex = bx + rx * 0.52, ey = m - ry * 0.18, er = s * 0.075;
-  g.beginPath(); g.arc(ex, ey, er, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = 'rgba(0,0,0,.4)'; g.stroke();
-  g.beginPath(); g.arc(ex + er * 0.2, ey, er * 0.58, 0, Math.PI * 2); g.fillStyle = '#111'; g.fill();
-  g.beginPath(); g.arc(ex + er * 0.35, ey - er * 0.25, er * 0.2, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
-  // ağız
-  g.beginPath(); g.arc(bx + rx * 0.92, m + ry * 0.2, s * 0.03, 0.3, 2.2); g.strokeStyle = 'rgba(0,0,0,.45)'; g.stroke();
-  g.restore();
 }
 function ptKoyu(hex) { const n = parseInt(hex.slice(1), 16), f = 0.5; return `rgb(${((n >> 16) & 255) * f | 0},${((n >> 8) & 255) * f | 0},${(n & 255) * f | 0})`; }
 function ptCiz(t) {
