@@ -8209,12 +8209,12 @@ const PT_TAS_RESIM = [
 Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), { 'BALIK PATLAT': 'FISH POP', '{n} HAMLE!': '{n} MOVES!', 
   '✔ BALIK PATLAT ZAMANI': '✔ FISH POP TIME', 
   'Hamleler saklanıyor…': 'Saving moves…', 'Hamleler bitti!': 'Out of moves!', 'Hamleler bitti': 'Out of moves', 'SÜPER PATLAMA!': 'SUPER POP!',
-  'En az 3 aynı balığın yan yana durduğu gruba dokun: hepsi patlar. Küçük gruba dokunursan hamle boşa gider. 8+ balık o renkteki bütün balıkları patlatır.': 'Tap a group of 3+ matching fish: they all pop. Tapping a smaller group wastes the move. 8+ pops every fish of that color.',
-  'BOŞA GİTTİ! En az {n} balık': 'WASTED! At least {n} fish', 'En az 3 aynı balıklık gruba dokun': 'Tap groups of 3+ matching fish', 'En az 3 aynı balıklık gruba dokun, hepsi patlar!': 'Tap a group of 3+ matching fish, they all pop!' });
-/* BALIK PATLAT (10 Aralık 2026, kullanıcı isteği: "çark gibi akıcı, tık tık tık tık dokunarak"): her doğru cümleden sonra.
-   · 6×7 tahtada balıklar. Bir balığa dokun: ona yapışık (sağ/sol/üst/alt) aynı renk grup halka halka, yükselen notalarla
-     hızla patlar; üsttekiler hızla düşer, art arda dokunulur. 8+ balıklık grup SÜPER: o renkteki bütün balıklar.
-   · Zorluk (kullanıcı isteği): 5 balık türü, en az 3'lü grup; daha küçük gruba dokunmak hamleyi boşa harcar. Her dokunuş 1 hak.
+  'Parmağını kaldırmadan aynı balıkların üstünden çiz (çapraz da olur). En az 3 balık patlar; 2 balıkta bırakırsan hamle boşa gider. 8+ balık o renkteki bütün balıkları patlatır.': 'Draw over matching fish without lifting (diagonals too). 3+ fish pop; stopping at 2 wastes the move. 8+ pops every fish of that color.', 'SÜPER!': 'SUPER!',
+  'BOŞA GİTTİ! En az {n} balık': 'WASTED! At least {n} fish', 'Aynı balıkların üstünden çiz': 'Draw over matching fish', 'Aynı balıkların üstünden parmağını kaldırmadan çiz!': 'Draw over matching fish without lifting your finger!' });
+/* BALIK PATLAT (10 Aralık 2026, kullanıcı isteği: önce "dokunarak", sonra "dokunarak değil çizerek patlatma"): her doğru cümleden sonra.
+   · 6×7 tahtada 5 tür balık. Parmağını kaldırmadan aynı renk komşu balıkların üstünden çiz (8 yön); her balıkta yükselen nota,
+     önceki balığa dönmek son halkayı siler. Bırakınca 3+ balık sırayla patlar; 8+ balık SÜPER: o renkteki bütün balıklar.
+   · Zorluk: 2 balıkta bırakmak hamleyi boşa harcar; tek balığa dokunup bırakmak bir şey yapmaz. Her zincir 1 hak.
    · Hedef, kazanç, SAKLA, online süre patlatmadaki gibi. Hamle kalmazsa tahta karıştırılır. */
 const PT_SUT = 6, PT_SAT = 7, PT_RENK = 5, PT_HEDEF_JETON = 10, Z_SUPER = 8, Z_EN_AZ = 3;
 const PT_SURE_TABAN = 5, PT_SURE_HAK = 3;   // süre yalnız online
@@ -8285,7 +8285,7 @@ function ptTopluSira() {
 // patlatma öncesi bilgi kartı: kaç kelime doğru, kaç hamle; dokununca tahta açılır
 function ptToplu(R, bitir, gecikme) {
   R.diz.faz = 'patlat'; R.bekleyen = [];
-  R.prompt = Object.assign({}, R.prompt, { ust: tt('✔ BALIK PATLAT ZAMANI'), ana: tt('En az 3 aynı balıklık gruba dokun, hepsi patlar!'), alt: '', tr: false, dinle: false, sonuc: 'ok', ilerleme: false });
+  R.prompt = Object.assign({}, R.prompt, { ust: tt('✔ BALIK PATLAT ZAMANI'), ana: tt('Aynı balıkların üstünden parmağını kaldırmadan çiz!'), alt: '', tr: false, dinle: false, sonuc: 'ok', ilerleme: false });
   sonra(gecikme, () => { if (G.R !== R || R.diz.faz !== 'patlat') return;
     D.ptDogru = 0; ptAc(R, bitir); return;   // her cümleden sonra: bilgi kartı yok, doğrudan atışlar
     ptBilgiGoster(() => { if (G.R === R && R.diz.faz === 'patlat') ptAc(R, bitir); }); });
@@ -8312,7 +8312,7 @@ function ptAc(R, bitti) {
   ptDom(); PT.el.classList.add('acik'); PT.el.classList.toggle('sureli', PT.sureli); ptBoyutla(true); ptHudYaz();
   if (typeof rehberEl !== 'undefined' && rehberEl) { rehberEl.classList.remove('show'); rehberT = 0; }
   ptYaziEkle(tt('{n} HAMLE!', { n: Math.floor(D.hak) }), PT_SUT / 2, PT_SAT / 2 - 0.4, '#ffe066', 1.1, 1.4);
-  ptYaziEkle(tt('En az 3 aynı balıklık gruba dokun'), PT_SUT / 2, PT_SAT / 2 + 0.5, '#bff6ff', 0.5, 1.6);
+  ptYaziEkle(tt('Aynı balıkların üstünden çiz'), PT_SUT / 2, PT_SAT / 2 + 0.5, '#bff6ff', 0.5, 1.6);
   Ses.cal('yukselis', { ses: 0.6 });
 }
 function ptKapat(sessiz) {
@@ -8345,12 +8345,22 @@ function ptDom() {
   el.querySelector('#pt-sakla').onclick = () => { sesAc(); PT.kapat = true; PT.zincir = null; Ses.cal('tik', { ses: 0.5 }); };
   const cv = PT.cv;
   const nokta = e => { const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) / PT.cs, y: (e.clientY - b.top) / PT.cs }; };
-  cv.addEventListener('pointerdown', e => {   // dokun: o balığa yapışık aynı renk grup patlar (tık tık tık)
+  cv.addEventListener('pointerdown', e => {   // çiz: parmağını kaldırmadan aynı balıkların üstünden geç
     e.preventDefault(); sesAc(); if (!PT.acik || G.state !== 'playing' || PT.faz !== 'bekle' || (D.hak || 0) < 1) return;
     const p = nokta(e), r = Math.floor(p.y), c = Math.floor(p.x);
     if (!zIcinde(r, c) || !D.pt.g[r][c]) return;
-    zBitir(zGrup(D.pt.g, r, c));
+    PT.zincir = [[r, c]]; PT.parmak = p; PT.sonP = p; zNota(0); D.pt.g[r][c].zip = 0.2;
+    try { cv.setPointerCapture(e.pointerId); } catch (er) { }
   });
+  cv.addEventListener('pointermove', e => {
+    if (!PT.zincir) return;
+    const p = nokta(e), o = PT.sonP || p; PT.parmak = p;
+    const n = Math.max(1, Math.ceil(Math.hypot(p.x - o.x, p.y - o.y) / 0.2));   // hızlı çizimde aradaki noktaları da yokla
+    for (let i = 1; i <= n; i++) zDene(o.x + (p.x - o.x) * i / n, o.y + (p.y - o.y) * i / n);
+    PT.sonP = p;
+  });
+  const birak = () => { const z = PT.zincir; PT.zincir = null; PT.parmak = null; PT.sonP = null; if (z && z.length > 1) zBitir(z); };   // tek balığa dokunup bırakmak bir şey yapmaz
+  cv.addEventListener('pointerup', birak); cv.addEventListener('pointercancel', () => { PT.zincir = null; PT.parmak = null; PT.sonP = null; });
 }
 function ptBoyutla(zorla) {
   const yatay = W > H * 1.15; PT.el.classList.toggle('yatay', yatay);
@@ -8377,7 +8387,7 @@ function ptHudYaz() {
     hd.innerHTML = `<small>${esc(tt('HEDEF'))}</small><span>` + pt.hedef.map(x => `<i class="${x.kalan ? '' : 'tamam'}"><canvas width="${Math.round(32 * DPR)}" height="${Math.round(32 * DPR)}" data-ci="${x.ci}"></canvas><b>${x.kalan ? x.kalan : '✔'}</b></i>`).join('') + '</span>';
     hd.querySelectorAll('canvas').forEach(c => { const g = c.getContext('2d'); g.drawImage(ptSprite(+c.dataset.ci, null, 32), 0, 0, c.width, c.height); });
   }
-  const not = PT.el.querySelector('#pt-not'), m = PT.kapat ? tt('Hamleler saklanıyor…') : n ? tt('En az 3 aynı balığın yan yana durduğu gruba dokun: hepsi patlar. Küçük gruba dokunursan hamle boşa gider. 8+ balık o renkteki bütün balıkları patlatır.') : tt('Hamleler bitti!');
+  const not = PT.el.querySelector('#pt-not'), m = PT.kapat ? tt('Hamleler saklanıyor…') : n ? tt('Parmağını kaldırmadan aynı balıkların üstünden çiz (çapraz da olur). En az 3 balık patlar; 2 balıkta bırakırsan hamle boşa gider. 8+ balık o renkteki bütün balıkları patlatır.') : tt('Hamleler bitti!');
   if (not.textContent !== m) not.textContent = m;
   const sk = PT.el.querySelector('#pt-sakla'); sk.style.visibility = n > 0 && PT.faz !== 'son' && !PT.sureBitti ? '' : 'hidden';
   const sb = PT.el.querySelector('#pt-s'), sn = String(Math.max(0, Math.ceil(PT.sure || 0)));
@@ -8397,19 +8407,15 @@ function ptTahta() {
   return D.pt;
 }
 // 8 yönlü komşuluk: aynı renkten 3+ balıklık bir öbek varsa zincir kurulabilir
-function zHamleVar(g) {
+function zHamleVar(g) {   // 8 yönlü: aynı renkten 3+ balıklık öbek varsa zincir çizilebilir
   const gor = new Set();
   for (let r = 0; r < PT_SAT; r++) for (let c = 0; c < PT_SUT; c++) {
     if (!g[r][c] || gor.has(r * 100 + c)) continue;
-    const z = zGrup(g, r, c); z.forEach(([a, b]) => gor.add(a * 100 + b));
-    if (z.length >= Z_EN_AZ) return true;
+    const ci = g[r][c].ci, q = [[r, c]]; gor.add(r * 100 + c); let n = 0;
+    while (q.length) { const [a, b] = q.pop(); n++; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const x = a + i, y = b + j, k = x * 100 + y; if (zIcinde(x, y) && !gor.has(k) && g[x][y] && g[x][y].ci === ci) { gor.add(k); q.push([x, y]); } } }
+    if (n >= Z_EN_AZ) return true;
   }
   return false;
-}
-function zGrup(g, r, c) {
-  const ci = g[r][c].ci, gor = new Set([r * 100 + c]), q = [[r, c]], o = [];
-  while (q.length) { const [a, b] = q.shift(); o.push([a, b]); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([i, j]) => { const x = a + i, y = b + j, k = x * 100 + y; if (zIcinde(x, y) && !gor.has(k) && g[x][y] && g[x][y].ci === ci) { gor.add(k); q.push([x, y]); } }); }
-  return o;   // dokunulan balıktan dışa doğru sıralı: patlama halka halka yayılır
 }
 function zKaristir(g) {
   for (let n = 0; n < 40; n++) {
@@ -8420,10 +8426,23 @@ function zKaristir(g) {
   }
 }
 function zNota(i) { Ses.nota(Math.min(14, i + 2), 0.5); Ses.cal('tik', { ses: 0.3, hiz: 1 + Math.min(1, i * 0.08) }); }
+// parmak (x, y) noktasında: komşu (çapraz da) ve aynı renk balığa girdiyse zincire ekle; bir önceki balığa döndüyse son halkayı çıkar
+function zDene(x, y) {
+  const z = PT.zincir; if (!z) return;
+  const r = Math.floor(y), c = Math.floor(x); if (!zIcinde(r, c)) return;
+  if (Math.hypot(x - (c + 0.5), y - (r + 0.5)) > 0.4) return;   // hücrenin ortasına yakın olmalı (çaprazda yanlışlıkla kapmasın)
+  const g = D.pt.g, son = z[z.length - 1], t = g[r][c]; if (!t) return;
+  if (son[0] === r && son[1] === c) return;
+  if (z.length >= 2 && z[z.length - 2][0] === r && z[z.length - 2][1] === c) { z.pop(); Ses.cal('geri', { ses: 0.25, hiz: 1.4 }); return; }   // geri dönüş
+  if (Math.abs(son[0] - r) > 1 || Math.abs(son[1] - c) > 1) return;
+  if (t.ci !== g[z[0][0]][z[0][1]].ci || z.some(([a, b]) => a === r && b === c)) return;
+  z.push([r, c]); t.zip = 0.2; zNota(z.length - 1);
+  if (z.length === Z_SUPER) { ptYaziEkle(tt('SÜPER!'), c + 0.5, r - 0.1, '#fff3a0', 0.6, 0.8); Ses.cal('yukselis', { ses: 0.45 }); }
+}
 function zBitir(z) {
   if (PT.faz !== 'bekle') return;
   const g = D.pt.g;
-  if (z.length < Z_EN_AZ) {   // küçük grup patlamaz ve hamle boşa gider (kullanıcı isteği: biraz daha zor olsun)
+  if (z.length < Z_EN_AZ) {   // kısa zincir patlamaz ve hamle boşa gider (kullanıcı isteği: biraz daha zor olsun)
     z.forEach(([r, c]) => { if (g[r][c]) g[r][c].salla = 0.35; });
     ptHamleSay(); Ses.cal('yanlis', { ses: 0.45 }); PT.sarsinti = 0.12;
     const [r0, c0] = z[0]; ptYaziEkle(tt('BOŞA GİTTİ! En az {n} balık', { n: Z_EN_AZ }), c0 + 0.5, r0 + 0.2, '#ff8a8a', 0.42, 1.1);
@@ -8525,8 +8544,13 @@ function ptTik(dt) {
 
 /* ---------------- bot (testler): en uzun zinciri bulur ---------------- */
 function zEnUzun(g) {
-  let en = [];
-  for (let r = 0; r < PT_SAT; r++) for (let c = 0; c < PT_SUT; c++) if (g[r][c]) { const z = zGrup(g, r, c); if (z.length > en.length) en = z; }
+  let en = [], butce = 0;
+  const git = (yol, ci) => {
+    if (--butce < 0) return; if (yol.length > en.length) en = yol.slice();
+    const [r, c] = yol[yol.length - 1];
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const x = r + i, y = c + j; if ((i || j) && zIcinde(x, y) && g[x][y] && g[x][y].ci === ci && !yol.some(([a, b]) => a === x && b === y)) { yol.push([x, y]); git(yol, ci); yol.pop(); } }
+  };
+  for (let r = 0; r < PT_SAT; r++) for (let c = 0; c < PT_SUT; c++) if (g[r][c]) { butce = 600; git([[r, c]], g[r][c].ci); }
   return en;
 }
 function ptBotHamle() {
