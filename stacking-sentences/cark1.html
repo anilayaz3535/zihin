@@ -8281,6 +8281,7 @@ function kalanTur() {
 // patlatma şimdi mi: online ve Günlük Görev eskisi gibi her doğru cümlede; diğerlerinde yalnız bölümün son turunda.
 // Son turlar yalnız klasik (dizilmeyen) hata turlarıysa bu, son dizilen tur sayılır.
 function ptTopluSira() {
+  return true;   // Balık Fırlatma her doğru cümleden sonra, sıradaki kelime çarkından önce (kullanıcı isteği, 10 Aralık 2026)
   if (!D || D.online || D.gunluk) return true;
   const k = kalanTur(); if (k <= 0) return true;
   if (D.plan && !D.kelime && !D.antrenman) { const kalan = D.plan.slice(D.ti); return kalan.every(t => t === 'sav') && YENI_DIZ.indexOf(dizTarz()) < 0; }
@@ -8291,7 +8292,7 @@ function ptToplu(R, bitir, gecikme) {
   R.diz.faz = 'patlat'; R.bekleyen = [];
   R.prompt = Object.assign({}, R.prompt, { ust: tt('✔ BALIK FIRLATMA ZAMANI'), ana: tt('Nişan al ve balığı fırlat: aynı renkten 3 balık birleşince patlar!'), alt: '', tr: false, dinle: false, sonuc: 'ok', ilerleme: false });
   sonra(gecikme, () => { if (G.R !== R || R.diz.faz !== 'patlat') return;
-    if (D.online || D.gunluk) { ptAc(R, bitir); return; }
+    D.ptDogru = 0; ptAc(R, bitir); return;   // her cümleden sonra: bilgi kartı yok, doğrudan atışlar
     ptBilgiGoster(() => { if (G.R === R && R.diz.faz === 'patlat') ptAc(R, bitir); }); });
 }
 function ptBilgiGoster(devam) {
