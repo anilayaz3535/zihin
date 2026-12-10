@@ -8368,65 +8368,69 @@ function cmDevamBekle(gecikme) {   // kart dokununca kapanır (son dokunuşun cl
 }
 
 function cmBot() { if (TK.mod === 'final') cmFinalBot(); }
-/* ---------- FİNAL (10 Aralık 2026, kullanıcı isteği): videonun kapanış görevi, bölümün SON doğru cümlesinden sonra bir kez.
-   Çekirdek (I drink coffee / She reads books / We play football, sırayla) Türkçesiyle verilir. Gruplardan (sıklık, sıfat, kiminle,
-   yer, zaman, vurgu, amaç, sebep) parça seçilir, İngilizce cümlede doğru + yuvasına konur; Türkçe cümle üstte büyür.
-   Bazı seçenekler bilerek hatalı (am usually, hotly, in home…): seçilirse nedeni söylenir. 5 parça eklenince tamam. ---------- */
-Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), { 'FİNAL: KENDİ CÜMLENİ KUR': 'FINAL: BUILD YOUR OWN SENTENCE', '✔ FİNAL': '✔ FINAL',
-  'Çekirdeği büyüt: bir parça seç, doğru yere (+) koy': 'Grow the core: pick a piece, put it in the right place (+)', 'Bir parça seç': 'Pick a piece',
-  'Bu parça hatalı': 'This piece is wrong', 'SIKLIK': 'HOW OFTEN', 'SIFAT': 'ADJECTIVE', 'KİMİNLE': 'WITH WHOM', 'YER': 'PLACE', 'ZAMAN': 'TIME', 'VURGU': 'EMPHASIS', 'AMAÇ': 'PURPOSE', 'SEBEP': 'REASON',
-  '{n} parça daha': '{n} more pieces' });
+/* ---------- FİNAL (10 Aralık 2026, kullanıcı isteği; dört soru yöntemi "Uzun İngilizce cümleler nasıl kolay kurulur?" videosundan):
+   Kısa bir çekirdek (Özne + Fiil + Bilgi) verilir; oyun sırayla soru sorar: 🕐 NE ZAMAN? 📍 NEREDE? 🎨 NASIL? 🎯 NEDEN?
+   Her soruda 2-3 baloncuk gelir (doğru cevap + tuzaklar). Doğru baloncuk cümleye sürüklenir (ya da dokun → yuvaya dokun).
+   Yer kuralı (videodaki gibi esnek): phrase'ler ana cümleden SONRA gelir; zaman / yer / nasıl kendi aralarında esnek
+   (every evening at my desk = at my desk every evening); NEDEN (to … / because …) en sona; "and …" bağlandığı because'ın arkasına.
+   Altı çekirdek seviyeden seviyeye döner: videodaki üç zincir (I read books, She works, The train arrived) + üç eski çekirdek.
+   Türkçe cümle üstte büyür (Türkçe sıra: özne, amaç, zaman, yer, nasıl, nesne, fiil, sebep). ---------- */
+Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), { 'FİNAL': 'FINAL', 'TÜRKÇE CÜMLEN': 'YOUR TURKISH SENTENCE', 'İNGİLİZCESİ': 'ENGLISH',
+  'NE ZAMAN?': 'WHEN?', 'NEREDE?': 'WHERE?', 'NASIL?': 'HOW?', 'NEDEN?': 'WHY?', 'BİR DETAY DAHA': 'ONE MORE DETAIL',
+  'Cevabı baloncuktan seç, cümleye sürükle!': 'Pick the answer bubble, drag it into the sentence!', 'Şimdi parlayan yere dokun': 'Now tap the glowing spot',
+  'Bu parça hatalı': 'This piece is wrong', 'Yeri yanlış': 'Wrong place', 'Bu sıra da doğru!': 'This order is fine too!',
+  'MÜKEMMEL!': 'PERFECT!', 'HARİKA!': 'GREAT!', 'İYİ!': 'GOOD!', 'DEVAM ▶': 'CONTINUE ▶', 'SERİ': 'STREAK', 'Nasıl büyüdü': 'How it grew', '✔ FİNAL': '✔ FINAL' });
 const FN_ROL = {
-  ozne: { s: 10, r: '#19f0ff' }, siklik: { s: 20, r: '#c39bff', ad: 'SIKLIK', k: 'Sıklık zarfları (usually, always…) özneden hemen sonra, fiilden önce gelir: I usually drink.' },
-  fiil: { s: 30, r: '#ff4d6d' }, sifat: { s: 40, r: '#ffd23d', ad: 'SIFAT', k: 'Sıfat nitelediği ismin hemen önüne gelir: hot coffee.' }, nesne: { s: 50, r: '#3dff7a' },
-  ile: { s: 62, r: '#5ee0c8', ad: 'KİMİNLE', k: 'Kiminle (with …) nesneden sonra, yer ve zamandan önce gelir.' },
-  yer: { s: 70, r: '#7fd0ff', ad: 'YER', k: 'Önce NEREDE, sonra NE ZAMAN: yer bilgisi zamandan önce gelir.' },
-  zaman: { s: 80, r: '#ffb347', ad: 'ZAMAN', k: 'Zaman ifadesi (every morning) yer bilgisinden sonra, sona yakın gelir.' },
-  vurgu: { s: 85, r: '#ff7ad9', ad: 'VURGU', k: 'Virgülle eklenen vurgu (, especially …) zamanın arkasına gelir.' },
-  amac: { s: 90, r: '#8fb8ff', ad: 'AMAÇ', k: 'Amaç (to + fiil) cümlenin sonuna doğru gelir.' },
-  sebep: { s: 95, r: '#ff8f7a', ad: 'SEBEP', k: '"because" ile eklenen ikinci cümle en sona gelir.' }
+  ozne: { r: '#19f0ff' }, fiil: { r: '#ff4d6d' }, nesne: { r: '#3dff7a' },
+  zaman: { r: '#ffb347', soru: '🕐', ad: 'NE ZAMAN?', en: 'When?' },
+  yer: { r: '#7fd0ff', soru: '📍', ad: 'NEREDE?', en: 'Where?' },
+  nasil: { r: '#c39bff', soru: '🎨', ad: 'NASIL?', en: 'How?' },
+  amac: { r: '#ff7ad9', soru: '🎯', ad: 'NEDEN?', en: 'Why?', neden: true },
+  sebep: { r: '#ff8f7a', soru: '🎯', ad: 'NEDEN?', en: 'Why?', neden: true },
+  ve: { r: '#ffe066', soru: '➕', ad: 'BİR DETAY DAHA', en: 'And?', neden: true }
 };
-const FN_TR_SIRA = ['ozne', 'zaman', 'vurgu', 'yer', 'ile', 'amac', 'siklik', 'sifat', 'nesne', 'fiil', 'sebep'];
+const FN_TR_SIRA = ['ozne', 'amac', 'zaman', 'yer', 'nasil', 'nesne', 'fiil', 'sebep', 've'];
+const FN_KURAL = { cekirdek: 'Phrase\'ler ana cümleden SONRA gelir: önce Özne + Fiil + Bilgi, detaylar arkadan eklenir.',
+  nedenOnce: '🎯 NEDEN? cevabı (to … / because …) cümlenin EN SONUNA gelir.', nedenSonra: 'Bu bilgi 🎯 NEDEN? cevabından ÖNCE gelir; neden en sonda kalır.',
+  ve: '"and …" bağlandığı cümlenin (because …) hemen arkasına, en sona gelir.' };
+// set: çekirdek [İngilizce, rol, Türkçe]; adımlar: [rol, [[metin, 1 | hata açıklaması, Türkçe], …]]
 const FN_SETLER = [
-  { cekirdek: [['I', 'ozne', 'ben'], ['drink', 'fiil', 'içerim'], ['coffee', 'nesne', 'kahve']], havuz: [
-    ['siklik', [['usually', 1, 'genellikle'], ['always', 1, 'her zaman'], ['am usually', 'Eylem cümlesine am/is/are girmez: "I am usually drink" olmaz.', 'genellikle']]],
-    ['sifat', [['hot', 1, 'sıcak'], ['hotly', '"-ly" zarftır; ismin önüne sıfat gelir: hot coffee.', 'sıcak']]],
-    ['ile', [['with my mother', 1, 'annemle'], ['by my mother', '"-le / birlikte" = with.', 'annemle']]],
-    ['yer', [['at home', 1, 'evde'], ['in the kitchen', 1, 'mutfakta'], ['in home', '"evde" kalıbı: at home.', 'evde']]],
+  { cekirdek: [['I', 'ozne', 'ben'], ['read', 'fiil', 'okurum'], ['books', 'nesne', 'kitap']], adim: [
+    ['zaman', [['every evening', 1, 'her akşam'], ['on weekends', 1, 'hafta sonları'], ['in every evening', '"every" ile başlayan zamanlarda edat kullanılmaz.', 'her akşam']]],
+    ['yer', [['at my desk', 1, 'masamda'], ['in my desk', '"in my desk" masanın İÇİNDE demek. Masada otururken: at my desk.', 'masamda']]],
+    ['nasil', [['with great concentration', 1, 'büyük bir dikkatle'], ['with great concentrate', '"with" arkasına isim gelir: concentration (concentrate fiildir).', 'büyük bir dikkatle']]],
+    ['amac', [['to expand my vocabulary', 1, 'kelime dağarcığımı genişletmek için'], ['for expand my vocabulary', '"-mek için" = to + fiil: to expand.', 'kelime dağarcığımı genişletmek için']]] ] },
+  { cekirdek: [['She', 'ozne', 'o'], ['works', 'fiil', 'çalışır']], adim: [
+    ['yer', [['in an office', 1, 'bir ofiste'], ['in a office', 'Sesli harfle başlayan kelimeden önce "an": an office.', 'bir ofiste']]],
+    ['zaman', [['during the day', 1, 'gündüzleri'], ['while the day', '"while" arkasına cümle gelir. İsimle "during": during the day.', 'gündüzleri']]],
+    ['amac', [['to support her family', 1, 'ailesine destek olmak için'], ['for support her family', '"-mek için" = to + fiil: to support.', 'ailesine destek olmak için']]] ] },
+  { cekirdek: [['The train', 'ozne', 'tren'], ['arrived', 'fiil', 'vardı']], adim: [
+    ['yer', [['at the station', 1, 'istasyona'], ['to the station', '"arrive" ile "to" kullanılmaz: arrive AT the station, arrive IN a city.', 'istasyona']]],
+    ['zaman', [['early in the morning', 1, 'sabah erkenden'], ['early at the morning', 'Sabah, öğleden sonra, akşam için "in": in the morning.', 'sabah erkenden']]],
+    ['nasil', [['without any delay', 1, 'hiç gecikmeden'], ['without no delay', '"without" zaten olumsuz; arkasına "any" gelir: without any delay.', 'hiç gecikmeden']]],
+    ['sebep', [['because the weather was clear', 1, 'çünkü hava açıktı'], ['because the weather clear', 'Havanın açık olması DURUM: "was" gerekir.', 'çünkü hava açıktı']]],
+    ['ve', [['and the tracks were empty', 1, 've raylar boştu'], ['and the tracks was empty', '"tracks" çoğul: were.', 've raylar boştu']]] ] },
+  { cekirdek: [['I', 'ozne', 'ben'], ['drink', 'fiil', 'içerim'], ['coffee', 'nesne', 'kahve']], adim: [
     ['zaman', [['every morning', 1, 'her sabah'], ['in every morning', '"every" ile edat kullanılmaz.', 'her sabah']]],
-    ['vurgu', [[', especially on Mondays', 1, 'özellikle pazartesileri'], [', especially in Mondays', 'Günler için "on".', 'özellikle pazartesileri']]],
-    ['amac', [['to wake up', 1, 'uyanmak için'], ['for wake up', '"-mek için" = to + fiil → to wake up.', 'uyanmak için']]],
-    ['sebep', [['because I am sleepy', 1, 'çünkü uykuluyum'], ['because I sleepy', 'Uykulu olmak DURUM: "am" gerekir.', 'çünkü uykuluyum'], ['because of I am sleepy', '"because of" arkasına isim gelir.', 'çünkü uykuluyum']]] ] },
-  { cekirdek: [['She', 'ozne', 'o'], ['reads', 'fiil', 'okur'], ['books', 'nesne', 'kitap']], havuz: [
-    ['siklik', [['always', 1, 'her zaman'], ['often', 1, 'sık sık'], ['is always', 'Eylem cümlesine am/is/are girmez: "She is always reads" olmaz.', 'her zaman']]],
-    ['sifat', [['interesting', 1, 'ilginç'], ['interestingly', '"-ly" zarftır; ismin önüne sıfat gelir: interesting books.', 'ilginç']]],
-    ['ile', [['with her sister', 1, 'kız kardeşiyle'], ['by her sister', '"-le / birlikte" = with.', 'kız kardeşiyle']]],
-    ['yer', [['in her room', 1, 'odasında'], ['in the library', 1, 'kütüphanede'], ['at her room', 'Bir odanın İÇİNDE: in her room.', 'odasında']]],
+    ['yer', [['at home', 1, 'evde'], ['in the kitchen', 1, 'mutfakta'], ['in home', '"evde" kalıbı: at home.', 'evde']]],
+    ['nasil', [['with my mother', 1, 'annemle'], ['by my mother', '"-le / birlikte" = with.', 'annemle']]],
+    ['amac', [['to wake up', 1, 'uyanmak için'], ['for wake up', '"-mek için" = to + fiil: to wake up.', 'uyanmak için']]] ] },
+  { cekirdek: [['She', 'ozne', 'o'], ['reads', 'fiil', 'okur'], ['books', 'nesne', 'kitap']], adim: [
     ['zaman', [['every night', 1, 'her gece'], ['in every night', '"every" ile edat kullanılmaz.', 'her gece']]],
-    ['vurgu', [[', especially on weekends', 1, 'özellikle hafta sonları'], [', especially in weekends', 'Günler / hafta sonu için "on".', 'özellikle hafta sonları']]],
-    ['amac', [['to relax', 1, 'rahatlamak için'], ['for relax', '"-mek için" = to + fiil → to relax.', 'rahatlamak için']]],
+    ['yer', [['in the library', 1, 'kütüphanede'], ['on the library', 'Bir binanın İÇİNDE: in the library.', 'kütüphanede']]],
+    ['nasil', [['with her sister', 1, 'kız kardeşiyle'], ['by her sister', '"-le / birlikte" = with.', 'kız kardeşiyle']]],
     ['sebep', [['because she loves stories', 1, 'çünkü hikâyeleri sever'], ['because she love stories', 'She ile geniş zamanda fiil -s alır: loves.', 'çünkü hikâyeleri sever']]] ] },
-  { cekirdek: [['We', 'ozne', 'biz'], ['play', 'fiil', 'oynarız'], ['football', 'nesne', 'futbol']], havuz: [
-    ['siklik', [['usually', 1, 'genellikle'], ['sometimes', 1, 'bazen'], ['are usually', 'Eylem cümlesine am/is/are girmez: "We are usually play" olmaz.', 'genellikle']]],
-    ['ile', [['with our friends', 1, 'arkadaşlarımızla'], ['by our friends', '"-le / birlikte" = with.', 'arkadaşlarımızla']]],
-    ['yer', [['in the park', 1, 'parkta'], ['at school', 1, 'okulda'], ['on the park', 'Parkta: in the park.', 'parkta']]],
-    ['zaman', [['on Sundays', 1, 'pazar günleri'], ['in Sundays', 'Günler için "on".', 'pazar günleri']]],
-    ['vurgu', [[', especially in summer', 1, 'özellikle yazın'], [', especially on summer', 'Mevsimler için "in": in summer.', 'özellikle yazın']]],
-    ['amac', [['to stay fit', 1, 'formda kalmak için'], ['for stay fit', '"-mek için" = to + fiil → to stay fit.', 'formda kalmak için']]],
-    ['sebep', [['because it is fun', 1, 'çünkü eğlenceli'], ['because it fun', 'Eğlenceli olmak DURUM: "is" gerekir.', 'çünkü eğlenceli']]] ] }
+  { cekirdek: [['We', 'ozne', 'biz'], ['play', 'fiil', 'oynarız'], ['football', 'nesne', 'futbol']], adim: [
+    ['zaman', [['on Sundays', 1, 'pazar günleri'], ['in Sundays', 'Günler için "on": on Sundays.', 'pazar günleri']]],
+    ['yer', [['in the park', 1, 'parkta'], ['on the park', 'Parkta: in the park.', 'parkta']]],
+    ['nasil', [['with our friends', 1, 'arkadaşlarımızla'], ['by our friends', '"-le / birlikte" = with.', 'arkadaşlarımızla']]],
+    ['amac', [['to stay fit', 1, 'formda kalmak için'], ['for stay fit', '"-mek için" = to + fiil: to stay fit.', 'formda kalmak için']]] ] }
 ];
-const FN_HEDEF = 5;
 function fnTr(p) {
-  const s = p.slice().sort((a, b) => FN_TR_SIRA.indexOf(a.rol) - FN_TR_SIRA.indexOf(b.rol)).map(x => x.rol === 'vurgu' ? ', ' + x.tr + ',' : x.tr).join(' ').replace(/ ,/g, ',');
+  const s = p.slice().sort((a, b) => FN_TR_SIRA.indexOf(a.rol) - FN_TR_SIRA.indexOf(b.rol)).map(x => x.tr).join(' ');
   return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1) + '.';
 }
-/* FİNAL oyun sahnesi (10 Aralık 2026, kullanıcı isteği: "oynanış görüntüsünü daha oyun gibi yap"): tam ekran deniz sahnesi.
-   Parçalar yüzen BALONCUKLAR; baloncuğu sürükleyip cümledeki parlayan yuvaya bırak (ya da dokun → yuvaya dokun).
-   Doğru: parça cümleye zıplar, baloncuk patlar, +🪙 uçar, yıldız dolar, seri büyür, nota yükselir.
-   Hatalı parça: baloncuk kırmızı patlar, nedeni balonda yazar. Yanlış yer: yuva kırmızı yanar, kural yazar.
-   5 parça → MÜKEMMEL / HARİKA / İYİ afişi, 1-3 yıldız, konfeti, cümle okunur, DEVAM. */
-Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), { 'FİNAL': 'FINAL', 'Baloncuğu sürükle, cümlede doğru yere bırak!': 'Drag a bubble into the right place in the sentence!',
-  'Şimdi parlayan yere dokun': 'Now tap the glowing spot', 'MÜKEMMEL!': 'PERFECT!', 'HARİKA!': 'GREAT!', 'İYİ!': 'GOOD!', 'DEVAM ▶': 'CONTINUE ▶', 'SERİ': 'STREAK' });
+const fnEn = p => p.map(x => x.m).join(' ') + '.';
 function fnCss() {
   if (document.getElementById('fn-css')) return;
   const st = document.createElement('style'); st.id = 'fn-css';
@@ -8513,31 +8517,29 @@ function fnCss() {
   document.head.appendChild(st);
 }
 function fnEl() { let el = document.getElementById('fn'); if (!el) { el = document.createElement('div'); el.id = 'fn'; document.body.appendChild(el); } return el; }
+const fnHedef = () => TK.fs.adim.length;
 function cmFinalAc(R, bitti) {
-  fnCss(); const el = fnEl();
+  fnCss(); fnCss2(); const el = fnEl();
   const k = (kayit.fnSira || 0) % FN_SETLER.length; kayit.fnSira = k + 1;
-  Object.assign(TK, { acik: true, R, bitti, mod: 'final', el, jeton: 0, bitT: null, v: null, fs: FN_SETLER[k], secili: null, kul: {}, hataSay: 0, yeni: null, seri: 0, kazanc: 0, surukle: null });
-  TK.parca = TK.fs.cekirdek.map(([m, rol, tr]) => ({ m, rol, tr }));
+  Object.assign(TK, { acik: true, R, bitti, mod: 'final', el, jeton: 0, bitT: null, v: null, fs: FN_SETLER[k], adim: 0, secili: null, hataSay: 0, yeni: null, seri: 0, kazanc: 0, surukle: null, kirik: new Set() });
+  TK.parca = TK.fs.cekirdek.map(([m, rol, tr]) => ({ m, rol, tr, cek: true }));
+  TK.gecmis = [[fnEn(TK.parca), fnTr(TK.parca)]];
   if (typeof rehberEl !== 'undefined' && rehberEl) { rehberEl.classList.remove('show'); rehberT = 0; }
   const kab = Array.from({ length: 16 }, () => { const s = 6 + Math.random() * 20; return `<i class="fn-kab" style="left:${Math.random() * 100}%;width:${s}px;height:${s}px;animation-duration:${7 + Math.random() * 10}s;animation-delay:${-Math.random() * 15}s"></i>`; }).join('');
-  // baloncuklar dalga dalga: ekranda en çok 4 grup, her grupta 1 doğru + 1 tuzak (kalabalık olmasın)
-  TK.gruplar = karistir(TK.fs.havuz.map((_, gi) => gi));
-  TK.bal = TK.fs.havuz.map(([, sec]) => { const d = sec.map((x, si) => si).filter(si => sec[si][1] === 1), y = sec.map((x, si) => si).filter(si => sec[si][1] !== 1);
-    return karistir([d[(Math.random() * d.length) | 0], ...(y.length ? [y[(Math.random() * y.length) | 0]] : [])]); });
   el.className = 'acik';
   el.innerHTML = `<div class="fn-isik"></div><div class="fn-kum"></div>${kab}
     <div class="fn-ic">
-      <div class="fn-ust"><div class="fn-rozet">☕ ${esc(tt('FİNAL'))}</div><div class="fn-yildiz">${'<i>⭐</i>'.repeat(FN_HEDEF)}</div><div class="fn-jet">🪙 <b>0</b></div></div>
+      <div class="fn-ust"><div class="fn-rozet">☕ ${esc(tt('FİNAL'))}</div><div class="fn-yildiz">${'<i>⭐</i>'.repeat(fnHedef())}</div><div class="fn-jet">🪙 <b>0</b></div></div>
       <div class="fn-seri"></div>
       <div class="fn-tabela"><small>🇹🇷 ${esc(tt('TÜRKÇE CÜMLEN'))}</small><div class="fn-trc"></div></div>
-      <div class="fn-ray"><small class="bayrak">🇬🇧 ${esc(tt('İNGİLİZCESİ'))}</small></div>
+      <div class="fn-ray"></div>
+      <div class="fn-soru"></div>
       <div class="fn-ip"></div>
       <div class="fn-deniz"></div>
       <div class="fn-balon"></div>
     </div>`;
-  fnDenizYaz();
   Ses.cal('yukselis', { ses: 0.6 });
-  fnRayYaz(); fnIpucu();
+  fnRayYaz(); fnSoruYaz(); fnDenizYaz(); fnIpucu();
 }
 // Türkçe tabela + İngilizce ray (yuvalar her parçanın arasında; yerleştirme kipinde açılır)
 function fnRayYaz() {
@@ -8547,22 +8549,27 @@ function fnRayYaz() {
   el.querySelector('.fn-trc').innerHTML = trH;
   const ray = el.querySelector('.fn-ray');
   let h = `<small class="bayrak">🇬🇧 ${esc(tt('İNGİLİZCESİ'))}</small>`;
-  TK.parca.forEach((p, i) => { h += `<span class="fn-yuva" data-i="${i}">+</span><span class="fn-p${p === TK.yeni ? ' yeni' : ''}" lang="en" style="--c:${FN_ROL[p.rol].r}">${esc(p.m)}<small>${esc(p.tr)}</small></span>`; });
+  TK.parca.forEach((p, i) => { h += `<span class="fn-yuva" data-i="${i}">+</span><span class="fn-p${p === TK.yeni ? ' yeni' : ''}${p.cek ? ' cek' : ''}" lang="en" style="--c:${FN_ROL[p.rol].r}">${esc(p.m)}<small>${esc(p.tr)}</small></span>`; });
   h += `<span class="fn-yuva" data-i="${TK.parca.length}">+</span>`;
   ray.innerHTML = h;
   ray.querySelectorAll('.fn-yuva').forEach(y => y.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (TK.secili) cmFinalKoy(+y.dataset.i, y); }));
-  const n = Object.keys(TK.kul).length;
-  el.querySelectorAll('.fn-yildiz i').forEach((s, i) => s.classList.toggle('dolu', i < n));
+  el.querySelectorAll('.fn-yildiz i').forEach((s, i) => s.classList.toggle('dolu', i < TK.adim));
+}
+// sıradaki soru: büyük afiş (videodaki dört soru)
+function fnSoruYaz() {
+  const q = TK.el.querySelector('.fn-soru'); if (TK.adim >= fnHedef()) { q.innerHTML = ''; return; }
+  const r = FN_ROL[TK.fs.adim[TK.adim][0]];
+  q.innerHTML = `<div class="fn-soru-k" style="--c:${r.r}"><span class="ik">${r.soru}</span><b>${esc(tt(r.ad))}</b><i lang="en">${esc(r.en)}</i></div>`;
 }
 function fnIpucu(m) {
   const ip = TK.el.querySelector('.fn-ip'); if (!ip) return;
-  ip.innerHTML = m || (TK.secili ? '👉 ' + esc(tt('Şimdi parlayan yere dokun')) : '🫧 ' + esc(tt('Baloncuğu sürükle, cümlede doğru yere bırak!')));
+  ip.innerHTML = m || (TK.adim >= fnHedef() ? '' : TK.secili ? '👉 ' + esc(tt('Şimdi parlayan yere dokun')) : '🫧 ' + esc(tt('Cevabı baloncuktan seç, cümleye sürükle!')));
   TK.el.classList.toggle('yerlestir', !!(TK.secili || TK.surukle));
 }
-function fnBalon(baslik, metin) {
+function fnBalon(baslik, metin, iyi) {
   const b = TK.el.querySelector('.fn-balon'); if (!b) return;
-  b.innerHTML = `<b>${esc(baslik)}</b>${esc(metin)}`; b.classList.add('ac');
-  clearTimeout(TK.balonT); TK.balonT = setTimeout(() => b.classList.remove('ac'), 2600);
+  b.innerHTML = `<b>${esc(baslik)}</b>${esc(metin)}`; b.classList.toggle('iyi', !!iyi); b.classList.add('ac');
+  clearTimeout(TK.balonT); TK.balonT = setTimeout(() => b.classList.remove('ac'), iyi ? 1700 : 2600);
 }
 function fnPatla(x, y, renk, n) {
   for (let i = 0; i < (n || 14); i++) {
@@ -8582,7 +8589,7 @@ function fnBaloncukOlay(b) {
     const yakinYuva = (x, y) => { let en = null, ed = 70; TK.el.querySelectorAll('.fn-yuva').forEach(yv => { const [cx, cy] = fnMerkez(yv), d = Math.hypot(cx - x, cy - y); if (d < ed) { ed = d; en = yv; } }); return en; };
     const hareket = ev => {
       if (!hay && Math.hypot(ev.clientX - bas.x, ev.clientY - bas.y) > 10) {
-        if (!cmFinalSec(+b.dataset.g, +b.dataset.s, true)) { birak(null); return; }   // hatalı parça: tutunca patlar
+        if (!cmFinalSec(+b.dataset.g, +b.dataset.s, true)) { birak(null); return; }   // hatalı parça: tutunca kırılır
         hay = b.cloneNode(true); hay.classList.add('fn-hayalet'); hay.classList.remove('secili'); TK.el.appendChild(hay); b.classList.add('gidiyor'); TK.surukle = true; fnIpucu();
       }
       if (hay) { hay.style.left = ev.clientX + 'px'; hay.style.top = ev.clientY + 'px'; const y = yakinYuva(ev.clientX, ev.clientY); TK.el.querySelectorAll('.fn-yuva.yakin').forEach(q => q !== y && q.classList.remove('yakin')); if (y) y.classList.add('yakin'); }
@@ -8599,13 +8606,13 @@ function fnBaloncukOlay(b) {
     b.addEventListener('pointermove', hareket); b.addEventListener('pointerup', birak); b.addEventListener('pointercancel', birak);
   });
 }
+// o anki sorunun baloncukları (doğrular + tuzaklar, karışık)
 function fnDenizYaz() {
-  const aktif = TK.gruplar.filter(gi => !TK.kul[TK.fs.havuz[gi][0]]).slice(0, 4), hepsi = [];
-  aktif.forEach(gi => TK.bal[gi].forEach(si => hepsi.push({ gi, si })));
-  karistir(hepsi);
-  const deniz = TK.el.querySelector('.fn-deniz'), eski = new Set([...deniz.querySelectorAll('.fn-b')].map(b => b.dataset.g + ':' + b.dataset.s));
-  deniz.innerHTML = hepsi.map(({ gi, si }, i) => { const [rol, sec] = TK.fs.havuz[gi], [m, , tr] = sec[si], r = FN_ROL[rol];
-    return `<button class="fn-b${eski.size && !eski.has(gi + ':' + si) ? ' gelen' : ''}" data-g="${gi}" data-s="${si}" lang="en" style="--c:${r.r};--g:${(-i * 0.41).toFixed(2)}s"><em>${esc(tt(r.ad))}</em>${esc(m.replace(/^, /, ''))}<small>${esc(tr)}</small></button>`; }).join('');
+  const deniz = TK.el.querySelector('.fn-deniz'); if (TK.adim >= fnHedef()) { deniz.innerHTML = ''; return; }
+  const [rol, sec] = TK.fs.adim[TK.adim], r = FN_ROL[rol];
+  const liste = karistir(sec.map((x, si) => si).filter(si => !TK.kirik.has(TK.adim + ':' + si)));
+  deniz.innerHTML = liste.map((si, i) => { const [m, , tr] = sec[si];
+    return `<button class="fn-b gelen" data-g="${TK.adim}" data-s="${si}" lang="en" style="--c:${r.r};--g:${(-i * 0.6).toFixed(2)}s;animation-delay:${(i * 0.09).toFixed(2)}s,${(0.5 - i * 0.6).toFixed(2)}s">${esc(m)}<small>${esc(tr)}</small></button>`; }).join('');
   deniz.querySelectorAll('.fn-b').forEach(b => fnBaloncukOlay(b));
   fnSecimYaz();
 }
@@ -8613,57 +8620,68 @@ function fnSecimYaz() { TK.el.querySelectorAll('.fn-b').forEach(b => b.classList
 function cmFinalYaz() { fnRayYaz(); fnSecimYaz(); fnIpucu(); }
 // seç: hatalıysa baloncuk kırılır (false döner); doğruysa seçili olur
 function cmFinalSec(gi, si, sessizSec) {
-  if (!TK.acik || TK.mod !== 'final' || G.state !== 'playing' || Object.keys(TK.kul).length >= FN_HEDEF) return false;
-  const [rol, sec] = TK.fs.havuz[gi], [m, v, tr] = sec[si];
-  if (TK.kul[rol]) return false;
+  if (!TK.acik || TK.mod !== 'final' || G.state !== 'playing' || gi !== TK.adim || TK.adim >= fnHedef()) return false;
+  const [rol, sec] = TK.fs.adim[gi], [m, v, tr] = sec[si];
   const b = TK.el.querySelector(`.fn-b[data-g="${gi}"][data-s="${si}"]`);
   if (v !== 1) {
-    TK.hataSay++; TK.seri = 0; TK.secili = null; fnSeri();
+    TK.hataSay++; TK.seri = 0; TK.secili = null; fnSeri(); TK.kirik.add(gi + ':' + si);
     Ses.cal('yanlis', { ses: 0.55 }); if (navigator.vibrate) navigator.vibrate(60);
     if (b) { const [x, y] = fnMerkez(b); fnPatla(x, y, '#ff5a4d', 16); b.classList.add('kirik'); }
-    TK.bal[gi] = TK.bal[gi].filter(x => x !== si);
     fnBalon('✗ ' + tt('Bu parça hatalı'), v); cmFinalYaz(); return false;
   }
   if (TK.secili && TK.secili.gi === gi && TK.secili.si === si && !sessizSec) { TK.secili = null; cmFinalYaz(); return true; }   // ikinci dokunuş: bırak
   Ses.cal('tik', { ses: 0.5 }); TK.secili = { gi, si, m, rol, tr }; cmFinalYaz(); return true;
 }
-function cmFinalDogruYuva() { const s = FN_ROL[TK.secili.rol].s; return TK.parca.filter(p => FN_ROL[p.rol].s < s).length; }
+// yuva kuralı: null = uygun; yoksa açıklama. Çekirdekten sonra; zaman/yer/nasıl esnek; NEDEN en sonda; "and" because'ın arkasında.
+function fnYuvaHata(i, rol) {
+  const P = TK.parca, cek = P.filter(p => p.cek).length, ilkNeden = P.findIndex(p => FN_ROL[p.rol].neden);
+  if (i < cek) return FN_KURAL.cekirdek;
+  if (rol === 've') { const sb = P.findIndex(p => p.rol === 'sebep'); return sb >= 0 && i === sb + 1 ? null : FN_KURAL.ve; }
+  if (FN_ROL[rol].neden) return i === P.length ? null : FN_KURAL.nedenOnce;
+  if (ilkNeden >= 0 && i > ilkNeden) return FN_KURAL.nedenSonra;
+  return null;
+}
+function fnUygunYuva(rol) { for (let i = TK.parca.length; i >= 0; i--) if (!fnYuvaHata(i, rol)) return i; return TK.parca.length; }
 function fnSeri() { const s = TK.el.querySelector('.fn-seri'); if (!s) return; s.classList.remove('var'); if (TK.seri >= 2) { s.textContent = '🔥 ' + tt('SERİ') + ' x' + TK.seri; void s.offsetWidth; s.classList.add('var'); } }
 function cmFinalKoy(i, yv) {
   if (!TK.acik || TK.mod !== 'final' || !TK.secili || G.state !== 'playing') return;
-  const rol = TK.secili.rol;
-  if (i !== cmFinalDogruYuva()) {
+  const rol = TK.secili.rol, hata = fnYuvaHata(i, rol);
+  if (hata) {
     TK.hataSay++; TK.seri = 0; fnSeri(); Ses.cal('yanlis', { ses: 0.5 }); if (navigator.vibrate) navigator.vibrate(50);
     const y = yv || TK.el.querySelector(`.fn-yuva[data-i="${i}"]`); if (y) { y.classList.remove('hata'); void y.offsetWidth; y.classList.add('hata'); setTimeout(() => y.classList.remove('hata'), 450); }
-    fnBalon('✗ ' + tt('Yeri yanlış'), FN_ROL[rol].k); return;
+    fnBalon('✗ ' + tt('Yeri yanlış'), hata); return;
   }
+  // esnek sıra: sona değil de başka bir phrase'in önüne koyduysa "bu sıra da doğru" (every evening at my desk = at my desk every evening)
+  const esnek = i < TK.parca.length && !TK.parca[i].cek && !FN_ROL[TK.parca[i].rol].neden;
   const { gi, si } = TK.secili, b = TK.el.querySelector(`.fn-b[data-g="${gi}"][data-s="${si}"]`);
   TK.yeni = { m: TK.secili.m, rol, tr: TK.secili.tr };
-  TK.parca.splice(i, 0, TK.yeni); TK.kul[rol] = 1; TK.secili = null; TK.seri++;
-  const n = Object.keys(TK.kul).length;
+  TK.parca.splice(i, 0, TK.yeni); TK.secili = null; TK.seri++; TK.adim++;
+  TK.gecmis.push([fnEn(TK.parca), fnTr(TK.parca)]);
   const kaz = 1 + Math.min(3, TK.seri - 1); TK.kazanc += kaz;
-  // baloncuk patlar, grubun öteki baloncukları da söner
   if (b) { const [x, y] = fnMerkez(b); fnPatla(x, y, FN_ROL[rol].r, 12); b.classList.add('pat'); }
-  TK.el.querySelectorAll(`.fn-b[data-g="${gi}"]`).forEach(o => { if (o !== b) o.classList.add('pat'); });
-  if (n < FN_HEDEF) setTimeout(() => { if (TK.acik && TK.mod === 'final') fnDenizYaz(); }, 380);
-  Ses.nota(n + TK.seri, 0.55);
+  TK.el.querySelectorAll('.fn-b').forEach(o => { if (o !== b) o.classList.add('pat'); });
+  Ses.nota(TK.adim + TK.seri, 0.55);
   cmFinalYaz(); fnSeri();
+  if (esnek) fnBalon('✔ ' + tt('Bu sıra da doğru!'), 'every evening at my desk = at my desk every evening', true);
   const p = TK.el.querySelector('.fn-p.yeni');
   if (p) { const [x, y] = fnMerkez(p); setTimeout(() => { fnPatla(x, y, '#ffe066', 18); fnUcan(x, y - 20, '+' + kaz + ' 🪙'); }, 260); }
   const j = TK.el.querySelector('.fn-jet'); j.querySelector('b').textContent = TK.kazanc; j.classList.remove('vur'); void j.offsetWidth; j.classList.add('vur');
-  if (n >= FN_HEDEF) setTimeout(fnBitir, 700);
+  if (TK.adim >= fnHedef()) setTimeout(fnBitir, 800);
+  else setTimeout(() => { if (TK.acik && TK.mod === 'final') { fnSoruYaz(); fnDenizYaz(); fnIpucu(); } }, 420);
 }
 function fnBitir() {
   if (!TK.acik || TK.mod !== 'final') return;
+  fnSoruYaz(); fnDenizYaz(); fnIpucu();
   const yil = TK.hataSay === 0 ? 3 : TK.hataSay <= 2 ? 2 : 1, afis = ['', 'İYİ!', 'HARİKA!', 'MÜKEMMEL!'][yil];
   TK.jeton = TK.kazanc + yil * 2;
-  const en = TK.parca.map(p => p.m).join(' ').replace(/ ,/g, ',') + '.';
+  const en = fnEn(TK.parca);
   Ses.cal('kes', { ses: 0.8 }); [0, 4, 7, 12].forEach((nn, i) => setTimeout(() => Ses.nota(nn + 8, 0.5), i * 130));
   try { if (Konus.hazir()) Konus.soyle(en); } catch (e) { }
   const s = document.createElement('div'); s.className = 'fn-son';
   s.innerHTML = `<div class="kart"><div class="afis">${esc(tt(afis))}</div>
     <div class="yil">${[0, 1, 2].map(i => `<i class="${i < yil ? '' : 'bos'}" style="animation-delay:${0.25 + i * 0.18}s">⭐</i>`).join('')}</div>
     <div class="en" lang="en">🇬🇧 ${esc(en)}</div><div class="tr">🇹🇷 ${esc(fnTr(TK.parca))}</div>
+    <div class="fn-gecmis"><b>${esc(tt('Nasıl büyüdü'))}</b>${TK.gecmis.map(([e], i) => `<div><span>${i ? FN_ROL[TK.fs.adim[i - 1][0]].soru : '🌱'}</span><span lang="en">${esc(e)}</span></div>`).join('')}</div>
     <div class="kaz">+${TK.jeton} 🪙</div><button>${esc(tt('DEVAM ▶'))}</button></div>`;
   TK.el.appendChild(s);
   const renk = ['#ffd23d', '#19f0ff', '#ff7ad9', '#3dff7a', '#ff8f7a'];
@@ -8672,9 +8690,27 @@ function fnBitir() {
 }
 function cmFinalBot() {
   if (TK.el.querySelector('.fn-son')) { tkKapat(); return; }
-  if (Object.keys(TK.kul).length >= FN_HEDEF) return;
-  if (!TK.secili) { const gi = TK.gruplar.find(g => !TK.kul[TK.fs.havuz[g][0]]); cmFinalSec(gi, TK.bal[gi].find(si => TK.fs.havuz[gi][1][si][1] === 1)); return; }
-  cmFinalKoy(cmFinalDogruYuva());
+  if (TK.adim >= fnHedef()) return;
+  if (!TK.secili) { const [, sec] = TK.fs.adim[TK.adim]; cmFinalSec(TK.adim, sec.findIndex(x => x[1] === 1)); return; }
+  cmFinalKoy(fnUygunYuva(TK.secili.rol));
+}
+function fnCss2() {
+  if (document.getElementById('fn-css2')) return;
+  const st = document.createElement('style'); st.id = 'fn-css2';
+  st.textContent = `#fn .fn-soru{display:flex;justify-content:center;margin-top:12px;min-height:58px}
+  #fn .fn-soru-k{display:flex;align-items:center;gap:10px;padding:8px 20px 8px 12px;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 60%),var(--c);color:#08223f;box-shadow:0 5px 0 rgba(0,0,0,.35),0 0 22px color-mix(in srgb,var(--c) 70%,transparent);animation:fnSoruGir .5s cubic-bezier(.3,1.6,.5,1)}
+  #fn .fn-soru-k .ik{font-size:30px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}
+  #fn .fn-soru-k b{font-size:24px;font-weight:900;letter-spacing:.5px}
+  #fn .fn-soru-k i{font-style:normal;font-size:15px;font-weight:800;opacity:.7}
+  @keyframes fnSoruGir{from{transform:scale(.3) rotate(-8deg);opacity:0}}
+  #fn .fn-p.cek{box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 -3px 0 rgba(0,0,0,.15),0 0 0 2px rgba(255,255,255,.6)}
+  #fn .fn-b{font-size:18px;padding:14px 20px 12px;min-width:120px}
+  #fn .fn-balon.iyi{background:linear-gradient(#5fe08a,#21a352);border-color:#c8ffd8}
+  #fn .fn-son .fn-gecmis{margin:10px 0 0;padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.25);text-align:left;font-size:13.5px;line-height:1.35;max-height:150px;overflow-y:auto}
+  #fn .fn-son .fn-gecmis b{display:block;color:#9fe6ff;font-size:12px;letter-spacing:.08em;margin-bottom:3px}
+  #fn .fn-son .fn-gecmis div{display:flex;gap:6px;padding:2px 0;border-top:1px dashed rgba(255,255,255,.15)}
+  #fn .fn-son .fn-gecmis div span:first-child{flex:none;width:20px;text-align:center}`;
+  document.head.appendChild(st);
 }
 /* =====================================================================
    PATLATMA TAHTASI · hamle hakkı (2 Aralık 2026, kullanıcı isteği)
@@ -8780,7 +8816,7 @@ function ptToplu(R, bitir, gecikme) {   // Türkçeden Kur (patlatmanın yerine)
   const sec = R.tip === 'kur' ? ekBolumSec(R) : null;   // Türkçeden Kur → Durum mu Eylem mi → Çekirdekten Genişlet
   if (!sec) { R.diz.faz = 'bitti'; bitir(); return; }
   R.diz.faz = 'patlat'; R.bekleyen = [];
-  const PB = { tk: ['✔ TÜRKÇEDEN KUR', 'Türkçe parçalara İngilizce sırayla dokun'], final: ['✔ FİNAL', 'Baloncuğu sürükle, cümlede doğru yere bırak!'] }[sec.mod];
+  const PB = { tk: ['✔ TÜRKÇEDEN KUR', 'Türkçe parçalara İngilizce sırayla dokun'], final: ['✔ FİNAL', 'When? Where? How? Why? Cümleni büyüt!'] }[sec.mod];
   R.prompt = Object.assign({}, R.prompt, { ust: tt(PB[0]), ana: tt(PB[1]), alt: '', tr: false, dinle: false, sonuc: 'ok', ilerleme: false });
   sonra(gecikme, () => { if (G.R !== R || R.diz.faz !== 'patlat') return; if (sec.mod === 'tk') tkAc(R, sec.v, bitir); else cmFinalAc(R, bitir); });
 }
@@ -17913,7 +17949,7 @@ const SLIDES = [
   { t: 'TÜRKÇEDEN KUR', demo: `<div class="ctxt" style="top:8px;color:#ffd23d;font-size:15px">🔁 TÜRKÇEDEN KUR</div>
       <div class="ctxt" style="top:34px;color:#fff3c4;font-size:16px">Ben · cumartesileri · parkta · binerim</div>
       <div class="ctxt" style="top:62px;color:#9feeff;font-size:15px">I · ride · in the park · on Saturdays</div>`,
-    txt: `Her doğru cümleden sonra <b class="gold">TÜRKÇEDEN KUR</b> açılır: Türkçe cümlenin parçaları Türkçedeki sırasıyla durur. Onlara <b>İngilizce sırayla</b> dokun: önce <b>ÖZNE</b> (Ben → I), sonra Türkçede en sondaki <b>YÜKLEM</b> (binerim → ride), sonra kalanları Türkçenin <b>sonundan başa</b> doğru. Her dokunuşta İngilizcesi alttaki cümleye eklenir. Böylece Türkçe düşündüğün cümleyi İngilizcede nasıl kuracağını otomatik öğrenirsin. İlk denemede doğru dokunduğun her parça 🪙 kazandırır. Bölümün <b>son cümlesinden</b> sonra <b class="gold">☕ FİNAL</b> gelir: <i>I drink coffee</i> gibi bir çekirdeği sıklık, sıfat, kiminle, yer, zaman, vurgu, amaç ve sebep parçalarıyla kendin büyütürsün: baloncukları sürükleyip cümlede doğru yere bırak. Bazı baloncuklar bilerek hatalıdır.` },
+    txt: `Her doğru cümleden sonra <b class="gold">TÜRKÇEDEN KUR</b> açılır: Türkçe cümlenin parçaları Türkçedeki sırasıyla durur. Onlara <b>İngilizce sırayla</b> dokun: önce <b>ÖZNE</b> (Ben → I), sonra Türkçede en sondaki <b>YÜKLEM</b> (binerim → ride), sonra kalanları Türkçenin <b>sonundan başa</b> doğru. Her dokunuşta İngilizcesi alttaki cümleye eklenir. Böylece Türkçe düşündüğün cümleyi İngilizcede nasıl kuracağını otomatik öğrenirsin. İlk denemede doğru dokunduğun her parça 🪙 kazandırır. Bölümün <b>son cümlesinden</b> sonra <b class="gold">☕ FİNAL</b> gelir: kısa bir çekirdek cümleyi (<i>I read books</i>) oyunun sorduğu dört soruyla büyütürsün: 🕐 <b>NE ZAMAN?</b> 📍 <b>NEREDE?</b> 🎨 <b>NASIL?</b> 🎯 <b>NEDEN?</b> Doğru cevap baloncuğunu cümleye sürükle. Detaylar ana cümleden <b>sonra</b> gelir; zaman, yer ve nasıl kendi aralarında yer değiştirebilir, neden en sona gelir. Bazı baloncuklar bilerek hatalıdır.` },
   { t: 'KOMBO, JOKER, GÜÇLER', demo: `<div class="pill" style="--c:#ff8a2a;left:50%;top:12px;margin-left:-56px;font-size:16px">AKIŞ x4!</div>
       <div class="pill" style="--c:#4dc3ff;left:4%;bottom:22px">⏳ YAVAŞ</div><div class="pill pj" style="--c:#ffd23d;left:50%;bottom:22px;margin-left:-44px">🃏 JOKER</div><div class="pill" style="--c:#ff7a3c;right:4%;bottom:22px">💣 BOMBA</div>`,
     txt: `Art arda doğru kelime koydukça <b>seri</b> büyür ve daha çok puan alırsın. Ödüller alttaki <b>kutularda</b> durur: ⏳ <b>YAVAŞ</b> süreyi yavaşlatır, 🃏 <b>JOKER</b> bir kelimenin Türkçesini gösterir, 💣 <b>CÜMLE BOMBASI</b> hata göstergesini 2 dilim boşaltır. Kullanmak için kutuya dokun.` },
@@ -17938,7 +17974,7 @@ const SLIDES = [
     'Sometimes an English sentence <b>with a mistake</b> appears at the top (marked ✗). Look at its Turkish and build the <b>correct</b> sentence in the wheel. The wrong word stays in the wheel as a <b>trap</b>; avoid it. A short rule is shown when you finish.',
     'A new word is first shown on a <b>card</b>; tap the text to listen. Then its <b>letters</b> sit on the circle; slide over them in order to spell the word. Sometimes you are asked the Turkish, sometimes the English, sometimes the word for the <b>gap</b> in a sentence.',
     'Each round has a <b>time</b> limit; it runs down in the bar under the Turkish text. Sliding to a trap word, a wrong sentence or running out of time fills the <b class="red">mistake meter</b> on the left. If it fills up, the <b>game is over</b>. Building a sentence correctly empties it a little.',
-    'After every correct sentence <b class="gold">BUILD FROM TURKISH</b> opens: the pieces of the Turkish sentence stand in Turkish order. Tap them <b>in English order</b>: first the <b>SUBJECT</b> (Ben → I), then the <b>VERB</b>, which is last in Turkish (binerim → ride), then the rest <b>from the end of the Turkish backwards</b>. Each tap adds the English piece to the sentence below, so you learn how a sentence you think in Turkish is built in English. Every piece you get right first time earns 🪙. After the <b>last sentence</b> of the level comes the <b class="gold">☕ FINAL</b>: grow a core like <i>I drink coffee</i> yourself with how-often, adjective, with-whom, place, time, emphasis, purpose and reason pieces; drag the bubbles into the right place in the sentence. Some bubbles are wrong on purpose.',
+    'After every correct sentence <b class="gold">BUILD FROM TURKISH</b> opens: the pieces of the Turkish sentence stand in Turkish order. Tap them <b>in English order</b>: first the <b>SUBJECT</b> (Ben → I), then the <b>VERB</b>, which is last in Turkish (binerim → ride), then the rest <b>from the end of the Turkish backwards</b>. Each tap adds the English piece to the sentence below, so you learn how a sentence you think in Turkish is built in English. Every piece you get right first time earns 🪙. After the <b>last sentence</b> of the level comes the <b class="gold">☕ FINAL</b>: grow a short core sentence (<i>I read books</i>) by answering four questions: 🕐 <b>WHEN?</b> 📍 <b>WHERE?</b> 🎨 <b>HOW?</b> 🎯 <b>WHY?</b> Drag the right answer bubble into the sentence. Details come <b>after</b> the main sentence; when, where and how can swap places, why goes last. Some bubbles are wrong on purpose.',
     'Correct words in a row grow your <b>streak</b> and your score. Rewards wait in the <b>boxes</b> below: ⏳ <b>SLOW</b> slows the timer, 🃏 <b>JOKER</b> shows the Turkish of a word, 💣 <b>SENTENCE BOMB</b> empties the mistake meter by 2 notches. Tap a box to use it.',
     'Every level you finish in <b>CAREER</b> gives a <b>🎣 fishing</b> chance; the creatures you catch swim in your aquarium. Finish the Daily Task every day and <b>feed</b> them. In 📖 <b>Collection</b>, tap a creature’s card to <b>remove it from the aquarium</b> or <b>add it back</b>.',
     'Sentences and words you got wrong <b>come back</b> later so you do not forget them. The <b>🔁 Review</b> button asks the ones that are due. Every level has a <b>📖 lesson</b>. In <b>🎓 PRACTICE</b> the English is visible and there is no pressure; in <b>🎣 CAREER</b> the English is hidden and every success earns a fish.'];
