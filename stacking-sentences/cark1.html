@@ -4812,15 +4812,13 @@ function anlamParcalari(tr) { return String(tr || '').toLowerCase().split(/[\s\/
 const KUTU_DK = [0, 10, 1440, 4320, 10080, 30240];
 function dakika() { return Math.floor(Date.now() / 60000); }
 function kelTanis(w) { if (!kayit.kel[w.k]) kayit.kel[w.k] = [1, dakika() + KUTU_DK[1], 0]; }
-function kelDogru(w, zorla) {
-  const s = kayit.kel[w.k];
-  if (!s) { kayit.kel[w.k] = [1, dakika() + KUTU_DK[1], 0]; return; }
-  if (zorla || s[1] <= dakika()) { s[0] = Math.min(6, s[0] + 1); s[1] = s[0] >= 6 ? 0 : dakika() + KUTU_DK[s[0]]; }
-}
+// 10 Aralık 2026 (kullanıcı isteği: "hata yapılmadan doğru bilinmiş kelimeleri tekrar tekrar sorma"): hatasız doğru = öğrenildi (kutu 6)
+function kelDogru(w) { const s = kayit.kel[w.k] || [1, 0, 0]; s[0] = 6; s[1] = 0; kayit.kel[w.k] = s; }
+const kelHataliMi = s => !!s && s[0] < 6 && (s[2] || 0) > 0;   // tekrara yalnız hata yapılmış ve henüz düzeltilmemiş kelimeler girer
 function kelHata(w) { const s = kayit.kel[w.k] || [1, 0, 0]; s[0] = 1; s[1] = dakika() + KUTU_DK[1]; s[2] = (s[2] || 0) + 1; kayit.kel[w.k] = s; }
 function kelHazir() {
   const sz = sozluk(), d = dakika(), out = [];
-  for (const k in kayit.kel) { const s = kayit.kel[k]; if (s[0] < 6 && s[1] <= d && sz[k]) out.push(sz[k]); }
+  for (const k in kayit.kel) { const s = kayit.kel[k]; if (kelHataliMi(s) && s[1] <= d && sz[k]) out.push(sz[k]); }
   out.sort((a, b) => kayit.kel[a.k][1] - kayit.kel[b.k][1]);
   return out;
 }
@@ -4842,7 +4840,7 @@ function paketAcikMi(p) {
   const l = seviyePaketleri(p.lvl), i = l.indexOf(p);
   if (i === 0) return seviyeYol(p.lvl) !== 'genel' || seviyeAcikMi(p.lvl);
   const o = l[i - 1];
-  if (o && kayit.yildiz[o.id] && paketIlerleme(o).ogrenilen * 2 >= paketKelimeleri(o.id).length) { kayit.acik[p.id] = true; return true; }
+  if (o && kayit.yildiz[o.id] && paketIlerleme(o).tanisilan >= paketKelimeleri(o.id).length) { kayit.acik[p.id] = true; return true; }   // önceki paketin bütün kelimeleri görülmeli
   return false;
 }
 function sonrakiPaket(p) { const l = seviyePaketleri(p.lvl), i = l.indexOf(p); return i >= 0 && i + 1 < l.length ? l[i + 1] : null; }
@@ -4917,9 +4915,9 @@ function ikinciTip(w, sira) {
 function kelimeKuyruk(p) {
   if (p.cark) return ozelKelimeKuyruk(p);
   const l = paketKelimeleri(p.id);
-  const yeniSay = kayit.kelRehber ? 6 : 4;
+  const yeniSay = kayit.kelRehber ? 8 : 4;   // ilk paket oturumu kısa; sonra oturum başına 8 yeni kelime (bütün kelimeler görülmeden paket bitmez)
   const yeni = l.filter(w => !kayit.kel[w.k]).slice(0, yeniSay);
-  const eski = l.filter(w => { const s = kayit.kel[w.k]; return s && s[0] < 6; }).sort((a, b) => { const x = kayit.kel[a.k], y = kayit.kel[b.k]; return (x[1] - y[1]) || (x[0] - y[0]); });
+  const eski = l.filter(w => kelHataliMi(kayit.kel[w.k])).sort((a, b) => { const x = kayit.kel[a.k], y = kayit.kel[b.k]; return (x[1] - y[1]) || (x[0] - y[0]); });
   let tekrar = eski.slice(0, yeni.length ? 3 : 9);
   const hz = kelHazir().filter(w => w.pid !== p.id && SEVIYELER.indexOf(paketBul(w.pid).lvl) <= Math.max(0, SEVIYELER.indexOf(p.lvl))).slice(0, yeni.length ? 2 : 3);
   tekrar = tekrar.concat(hz);
@@ -5008,7 +5006,7 @@ function srsHata(m) {
     kayit.tekrar.splice(0, kayit.tekrar.length - 400);
   }
 }
-function srsDogru(e) { if (!e) return; e.kutu = Math.min(6, e.kutu + 1); e.vade = e.kutu >= 6 ? 0 : Date.now() + KUTU_ARALIK[e.kutu]; e.son = Date.now(); }
+function srsDogru(e) { if (!e) return; e.kutu = 6; e.vade = 0; e.son = Date.now(); }   // hatasız doğru kurulan tekrar cümlesi bir daha sorulmaz (kullanıcı isteği)
 function srsHazir() { const simdi = Date.now(); return kayit.tekrar.filter(e => e.kutu < 6 && e.vade <= simdi); }
 function sureYaz(ms) { const dk = Math.ceil(ms / 60e3); if (dk < 60) return tt('{n} dk', { n: dk }); const sa = Math.round(dk / 60); if (sa < 24) return tt('{n} saat', { n: sa }); return tt('{n} gün', { n: Math.round(sa / 24) }); }
 
@@ -6321,8 +6319,15 @@ function birKez(f) { let ok = false; return () => { if (ok) return; ok = true; f
 // seviye ilerledikçe gelir; seviye sınavı ve eski bölümler eskisi gibi
 function planYap(r) {
   if (r.cark) return (C.sentences[r.id] || []).map(() => 'kur');   // Phrasal Verbs / Bağlaçlar: bölümün bütün cümleleri, yalnız çark
-  if (r.adim == null || r.usta === 2) { const nK = r.usta === 2 ? 6 : r.usta ? 5 : 4, p = []; for (let i = 0; i < nK; i++) { p.push('kur'); if (i < nK - 1) p.push('sav'); } return p; }
-  const a = r.adim, nK = (a < 0.3 ? 5 : 4) + (r.usta ? 1 : 0), nS = a < 0.2 ? 0 : a < 0.45 ? 1 : a < 0.7 ? 2 : nK - 1, p = [];
+  if (r.adim == null || r.usta === 2) {
+    const nK0 = r.usta === 2 ? 6 : r.usta ? 5 : 4, nK = r.karma || r.usta === 2 ? nK0 : Math.max(nK0, (C.sentences[r.id] || []).length), p = [];   // sınav: karışık birkaç cümle; diğerleri: bütün cümleler
+    for (let i = 0; i < nK; i++) { p.push('kur'); if (i < nK - 1 && Math.floor((i + 1) * (nK0 - 1) / (nK - 1)) > Math.floor(i * (nK0 - 1) / (nK - 1))) p.push('sav'); }
+    return p;
+  }
+  // 10 Aralık 2026 (kullanıcı isteği): "hepsini görmeden bölüm bitmemeli, gerekirse turları uzat" → bölümün BÜTÜN cümleleri oynanır;
+  // hatayı bul turlarının sayısı eskisi gibi kalır, cümlelerin arasına yayılır
+  const a = r.adim, nK0 = (a < 0.3 ? 5 : 4) + (r.usta ? 1 : 0), nS = a < 0.2 ? 0 : a < 0.45 ? 1 : a < 0.7 ? 2 : nK0 - 1;
+  const nK = Math.max(nK0, (C.sentences[r.id] || []).length), p = [];
   for (let i = 0; i < nK; i++) { p.push('kur'); if (i < nK - 1 && Math.floor((i + 1) * nS / (nK - 1)) > Math.floor(i * nS / (nK - 1))) p.push('sav'); }
   return p;
 }
@@ -6454,6 +6459,7 @@ function sonrakiTur() {
     const kq = D.kelime;
     if (kq.i >= kq.kuyruk.length) { dojoBitti(true); return; }
     const it = kq.kuyruk[kq.i++]; D.turYazi = kq.i + '/' + kq.kuyruk.length;
+    if (it.w && it.tip !== 'tanis' && !it.tekrar && kq.dogru[it.w.k] && !kq.hatali[it.w.k]) { sonrakiTur(); return; }   // bu oturumda hatasız bilinen kelime yeniden sorulmaz
     if (it.tip === 'tanis') { turBaslat(turTanis(it)); return; }
     if (it.tip === 'savunma') { const km = kelimeSavunmaMaddesi(); if (!km) { sonrakiTur(); return; } turBaslat(turSav(km)); return; }
     turBaslat(turTest(it)); return;
@@ -6511,7 +6517,7 @@ function cumleSec() {
   // zamanı gelen tekrar cümleleri bölüme karışır (her 3 cümlede 1)
   if (D.istat.cumle % 3 === 1 && !D.r.cark) {
     const hz = srsHazir().filter(e => { const rr = e.tur === 'cumle' && rakipBul(e.r); return rr && seviyeZor(rr.lvl) <= D.li && !D.tekrarKullanilan[e.k]; });
-    if (hz.length) { const te = hz[0], ts = cumleler(te.r)[te.i]; if (ts) { D.tekrarKullanilan[te.k] = 1; D.cumleTekrar = te; return ts; } }
+    if (hz.length) { const te = hz[0], ts = cumleler(te.r)[te.i]; if (ts) { D.tekrarKullanilan[te.k] = 1; D.cumleTekrar = te; if (D.plan) D.plan.splice(D.ti, 0, 'kur'); return ts; } }   // ek tur: bölümün cümleleri eksilmez
   }
   const kaynak = havuzKaynagi(), havuz = cumleler(kaynak);
   let gorulen = kayit.gorulen[kaynak] || [];
@@ -7415,11 +7421,10 @@ function testBitir(temiz) {
   if (kq) {
     if (temiz) {
       kq.dogru[w.k] = (kq.dogru[w.k] || 0) + 1;
-      if (kq.yeniSet[w.k]) { if (kq.dogru[w.k] >= 2 && !kq.hatali[w.k] && kayit.kel[w.k] && kayit.kel[w.k][0] < 2) kelDogru(w, true); }
-      else if (!kq.hatali[w.k]) kelDogru(w, false);
+      if (!kq.hatali[w.k]) kelDogru(w);   // bu oturumda hatasız: öğrenildi
     } else kq.kuyruk.splice(Math.min(kq.kuyruk.length, kq.i + 2), 0, { tip: it.tip === 'ters' ? 'anlam' : it.tip, w, tekrar: true });
     if (kq.gorulen.indexOf(w) < 0) kq.gorulen.push(w);
-  } else if (D.antrenman) { if (temiz) { kelDogru(w, true); D.antrenman.hatirlanan++; } }
+  } else if (D.antrenman) { if (temiz) { kelDogru(w); D.antrenman.hatirlanan++; } }
   else if (D.st) stCevap(it, temiz);
   kaydet();
   // sonuç: kelime = anlam
