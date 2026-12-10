@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cümle Mühendisi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--mavi:#1c6fb8;--altin:#ffd23d;--yesil:#2fb45c;--kirmizi:#e8473c;--krem:#fffaf0;--yazi:#0b2a45}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{font-family:Fredoka,Poppins,system-ui,sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 0%,#2aa7d8,#0b4a7a 55%,#06264a);background-attachment:fixed;
+    -webkit-user-select:none;user-select:none;min-height:100%;overflow-x:hidden}
+  .kab{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+  .kab i{position:absolute;bottom:-30px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);animation:kab linear infinite}
+  @keyframes kab{to{transform:translateY(-110vh)}}
+  .sayfa{position:relative;z-index:1;max-width:540px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) 14px calc(18px + env(safe-area-inset-bottom,0px));min-height:100vh;display:flex;flex-direction:column}
+  .gizli{display:none!important}
+  h1{margin:14px 0 2px;text-align:center;font-size:34px;line-height:1;color:var(--altin);text-shadow:0 3px 0 #7a4a00,0 0 18px rgba(255,210,63,.5);letter-spacing:.5px}
+  .alt{ text-align:center;color:#cfefff;font-size:15px;margin:6px 0 14px;opacity:.95}
+  .ozet{background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);border-radius:18px;padding:10px 14px;font-size:14.5px;line-height:1.35;color:#e8f8ff;margin-bottom:14px}
+  .ozet b{color:var(--altin)}
+  .kart{display:flex;align-items:center;gap:12px;width:100%;padding:14px;margin:0 0 12px;border:0;border-radius:22px;color:#fff;text-align:left;cursor:pointer;
+    font-family:inherit;box-shadow:0 6px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.3);transition:transform .1s}
+  .kart:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.28)}
+  .kart .ik{font-size:38px;flex:none;width:52px;text-align:center}
+  .kart b{display:block;font-size:20px;letter-spacing:.3px}
+  .kart small{display:block;font-size:13.5px;opacity:.92;line-height:1.25;margin-top:2px}
+  .kart .yil{margin-left:auto;font-size:15px;white-space:nowrap;flex:none}
+  .k1{background:linear-gradient(#a874ff,#7b46e0)}.k2{background:linear-gradient(#5fd56e,#2f9f4a)}.k3{background:linear-gradient(#ff8aa0,#e0466a)}.k4{background:linear-gradient(#ffc547,#e8901a)}
+  .ust{display:flex;align-items:center;gap:8px}
+  .geri{width:42px;height:42px;border-radius:50%;border:2px solid #fff;background:linear-gradient(#fff7ea,#efd6b4);color:#6b4226;font:700 20px Fredoka,sans-serif;box-shadow:0 3px 0 #a77c55;flex:none;cursor:pointer}
+  .baslik{flex:1;font-size:18px;font-weight:700;color:var(--altin);text-shadow:0 2px 0 rgba(0,0,0,.35);line-height:1.1}
+  .can{font-size:20px;letter-spacing:1px;flex:none}
+  .jet{background:var(--krem);color:#a4600a;border-radius:14px;padding:3px 10px;font-weight:700;font-size:16px;flex:none;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+  .cubuk{height:10px;border-radius:6px;background:rgba(255,255,255,.18);margin:10px 0 12px;overflow:hidden}
+  .cubuk i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7df59a,#ffe066);border-radius:6px;transition:width .35s}
+  .kutu{background:var(--krem);color:var(--yazi);border-radius:22px;padding:16px;box-shadow:0 8px 0 rgba(0,0,0,.22);border:3px solid #fff}
+  .etiket{font-size:13px;font-weight:700;letter-spacing:.08em;color:#8a5a2c;text-transform:uppercase;margin-bottom:6px}
+  .buyuk{font-size:27px;font-weight:700;line-height:1.2;text-align:center;padding:16px 4px;min-height:110px;display:flex;align-items:center;justify-content:center}
+  .tuslar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
+  .tus{border:0;border-radius:18px;padding:14px 6px 12px;font:700 17px Fredoka,sans-serif;color:#fff;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.3);display:flex;flex-direction:column;align-items:center;gap:2px}
+  .tus span{font-size:30px}
+  .tus:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+  .t-durum{background:linear-gradient(#4fc3f7,#1e88c7)}.t-eylem{background:linear-gradient(#ff9f43,#e8661a)}.t-hata{background:linear-gradient(#ff6b6b,#c62f3a)}
+  .cumle{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;min-height:64px;padding:6px 0;justify-content:center}
+  .par{display:inline-block;padding:7px 11px;margin:0 3px;border-radius:14px;font-weight:700;font-size:19px;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.25);animation:gir .35s ease-out}
+  .par.eski{animation:none}
+  @keyframes gir{from{transform:scale(.3);opacity:0}70%{transform:scale(1.12)}to{transform:none;opacity:1}}
+  .yuva{display:inline-flex;align-items:center;justify-content:center;width:30px;height:34px;margin:0 1px;border-radius:10px;border:2.5px dashed #1c9ad6;color:#1c9ad6;font-weight:700;font-size:20px;cursor:pointer;background:#e3f6ff;animation:yuva 1s ease-in-out infinite}
+  @keyframes yuva{50%{transform:scale(1.12)}}
+  .secenek{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+  .sec{border:3px solid transparent;border-radius:16px;padding:10px 14px;font:700 18px Fredoka,sans-serif;color:#fff;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.28)}
+  .sec.secili{border-color:#fff;outline:3px solid var(--altin);transform:translateY(-3px)}
+  .sec.kul{opacity:.3;pointer-events:none}
+  .rol{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;color:#fff;margin:2px}
+  .tr{margin-top:10px;padding:10px 12px;border-radius:14px;background:#e9f7ee;color:#14532d;font-size:18px;font-weight:600;min-height:46px;line-height:1.3}
+  .tr:empty::before{content:'Türkçesi burada oluşacak…';color:#6b9a7a;font-weight:500}
+  .ipucu{font-size:14.5px;color:#4b5d70;text-align:center;margin-top:8px;line-height:1.3}
+  .geri-bild{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;transform:translateY(110%);transition:transform .25s ease-out;max-width:540px;margin:0 auto;box-shadow:0 -6px 20px rgba(0,0,0,.35)}
+  .geri-bild.ac{transform:none}
+  .geri-bild.iyi{background:#d7ffe0;color:#0f5a2a}.geri-bild.kotu{background:#ffe1dd;color:#7a1712}
+  .geri-bild h3{margin:0 0 6px;font-size:22px}
+  .geri-bild p{margin:0 0 6px;font-size:16.5px;line-height:1.35}
+  .geri-bild .duz{font-weight:700;font-size:18px;background:rgba(255,255,255,.7);border-radius:12px;padding:6px 10px;display:inline-block;margin:4px 0 8px}
+  .devam{width:100%;border:0;border-radius:16px;padding:13px;font:700 19px Fredoka,sans-serif;color:#fff;cursor:pointer;margin-top:6px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+  .iyi .devam{background:var(--yesil)}.kotu .devam{background:var(--kirmizi)}
+  .buton{display:block;width:100%;border:0;border-radius:18px;padding:14px;font:700 20px Fredoka,sans-serif;color:#3a2600;background:linear-gradient(#ffe066,#f5b324);box-shadow:0 5px 0 #a4600a;cursor:pointer;margin-top:14px}
+  .buton.ikinci{background:linear-gradient(#fff,#e6eef5);color:#1c4a70;box-shadow:0 5px 0 #8aa4ba}
+  .kural{font-size:16px;line-height:1.4;color:var(--yazi)}
+  .kural h2{margin:0 0 8px;font-size:22px;color:#1c4a70}
+  .kural .orn{display:flex;gap:8px;margin:8px 0}
+  .kural .orn>div{flex:1;border-radius:14px;padding:8px 10px;font-size:15px}
+  .salla{animation:salla .4s}
+  @keyframes salla{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  .sonuc{text-align:center}
+  .sonuc .yildiz{font-size:46px;letter-spacing:4px;margin:6px 0}
+  .gecmis{font-size:14.5px;text-align:left;margin-top:10px;color:#24405a;line-height:1.45}
+  .gecmis div{padding:3px 0;border-bottom:1px dashed #d9c9b0}
+  .gecmis div b{color:#1c6fb8}
+  .havuz{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .havuz .grup{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+  .havuz .grup .rol{min-width:78px;text-align:center}
+  .havuz .sec{font-size:16px;padding:8px 11px}
+  .ust-yazi{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:34px;font-weight:700;pointer-events:none;z-index:30;text-shadow:0 3px 0 rgba(0,0,0,.4);animation:ucus .9s ease-out forwards}
+  @keyframes ucus{from{opacity:0;transform:translate(-50%,-30%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}to{opacity:0;transform:translate(-50%,-120%) scale(1)}}
+</style>
+</head>
+<body>
+<div class="kab" id="kab"></div>
+
+<!-- ANA SAYFA -->
+<div class="sayfa" id="ana">
+  <h1>CÜMLE<br>MÜHENDİSİ</h1>
+  <div class="alt">İngilizce cümle mantığını oynayarak öğren</div>
+  <div class="ozet">Türkçe kurup kelime kelime çevirme. <b>Önce kısa bir çekirdek</b> kur (I work), sonra <b>parça parça</b> genişlet. İngilizcede ana fikir başta: <b>Özne + Eylem</b>, detaylar arkadan gelir.</div>
+  <button class="kart k1" data-mod="durum"><span class="ik">📷</span><span><b>Fotoğraf mı, Video mu?</b><small>Durum cümlesi mi, eylem cümlesi mi? Hatalıyı yakala.</small></span><span class="yil" id="y-durum"></span></button>
+  <button class="kart k2" data-mod="genislet"><span class="ik">🧱</span><span><b>Çekirdekten Genişlet</b><small>"I work" → "I usually work as a teacher in Istanbul…"</small></span><span class="yil" id="y-genislet"></span></button>
+  <button class="kart k3" data-mod="sondan"><span class="ik">🔁</span><span><b>Sondan Çöz</b><small>Önce özne, sonra sondan başa: Türkçesini kur.</small></span><span class="yil" id="y-sondan"></span></button>
+  <button class="kart k4" data-mod="final"><span class="ik">☕</span><span><b>Final: I drink coffee</b><small>Kendi cümleni kur, oyun hatanı açıklasın.</small></span><span class="yil" id="y-final"></span></button>
+  <div class="alt" style="margin-top:auto">Toplam: <b id="toplam-jet" style="color:var(--altin)">0</b> 🪙</div>
+</div>
+
+<!-- OYUN -->
+<div class="sayfa gizli" id="oyun">
+  <div class="ust"><button class="geri" id="geri">←</button><div class="baslik" id="o-baslik"></div><div class="can" id="o-can"></div><div class="jet" id="o-jet">0 🪙</div></div>
+  <div class="cubuk"><i id="o-cubuk"></i></div>
+  <div id="o-icerik"></div>
+</div>
+
+<div class="geri-bild" id="gb"><h3 id="gb-b"></h3><div id="gb-m"></div><button class="devam" id="gb-d">DEVAM</button></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   CÜMLE MÜHENDİSİ (10 Aralık 2026, kullanıcı isteği): Mete Tokoğlu'nun "İngilizce Cümle Mantığını Bir Daha Unutmayacaksın!
+   MASTERCLASS Cümle Analizi" videosunun öğrettiklerinin oyunu (içerik kullanıcının gönderdiği video özetinden).
+   1) Durum (fotoğraf: am/is/are, gerçek fiil yok) ↔ Eylem (video: gerçek fiil, am/is/are yok) ayrımı + hatalı cümleyi yakalama
+   2) Çekirdekten genişletme: videodaki "I work" ve "I sent an email" dizileri; her adım doğru parça + doğru yer
+   3) Sondan çöz: Türkçesi önce özne, sonra sondan başa
+   4) Final görevi: "I drink coffee" serbest genişletme
+   Kelime sırası kuralı: her parçanın bir sıra değeri var (özne < sıklık < fiil < tanımlık < sıfat < nesne < rol < yön < birliktelik
+   < konu < yer < zaman < vurgu < amaç < sebep). Doğru yuva = kendinden küçük değerli parçaların hemen arkası.
+   ===================================================================== */
+
+// parça rolleri: sıra değeri, renk, ad, yer kuralı
+const ROL = {
+  ozne:  { s: 10, r: '#1c6fb8', ad: 'ÖZNE' },
+  siklik:{ s: 20, r: '#8e44ad', ad: 'SIKLIK', k: 'Sıklık zarfları (usually, always, never…) özneden hemen sonra, fiilden önce gelir: I usually work.' },
+  fiil:  { s: 30, r: '#e8661a', ad: 'EYLEM' },
+  tanim: { s: 35, r: '#7f8c8d', ad: 'TANIMLIK' },
+  sifat: { s: 40, r: '#d4a017', ad: 'SIFAT', k: 'Sıfat, nitelediği ismin hemen önüne gelir: an important email, hot coffee.' },
+  nesne: { s: 50, r: '#c0392b', ad: 'NESNE' },
+  ozel:  { s: 52, r: '#c0392b', ad: 'NESNE' },
+  rol:   { s: 55, r: '#16a085', ad: 'ROL', k: 'Rol (as a teacher) eylemin hemen arkasına gelir: I work as a teacher.' },
+  yon:   { s: 60, r: '#2980b9', ad: 'KİME/NEREYE', k: 'Kime / nereye (to …) eylemden ve nesneden hemen sonra gelir: I sent an email to the customer.' },
+  ile:   { s: 62, r: '#27ae60', ad: 'KİMİNLE', k: 'Kiminle (with …) yönelmeden sonra, yer ve zamandan önce gelir: goes to the cinema with her friends.' },
+  konu:  { s: 65, r: '#9b59b6', ad: 'KONU', k: 'Konu (about …) kimeden sonra gelir: to the customer about the new prices.' },
+  yer:   { s: 70, r: '#00897b', ad: 'YER', k: 'Önce NEREDE, sonra NE ZAMAN: yer bilgisi zamandan önce gelir.' },
+  zaman: { s: 80, r: '#f39c12', ad: 'ZAMAN', k: 'Zaman ifadesi (these days, last night, every morning) yer bilgisinden sonra, sona yakın gelir.' },
+  vurgu: { s: 85, r: '#e84393', ad: 'VURGU', k: 'Virgülle eklenen vurgu (, especially …) zaman bilgisinin arkasına gelir.' },
+  amac:  { s: 90, r: '#6c5ce7', ad: 'AMAÇ', k: 'Amaç (to + fiil) cümlenin sonuna doğru gelir: …last night to fix the mistake.' },
+  sebep: { s: 95, r: '#d63031', ad: 'SEBEP', k: '"because" ile eklenen ikinci cümle en sona gelir.' }
+};
+const GENEL = 'İngilizcede ana fikir başta netleşir: önce ÖZNE + EYLEM, detaylar arkadan eklenir.';
+
+/* ---------------- 1) Fotoğraf mı, Video mu? ---------------- */
+const DURUM_CUMLE = [
+  ['I am a teacher.', 'd', 'Fiil yok; kim olduğunu söylüyor → am.'],
+  ['She is happy.', 'd', 'Nasıl olduğunu söylüyor, fiil yok → is.'],
+  ['We are at home.', 'd', 'Nerede olduğunu söylüyor, fiil yok → are.'],
+  ['They are very tired.', 'd', 'Durum: yorgunlar. Fiil yok → are.'],
+  ['My brother is in London.', 'd', 'Nerede olduğu: durum → is.'],
+  ['The coffee is hot.', 'd', 'Kahvenin nasıl olduğu: durum → is.'],
+  ['You are my best friend.', 'd', 'Kim olduğun: durum → are.'],
+  ['It is cold today.', 'd', 'Hava nasıl: durum → is.'],
+  ['I work every day.', 'e', 'Gerçek fiil var (work) → am/is/are yok.'],
+  ['She drinks coffee.', 'e', 'Gerçek fiil var (drinks).'],
+  ['We play football.', 'e', 'Gerçek fiil var (play).'],
+  ['They visit their grandparents.', 'e', 'Gerçek fiil var (visit).'],
+  ['My sister goes to the cinema.', 'e', 'Gerçek fiil var (goes).'],
+  ['He speaks English very well.', 'e', 'Gerçek fiil var (speaks).'],
+  ['I usually wake up early.', 'e', 'Gerçek fiil var (wake up).'],
+  ['Tom didn\'t come to the party.', 'e', 'Gerçek fiil var (come), olumsuz geçmiş.'],
+  ['I am work every day.', 'h', 'Eylem cümlesine am/is/are girmez: work zaten fiil.', 'I work every day.'],
+  ['We are play football.', 'h', 'Fiil varken araya are konmaz.', 'We play football.'],
+  ['She is drinks coffee.', 'h', 'drinks gerçek fiil; is gereksiz.', 'She drinks coffee.'],
+  ['He is go to school.', 'h', 'go gerçek fiil; is olmaz. He ile fiil -s alır.', 'He goes to school.'],
+  ['I happy.', 'h', 'Durum cümlesinde gerçek fiil yok, am gerekir.', 'I am happy.'],
+  ['She very tired.', 'h', 'Durum cümlesi: is eksik.', 'She is very tired.'],
+  ['We at home.', 'h', 'Nerede olduğumuz bir durum: are eksik.', 'We are at home.'],
+  ['They tired.', 'h', 'Durum cümlesi: are eksik.', 'They are tired.']
+];
+
+/* ---------------- 2) Çekirdekten genişlet (videodaki diziler + aynı kurallarla iki dizi) ---------------- */
+// adım: { rol, ad (gösterilecek görev), dogru: metin, yanlis: [[metin, neden]] }
+const DIZILER = [
+  { cekirdek: [['I', 'ozne'], ['work', 'fiil']], tr: 'Bu günlerde, özellikle hafta içi, İstanbul\'da genellikle öğretmen olarak çalışıyorum çünkü online kurslarımı hazırlıyorum.',
+    adim: [
+      { rol: 'rol', ad: 'Ne olarak çalışıyorsun? (rol)', dogru: 'as a teacher', yanlis: [['like a teacher', '"like" benzerlik anlatır (öğretmen gibi). Meslek / rol için "as".'], ['for a teacher', '"for a teacher" bir öğretmen İÇİN çalışmak demek. Rol için "as".']] },
+      { rol: 'yer', ad: 'Nerede? (konum)', dogru: 'in Istanbul', yanlis: [['at Istanbul', 'Şehir ve ülke için "in" kullanılır: in Istanbul.'], ['to Istanbul', '"to" yönelme (-e) anlatır. Çalışmak durağan: -de → in.']] },
+      { rol: 'zaman', ad: 'Ne zaman? (zaman)', dogru: 'these days', yanlis: [['in these days', '"these days" edatsız kullanılır.']] },
+      { rol: 'siklik', ad: 'Ne sıklıkla? (sıklık zarfı)', dogru: 'usually', yanlis: [['am usually', 'Eylem cümlesine am/is/are girmez: "I am usually work" yanlış.']] },
+      { rol: 'vurgu', ad: 'Virgülle vurgu ekle', dogru: ', especially on weekdays', yanlis: [[', especially in weekdays', 'Günler için "on": on Monday, on weekdays.']] },
+      { rol: 'sebep', ad: 'Neden? (because ile ikinci cümle)', dogru: 'because I am building my online courses', yanlis: [['because of I am building my online courses', '"because of" arkasına isim gelir (because of the rain). Cümle için "because".'], ['because I building my online courses', 'Şimdiki zaman: am + fiil-ing. "am" eksik.']] }
+    ] },
+  { cekirdek: [['I', 'ozne'], ['sent', 'fiil'], ['an', 'tanim'], ['email', 'nesne']], tr: 'Hatayı düzeltmek için dün gece ofisten müşteriye yeni fiyatlar hakkında önemli bir e-posta gönderdim.',
+    adim: [
+      { rol: 'sifat', ad: 'E-posta nasıldı? (sıfat)', dogru: 'important', yanlis: [['importantly', '"-ly" ile biten kelime zarftır; ismin önüne sıfat gelir: important.']] },
+      { rol: 'yon', ad: 'Kime? (yönelme)', dogru: 'to the customer', yanlis: [['at the customer', 'Birine bir şey göndermek: send something TO someone.']] },
+      { rol: 'konu', ad: 'Ne hakkında? (konu)', dogru: 'about the new prices', yanlis: [['of the new prices', '"hakkında" = about.']] },
+      { rol: 'yer', ad: 'Nereden? (yer)', dogru: 'from the office', yanlis: [['to the office', '"to" -e anlatır. E-posta ofisTEN gönderildi → from.']] },
+      { rol: 'zaman', ad: 'Ne zaman? (zaman)', dogru: 'last night', yanlis: [['in last night', '"last" ile başlayan zamanlarda edat kullanılmaz: last night, last week.']] },
+      { rol: 'amac', ad: 'Niçin? (amaç: to + fiil)', dogru: 'to fix the mistake', yanlis: [['for fix the mistake', 'Amaç fiille anlatılırken "to + fiil": to fix.']] }
+    ] },
+  { cekirdek: [['My sister', 'ozne'], ['goes', 'fiil']], tr: 'Kız kardeşim film sevdiği için her hafta sonu arkadaşlarıyla sinemaya gider.',
+    adim: [
+      { rol: 'yon', ad: 'Nereye? (yönelme)', dogru: 'to the cinema', yanlis: [['the cinema', '"go" ile yer belirtirken "to" gerekir: go to the cinema.'], ['in the cinema', '"in" içinde olmayı anlatır; gitmek yönelme: to.']] },
+      { rol: 'ile', ad: 'Kiminle?', dogru: 'with her friends', yanlis: [['by her friends', '"birlikte" = with.']] },
+      { rol: 'zaman', ad: 'Ne zaman?', dogru: 'every weekend', yanlis: [['in every weekend', '"every" ile başlayan zamanlarda edat kullanılmaz.']] },
+      { rol: 'sebep', ad: 'Neden?', dogru: 'because she loves films', yanlis: [['because she love films', 'She / he / it ile geniş zamanda fiil -s alır: loves.']] }
+    ] },
+  { cekirdek: [['Tom', 'ozne'], ["didn't come", 'fiil']], tr: 'Tom geçen cumartesi çok yorgun olduğu için doğum günü partisine gelmedi.',
+    adim: [
+      { rol: 'yon', ad: 'Nereye?', dogru: 'to the birthday party', yanlis: [['the birthday party', '"come" ile yer belirtirken "to" gerekir.']] },
+      { rol: 'zaman', ad: 'Ne zaman?', dogru: 'last Saturday', yanlis: [['on last Saturday', '"last" ile başlayan zamanlarda edat kullanılmaz.']] },
+      { rol: 'sebep', ad: 'Neden?', dogru: 'because he was very tired', yanlis: [['because he very tired', 'Yorgun olmak bir DURUM: fiil yok, "was" gerekir.'], ['because of he was very tired', '"because of" arkasına isim gelir. Cümle için "because".']] }
+    ] }
+];
+
+/* ---------------- 3) Sondan çöz: [İngilizce parça, Türkçe karşılık]; doğru sıra: özne, sonra sondan başa ---------------- */
+const SONDAN = [
+  [['My sister', 'Kız kardeşim'], ['goes', 'gider'], ['to the cinema', 'sinemaya'], ['with her friends', 'arkadaşlarıyla'], ['every weekend', 'her hafta sonu']],
+  [['Tom', 'Tom'], ["didn't come", 'gelmedi'], ['to the birthday party', 'doğum günü partisine'], ['because he was very tired', 'çok yorgun olduğu için']],
+  [['We', 'Biz'], ['are going to visit', 'ziyaret edeceğiz'], ['our grandparents', 'büyükanne ve büyükbabamızı'], ['in London', "Londra'daki"], ['next summer', 'gelecek yaz']],
+  [['I', 'Ben'], ['work', 'çalışıyorum'], ['as a teacher', 'öğretmen olarak'], ['in Istanbul', "İstanbul'da"], ['these days', 'bu günlerde']],
+  [['I', 'Ben'], ['sent', 'gönderdim'], ['an important email', 'önemli bir e-posta'], ['to the customer', 'müşteriye'], ['about the new prices', 'yeni fiyatlar hakkında'], ['from the office', 'ofisten'], ['last night', 'dün gece']],
+  [['Drivers', 'Sürücüler'], ['must be very careful', 'çok dikkatli olmalı'], ['while driving on icy roads', 'buzlu yollarda araba sürerken'], ['to avoid serious accidents', 'ciddi kazalardan kaçınmak için']]
+];
+
+/* ---------------- 4) Final: I drink coffee ---------------- */
+const FINAL_CEKIRDEK = [['I', 'ozne'], ['drink', 'fiil'], ['coffee', 'nesne']];
+const FINAL_HAVUZ = [
+  ['siklik', [['usually', 1], ['always', 1], ['am usually', 'Eylem cümlesine am/is/are girmez: "I am usually drink" olmaz.']]],
+  ['sifat', [['hot', 1], ['hotly', '"-ly" zarftır; ismin önüne sıfat gelir: hot coffee.']]],
+  ['ile', [['with my mother', 1], ['by my mother', '"birlikte" = with.']]],
+  ['yer', [['at home', 1], ['in the kitchen', 1], ['in home', '"evde" kalıbı: at home.']]],
+  ['zaman', [['every morning', 1], ['in every morning', '"every" ile edat kullanılmaz.']]],
+  ['vurgu', [[', especially on Mondays', 1], [', especially in Mondays', 'Günler için "on".']]],
+  ['amac', [['to wake up', 1], ['for wake up', 'Amaç: to + fiil → to wake up.']]],
+  ['sebep', [['because I am sleepy', 1], ['because I sleepy', 'Uykulu olmak DURUM: "am" gerekir.'], ['because of I am sleepy', '"because of" arkasına isim gelir.']]]
+];
+
+/* ---------------- ortak ---------------- */
+const $ = id => document.getElementById(id);
+const DEPO = 'cumle_muhendisi_v1';
+let kayit = {}; try { kayit = JSON.parse(localStorage.getItem(DEPO)) || {}; } catch (e) { kayit = {}; }
+kayit.yildiz = kayit.yildiz || {}; kayit.jeton = kayit.jeton || 0;
+const kaydet = () => { try { localStorage.setItem(DEPO, JSON.stringify(kayit)); } catch (e) { } };
+const karistir = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ses: art arda doğrularda yükselen notalar (tak tak tak)
+let AC = null, seri = 0;
+function ses(tip) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.connect(g); g.connect(AC.destination);
+    if (tip === 'iyi') { const n = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16][Math.min(9, seri)]; o.type = 'triangle'; o.frequency.value = 523 * Math.pow(2, n / 12); g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25); o.start(t); o.stop(t + 0.26); }
+    else if (tip === 'kotu') { o.type = 'sawtooth'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(110, t + 0.3); g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32); o.start(t); o.stop(t + 0.33); }
+    else if (tip === 'tik') { o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07); o.start(t); o.stop(t + 0.08); }
+    else if (tip === 'zafer') { [0, 4, 7, 12].forEach((n, i) => { const o2 = AC.createOscillator(), g2 = AC.createGain(); o2.connect(g2); g2.connect(AC.destination); o2.type = 'triangle'; o2.frequency.value = 523 * Math.pow(2, n / 12); g2.gain.setValueAtTime(0.2, t + i * 0.12); g2.gain.exponentialRampToValueAtTime(0.001, t + i * 0.12 + 0.3); o2.start(t + i * 0.12); o2.stop(t + i * 0.12 + 0.32); }); }
+  } catch (e) { }
+  if (navigator.vibrate && tip === 'kotu') navigator.vibrate(60);
+}
+function ucanYazi(m, renk) { const d = document.createElement('div'); d.className = 'ust-yazi'; d.textContent = m; d.style.color = renk || '#ffe066'; document.body.appendChild(d); setTimeout(() => d.remove(), 950); }
+
+// oyun durumu
+const O = { mod: null, can: 3, jet: 0, adim: 0, toplam: 1, bekle: false };
+function hud() {
+  $('o-can').textContent = '❤️'.repeat(O.can) + '🤍'.repeat(3 - O.can);
+  $('o-jet').textContent = O.jet + ' 🪙';
+  $('o-cubuk').style.width = Math.round(100 * O.adim / O.toplam) + '%';
+}
+function dogru(mesaj) {
+  seri++; ses('iyi'); const j = Math.min(5, seri); O.jet += j; ucanYazi('+' + j + ' 🪙'); hud();
+  if (seri >= 3 && seri % 3 === 0) setTimeout(() => ucanYazi(seri + ' SERİ! 🔥', '#ffb4f0'), 200);
+}
+function yanlis(el) {
+  seri = 0; ses('kotu'); O.can--; hud();
+  if (el) { el.classList.remove('salla'); void el.offsetWidth; el.classList.add('salla'); }
+}
+// alt geri bildirim paneli
+function bildir(iyi, baslik, html, devam) {
+  const gb = $('gb'); gb.className = 'geri-bild ac ' + (iyi ? 'iyi' : 'kotu');
+  $('gb-b').textContent = baslik; $('gb-m').innerHTML = html; O.bekle = true;
+  $('gb-d').textContent = O.can <= 0 ? 'SONUCU GÖR' : 'DEVAM';
+  $('gb-d').onclick = () => { gb.className = 'geri-bild'; O.bekle = false; ses('tik'); if (O.can <= 0) bitir(false); else if (devam) devam(); };
+}
+
+function ac(mod) {
+  O.mod = mod; O.can = 3; O.jet = 0; O.adim = 0; seri = 0;
+  $('ana').classList.add('gizli'); $('oyun').classList.remove('gizli'); window.scrollTo(0, 0);
+  ({ durum: durumBasla, genislet: genisletBasla, sondan: sondanBasla, final: finalBasla })[mod]();
+  hud();
+}
+function anaya() {
+  $('gb').className = 'geri-bild'; O.bekle = false;
+  $('oyun').classList.add('gizli'); $('ana').classList.remove('gizli');
+  ['durum', 'genislet', 'sondan', 'final'].forEach(m => { const y = kayit.yildiz[m] || 0; $('y-' + m).textContent = y ? '⭐'.repeat(y) : ''; });
+  $('toplam-jet').textContent = kayit.jeton;
+}
+function bitir(kazandi, ek) {
+  const yil = kazandi ? Math.max(1, O.can) : 0;
+  if (kazandi) { kayit.yildiz[O.mod] = Math.max(kayit.yildiz[O.mod] || 0, yil); ses('zafer'); }
+  kayit.jeton += O.jet; kaydet();
+  O.adim = O.toplam; hud();
+  $('o-icerik').innerHTML = `<div class="kutu sonuc">
+    <div class="etiket">${kazandi ? 'BÖLÜM TAMAM' : 'CANLAR BİTTİ'}</div>
+    <div class="yildiz">${kazandi ? '⭐'.repeat(yil) + '☆'.repeat(3 - yil) : '💔'}</div>
+    <div style="font-size:22px;font-weight:700">+${O.jet} 🪙</div>
+    ${ek || ''}
+    <button class="buton" id="tekrar">${kazandi ? 'TEKRAR OYNA' : 'TEKRAR DENE'}</button>
+    <button class="buton ikinci" id="anaya">BÖLÜMLER</button></div>`;
+  $('tekrar').onclick = () => ac(O.mod); $('anaya').onclick = anaya;
+}
+// kısa kural kartı: her bölümün başında
+function kuralGoster(html, basla) {
+  $('o-icerik').innerHTML = `<div class="kutu kural">${html}<button class="buton" id="basla">BAŞLA ▶</button></div>`;
+  $('basla').onclick = () => { ses('tik'); basla(); };
+}
+
+/* ---------------- 1) Fotoğraf mı, Video mu? ---------------- */
+let D1 = [];
+function durumBasla() {
+  $('o-baslik').textContent = '📷 Fotoğraf mı, 🎬 Video mu?';
+  const d = karistir(DURUM_CUMLE.filter(x => x[1] === 'd')).slice(0, 4), e = karistir(DURUM_CUMLE.filter(x => x[1] === 'e')).slice(0, 4), h = karistir(DURUM_CUMLE.filter(x => x[1] === 'h')).slice(0, 6);
+  D1 = karistir([...d, ...e, ...h]); O.toplam = D1.length;
+  kuralGoster(`<h2>Su ve zeytinyağı gibi: karışmazlar!</h2>
+    <div class="orn"><div style="background:#e1f4fd"><b>📷 DURUM = fotoğraf</b><br>Kim, nasıl, nerede? Gerçek fiil YOK → <b>am / is / are</b><br><i>I am a teacher. She is happy.</i></div>
+    <div style="background:#ffeede"><b>🎬 EYLEM = video</b><br>Hareket var, gerçek fiil VAR → am/is/are <b>YOK</b><br><i>I work every day. We play football.</i></div></div>
+    <b>⚠️ HATALI:</b> İkisini karıştıran cümle (<i>I am work</i>, <i>I happy</i>).`, durumSoru);
+}
+function durumSoru() {
+  if (O.adim >= D1.length) { bitir(true); return; }
+  const [c] = D1[O.adim];
+  $('o-icerik').innerHTML = `<div class="kutu" id="k1"><div class="etiket">Bu cümle hangisi? · ${O.adim + 1}/${D1.length}</div><div class="buyuk">${esc(c)}</div></div>
+    <div class="tuslar"><button class="tus t-durum" data-c="d"><span>📷</span>DURUM</button><button class="tus t-eylem" data-c="e"><span>🎬</span>EYLEM</button><button class="tus t-hata" data-c="h"><span>⚠️</span>HATALI</button></div>`;
+  document.querySelectorAll('.tus').forEach(b => b.onclick = () => durumCevap(b.dataset.c));
+}
+function durumCevap(c) {
+  if (O.bekle) return;
+  const [cumle, tur, neden, duzgun] = D1[O.adim], ad = { d: '📷 DURUM', e: '🎬 EYLEM', h: '⚠️ HATALI' };
+  if (c === tur) {
+    dogru(); O.adim++; hud();
+    if (tur === 'h') { bildir(true, 'Yakaladın! ⚠️', `<p>${esc(neden)}</p><div class="duz">✔ ${esc(duzgun)}</div>`, durumSoru); return; }
+    setTimeout(durumSoru, 280); return;   // akıcı: doğru cevapta hemen sıradaki
+  }
+  yanlis($('k1'));
+  O.adim++;
+  bildir(false, 'Bu cümle: ' + ad[tur], `<p>${esc(neden)}</p>${duzgun ? `<div class="duz">✔ ${esc(duzgun)}</div>` : ''}`, durumSoru);
+}
+
+/* ---------------- 2) Çekirdekten genişlet ---------------- */
+// parça listesi: [{ m: metin, rol, yeni }]
+const G2 = { dizi: 0, parca: [], adim: 0, secili: null, gecmis: [] };
+function parcaHtml(p, yuvalar) {
+  let h = '';
+  const n = p.length;
+  for (let i = 0; i <= n; i++) {
+    if (yuvalar) h += `<span class="yuva" data-i="${i}">+</span>`;
+    if (i < n) { const r = ROL[p[i].rol]; h += `<span class="par ${p[i].yeni ? '' : 'eski'}" style="background:${r.r}">${esc(p[i].m)}</span>`; }
+  }
+  return h;
+}
+const metin = p => p.map(x => x.m).join(' ').replace(/ ,/g, ',') + '.';
+// doğru yuva: kendinden küçük sıra değerli parçaların sayısı (parçalar sıralı)
+const dogruYuva = (p, rol) => p.filter(x => ROL[x.rol].s < ROL[rol].s).length;
+function genisletBasla() {
+  $('o-baslik').textContent = '🧱 Çekirdekten Genişlet';
+  O.toplam = DIZILER.reduce((a, d) => a + d.adim.length, 0); G2.dizi = 0;
+  kuralGoster(`<h2>Uzun cümle tek blokta kurulmaz</h2>
+    Önce <b>kısa bir çekirdek</b> (I work), sonra her adımda <b>bir parça</b>: rol, yer, zaman, sıklık, vurgu, sebep…<br><br>
+    Her adımda: <b>1)</b> doğru parçayı seç, <b>2)</b> cümlede doğru yere (<b style="color:#1c9ad6">+</b>) koy.<br><br>
+    <i>${esc(GENEL)}</i>`, () => diziBasla());
+}
+function diziBasla() {
+  const d = DIZILER[G2.dizi];
+  G2.parca = d.cekirdek.map(([m, rol]) => ({ m, rol })); G2.adim = 0; G2.secili = null; G2.gecmis = [metin(G2.parca)];
+  genisletCiz();
+}
+function genisletCiz() {
+  const d = DIZILER[G2.dizi], a = d.adim[G2.adim], r = ROL[a.rol];
+  const secenek = G2.karisik && G2.karisikAdim === G2.adim ? G2.karisik : (G2.karisik = karistir([[a.dogru, 1], ...a.yanlis]), G2.karisikAdim = G2.adim, G2.karisik);
+  $('o-icerik').innerHTML = `<div class="kutu" id="k2"><div class="etiket">Dizi ${G2.dizi + 1}/${DIZILER.length} · Adım ${G2.adim + 1}/${d.adim.length}</div>
+    <div class="cumle" id="cumle">${parcaHtml(G2.parca, !!G2.secili)}</div>
+    <div class="ipucu">${G2.secili ? 'Şimdi parçayı koyacağın yere (<b style="color:#1c9ad6">+</b>) dokun' : `<span class="rol" style="background:${r.r}">${r.ad}</span> ${esc(a.ad)}`}</div></div>
+    <div class="secenek">${secenek.map(([m, v], i) => `<button class="sec ${G2.secili && G2.secili.i === i ? 'secili' : ''}" data-i="${i}" style="background:${r.r}">${esc(m)}</button>`).join('')}</div>`;
+  document.querySelectorAll('.sec').forEach(b => b.onclick = () => genisletSec(+b.dataset.i));
+  document.querySelectorAll('.yuva').forEach(b => b.onclick = () => genisletKoy(+b.dataset.i));
+}
+function genisletSec(i) {
+  if (O.bekle) return;
+  const [m, v] = G2.karisik[i];
+  if (v !== 1) { yanlis($('k2')); G2.secili = null; genisletCiz(); bildir(false, 'Bu parça yanlış', `<p>${esc(v)}</p>`, genisletCiz); return; }
+  ses('tik'); G2.secili = { i, m }; genisletCiz();
+}
+function genisletKoy(i) {
+  if (O.bekle || !G2.secili) return;
+  const a = DIZILER[G2.dizi].adim[G2.adim], d = dogruYuva(G2.parca, a.rol);
+  if (i !== d) {
+    yanlis($('cumle'));
+    bildir(false, 'Yeri yanlış', `<p>${esc(ROL[a.rol].k || GENEL)}</p>`, genisletCiz); return;
+  }
+  G2.parca.forEach(p => p.yeni = false);
+  G2.parca.splice(i, 0, { m: G2.secili.m, rol: a.rol, yeni: true }); G2.secili = null;
+  G2.gecmis.push(metin(G2.parca));
+  dogru(); O.adim++; G2.adim++; hud();
+  if (G2.adim >= DIZILER[G2.dizi].adim.length) { genisletCiz2(); return; }
+  genisletCiz();
+}
+// dizi bitti: cümle nasıl büyüdü + Türkçesi
+function genisletCiz2() {
+  const d = DIZILER[G2.dizi];
+  $('o-icerik').innerHTML = `<div class="kutu"><div class="etiket">Cümle hazır! 🎉</div><div class="cumle">${parcaHtml(G2.parca.map(p => ({ ...p, yeni: false })), false)}</div>
+    <div class="tr">${esc(d.tr)}</div>
+    <div class="gecmis"><b>Nasıl büyüdü:</b>${G2.gecmis.map((m, i) => `<div><b>${i ? i + '.' : 'Çekirdek:'}</b> ${esc(m)}</div>`).join('')}</div>
+    <button class="buton" id="sonraki">${G2.dizi + 1 < DIZILER.length ? 'SIRADAKİ ÇEKİRDEK ▶' : 'BİTİR'}</button></div>`;
+  ses('zafer');
+  $('sonraki').onclick = () => { ses('tik'); G2.dizi++; if (G2.dizi >= DIZILER.length) bitir(true); else diziBasla(); };
+}
+
+/* ---------------- 3) Sondan çöz ---------------- */
+const G3 = { i: 0, liste: [], kul: [], sira: [] };
+function sondanBasla() {
+  $('o-baslik').textContent = '🔁 Sondan Çöz';
+  G3.liste = karistir(SONDAN).slice(0, 5); G3.i = 0; O.toplam = G3.liste.length;
+  kuralGoster(`<h2>Önce özne, sonra sondan başa</h2>
+    İngilizcede eylem özneden hemen sonra gelir; Türkçede yüklem sondadır.<br><br>
+    Uzun cümleyi Türkçeye çevirirken: <b>1)</b> önce <b>ÖZNEYİ</b> al, <b>2)</b> sonra <b>EN SONDAKİ</b> parçadan geriye doğru git.<br><br>
+    <i>My sister | goes | to the cinema | with her friends | every weekend</i><br>→ <b>Kız kardeşim</b> her hafta sonu arkadaşlarıyla sinemaya <b>gider</b>.`, sondanSoru);
+}
+function sondanSoru() {
+  if (G3.i >= G3.liste.length) { bitir(true); return; }
+  const c = G3.liste[G3.i]; G3.kul = []; G3.sira = [0, ...c.map((_, i) => i).slice(1).reverse()];
+  sondanCiz();
+}
+function sondanCiz() {
+  const c = G3.liste[G3.i];
+  $('o-icerik').innerHTML = `<div class="kutu" id="k3"><div class="etiket">Cümle ${G3.i + 1}/${G3.liste.length} · Türkçesini kur</div>
+    <div class="ipucu" style="margin:0 0 8px">${G3.kul.length === 0 ? 'Önce <b>özneyi</b> seç' : 'Şimdi <b>sondan</b> başa doğru'}</div>
+    <div class="secenek" style="margin-top:0">${c.map(([en], i) => `<button class="sec ${G3.kul.includes(i) ? 'kul' : ''}" data-i="${i}" style="background:${i === 0 ? '#1c6fb8' : '#16758f'}">${esc(en)}</button>`).join('')}</div>
+    <div class="tr">${esc(G3.kul.map(i => c[i][1]).join(' '))}</div></div>`;
+  document.querySelectorAll('.sec').forEach(b => b.onclick = () => sondanSec(+b.dataset.i));
+}
+function sondanSec(i) {
+  if (O.bekle) return;
+  const c = G3.liste[G3.i], bekl = G3.sira[G3.kul.length];
+  if (i !== bekl) {
+    yanlis($('k3'));
+    bildir(false, 'Sıra bu değil', `<p>${G3.kul.length === 0 ? 'Önce <b>ÖZNE</b>: cümleyi kim yapıyor?' : 'Özneden sonra <b>en sondaki</b> parçadan geriye doğru git.'}</p><p>Sıradaki: <b>${esc(c[bekl][0])}</b> → <i>${esc(c[bekl][1])}</i></p>`, sondanCiz); return;
+  }
+  G3.kul.push(i); seri++; ses('iyi'); sondanCiz();
+  if (G3.kul.length === c.length) {
+    const tr = G3.kul.map(k => c[k][1]).join(' ');
+    O.jet += 3; O.adim++; hud(); ucanYazi('+3 🪙');
+    bildir(true, 'Doğal Türkçe! ✔', `<p><i>${esc(c.map(x => x[0]).join(' '))}.</i></p><div class="duz">${esc(tr.charAt(0).toUpperCase() + tr.slice(1))}.</div>`, () => { G3.i++; sondanSoru(); });
+  }
+}
+
+/* ---------------- 4) Final: I drink coffee ---------------- */
+const G4 = { parca: [], secili: null, kullanilan: {} };
+function finalBasla() {
+  $('o-baslik').textContent = '☕ Final: I drink coffee';
+  G4.parca = FINAL_CEKIRDEK.map(([m, rol]) => ({ m, rol })); G4.secili = null; G4.kullanilan = {}; O.toplam = 6;
+  kuralGoster(`<h2>Videonun kapanış görevi</h2>
+    Çekirdek: <b>I drink coffee</b><br><br>
+    Kendi cümleni kur: sıklık, sıfat, kiminle, yer, zaman, vurgu, amaç ya da sebep ekle. Her gruptan <b>bir</b> parça seçebilirsin.<br><br>
+    Bazı parçalar <b>hatalı</b>: dikkat et! En az <b>6 parça</b> ekleyince cümlen tamam.`, finalCiz);
+}
+function finalCiz() {
+  $('o-icerik').innerHTML = `<div class="kutu" id="k4"><div class="etiket">Senin cümlen · ${Object.keys(G4.kullanilan).length}/6 parça</div>
+    <div class="cumle" id="cumle">${parcaHtml(G4.parca, !!G4.secili)}</div>
+    <div class="ipucu">${G4.secili ? 'Parçayı koyacağın yere (<b style="color:#1c9ad6">+</b>) dokun' : 'Bir parça seç'}</div></div>
+    <div class="havuz">${FINAL_HAVUZ.map(([rol, sec], gi) => { const r = ROL[rol], bitti = G4.kullanilan[rol]; return `<div class="grup"><span class="rol" style="background:${r.r}">${r.ad}</span>${sec.map(([m], si) => `<button class="sec ${bitti ? 'kul' : ''} ${G4.secili && G4.secili.gi === gi && G4.secili.si === si ? 'secili' : ''}" data-g="${gi}" data-s="${si}" style="background:${r.r}">${esc(m)}</button>`).join('')}</div>`; }).join('')}</div>
+    ${Object.keys(G4.kullanilan).length >= 6 ? '<button class="buton" id="tamam">CÜMLEM TAMAM ✔</button>' : ''}`;
+  document.querySelectorAll('.havuz .sec').forEach(b => b.onclick = () => finalSec(+b.dataset.g, +b.dataset.s));
+  document.querySelectorAll('.yuva').forEach(b => b.onclick = () => finalKoy(+b.dataset.i));
+  if ($('tamam')) $('tamam').onclick = finalBitir;
+}
+function finalSec(gi, si) {
+  if (O.bekle) return;
+  const [rol, sec] = FINAL_HAVUZ[gi], [m, v] = sec[si];
+  if (v !== 1) { yanlis($('k4')); G4.secili = null; bildir(false, 'Bu parça hatalı', `<p>${esc(v)}</p>`, finalCiz); return; }
+  ses('tik'); G4.secili = { gi, si, m, rol }; finalCiz();
+}
+function finalKoy(i) {
+  if (O.bekle || !G4.secili) return;
+  const rol = G4.secili.rol, d = dogruYuva(G4.parca, rol);
+  if (i !== d) { yanlis($('cumle')); bildir(false, 'Yeri yanlış', `<p>${esc(ROL[rol].k || GENEL)}</p>`, finalCiz); return; }
+  G4.parca.forEach(p => p.yeni = false);
+  G4.parca.splice(i, 0, { m: G4.secili.m, rol, yeni: true }); G4.kullanilan[rol] = 1; G4.secili = null;
+  dogru(); O.adim = Math.min(6, Object.keys(G4.kullanilan).length); hud(); finalCiz();
+  if (Object.keys(G4.kullanilan).length === FINAL_HAVUZ.length) finalBitir();
+}
+function finalBitir() {
+  bitir(true, `<div class="etiket" style="margin-top:12px">Senin cümlen</div><div class="cumle">${parcaHtml(G4.parca.map(p => ({ ...p, yeni: false })), false)}</div>
+    <div class="ipucu">Yüksek sesle oku: önce <b>I drink</b> (ana fikir), sonra detaylar.</div>`);
+}
+
+/* ---------------- başlangıç ---------------- */
+document.querySelectorAll('.kart').forEach(k => k.onclick = () => { ses('tik'); ac(k.dataset.mod); });
+$('geri').onclick = () => { ses('tik'); if (O.jet) { kayit.jeton += O.jet; kaydet(); } anaya(); };
+(function kabarcik() { const k = $('kab'); for (let i = 0; i < 14; i++) { const b = document.createElement('i'), s = 6 + Math.random() * 18; b.style.cssText = `left:${Math.random() * 100}%;width:${s}px;height:${s}px;animation-duration:${8 + Math.random() * 12}s;animation-delay:${-Math.random() * 20}s`; k.appendChild(b); } })();
+anaya();
+</script>
+</body>
+</html>
