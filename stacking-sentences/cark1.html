@@ -10496,33 +10496,87 @@ function carkSurukle(x, y) {
 }
 function carkBirak() { const u = CK.ust; CK.ust = null; if (u && G.R && u.K.txt !== dizSiradaki(G.R)) ckKop(u); CK.surukle = false; if (CK.yol.length) CK.tekHamle = false; CK.yol = []; CK.adim = 0; }
 function ckSoruAktif(R) { const sq = R && R.diz && ckSorular(R), si = sq ? dizSiradakiIndeks(R) : -1; return sq && si >= 0 && yilanAcik(R) && !dizTamamMi(R) ? sq[si] : null; }
+// Türkçe karşılığı 1, 2, 3 satıra en dengeli bölüşler (genişlik bf boyunda): [{ l: satırlar, w: en geniş satır }]
+const ckBolOnb = new Map();
+// çarkın ortasında, y0–y1 yüksekliğinde parçalardan boş kalan yarı genişlik
+function ckBosGen(g, y0, y1) {
+  let m = 1e9;
+  const bak = (it, x, y) => { if (y + it.b.h / 2 > y0 && y - it.b.h / 2 < y1) m = Math.min(m, Math.abs(x - g.cx) - it.b.w / 2 - 7); };
+  YL.items.forEach(it => { bak(it, it.x, it.y); if (it.hx != null) bak(it, it.hx, it.hy); });   // şu anki yeri ve varış yeri (yolda takılan parça da sayılır)
+  return m;
+}
+function ckYaziBol(metin, bf) {
+  const k = bf + '|' + metin; if (ckBolOnb.has(k)) return ckBolOnb.get(k);
+  ctx.save(); ctx.font = `900 ${bf}px ${FONT}`;
+  const sw = metin.split(' '), gen = l => ctx.measureText(l).width, out = [{ l: [metin], w: gen(metin) }];
+  if (sw.length > 1) { let en = null; for (let i = 1; i < sw.length; i++) { const l = [sw.slice(0, i).join(' '), sw.slice(i).join(' ')], w = Math.max(...l.map(gen)); if (!en || w < en.w) en = { l, w }; } out.push(en); }
+  if (sw.length > 2) { let en = null; for (let i = 1; i < sw.length - 1; i++) for (let j = i + 1; j < sw.length; j++) { const l = [sw.slice(0, i).join(' '), sw.slice(i, j).join(' '), sw.slice(j).join(' ')], w = Math.max(...l.map(gen)); if (!en || w < en.w) en = { l, w }; } out.push(en); }
+  ctx.restore();
+  if (ckBolOnb.size > 300) ckBolOnb.clear();
+  ckBolOnb.set(k, out); return out;
+}
+// Ortadaki yazı bloğunun yeri: yb = satır seçenekleri ({ l, w }: bf boyundaki en geniş satır), fmin: en küçük yazı;
+// duW: üstteki kurulan kelimeler satırının fu boyundaki genişliği (0: yok; 10 px'e kadar küçülebilir).
+// Önce büyük yazı, sonra ortaya en yakın şerit; parçaların yerleri değişmedikçe önbellekten.
+function ckYerBul(g, yb, bf, mx, fmin, duW, fu, ic) {
+  const anah = yb[0].l.join(' ') + '|' + bf + '|' + Math.round(duW) + '|' + Math.round(g.cy) + '|' + YL.items.map(it => Math.round(it.hx != null ? it.hx : it.x) + ',' + Math.round(it.hy != null ? it.hy : it.y) + ',' + Math.round(it.x / 8) + ',' + Math.round(it.y / 8) + ',' + Math.round(it.b.w)).join(';');
+  if (CK.soruYer && CK.soruYer.anah === anah) return CK.soruYer;
+  const kaymalar = [0]; for (let d = 4; d <= g.r * 0.75; d += 4) kaymalar.push(-d, d);
+  const duYarim = duW ? Math.min(duW * 10 / fu, ic * 1.7) / 2 + 4 : 0;
+  let sec = null;
+  for (let f = bf; f >= Math.min(fmin, 12) && !sec; f--) for (const sc of yb) {
+    const n = sc.l.length, yarim = sc.w * f / bf / 2; if (yarim > mx / 2) continue;
+    for (const d of kaymalar) {
+      const y0 = g.cy + d - (n - 1) * f * 0.55, alt = y0 + f * 1.1 * (n - 1) + f * 0.62;
+      if (yarim > ckBosGen(g, y0 - f * 0.62, alt)) continue;
+      if (duW) { const uy = y0 - f * 0.95; if (duYarim > ckBosGen(g, uy - fu * 0.7, uy + fu * 0.7)) continue; }
+      sec = { f, l: sc.l, d }; break;
+    }
+    if (sec) break;
+  }
+  if (!sec) {   // yer yok: en küçük yazı (11 px), en az çakışan şeritte
+    const sc = yb.reduce((a, b) => (b.w < a.w ? b : a)), f = 11, n = sc.l.length, yarim = sc.w * f / bf / 2;
+    let en = null;
+    for (const d of kaymalar) { const y0 = g.cy + d - (n - 1) * f * 0.55, c = Math.max(0, yarim - ckBosGen(g, y0 - f * 0.62, y0 + f * 1.1 * (n - 1) + f * 0.62)) + (duW ? Math.max(0, duYarim - ckBosGen(g, y0 - f * 0.95 - fu * 0.7, y0 - f * 0.95 + fu * 0.7)) : 0); if (!en || c < en.c) en = { c, d }; }
+    sec = { f, l: sc.l, d: en.d, sigmadi: en.c > 0 };
+  }
+  sec.anah = anah; CK.soruYer = sec; return sec;
+}
 function ckSoruCiz(T) {
   const R = G.R, q = ckSoruAktif(R); if (!q || !ckIpucuAcik()) return;
   const g = ckGeo(T), A = g.A, sq = ckSorular(R), si = dizSiradakiIndeks(R);
    // ortada soru; üstünde dizilen kelimeler (rol rengiyle), altında grubun Türkçesi
       const rl = DZ_ROL[q.rol] || DZ_ROL.ek, ic = g.r - ckHarfR(T) * 0.55;
+      // ortadaki yazının kutusu: parçalar bunun üstüne binmesin (ckEngeller)
+      const kt = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, satirlar: [] }, kutuEk = (w, y, f) => { kt.satirlar.push({ x: g.cx, y, w, h: f * 1.24 }); kt.x0 = Math.min(kt.x0, g.cx - w / 2); kt.x1 = Math.max(kt.x1, g.cx + w / 2); kt.y0 = Math.min(kt.y0, y - f * 0.62); kt.y1 = Math.max(kt.y1, y + f * 0.62); };
       ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-      const sig = (txt, f, w, y, col, max, zemin) => { ctx.font = `${w} ${f}px ${FONT}`; const tw = ctx.measureText(txt).width; if (tw > max) { f = Math.max(11, Math.floor(f * max / tw)); ctx.font = `${w} ${f}px ${FONT}`; } if (zemin) { const tw2 = ctx.measureText(txt).width; ctx.save(); ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(4,20,48,.62)'; rr(ctx, g.cx - tw2 / 2 - f * 0.35, y - f * 0.62, tw2 + f * 0.7, f * 1.24, f * 0.5); ctx.fill(); ctx.restore(); } ctx.lineWidth = Math.max(3, f * 0.18); ctx.strokeStyle = 'rgba(4,20,48,.8)'; ctx.strokeText(txt, g.cx, y); ctx.fillStyle = col; ctx.fillText(txt, g.cx, y); return f; };
+      const sig = (txt, f, w, y, col, max, zemin) => { ctx.font = `${w} ${f}px ${FONT}`; const tw = ctx.measureText(txt).width; if (tw > max) { f = Math.max(11, Math.floor(f * max / tw)); ctx.font = `${w} ${f}px ${FONT}`; } if (zemin) { const tw2 = ctx.measureText(txt).width; ctx.save(); ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(4,20,48,.62)'; rr(ctx, g.cx - tw2 / 2 - f * 0.35, y - f * 0.62, tw2 + f * 0.7, f * 1.24, f * 0.5); ctx.fill(); ctx.restore(); } ctx.lineWidth = Math.max(3, f * 0.18); ctx.strokeStyle = 'rgba(4,20,48,.8)'; ctx.strokeText(txt, g.cx, y); ctx.fillStyle = col; ctx.fillText(txt, g.cx, y); kutuEk(ctx.measureText(txt).width, y, f); return f; };
       const nab = 1 + 0.04 * Math.sin(G.t * 4);
       ctx.save(); ctx.translate(g.cx, g.cy); ctx.scale(nab, nab); ctx.translate(-g.cx, -g.cy); ctx.shadowColor = rl[2]; ctx.shadowBlur = 14;
       let f1, altY;
-      if (q.tr) { const parca = q.tr, mx = ic * 1.8; let bf = Math.round(clamp(ic * 0.36, 18, 32)); ctx.font = `900 ${bf}px ${FONT}`;
-        const sw = parca.split(' '); let satir = [parca];
-        if (ctx.measureText(parca).width > mx && sw.length > 1) { let en = 1e9, k = 1; for (let i = 1; i < sw.length; i++) { const d = Math.max(ctx.measureText(sw.slice(0, i).join(' ')).width, ctx.measureText(sw.slice(i).join(' ')).width); if (d < en) { en = d; k = i; } } satir = [sw.slice(0, k).join(' '), sw.slice(k).join(' ')]; }
-        const yy = g.cy - (satir.length - 1) * bf * 0.55; f1 = sig(satir[0], bf, 900, yy, rl[2], mx); if (satir[1]) sig(satir[1], f1, 900, yy + f1 * 1.1, rl[2], mx);
+      // kurulan kelimeler satırının genişliği (yazının üstünde, küçük): yerleşimde onun yeri de aranır
+      const fu = Math.round(clamp(ic * 0.19, 11, 17)), duW = (() => { const dl = R.diz.yuva.slice(0, si).filter(Boolean); if (!dl.length) return 0; ctx.save(); ctx.font = `800 ${fu}px ${FONT}`; const w = ctx.measureText(dl.map(k => k.txt).join(' ')).width; ctx.restore(); return w; })();
+      if (q.tr) { const mx = ic * 1.8, bf = Math.round(clamp(ic * 0.36, 18, 32));
+        // Uzun Türkçe karşılık parçaların altında kalmasın: parçalar yerinden oynamaz; yazı 1–3 satıra bölünür, gerekirse küçülür,
+        // ortada yer yoksa çemberin içinde en yakın boş şeride kayar (ckYerBul)
+        const sec = ckYerBul(g, ckYaziBol(q.tr, bf), bf, mx, 13, duW, fu, ic);
+        const satir = sec.l, yy = g.cy + sec.d - (satir.length - 1) * sec.f * 0.55; f1 = sec.f;
+        satir.forEach((l, i) => sig(l, f1, 900, yy + f1 * 1.1 * i, rl[2], 1e9));
         altY = null; ckSoruCiz.ustY = yy - f1 * 0.95; }
       else if (q.fiil) { const bf = Math.round(clamp(ic * 0.44, 20, 34)), yy = g.cy - bf * 0.42; f1 = sig(q.kok, bf, 900, yy, rl[2], ic * 1.7);
         const f2 = sig(q.fiil, Math.round(clamp(ic * 0.3, 15, 24)), 900, yy + f1 * 0.92, rl[2], ic * 1.8); altY = yy + f1 * 0.92 + f2 * 1.35; }
-      else { f1 = sig(q.soru, Math.round(clamp(ic * 0.5, 22, 38)), 900, g.cy, rl[2], ic * 1.7); altY = g.cy + f1 * 0.95; }
+      else { const bf = Math.round(clamp(ic * 0.5, 22, 38)), sec = ckYerBul(g, ckYaziBol(q.soru, bf).slice(0, 1), bf, ic * 1.7, 16, duW, fu, ic), yy = g.cy + sec.d;
+        f1 = sig(q.soru, sec.f, 900, yy, rl[2], 1e9); altY = yy + f1 * 0.95; ckSoruCiz.ustY = yy - f1 * 0.95; }
       ctx.restore();
-      if (q.tr) {} else ckSoruCiz.ustY = null;
+      if (q.fiil) ckSoruCiz.ustY = null;
       const dolu = R.diz.yuva.slice(0, si).filter(Boolean);
       if (dolu.length) { let f = Math.round(clamp(ic * 0.19, 11, 17)); ctx.font = `800 ${f}px ${FONT}`; const bosl = ctx.measureText(' ').width;
-        let tw = dolu.reduce((a, k) => a + ctx.measureText(k.txt).width, 0) + bosl * (dolu.length - 1); const mx = ic * 1.7; if (tw > mx) { f = Math.max(10, Math.floor(f * mx / tw)); ctx.font = `800 ${f}px ${FONT}`; tw = dolu.reduce((a, k) => a + ctx.measureText(k.txt).width, 0) + ctx.measureText(' ').width * (dolu.length - 1); }
-        let x = g.cx - tw / 2; const y = ckSoruCiz.ustY != null ? ckSoruCiz.ustY : (q.fiil ? g.cy - f1 * 0.42 : g.cy) - f1 * 0.95; ctx.fillStyle = 'rgba(4,20,48,.62)'; rr(ctx, x - f * 0.4, y - f * 0.65, tw + f * 0.8, f * 1.3, f * 0.5); ctx.fill(); ctx.textAlign = 'left'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(4,20,48,.8)';
+        let tw = dolu.reduce((a, k) => a + ctx.measureText(k.txt).width, 0) + bosl * (dolu.length - 1); const uy = ckSoruCiz.ustY != null ? ckSoruCiz.ustY : (q.fiil ? g.cy - f1 * 0.42 : g.cy) - f1 * 0.95, mx = Math.max(40, Math.min(ic * 1.7, 2 * ckBosGen(g, uy - f * 0.65, uy + f * 0.65) - f * 0.8)); if (tw > mx) { f = Math.max(10, Math.floor(f * mx / tw)); ctx.font = `800 ${f}px ${FONT}`; tw = dolu.reduce((a, k) => a + ctx.measureText(k.txt).width, 0) + ctx.measureText(' ').width * (dolu.length - 1); }
+        let x = g.cx - tw / 2; const y = ckSoruCiz.ustY != null ? ckSoruCiz.ustY : (q.fiil ? g.cy - f1 * 0.42 : g.cy) - f1 * 0.95; kutuEk(tw + f * 0.8, y, f); ctx.fillStyle = 'rgba(4,20,48,.62)'; rr(ctx, x - f * 0.4, y - f * 0.65, tw + f * 0.8, f * 1.3, f * 0.5); ctx.fill(); ctx.textAlign = 'left'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(4,20,48,.8)';
         R.diz.yuva.slice(0, si).forEach((k, i) => { if (!k) return; const c = (DZ_ROL[sq[i].rol] || DZ_ROL.ek)[2], w = ctx.measureText(k.txt).width; ctx.strokeText(k.txt, x, y); ctx.fillStyle = c; ctx.fillText(k.txt, x, y); x += w + ctx.measureText(' ').width; }); }
       ctx.restore();
-      if (!dolu.length && D && D.ilkCumle) { const hy = g.cy - g.r * 0.92 - ckHarfR(T) - 16; ctx.save(); ctx.font = `700 ${Math.round(clamp(A.w * 0.045, 13, 17))}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(232,251,255,.9)'; ctx.strokeStyle = 'rgba(4,20,48,.6)'; ctx.lineWidth = 4; const s2 = tt('Parmağını kaldırmadan') + ' ' + tt('sırayla kaydır 👆'); ctx.strokeText(s2, g.cx, hy); ctx.fillText(s2, g.cx, hy); ctx.restore(); }
+      CK.soruKutu = kt.x1 > kt.x0 ? { R, satirlar: kt.satirlar, x: (kt.x0 + kt.x1) / 2, y: (kt.y0 + kt.y1) / 2, w: kt.x1 - kt.x0 + 10, h: kt.y1 - kt.y0 + 6 } : null;
+      if (!dolu.length && D && D.ilkCumle) { const fy = Math.round(clamp(A.w * 0.045, 13, 17)), hy = Math.max(A.y + fy + 6, g.cy - g.r * 0.92 - ckHarfR(T) - 16); ctx.save(); ctx.font = `700 ${fy}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(232,251,255,.9)'; ctx.strokeStyle = 'rgba(4,20,48,.6)'; ctx.lineWidth = 4; const s2 = tt('Parmağını kaldırmadan') + ' ' + tt('sırayla kaydır 👆'); ctx.strokeText(s2, g.cx, hy); ctx.fillText(s2, g.cx, hy); ctx.restore(); }
 }
 function carkCiz(T, t, kat) {
   const g = ckGeo(T), A = g.A, b = YL.b, hw = Math.min(A.w * 0.24, 100);
