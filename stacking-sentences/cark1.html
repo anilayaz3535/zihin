@@ -8184,6 +8184,127 @@ const PT_TAS_RESIM = [
 ].map(src => { const im = new Image(); im.src = src; return im; });
 
 /* =====================================================================
+   TÜRKÇEDEN KUR (10 Aralık 2026, kullanıcı isteği: "patlatmalar bölümünü çıkararak onun yerine Sondan Kur bir bölüm olsun")
+   Her doğru cümleden sonra BALIK PATLAT yerine açılır. Cümlenin hazır dizilişi (dizilisCumle: İngilizce parça ↔ Türkçe parça)
+   kullanılır. Türkçe parçalar Türkçe cümledeki sırasıyla durur; oyuncu onlara İNGİLİZCE sırayla dokunur:
+   önce ÖZNE, sonra Türkçede en sondaki YÜKLEM, sonra kalanlar Türkçenin sonundan başa. Her dokunuşta İngilizce parça
+   alttaki cümleye eklenir (yükselen nota). Türkçesi olmayan yardımcı parçalar (do, are…) kendiliğinden girer.
+   Türkçe sıra: parçalar çeviride bulunursa çevirideki sıra; bulunamazsa S/V/O/P/T cümlelerinde "özne + sondan başa" kuralı;
+   ikisi de olmazsa (soru, kalıp) bu cümlede bölüm atlanır.
+   ===================================================================== */
+Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), { 'TÜRKÇEDEN KUR': 'BUILD FROM TURKISH', '✔ TÜRKÇEDEN KUR': '✔ BUILD FROM TURKISH',
+  'Türkçe parçalara İngilizce sırayla dokun': 'Tap the Turkish pieces in English order', 'Önce ÖZNE → sonra Türkçenin SONUNDAN başa': 'First the SUBJECT → then from the END of the Turkish',
+  'Önce ÖZNEYİ bul: kim?': 'Find the SUBJECT first: who?', 'Şimdi YÜKLEM: Türkçede genelde en sonda': 'Now the VERB: usually last in Turkish',
+  'Devam: Türkçede sondan başa doğru': 'Go on: from the end of the Turkish backwards', 'Sıradaki': 'Next', 'İNGİLİZCESİ': 'ENGLISH', 'DOĞRU!': 'CORRECT!', 'Devam için dokun': 'Tap to continue' });
+const TK = { acik: false };
+const TK_KURAL = new Set(['S', 'V', 'O', 'P', 'T', 'nasil', 'ek']);
+function tkVeri(s) {
+  if (!s || !s.en || !s.tr || typeof dizilisCumle !== 'function') return null;
+  let d; try { d = dizilisCumle(s); } catch (e) { return null; }
+  if (!d || !d.parcalar) return null;
+  const P = d.parcalar.map((p, i) => ({ en: p.en, tr: p.tr, rol: p.rol, etiket: p.kaynak === 'etiket', i }));
+  const ps = P.filter(p => !p.etiket); if (ps.length < 2) return null;
+  const low = x => String(x).toLocaleLowerCase('tr').replace(/[.,!?;:"“”()]/g, ' ').replace(/\s+/g, ' ');
+  const T = ' ' + low(s.tr) + ' ', pos = ps.map(p => T.indexOf(low(p.tr).trim()));
+  let trSira = null;
+  if (pos.every(x => x >= 0) && new Set(pos).size === pos.length) trSira = ps.map((p, k) => [p, pos[k]]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  else if (ps[0].rol === 'S' && ps.every(p => TK_KURAL.has(p.rol))) trSira = [ps[0], ...ps.slice(1).reverse()];
+  if (!trSira) return null;
+  return { s, P, ps, trSira };
+}
+function tkCss() {
+  if (document.getElementById('tk-css')) return;
+  const st = document.createElement('style'); st.id = 'tk-css';
+  st.textContent = `#tk{position:fixed;inset:0;z-index:13;display:none;align-items:center;justify-content:center;background:rgba(2,14,34,.62);font-family:${FONT};-webkit-user-select:none;user-select:none}
+  #tk.acik{display:flex}
+  #tk .tk-kart{width:calc(100% - 20px);max-width:540px;max-height:calc(100% - 20px);overflow-y:auto;padding:16px 14px 14px;border-radius:22px;background:linear-gradient(#123e72,#0a2347);border:3px solid #ffd23d;box-shadow:0 10px 30px rgba(0,0,0,.5);color:#e8fbff;text-align:center;animation:tkGir .3s ease-out}
+  @keyframes tkGir{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+  #tk .tk-bas{font-size:22px;font-weight:700;color:#ffd23d;letter-spacing:.5px;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+  #tk .tk-kural{font-size:13.5px;color:#9fe6ff;margin:3px 0 10px}
+  #tk .tk-cumle{font-size:17px;color:#fff3c4;margin-bottom:8px;opacity:.9}
+  #tk .tk-trler{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 7px;padding:10px 4px;border-radius:16px;background:rgba(255,231,163,.1)}
+  #tk .tk-tr{position:relative;border:0;border-radius:14px;padding:10px 13px;font:700 19px ${FONT};color:#4a3000;background:linear-gradient(#fff0b8,#ffd23d);box-shadow:0 4px 0 #b07d00;cursor:pointer;touch-action:manipulation}
+  #tk .tk-tr:active{transform:translateY(3px);box-shadow:0 1px 0 #b07d00}
+  #tk .tk-tr.kul{background:rgba(255,255,255,.14);color:rgba(255,255,255,.45);box-shadow:none}
+  #tk .tk-tr .no{position:absolute;top:-9px;right:-7px;width:22px;height:22px;border-radius:50%;background:#19c0ff;color:#04223f;font-size:13px;line-height:22px}
+  #tk .tk-tr.hata{animation:tkSalla .35s;background:linear-gradient(#ffb0a8,#ff5a4d);color:#fff}
+  @keyframes tkSalla{25%,75%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
+  #tk .tk-ipucu{min-height:22px;margin:10px 0 8px;font-size:15px;color:#bff6ff}
+  #tk .tk-ipucu b{color:#ffd23d}
+  #tk .tk-en{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;min-height:64px;padding:10px 6px;border-radius:16px;background:rgba(25,240,255,.1);border:2px dashed rgba(159,230,255,.35)}
+  #tk .tk-en .bayrak,#tk .tk-trler .bayrak{flex-basis:100%;font-size:11.5px;font-weight:700;letter-spacing:.1em;color:#9fe6ff}
+  #tk .tk-trler .bayrak{color:#ffd23d}
+  #tk .tk-p{border-radius:12px;padding:6px 11px;font-weight:700;font-size:19px;color:#04223f;box-shadow:0 3px 0 rgba(0,0,0,.3);animation:tkPar .3s ease-out}
+  #tk .tk-p.eski{animation:none}
+  #tk .tk-p small{display:block;font-size:11.5px;font-weight:600;opacity:.75}
+  #tk .tk-p.yrd{background:#c8d6e5!important;font-style:italic}
+  @keyframes tkPar{from{transform:scale(.3)}70%{transform:scale(1.12)}to{transform:none}}
+  #tk.bitti .tk-en{border-color:#3dff7a;background:rgba(61,255,122,.14)}
+  #tk .tk-tamam{font-size:24px;font-weight:700;color:#3dff7a;margin-top:10px;display:none}
+  #tk.bitti .tk-tamam{display:block}`;
+  document.head.appendChild(st);
+}
+function tkAc(R, v, bitti) {
+  tkCss();
+  let el = document.getElementById('tk');
+  if (!el) { el = document.createElement('div'); el.id = 'tk'; document.body.appendChild(el); }
+  Object.assign(TK, { acik: true, R, v, bitti, k: 0, hata: 0, hataK: new Set(), el, son: -1, bitT: null });
+  el.className = 'acik';
+  if (typeof rehberEl !== 'undefined' && rehberEl) { rehberEl.classList.remove('show'); rehberT = 0; }
+  Ses.cal('yukselis', { ses: 0.5 });
+  tkYaz();
+}
+function tkYaz() {
+  const v = TK.v, el = TK.el, bitti = TK.k >= v.ps.length;
+  const sonraki = bitti ? v.P.length : v.P.indexOf(v.ps[TK.k]);
+  const enler = v.P.slice(0, sonraki);
+  const ipucu = bitti ? '' : TK.k === 0 ? tt('Önce ÖZNEYİ bul: kim?') : TK.k === 1 ? tt('Şimdi YÜKLEM: Türkçede genelde en sonda') : tt('Devam: Türkçede sondan başa doğru');
+  const renk = p => (DZ_ROL[p.rol] || DZ_ROL.ek)[2];
+  el.classList.toggle('bitti', bitti);
+  el.innerHTML = `<div class="tk-kart"><div class="tk-bas">🔁 ${esc(tt('TÜRKÇEDEN KUR'))}</div>
+    <div class="tk-kural">${esc(tt('Önce ÖZNE → sonra Türkçenin SONUNDAN başa'))}</div>
+    <div class="tk-cumle">🇹🇷 ${esc(v.s.tr)}</div>
+    <div class="tk-trler"><span class="bayrak">🇹🇷 TÜRKÇE</span>${v.trSira.map(p => { const j = v.ps.indexOf(p), kul = j < TK.k;
+      return `<button class="tk-tr${kul ? ' kul' : ''}" data-j="${j}">${esc(p.tr)}${kul ? `<span class="no">${j + 1}</span>` : ''}</button>`; }).join('')}</div>
+    <div class="tk-ipucu" id="tk-ip">${ipucu ? '👉 ' + esc(ipucu) : ''}</div>
+    <div class="tk-en"><span class="bayrak">🇬🇧 ${esc(tt('İNGİLİZCESİ'))}</span>${enler.map((p, i) => `<span class="tk-p${p.etiket ? ' yrd' : ''}${i < TK.son ? ' eski' : ''}" lang="en" style="background:${renk(p)}">${esc(p.en)}${p.etiket ? '' : `<small>${esc(p.tr)}</small>`}</span>`).join('')}</div>
+    <div class="tk-tamam">✔ ${esc(tt('DOĞRU!'))}</div></div>`;
+  TK.son = enler.length;
+  el.querySelectorAll('.tk-tr').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); sesAc(); tkDokun(+b.dataset.j, b); }));
+  el.onclick = null; if (bitti) setTimeout(() => { if (TK.acik && TK.el === el) el.onclick = () => tkKapat(); }, 500);   // son dokunuşun click'i kartı hemen kapatmasın
+}
+function tkDokun(j, b) {
+  if (!TK.acik || TK.k >= TK.v.ps.length || G.state !== 'playing') return;
+  if (j < TK.k) return;   // zaten kullanılmış
+  if (j !== TK.k) {
+    TK.hata++; TK.hataK.add(TK.k);
+    Ses.cal('yanlis', { ses: 0.5 }); if (navigator.vibrate) navigator.vibrate(40);
+    if (b) { b.classList.remove('hata'); void b.offsetWidth; b.classList.add('hata'); setTimeout(() => b.classList.remove('hata'), 500); }
+    const p = TK.v.ps[TK.k], ip = document.getElementById('tk-ip');
+    if (ip) ip.innerHTML = `${esc(tt('Sıradaki'))}: <b>${esc(p.tr)}</b> → ${esc(p.en)}`;
+    return;
+  }
+  TK.k++;
+  Ses.nota(TK.k, 0.5);
+  tkYaz();
+  if (TK.k >= TK.v.ps.length) {
+    Ses.cal('kes', { ses: 0.7 });
+    try { if (Konus.hazir()) Konus.soyle(TK.v.s.en); } catch (e) { }
+    TK.bitT = setTimeout(tkKapat, 1600);
+  }
+}
+function tkKapat(sessiz) {
+  if (!TK.acik) return;
+  TK.acik = false; clearTimeout(TK.bitT);
+  if (TK.el) { TK.el.className = ''; TK.el.onclick = null; TK.el.innerHTML = ''; }
+  if (sessiz) return;
+  const n = TK.v.ps.length - TK.hataK.size, f = TK.bitti; TK.bitti = null;
+  if (n > 0) dizJeton(n, W / 2, H * 0.45);
+  D.hak = 0; kaydet();
+  if (f) f();
+}
+function tkBot() { if (TK.acik && TK.k < TK.v.ps.length) tkDokun(TK.k); else if (TK.acik) tkKapat(); }
+/* =====================================================================
    PATLATMA TAHTASI · hamle hakkı (2 Aralık 2026, kullanıcı isteği)
    "Cümlelerde her bilinen kelime için hak kazanacak, patlatmada bu hakları kullanacak. Kelimede her bilinen 2 kelime için
     hak kazanacak. Oynanış Candy Crush ve Royal Match gibi: yan yana / alt alta gelen renkler patlar; sağa, sola, aşağı,
@@ -8283,12 +8404,12 @@ function ptTopluSira() {
   return false;
 }
 // patlatma öncesi bilgi kartı: kaç kelime doğru, kaç hamle; dokununca tahta açılır
-function ptToplu(R, bitir, gecikme) {
+function ptToplu(R, bitir, gecikme) {   // Türkçeden Kur (patlatmanın yerine)
+  const v = R.tip === 'kur' ? tkVeri(R.s) : null;
+  if (!v) { R.diz.faz = 'bitti'; bitir(); return; }
   R.diz.faz = 'patlat'; R.bekleyen = [];
-  R.prompt = Object.assign({}, R.prompt, { ust: tt('✔ BALIK PATLAT ZAMANI'), ana: tt('Aynı balıkların üstünden parmağını kaldırmadan çiz!'), alt: '', tr: false, dinle: false, sonuc: 'ok', ilerleme: false });
-  sonra(gecikme, () => { if (G.R !== R || R.diz.faz !== 'patlat') return;
-    D.ptDogru = 0; ptAc(R, bitir); return;   // her cümleden sonra: bilgi kartı yok, doğrudan atışlar
-    ptBilgiGoster(() => { if (G.R === R && R.diz.faz === 'patlat') ptAc(R, bitir); }); });
+  R.prompt = Object.assign({}, R.prompt, { ust: tt('✔ TÜRKÇEDEN KUR'), ana: tt('Türkçe parçalara İngilizce sırayla dokun'), alt: '', tr: false, dinle: false, sonuc: 'ok', ilerleme: false });
+  sonra(gecikme, () => { if (G.R !== R || R.diz.faz !== 'patlat') return; tkAc(R, v, bitir); });
 }
 function ptBilgiGoster(devam) {
   const n = Math.floor(D.hak || 0), k = D.ptDogru || 0, harf = D.ptTip === 'harf';
@@ -8554,6 +8675,7 @@ function zEnUzun(g) {
   return en;
 }
 function ptBotHamle() {
+  if (TK.acik) { tkBot(); return true; }   // Türkçeden Kur
   if (!PT.acik || PT.faz !== 'bekle') return false;
   const z = zEnUzun(D.pt.g); if (z.length < Z_EN_AZ) return false;
   zBitir(z); return true;
@@ -8638,6 +8760,7 @@ function ptSprite(ci, ozel, px) {
 }
 function ptKoyu(hex) { const n = parseInt(hex.slice(1), 16), f = 0.5; return `rgb(${((n >> 16) & 255) * f | 0},${((n >> 8) & 255) * f | 0},${(n & 255) * f | 0})`; }
 function ptCiz(t) {
+  if (TK.acik && (!D || G.R !== TK.R || G.state === 'menu' || G.state === 'over')) tkKapat(true);   // bölümden çıkıldı: Türkçeden Kur kapanır
   if (!PT.el) return;
   if (PT.acik && (!D || !D.pt || G.R !== PT.R || G.state === 'menu' || G.state === 'over')) ptKapat(true);   // bölümden çıkıldı: tahta kapanır
   const goster = PT.acik && G.state === 'playing';
@@ -17414,10 +17537,10 @@ const SLIDES = [
       <div class="ctxt" style="top:62px;color:#ffb0b8;font-size:14px">HATA GÖSTERGESİ</div><div class="mbar" style="top:86px;--c:#ff4d5e"><u style="animation-direction:reverse"></u></div>
       <div class="ctxt" style="top:110px;color:#ff6b78;font-size:12px">DOLARSA OYUN BİTER</div>`,
     txt: `Her turun bir <b>süresi</b> var; süre Türkçe yazının altındaki çubukta azalır. Tuzak kelimeye kaydırırsan, cümle yanlış çıkarsa ya da süre biterse soldaki <b class="red">hata göstergesi</b> dolar. Gösterge tamamen dolarsa <b>oyun biter</b>. Cümleyi doğru kurunca gösterge biraz boşalır.` },
-  { t: 'PATLATMA (BÖLÜM SONU)', demo: `<div class="ctxt" style="top:8px;color:#9feeff;font-size:13px">BÖLÜM TAMAM</div><div class="ctxt" style="top:28px;color:#fff;font-size:15px">16 kelimeyi doğru bildin</div>
-      <div class="ctxt" style="top:52px;color:#ffd23d;font-size:22px">16 HAMLE KAZANDIN!</div>
-      <div class="pill" style="--c:#ffd23d;left:50%;bottom:10px;margin-left:-82px">💎 PATLATMAYA BAŞLA</div>`,
-    txt: `Doğru yere koyduğun her kelime <b>+1 HAMLE</b> kazandırır (kelime paketlerinde her <b>2 doğru harf 1 hamle</b>). Hamleler bölüm boyunca birikir; oyun arada bölünmez. Bölümün <b>son cümlesinden sonra</b> kaç kelimeyi doğru bildiğin ve kaç hamle kazandığın gösterilir, sonra <b class="gold">PATLATMA</b> tahtası açılır: balıkları kaydır, aynı renkten <b>3 balık</b> yan yana ya da alt alta gelince patlar. Patlayan her taş 🪙 kazandırır.` },
+  { t: 'TÜRKÇEDEN KUR', demo: `<div class="ctxt" style="top:8px;color:#ffd23d;font-size:15px">🔁 TÜRKÇEDEN KUR</div>
+      <div class="ctxt" style="top:34px;color:#fff3c4;font-size:16px">Ben · cumartesileri · parkta · binerim</div>
+      <div class="ctxt" style="top:62px;color:#9feeff;font-size:15px">I · ride · in the park · on Saturdays</div>`,
+    txt: `Her doğru cümleden sonra <b class="gold">TÜRKÇEDEN KUR</b> açılır: Türkçe cümlenin parçaları Türkçedeki sırasıyla durur. Onlara <b>İngilizce sırayla</b> dokun: önce <b>ÖZNE</b> (Ben → I), sonra Türkçede en sondaki <b>YÜKLEM</b> (binerim → ride), sonra kalanları Türkçenin <b>sonundan başa</b> doğru. Her dokunuşta İngilizcesi alttaki cümleye eklenir. Böylece Türkçe düşündüğün cümleyi İngilizcede nasıl kuracağını otomatik öğrenirsin. İlk denemede doğru dokunduğun her parça 🪙 kazandırır.` },
   { t: 'KOMBO, JOKER, GÜÇLER', demo: `<div class="pill" style="--c:#ff8a2a;left:50%;top:12px;margin-left:-56px;font-size:16px">AKIŞ x4!</div>
       <div class="pill" style="--c:#4dc3ff;left:4%;bottom:22px">⏳ YAVAŞ</div><div class="pill pj" style="--c:#ffd23d;left:50%;bottom:22px;margin-left:-44px">🃏 JOKER</div><div class="pill" style="--c:#ff7a3c;right:4%;bottom:22px">💣 BOMBA</div>`,
     txt: `Art arda doğru kelime koydukça <b>seri</b> büyür ve daha çok puan alırsın. Ödüller alttaki <b>kutularda</b> durur: ⏳ <b>YAVAŞ</b> süreyi yavaşlatır, 🃏 <b>JOKER</b> bir kelimenin Türkçesini gösterir, 💣 <b>CÜMLE BOMBASI</b> hata göstergesini 2 dilim boşaltır. Kullanmak için kutuya dokun.` },
@@ -17432,7 +17555,7 @@ const SLIDES = [
 ];
 // anlatımın İngilizcesi (çark oyunu, 7 Aralık 2026)
 (function () { const E = DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), T = [
-  ['KELİME ÇARKI', 'WORD WHEEL'], ['ORTADAKİ İPUCU', 'THE HINT IN THE MIDDLE'], ['HATAYI DÜZELT', 'FIX THE MISTAKE'], ['PATLATMA (BÖLÜM SONU)', 'POPPING (END OF LEVEL)'], ['AKVARYUM', 'AQUARIUM']];
+  ['KELİME ÇARKI', 'WORD WHEEL'], ['ORTADAKİ İPUCU', 'THE HINT IN THE MIDDLE'], ['HATAYI DÜZELT', 'FIX THE MISTAKE'], ['TÜRKÇEDEN KUR', 'BUILD FROM TURKISH'], ['AKVARYUM', 'AQUARIUM']];
   T.forEach(([a, b]) => { E[a] = b; });
   const X = [
     'You learn English by playing. Levels go from A1 to C2; there are exam and everyday-life paths too. <b>You can start from any level</b>: pick it from the level list or find yours with <b>Test your level</b>. In <b class="gold">SENTENCES</b> you build sentences, in <b class="gold">WORDS</b> you learn words. Tap <b>▶ CONTINUE</b> to open the next level.',
@@ -17442,7 +17565,7 @@ const SLIDES = [
     'Sometimes an English sentence <b>with a mistake</b> appears at the top (marked ✗). Look at its Turkish and build the <b>correct</b> sentence in the wheel. The wrong word stays in the wheel as a <b>trap</b>; avoid it. A short rule is shown when you finish.',
     'A new word is first shown on a <b>card</b>; tap the text to listen. Then its <b>letters</b> sit on the circle; slide over them in order to spell the word. Sometimes you are asked the Turkish, sometimes the English, sometimes the word for the <b>gap</b> in a sentence.',
     'Each round has a <b>time</b> limit; it runs down in the bar under the Turkish text. Sliding to a trap word, a wrong sentence or running out of time fills the <b class="red">mistake meter</b> on the left. If it fills up, the <b>game is over</b>. Building a sentence correctly empties it a little.',
-    'Each word you place correctly earns <b>+1 MOVE</b> (in word packs, <b>every 2 correct letters = 1 move</b>). Moves add up through the level; the game is not interrupted. <b>After the last sentence</b> you see how many words you got right and how many moves you earned, then the <b class="gold">POPPING</b> board opens: slide stones; <b>3 of the same color</b> in a row or column pop. Every popped stone earns 🪙.',
+    'After every correct sentence <b class="gold">BUILD FROM TURKISH</b> opens: the pieces of the Turkish sentence stand in Turkish order. Tap them <b>in English order</b>: first the <b>SUBJECT</b> (Ben → I), then the <b>VERB</b>, which is last in Turkish (binerim → ride), then the rest <b>from the end of the Turkish backwards</b>. Each tap adds the English piece to the sentence below, so you learn how a sentence you think in Turkish is built in English. Every piece you get right first time earns 🪙.',
     'Correct words in a row grow your <b>streak</b> and your score. Rewards wait in the <b>boxes</b> below: ⏳ <b>SLOW</b> slows the timer, 🃏 <b>JOKER</b> shows the Turkish of a word, 💣 <b>SENTENCE BOMB</b> empties the mistake meter by 2 notches. Tap a box to use it.',
     'Every level you finish in <b>CAREER</b> gives a <b>🎣 fishing</b> chance; the creatures you catch swim in your aquarium. Finish the Daily Task every day and <b>feed</b> them. In 📖 <b>Collection</b>, tap a creature’s card to <b>remove it from the aquarium</b> or <b>add it back</b>.',
     'Sentences and words you got wrong <b>come back</b> later so you do not forget them. The <b>🔁 Review</b> button asks the ones that are due. Every level has a <b>📖 lesson</b>. In <b>🎓 PRACTICE</b> the English is visible and there is no pressure; in <b>🎣 CAREER</b> the English is hidden and every success earns a fish.'];
