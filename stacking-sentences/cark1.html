@@ -606,6 +606,7 @@
   body.land #bIlY{white-space:normal;font-size:10.5px;line-height:1.15}
   @media (max-height:700px){body.port #pow .pw-ad{font-size:11.5px}body.port #pow .bomba{width:76px}}
   body.menude #pow,body.menude #sys{visibility:hidden}
+  body.oyunda #musicBtn,body.oyunda #setBtn{display:none}   /* oyun sırasında ekran sade: müzik ve ayarlar Duraklat menüsünde */
   body.port:not(.menude) #not{bottom:calc(var(--bh,100px) + 12px)}   /* oyunda açıklama kutusu alt panelin üstünde */
   /* İngilizceyi göster / gizle: haritada sekmelerin altındaki düğme ve seçim penceresi */
   .ing-sec{margin:8px 0 2px}
@@ -3891,11 +3892,40 @@ function karoCiz(s, cx, cy, alpha = 1, sx = 1, sy = 1) {
 /* ---------------- sabit arka plan ----------------
    Kafe resmi sayfanın arka planında (CSS --kafe). Tuvalin bu katmanında yalnız üstte hafif bir gölge (skor ve halka
    açık pencerelerin önünde okunsun) ve soldaki hata göstergesinin kabı çizilir. */
+// Her seviyenin kendi denizi: A1 sığ turkuaz lagün → C2 derin, mor, ışıltılı okyanus (renk: deniz rengi ve üst etiket)
+const SEV_RENK = {
+  A1: { r: '#2fd3e0', a: 0, ad: '#0e6fa0' },
+  A2: { r: '#3ee0a8', a: 0.22, ad: '#0f8a6a' },
+  B1: { r: '#ff7a6b', a: 0.24, ad: '#c24a5a' },
+  B2: { r: '#2a6fd6', a: 0.3, ad: '#1f4fb0' },
+  C1: { r: '#3a35b0', a: 0.36, ad: '#3a2f9a' },
+  C2: { r: '#6a22a0', a: 0.42, ad: '#5a2390', isilti: true }
+};
+let bgSeviye = '';
+function seviyeBoya(g) {
+  const sr = SEV_RENK[bgSeviye]; if (!sr || !sr.a) return;
+  g.save();
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, renkAlfa(sr.r, sr.a * 0.6)); gr.addColorStop(1, renkAlfa(sr.r, Math.min(0.8, sr.a * 1.5)));
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  if (sr.isilti) {   // derin deniz: biyolüminesans noktalar
+    let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 60; i++) {
+      const x = r() * W, y = H * (0.15 + r() * 0.8), rad = 1 + r() * 2.5, c = r() < 0.5 ? '120,255,230' : '200,140,255';
+      const rg = g.createRadialGradient(x, y, 0, x, y, rad * 4); rg.addColorStop(0, `rgba(${c},.75)`); rg.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = rg; g.fillRect(x - rad * 4, y - rad * 4, rad * 8, rad * 8);
+    }
+  }
+  g.restore();
+}
+function renkAlfa(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
 function renderBG() {
   const g = bgx; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
   if (!L.in) return;
   const land = L.land;
   denizZemin(g);   // deniz.js: oyun ekranında su altı teması
+  seviyeBoya(g);   // seviyenin denizi
   let gr = g.createLinearGradient(0, 0, 0, Math.min(H * .22, 150));
   gr.addColorStop(0, 'rgba(4,50,80,.25)'); gr.addColorStop(1, 'rgba(4,50,80,0)');
   g.fillStyle = gr; g.fillRect(0, 0, W, Math.min(H * .22, 150));
@@ -9762,7 +9792,13 @@ function yilanSuCiz(T, t) {
   ctx.save();
   const g = ctx.createLinearGradient(0, A.y, 0, A.y + A.h); g.addColorStop(0, 'rgba(10,70,130,.55)'); g.addColorStop(1, 'rgba(4,28,70,.7)');
   ctx.fillStyle = g; ctx.fillRect(A.x, A.y, A.w, A.h);
+  const sr = SEV_RENK[bgSeviye];   // seviyenin suyu: A1 turkuaz → C2 mor
+  if (sr && sr.a) { ctx.fillStyle = renkAlfa(sr.r, Math.min(0.45, sr.a * 1.3)); ctx.fillRect(A.x, A.y, A.w, A.h); }
   ctx.globalCompositeOperation = 'lighter';   // ışık hüzmeleri
+  if (sr && sr.isilti && !jelAz) for (let i = 0; i < 14; i++) {   // derin deniz: yavaşça yanıp sönen ışıltılar
+    const x = A.x + A.w * ((i * 0.6180339) % 1), y = A.y + A.h * ((i * 0.381966 + 0.1) % 1), k = 0.5 + 0.5 * Math.sin(t * 1.1 + i * 2.3);
+    ctx.fillStyle = i % 2 ? `rgba(120,255,230,${0.22 * k})` : `rgba(210,150,255,${0.22 * k})`; ctx.beginPath(); ctx.arc(x, y, 2 + 2 * k, 0, 7); ctx.fill();
+  }
   for (let i = 0; i < 4; i++) {
     const x = A.x + A.w * (0.15 + i * 0.25) + Math.sin(t * 0.4 + i) * 20, gr = ctx.createLinearGradient(0, A.y, 0, A.y + A.h);
     gr.addColorStop(0, 'rgba(150,220,255,.10)'); gr.addColorStop(1, 'rgba(150,220,255,0)');
@@ -11521,6 +11557,10 @@ function draw() {
   ctx.clearRect(0, 0, W, H);                          // arkada kafe resmi (CSS)
   const menude = G.state === 'menu';
   if (document.body.classList.contains('menude') !== menude) document.body.classList.toggle('menude', menude);   // menüde alt panel ve sistem düğmeleri gizli (CSS)
+  const oyunda = G.state === 'playing';
+  if (document.body.classList.contains('oyunda') !== oyunda) document.body.classList.toggle('oyunda', oyunda);
+  const bgS = D && D.r && SEV_RENK[D.r.lvl] ? D.r.lvl : '';
+  if (bgS !== bgSeviye) { bgSeviye = bgS; renderBG(); }   // seviyeye göre deniz rengi değişir
   if (G.shake) ctx.translate(rnd(-1, 1) * G.shake, rnd(-1, 1) * G.shake);
   if (!menude) { ctx.drawImage(bgC, 0, 0, W, H); denizCanli(t); }
   drawTahta(t);
@@ -11563,6 +11603,8 @@ function drawTahta(t) {
   const fg = ctx.createLinearGradient(0, T.y - cp, 0, T.y + bh + cp); fg.addColorStop(0, DENIZ.tahta[0]); fg.addColorStop(1, DENIZ.tahta[1]);
   ctx.fillStyle = fg; ctx.fill(); ctx.restore();
   ctx.save(); rr(ctx, T.x - cp, T.y - cp, bw + 2 * cp, bh + 2 * cp, kr + cp); ctx.clip();
+  const sr = SEV_RENK[bgSeviye];
+  if (sr && sr.a) { ctx.fillStyle = renkAlfa(sr.r, Math.min(0.5, sr.a * 1.3)); ctx.fillRect(T.x - cp, T.y - cp, bw + 2 * cp, bh + 2 * cp); }   // tahta da seviyenin renginde
   const ust = ctx.createLinearGradient(0, T.y - cp, 0, T.y + bh * 0.25); ust.addColorStop(0, 'rgba(255,255,255,.16)'); ust.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = ust; ctx.fillRect(T.x - cp, T.y - cp, bw + 2 * cp, bh * 0.3); ctx.restore();
   ctx.save(); rr(ctx, T.x - cp, T.y - cp, bw + 2 * cp, bh + 2 * cp, kr + cp); ctx.lineWidth = 4; ctx.strokeStyle = DENIZ.kenar; ctx.shadowColor = DENIZ.kenar; ctx.shadowBlur = 14; ctx.stroke(); ctx.restore();
@@ -12006,9 +12048,10 @@ function drawHUD(t) {
   // düzey ve tur: skorun altında küçük etiket
   const sv = L.sev;
   const lvl = D ? D.r.lvl : (kayit.sonLvl || 'A1'), tur = D ? tt(D.gunluk ? 'DAKİKA ' : D.kelime ? 'KELİME ' : D.st ? 'SORU ' : D.antrenman ? 'TEKRAR ' : D.online ? 'CÜMLE ' : 'TUR ') + (D.turYazi || '') : tt('HAZIR');
-  const dz = tt('DÜZEY') + ' ' + lvl + '  ·  ' + tur + (D && D.goster ? '  ·  👁' : ''), df = fitTxt(dz, sv.w - 16, Math.round(sv.h * 0.68), 600);
+  const halkada = /^\d+\/\d+$/.test(D && D.turYazi || '');   // sayaç hedef halkasında: etikette tekrar yazılmaz
+  const dz = tt('DÜZEY') + ' ' + lvl + (halkada ? '' : '  ·  ' + tur) + (D && D.goster ? '  ·  👁' : ''), df = fitTxt(dz, sv.w - 16, Math.round(sv.h * 0.68), 600);
   ctx.font = `600 ${df}px ${FONT}`; const dw = ctx.measureText(dz).width + 16;
-  rr(ctx, sv.x, sv.y, dw, sv.h, sv.h / 2); ctx.fillStyle = 'rgba(14,48,94,.9)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(190,235,255,.6)'; ctx.stroke();
+  rr(ctx, sv.x, sv.y, dw, sv.h, sv.h / 2); ctx.fillStyle = SEV_RENK[lvl] ? renkAlfa(SEV_RENK[lvl].ad, 0.92) : 'rgba(14,48,94,.9)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(190,235,255,.6)'; ctx.stroke();
   ctx.textAlign = 'left'; kenarliYaz(ctx, dz, sv.x + 8, sv.y + sv.h / 2 + 1, '#ffe7c2', 'rgba(30,16,26,.5)', 2);
   // Hedef halkası: renkli dilimli çember, ortada "HEDEF / Cümleler" ve 3/7
   const hp = L.hedefP, rx = hp.x + hp.w / 2, ry = hp.y + hp.h / 2, rad = hp.w / 2 - 3, kal = Math.max(5, rad * 0.17);
@@ -13106,7 +13149,12 @@ let ilkDurum = null;   // { adim: yerleşen kelime sayısı, blok, bekleT, ipucu
 function ilkGosterilsinMi() { return !profiller.liste.length && !eskiKayitVarMi(); }
 // Profil yoksa nereye: ilk kez açılıyorsa karşılama, değilse isim formu
 function profilsizAc() {
-  if (!profiller.liste.length) { profilOlustur(tt('Oyuncu')); profilDegisti(); acilisAc(); return; }   // ilk açılış: doğrudan ana menü
+  if (!profiller.liste.length) {   // ilk açılış: "Oyuncu" profili sessizce açılır
+    const yeni = !eskiKayitVarMi();
+    profilOlustur(tt('Oyuncu')); profilDegisti();
+    if (yeni) ilkKarsila(); else acilisAc();   // yepyeni oyuncu: kurallar yerine hemen oynayarak öğrenilen ilk cümle
+    return;
+  }
   profilYeniAc();
 }
 
@@ -13118,7 +13166,7 @@ function ilkCumleSec() {
 
 /* ---------------- karşılama ---------------- */
 function ilkKarsila() {
-  if (!amacGoruldu()) { amacAc(ilkKarsila); return; }   // balik.js: önce oyunun amacı (bir kez)
+  // oyunun amacı burada değil: ilk cümleden sonra, ana menü ilk açıldığında bir kez gösterilir (acilisAc)
   if (G.state !== 'menu') demo();
   D = null; ilkDurum = null; ilkKocYaz('');
   Ses.muzik('menu'); Konus.sus();
@@ -13127,9 +13175,9 @@ function ilkKarsila() {
     <p class="aciklama ortali">${tt('İngilizceyi cümle kurarak öğren: Türkçesini duy, İngilizce kelimelere sırayla dokun, HAZIRIM’a bas.')}</p>
     <button class="big" id="ilk-bas">${tt('İLK CÜMLENİ KUR ▶')}</button>
     <p class="aciklama kucuk ortali">${tt('Yaklaşık yarım dakika sürer. Sesin açık olsun.')}</p>
-    <div class="skip" id="ilk-gec">${tt('Rehberi geç, profil aç ›')}</div></div>`, '', 'ilkKarsila');
+    <div class="skip" id="ilk-gec">${tt('Geç, ana menüye git ›')}</div></div>`, '', 'ilkKarsila');
   $('#ilk-bas').onclick = () => { sesAc(); Ses.cal('tik', { ses: 0.5 }); ilkBaslat(); };
-  $('#ilk-gec').onclick = () => { Ses.cal('tik', { ses: 0.4 }); profilYeniAc(); };
+  $('#ilk-gec').onclick = () => { Ses.cal('tik', { ses: 0.4 }); if (aktifProfil()) acilisAc(); else profilYeniAc(); };
 }
 function ilkBaslat() {
   const s = ilkCumleSec(); if (!s) { profilYeniAc(); return; }
@@ -13185,12 +13233,20 @@ function ilkSonuc() {
   goster(`<div class="go zafer ilk-baslik">${tt('İLK CÜMLEN TAMAM!')}</div>
     <div class="ilk-cumle">${dinleBtn(s.en)}<span><b>${esc(s.en)}</b><small>${esc(s.tr)}</small></span></div>
     ${sonucXpHtml(d.ilerleme)}
-    <p class="aciklama">${tt('İlerlemen kaybolmasın: ismini yaz. Bu telefonda saklanır.')}</p>
+    <p class="aciklama">${aktifProfil() ? tt('İstersen ismini yaz. Boş bırakırsan “{ad}” olarak kalır; sonra Profil ekranından değiştirebilirsin.', { ad: esc(aktifProfil().ad) }) : tt('İlerlemen kaybolmasın: ismini yaz. Bu telefonda saklanır.')}</p>
     <input id="i-ad" class="giris" maxlength="16" placeholder="${tt('İsmin')}" autocomplete="off" autocapitalize="words" enterkeyhint="done">
     <button class="big" id="i-kaydet">${tt('KAYDET VE DEVAM ▶')}</button>`, '', 'ilkSonuc');
   halkalariDoldur(card);
   const inp = $('#i-ad');
   const tamam = () => {
+    const ap = aktifProfil();
+    if (ap) {   // profil ilk açılışta açıldı: isim isteğe bağlı, yazılırsa profilin adı olur
+      if (String(inp.value).trim()) { const a = profilAdUygun(inp.value, ap.id); if (a.hata) { not(a.hata); return; } ap.ad = a.ad; profilleriKaydet(); }
+      kayit.tutGor = true; kaydet();   // kontrolleri oynayarak öğrendi: 11 sayfalık anlatım bölüm öncesi açılmaz (menüden açılabilir)
+      sesAc(); profilDegisti(); Ses.cal('kelime', { ses: 0.6 });
+      ilkHedefAc(ap.ad);
+      return;
+    }
     const a = profilAdUygun(inp.value); if (a.hata) { not(a.hata); return; }
     sesAc(); profilOlustur(a.ad, true); profilDegisti();
     Ses.cal('kelime', { ses: 0.6 });
@@ -17431,7 +17487,7 @@ const card = $('#card'), ov = $('#ov');
 let ekran = null, tutOpen = false, tutIdx = 0, tutSonra = null;
 const SINAVLAR = Object.keys(SEVIYE).filter(l => seviyeYol(l) === 'sinav');
 const HAYATLAR = Object.keys(SEVIYE).filter(l => seviyeYol(l) === 'hayat');
-Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), { 'Phrasal Verbs ve Bağlaçlar': 'Phrasal Verbs & Conjunctions' });
+Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), { 'Phrasal Verbs ve Bağlaçlar': 'Phrasal Verbs & Conjunctions', 'Geç, ana menüye git ›': 'Skip, go to the main menu ›', 'İstersen ismini yaz. Boş bırakırsan “{ad}” olarak kalır; sonra Profil ekranından değiştirebilirsin.': 'Type your name if you like. Leave it empty to stay “{ad}”; you can change it later in Profile.' });
 // İngilizce arayüzde eksik kalan 222 metin (10 Aralık 2026 denetimi: menü alt yazıları, pazar, görev, akvaryum, mağaza)
 Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), {"OYUNU KAYDET": "SAVE GAME", "İsimde emoji kullanılamaz. Harf, rakam ya da işaret kullan.": "Names can't contain emoji. Use letters, numbers or symbols.", "“{ad}” ismi kullanılıyor. Farklı bir harf, rakam ya da işaret ekle (örneğin {ad}2).": "The name “{ad}” is taken. Add a different letter, number or symbol (for example {ad}2).", "Yanlış harften sonra: {n} doğru harf daha hak vermez": "After a wrong letter: the next {n} correct letters won't earn a life", "Telafi edildi: sonraki doğru harfler hak verir": "Made up for it: correct letters earn lives again", "+1 HAK İÇİN BİR HARFE İHTİYACIN VAR": "YOU NEED ONE MORE LETTER FOR +1 LIFE", "+1 HAK KAZANDIN": "+1 LIFE EARNED", "YANLIŞ HARF: SONRAKİ {n} DOĞRU HAK VERMEZ": "WRONG LETTER: THE NEXT {n} CORRECT WON'T EARN A LIFE", "Dakika": "Minutes", "GÖREV SÜRESİ": "TASK TIME", "{k} kaldı": "{k} left", "tamam ✓": "done ✓", "Bu balık artık akvaryumunda yok. Başka bir balık seç.": "This fish is no longer in your aquarium. Choose another fish.", "Balığını ortaya koy. Kazanan, kaybedenin balığını alır!": "Put your fish on the line. The winner takes the loser's fish!", "BİLGİSAYAR İLE OYNA": "PLAY THE COMPUTER", "Hemen başla · o da aynı balığa oynar": "Start now · it plays for the same fish", "Arkadaşınla oda koduyla oyna": "Play with a friend using a room code", "ONLINE OYNA": "PLAY ONLINE", "Balık pazarı: balığını koy, teklif et, kapış": "Fish market: list your fish, make offers, battle", "Bilgisayarla mı, arkadaşınla mı, yoksa online pazarda mı oynamak istersin?": "Do you want to play the computer, a friend, or at the online market?", "Kelime": "Word", "BALIK PAZARI": "FISH MARKET", "Pazara koyacağın balığını seç.": "Choose the fish you'll put on the market.", "Teklif geri çekildi.": "Offer withdrawn.", "{ad} şu an başka bir teklife bakıyor. Biraz sonra tekrar dene.": "{ad} is looking at another offer right now. Try again in a moment.", "{ad} teklifini kabul etmedi.": "{ad} didn't accept your offer.", "● Bağlı · {n} oyuncu": "● Connected · {n} players", "✖ Bağlanamadı": "✖ Couldn't connect", "PAZARA KOYACAĞIN BALIĞI SEÇ": "CHOOSE THE FISH FOR THE MARKET", "Balığını koyunca pazardaki öbür balıkları görürsün": "Once your fish is listed, you'll see the other fish on the market", "Henüz balığın yok. Önce KARİYER’de bölüm bitirip balık tut!": "You don't have any fish yet. Finish a chapter in CAREER to catch one!", "KARİYER’E GİT": "GO TO CAREER", "Pazardaki balığın": "Your fish on the market", "Teklif gelince kabul edersen maç başlar": "If you accept an offer, the match starts", "kaldır": "remove", "Maç": "Match", "Pazardaki balıklar": "Fish on the market", "Bir balığa dokun, karşılığında kendi balığını teklif et. Kabul edilirse maç başlar; kazanan, kaybedenin balığını alır.": "Tap a fish and offer one of yours for it. If accepted, the match starts; the winner takes the loser's fish.", "Pazara hangi balığını koyacaksın?": "Which fish will you put on the market?", "Kazanırsan rakibin balığını alırsın; kaybedersen bu balık rakibine geçer.": "If you win, you get your rival's fish; if you lose, this fish goes to your rival.", "{b} pazara kondu!": "{b} is on the market!", "Karşılığında kendi balıklarından birini öner. Kabul edilirse maç hemen başlar; kazanan, kaybedenin balığını alır.": "Offer one of your own fish in return. If accepted, the match starts right away; the winner takes the loser's fish.", "TEKLİF ET": "MAKE AN OFFER", "Akvaryumunu gör": "See their aquarium", "KAPAT": "CLOSE", "Bu oyuncunun akvaryumu görünemiyor (eski sürüm).": "This player's aquarium can't be shown (old version).", "Bu balık artık pazarda değil.": "This fish is no longer on the market.", "{b} için hangi balığını önereceksin?": "Which of your fish will you offer for {b}?", "Kaybedersen önerdiğin balık rakibine geçer.": "If you lose, the fish you offered goes to your rival.", "Önce açık teklifin bitsin.": "Wait until your open offer is finished.", "Teklifin gönderildi": "Your offer was sent", "Senin": "Yours", "{ad} cevap veriyor…": "{ad} is answering…", "TEKLİFİ GERİ ÇEK": "WITHDRAW OFFER", "{ad} cevap vermedi.": "{ad} didn't answer.", "{ad} teklifini beğenmedi. Daha nadir bir balık öner!": "{ad} didn't like your offer. Offer a rarer fish!", "YENİ TEKLİF!": "NEW OFFER!", "{ad}, senin {b} balığına karşılık {o} öneriyor.": "{ad} offers {o} for your {b}.", "Kabul edersen maç hemen başlar ({t}). Kazanan, kaybedenin balığını alır.": "If you accept, the match starts right away ({t}). The winner takes the loser's fish.", "KABUL ET": "ACCEPT", "REDDET": "DECLINE", "Bu balık artık akvaryumunda yok.": "This fish is no longer in your aquarium.", "MAÇ BAŞLIYOR": "MATCH STARTING", "{ad} ile bağlanılıyor…": "Connecting with {ad}…", "Rakip maça gelmedi. Balığın sende kaldı.": "Your rival didn't show up. You keep your fish.", "Önerdiğin balık artık akvaryumunda yok.": "The fish you offered is no longer in your aquarium.", "TEKLİFİN KABUL EDİLDİ!": "YOUR OFFER WAS ACCEPTED!", "{ad} ile maç başlıyor…": "Match with {ad} is starting…", "Hangi balığına oynamak istersin?": "Which fish do you want to play for?", "Ortaya koyduğun balık · kazanırsan rakibinkini de alırsın": "The fish you put on the line · win and you get your rival's too", "BİLGİSAYARA KARŞI BAŞLA": "START AGAINST THE COMPUTER", "Maçtan çıkarsan kaybetmiş sayılırsın ve balığın rakibine geçer.": "If you leave the match, you lose and your fish goes to your rival.", "Aynı balığa oynayan rakip aranıyor…": "Looking for a rival playing for the same fish…", "{ad} adlı oyuncunun akvaryumu": "{ad}'s aquarium", "Rakibinin {b} artık senin!": "Your rival's {b} is yours now!", "AKVARYUMA GİT": "GO TO AQUARIUM", "{b} rakibine geçti.": "{b} went to your rival.", "PAZARA DÖN": "BACK TO MARKET", "Bu balığın kalmadı. Başka bir balık seç.": "You don't have this fish anymore. Choose another fish.", "⏱ SÜRE TAMAM!": "⏱ TIME'S UP!", "Son cümleni bitir, balıkların yemi hazır!": "Finish your last sentence and your fish food is ready!", "Günlük Görev": "Daily Task", "Her gün 15 dakika": "15 minutes a day", "Henüz balığın yok. KARİYER’de balık tutabilirsin; görevi yine de yapabilirsin.": "You don't have any fish yet. You can catch fish in CAREER; you can still do the task.", "Bugün balıklarına yem verildi. Hepsi mutlu! 💖": "Your fish were fed today. They're all happy! 💖", "Balıkların çok aç! 😟 Hemen yem ver.": "Your fish are very hungry! 😟 Feed them now.", "Balıkların acıktı 😟": "Your fish are hungry 😟", "Balıkların yem bekliyor 🍤": "Your fish are waiting for food 🍤", "GÜNLÜK GÖREV": "DAILY TASK", "Her gün 15 dakika oyna, balıklarına yem ver!": "Play 15 minutes a day and feed your fish!", "Bugün tamam ✓": "Done today ✓", "Kalan: {k}": "Left: {k}", "▶ OYNA": "▶ PLAY", "Balıkların acıktı! Yem vermek için Günlük Görev’i tamamla.": "Your fish are hungry! Finish the Daily Task to feed them.", "Bugünün yemi: Günlük Görev’i tamamla.": "Today's food: finish the Daily Task.", "YEM VER": "FEED", "Yem al": "Get food", "Aç kalan {n} balık hayatını kaybetti. Her gün Günlük Görev’i tamamlayıp yem ver!": "{n} hungry fish died. Finish the Daily Task and feed them every day!", "{a} boş.": "{a} is empty.", "{a} boş. KARİYER’de bölüm bitir, balık tut!": "{a} is empty. Finish a chapter in CAREER and catch a fish!", "Koleksiyon": "Collection", "YEM AT": "DROP FOOD", "SEN DE OYNA": "PLAY TOO", "GERİ DÖN": "GO BACK", "TÜM AKVARYUMU GÖR": "SEE THE WHOLE AQUARIUM", "{n} tür": "{n} species", "ARKADAŞINLA PAYLAŞ": "SHARE WITH A FRIEND", "{a} · koleksiyon": "{a} · collection", "Kapat": "Close", "Yeni balığın: {b}!": "Your new fish: {b}!", "Balıklar şu an tok, yem istemiyorlar.": "The fish are full right now; they don't want food.", "Yemin yok! Mağazadan yem al ya da Günlük Görev’i bitir.": "You have no food! Buy some in the Shop or finish the Daily Task.", "Yem zamanı! Suya dokun ya da YEM AT’a bas.": "Feeding time! Tap the water or press DROP FOOD.", "Yem zamanı! Suya dokun ya da yem at düğmesine bas.": "Feeding time! Tap the water or press the drop food button.", "Henüz balığın yok. KARİYER’de bölüm bitir, balık tut!": "You don't have any fish yet. Finish a chapter in CAREER and catch a fish!", "Bu akvaryum boş.": "This aquarium is empty.", "{ad} adlı oyuncunun akvaryumu henüz boş.": "{ad}'s aquarium is still empty.", "🐠 Sana akvaryumumdan bir mektup var! 💌 {n} tür, {m} balık yüzüyor. Dokun, canlı izle: {u}": "🐠 There's a letter for you from my aquarium! 💌 {n} species, {m} fish swimming. Tap to watch live: {u}", "{a} · tüm balıkların": "{a} · all your fish", "Akvaryumda ilk {n} kart yüzer. Sıralamak için kartı basılı tut ve sürükle. Dokununca kart akvaryuma alınır ya da çıkarılır.": "The first {n} cards swim in the aquarium. Press and drag a card to reorder. Tap a card to add it to or remove it from the aquarium.", "Akvaryumda yüzenler": "Swimming in the aquarium", "Akvaryumda görünmeyenler": "Not shown in the aquarium", "{b} akvaryumdan çıkarıldı.": "{b} was taken out of the aquarium.", "{b} akvaryuma alındı.": "{b} was added to the aquarium.", "Tam ekran · çıkmak için iki kez dokun": "Full screen · double-tap to exit", "Tam ekran için suya iki kez dokun": "Double-tap the water for full screen", "Merhaba! 👋": "Hi! 👋", "Şu an benim akvaryumuma bakıyorsun. 🐠 Burada yüzen her canlıyı İngilizce öğrenerek kendim yakaladım!": "You're looking at my aquarium right now. 🐠 I caught every creature swimming here myself by learning English!", "Önce bir dene: suya dokun, bütün balıklar sana doğru yüzecek!": "First, try this: tap the water and all the fish will swim toward you!", "Nasıl mı? Stacking Sentences’ta oyun oynar gibi İngilizce cümle ve kelime kuruyorsun. Her bölümü bitirince bir deniz canlısı tutuyorsun.": "How? In Stacking Sentences you build English sentences and words as if you're playing a game. Each time you finish a chapter, you catch a sea creature.", "Tam 100 farklı canlı var: palyaço balığından ahtapota, denizanasından köpekbalığına… Bazıları nadir, bazıları efsanevi!": "There are exactly 100 different creatures: from clownfish to octopus, from jellyfish to shark… Some are rare, some are legendary!", "Her gün biraz oynayıp balıklarını besliyorsun. Günde 15 dakika yetiyor; A1’den C2’ye kadar adım adım ilerliyorsun.": "I play a little every day and feed my fish. 15 minutes a day is enough; you move step by step from A1 to C2.", "Online’da arkadaşlarınla yarışıyorsun: kazanan, kaybedenin balığını alıyor! Balık pazarında takas da yapabiliyorsun.": "Online, you race your friends: the winner takes the loser's fish! You can also trade at the fish market.", "Seni de aramızda görmek isterim. Kendi akvaryumunu kur, sonra bana gönder; bakalım kimin akvaryumu daha güzel olacak! 😄": "I'd love to see you join us. Build your own aquarium, then send it to me; let's see whose aquarium is more beautiful! 😄", "Mektup": "Letter", "1 yeni mesajın var": "You have 1 new message", "Mektubu oku!": "Read the letter!", "Sana bir mektup var!": "There's a letter for you!", "Gönderen: {ad}": "From: {ad}", "Sevgiler,": "Love,", "HADİ KENDİ AKVARYUMUNU KURMAYA BAŞLAYALIM!": "LET'S START BUILDING YOUR OWN AQUARIUM!", "Akvaryuma dön": "Back to the aquarium", "Yemin bitti! Mağazadan yem alabilirsin.": "You're out of food! You can buy food in the Shop.", "Bak, yemeye geliyorlar!": "Look, they're coming to eat!", "Balıkların doydu! Hepsi çok mutlu.": "Your fish are full! They're all very happy.", "Bu akvaryumda balık yok.": "There are no fish in this aquarium.", "Balıklar şu an tok. Biraz acıkınca besle.": "The fish are full right now. Feed them when they get a little hungry.", "Yemin kalmadı. Mağazadan yem alabilirsin.": "You have no food left. You can buy food in the Shop.", "Tokluk": "Fullness", "Besle": "Feed", "{a}/{b} balık doydu": "{a}/{b} fish are full", "Günlük Görev yemi · bedava": "Daily Task food · free", "bu besleme {g} g": "this feeding {g} g", "Yemin bitti!": "You're out of food!", "Altın yem": "Gold food", "Pul yem": "Flake food", "kaldı": "left", "Dolapta {g} g yem var": "You have {g} g of food in the cupboard", "saatte %{d} acıkırlar": "they get {d}% hungrier per hour", "ÜCRETSİZ": "FREE", "MAĞAZA": "SHOP", "Akvaryumlar": "Aquariums", "6 benzersiz tasarım": "6 unique designs", "Akvaryum süsleri": "Aquarium decorations", "Akvaryumunun dibini süsle": "Decorate the bottom of your aquarium", "Balık yemleri": "Fish food", "Görevsiz günlerde de besle": "Feed them on days without a task, too", "Sende: {n} g": "You have: {n} g", "Şimdilik mağazadaki her şey ücretsiz!": "For now, everything in the shop is free!", "Hangi akvaryum?": "Which aquarium?", "AKVARYUMLAR": "AQUARIUMS", "Hangi akvaryumda kullanılsın?": "Which aquarium should it be used in?", "Temayı Küçük, Orta veya Büyük akvaryumuna ayrı ayrı kurabilirsin.": "You can set up the theme separately for your Small, Medium or Large aquarium.", "{n} tür balık gerekli": "{n} fish species needed", "Sende: {n} tür": "You have: {n} species", "AKVARYUM SÜSLERİ": "AQUARIUM DECORATIONS", "Satın aldığın süsü seçtiğin akvaryuma koy. Her akvaryuma en çok 6 süs.": "Put a decoration you bought in the aquarium you choose. Up to 6 decorations per aquarium.", "Kaldır": "Remove", "Koy": "Place", "BALIK YEMLERİ": "FISH FOOD", "Yem dolabın": "Your food cupboard", "Bir besleme ≈ {g} g · yaklaşık {n} besleme yetecek": "One feeding ≈ {g} g · enough for about {n} feedings", "Kullanılan": "Used", "bugün {a} g": "today {a} g", "son 7 gün {b} g": "last 7 days {b} g", "toplam {c} g": "total {c} g", "Balıkların ne kadar tok?": "How full are your fish?", "Balıklar zamanla acıkır: tokluk saatte %{d} düşer.": "Fish get hungry over time: fullness drops {d}% per hour.", "Bugünün Günlük Görev yemi hazır, bedava!": "Today's Daily Task food is ready, for free!", "Günlük Görev’i bitirince o günkü yem bedava. Görev yapamadığın günlerde dolabındaki yemi kullan.": "When you finish the Daily Task, that day's food is free. On days you can't do the task, use the food in your cupboard.", "{u} senin! Akvaryumuna kuruldu.": "{u} is yours! It's been set up in your aquarium.", "açılınca bu tema kullanılır": "this theme is used when it opens", "Akvaryum değişti!": "Aquarium changed!", "Bu akvaryumda yer kalmadı (en çok 6 süs).": "There's no room left in this aquarium (up to 6 decorations).", "Balık tutmayı öğren": "Learn to fish", "Balık tut": "Go fishing", "Balığına oyna": "Play for your fish", "Balıklarına yem ver": "Feed your fish", "Balıklarını izle": "Watch your fish", "Akvaryum · süs · yem": "Aquarium · decorations · food", "Akvaryumum": "My Aquarium", "✏️ İsmi değiştir": "✏️ Change name", "İSMİ DEĞİŞTİR": "CHANGE NAME", "Yeni ismini yaz. İlerlemen aynen kalır.": "Type your new name. Your progress stays the same.", "Aynı isimde iki profil olamaz: farklı bir harf, rakam ya da işaret ekle. Emoji kullanılamaz.": "Two profiles can't have the same name: add a different letter, number or symbol. Emoji can't be used.", "💾 KAYDET": "💾 SAVE", "İsmin değişti: {a} → {b}": "Your name changed: {a} → {b}", "Günlük Görev · ": "Daily Task · ", "Balıklarının yemi hazır! Akvaryuma git, yem verirken izle.": "Your fish food is ready! Go to the aquarium and watch while you feed them.", "Görev tamam! KARİYER’de balık tut; yarın onlara yem verirsin.": "Task done! Catch fish in CAREER; you'll feed them tomorrow.", "Kalan süre: {k}. Kaldığın yerden devam edebilirsin.": "Time left: {k}. You can continue where you left off.", "Antrenmanda balık tutulmaz. Balık için KARİYER’de oyna!": "You don't catch fish in practice. Play CAREER to catch fish!", "Oyun her turda kendiliğinden de kaydedilir.": "The game also saves automatically every round.", "Oyunun amacı": "Goal of the game", "İngilizcesi görünür · balık tutulmaz": "English shown · no fish caught", "İngilizcesi gizli · her başarı = 1 balık": "English hidden · each success = 1 fish", "Arkadaşın da bir balığını ortaya koyar. Kazanan, kaybedenin balığını alır!": "Your friend also puts a fish on the line. The winner takes the loser's fish!", "Bilgisayar da aynı balığı ortaya koyar. Kazanırsan onun balığı senin!": "The computer puts the same fish on the line. If you win, its fish is yours!", "Henüz balığın yok. Önce kariyerde balık tut.": "You don't have any fish yet. Catch fish in career first.", "SATIN AL": "BUY", "İngilizce görünür · balık tutulmaz": "English shown · no fish caught", "İngilizce gizli · her başarı = 1 balık": "English hidden · each success = 1 fish"});
 const OZELLER = Object.keys(SEVIYE).filter(l => seviyeYol(l) === 'ozel');   // Phrasal Verbs, Bağlaçlar
