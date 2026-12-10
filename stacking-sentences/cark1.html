@@ -1933,6 +1933,7 @@ window.addEventListener('unhandledrejection', function (e) { var r = e && e.reas
 <script src="veri/icerik.js"></script>
 <script src="veri/sira.js"></script>
 <script src="veri/dizilis.js"></script>
+<script src="veri/ozel.js"></script>
 <script>
 /* Ninja English · Türklerin sık yaptığı İngilizce hatalar (savunma turları için, elle yazıldı).
    Biçim: [seviye, hatalı cümle, hatalı kelime, doğrusu ('' = kelime silinmeli), Türkçesi, kısa kural] */
@@ -6296,6 +6297,7 @@ function birKez(f) { let ok = false; return () => { if (ok) return; ok = true; f
 // tur planı: cümle kurma (kur) ve hatayı bul (sav). Kolaydan zora bölümlerde başta yalnız cümle kurma (5 tur), "hatayı bul"
 // seviye ilerledikçe gelir; seviye sınavı ve eski bölümler eskisi gibi
 function planYap(r) {
+  if (r.cark) return (C.sentences[r.id] || []).map(() => 'kur');   // Phrasal Verbs / Bağlaçlar: bölümün bütün cümleleri, yalnız çark
   if (r.adim == null || r.usta === 2) { const nK = r.usta === 2 ? 6 : r.usta ? 5 : 4, p = []; for (let i = 0; i < nK; i++) { p.push('kur'); if (i < nK - 1) p.push('sav'); } return p; }
   const a = r.adim, nK = (a < 0.3 ? 5 : 4) + (r.usta ? 1 : 0), nS = a < 0.2 ? 0 : a < 0.45 ? 1 : a < 0.7 ? 2 : nK - 1, p = [];
   for (let i = 0; i < nK; i++) { p.push('kur'); if (i < nK - 1 && Math.floor((i + 1) * nS / (nK - 1)) > Math.floor(i * nS / (nK - 1))) p.push('sav'); }
@@ -6484,7 +6486,7 @@ function cumleSec() {
   D.cumleTekrar = null; D.dinle = false;
   if (D.zorunluCumle) { const z = D.zorunluCumle; D.cumleTekrar = D.zorunluTekrar; D.zorunluCumle = null; return z; }
   // zamanı gelen tekrar cümleleri bölüme karışır (her 3 cümlede 1)
-  if (D.istat.cumle % 3 === 1) {
+  if (D.istat.cumle % 3 === 1 && !D.r.cark) {
     const hz = srsHazir().filter(e => { const rr = e.tur === 'cumle' && rakipBul(e.r); return rr && seviyeZor(rr.lvl) <= D.li && !D.tekrarKullanilan[e.k]; });
     if (hz.length) { const te = hz[0], ts = cumleler(te.r)[te.i]; if (ts) { D.tekrarKullanilan[te.k] = 1; D.cumleTekrar = te; return ts; } }
   }
@@ -6503,7 +6505,7 @@ function cumleSec() {
   gorulen.push(s.i); if (gorulen.length > Math.floor(havuz.length * 0.7)) gorulen.shift();
   kayit.gorulen[kaynak] = gorulen;
   // dinle ve kur: arada bir Türkçe gizlenir, İngilizce cümle sesli okunur
-  if (!D.ilk && !D.antrenman && Konus.hazir() && D.istat.cumle >= 1 && D.istat.cumle % 4 === 1 && s.w.length <= 12) D.dinle = true;
+  if (!D.ilk && !D.antrenman && !D.r.cark && Konus.hazir() && D.istat.cumle >= 1 && D.istat.cumle % 4 === 1 && s.w.length <= 12) D.dinle = true;
   return s;
 }
 function savunmaMaddesi() {
@@ -8317,7 +8319,8 @@ Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), { 'DURUM MU, EYLEM Mİ?': '
   'Bu cümle hangisi?': 'Which one is this sentence?', 'Bu cümle': 'This sentence', 'Önce ÖZNE + EYLEM, sonra detaylar': 'First SUBJECT + VERB, then the details',
   'Yeni parça İngilizcede nereye? (+)': 'Where does the new piece go in English? (+)', 'Yeri yanlış': 'Wrong place', 'TÜRKÇE CÜMLEN': 'YOUR TURKISH SENTENCE' });
 // ek bölüm sırası: Türkçeden Kur → Durum mu Eylem mi → Çekirdekten Genişlet
-function ekBolumSec(R) {   // her doğru cümlede Türkçeden Kur; bölümün son cümlesinde FİNAL (Durum / Genişlet kullanıcı isteğiyle çıkarıldı)
+function ekBolumSec(R) {
+  if (D && D.r && D.r.cark) return null;   // Phrasal Verbs / Bağlaçlar: yalnız çark   // her doğru cümlede Türkçeden Kur; bölümün son cümlesinde FİNAL (Durum / Genişlet kullanıcı isteğiyle çıkarıldı)
   if (D.plan && !D.kelime && !D.antrenman && !D.online && !D.gunluk && !D.st && kalanTur() === 0 && !D.fnOldu) { D.fnOldu = true; return { mod: 'final' }; }
   const v = R.tip === 'kur' ? tkVeri(R.s) : null;
   return v ? { mod: 'tk', v } : null;
@@ -9515,7 +9518,7 @@ function bsBirak(it, dx, dy, sn) {
    ===================================================================== */
 const YL = { R: null, x: 0, y: 0, aci: 0, iz: [], hedef: null, basili: false, items: [], koruma: 0, agiz: 0, kirmizi: 0 };
 // dizme tarzı: Ayarlar'daki anahtarların sırası (besle > yılan > balık avı > klasik)
-function dizTarz() { const a = (kayit && kayit.ayar) || {}; return a.cark !== false ? 'cark' : a.kolay !== false ? 'kolay' : a.ebe !== false ? 'ebe' : a.kovala !== false ? 'kovala' : a.kule !== false ? 'kule' : a.kacis !== false ? 'kacis' : a.ahtapot !== false ? 'ahtapot' : a.yilan !== false ? 'yilan' : a.besle !== false ? 'besle' : a.balikAvi !== false ? 'balik' : 'klasik'; }
+function dizTarz() { if (D && D.r && D.r.cark) return 'cark'; const a = (kayit && kayit.ayar) || {}; return a.cark !== false ? 'cark' : a.kolay !== false ? 'kolay' : a.ebe !== false ? 'ebe' : a.kovala !== false ? 'kovala' : a.kule !== false ? 'kule' : a.kacis !== false ? 'kacis' : a.ahtapot !== false ? 'ahtapot' : a.yilan !== false ? 'yilan' : a.besle !== false ? 'besle' : a.balikAvi !== false ? 'balik' : 'klasik'; }
 function yilanTur(R) { return !!(R && R.diz && D && kayit && (D.ilkCumle ? dizTarz() === 'cark' : ['yilan', 'ahtapot', 'kacis', 'kule', 'kovala', 'ebe', 'kolay', 'cark'].indexOf(dizTarz()) >= 0)); }
 function yilanAcik(R) { return yilanTur(R) && R.diz.faz === 'diz' && R.tahtaHazir && !R.bitti; }
 function ylGorunum(R) { return yilanTur(R) && (!R.tahtaHazir || YL.R === R); }   // tur bitince de (patlatma açılana dek) su görünür
@@ -17306,6 +17309,8 @@ const card = $('#card'), ov = $('#ov');
 let ekran = null, tutOpen = false, tutIdx = 0, tutSonra = null;
 const SINAVLAR = Object.keys(SEVIYE).filter(l => seviyeYol(l) === 'sinav');
 const HAYATLAR = Object.keys(SEVIYE).filter(l => seviyeYol(l) === 'hayat');
+Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), { 'Phrasal Verbs ve Bağlaçlar': 'Phrasal Verbs & Conjunctions' });
+const OZELLER = Object.keys(SEVIYE).filter(l => seviyeYol(l) === 'ozel');   // Phrasal Verbs, Bağlaçlar
 const HOP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 const dinleBtn = en => `<button class="dinle" data-en="${esc(en)}" aria-label="${tt('Dinle')}">${HOP}</button>`;
 
@@ -17566,7 +17571,8 @@ function haritaAc(lvl) {
     <div class="k-satir"><select id="k-sev" class="secici" aria-label="${tt('Seviye')}">
       <optgroup label="${tt('Genel İngilizce')}">${SEVIYELER.map(sec).join('')}</optgroup>
       <optgroup label="${tt('Sınav Yolu')}">${SINAVLAR.map(sec).join('')}</optgroup>
-      <optgroup label="${tt('Hayat İngilizcesi')}">${HAYATLAR.map(sec).join('')}</optgroup></select>
+      <optgroup label="${tt('Hayat İngilizcesi')}">${HAYATLAR.map(sec).join('')}</optgroup>
+      ${OZELLER.length ? `<optgroup label="${tt('Phrasal Verbs ve Bağlaçlar')}">${OZELLER.map(sec).join('')}</optgroup>` : ''}</select>
       <button class="sec kucuk-btn" id="k-st">${tt('Seviyeni ölç')}</button></div>
     <div class="seviye-bilgi" id="seviye-bilgi"></div>
     <div class="yol-sec" id="yol-sec"></div>
@@ -17616,9 +17622,10 @@ function devamGuncelle() {
 }
 function listeCiz() {
   const l = aktifLvlK, s = SEVIYE[l], dl = seviyeRakipleri(l), pl = seviyePaketleri(l);
+  if (seviyeYol(l) === 'ozel') aktifYol = 'cumle';   // Phrasal Verbs / Bağlaçlar: kelime paketi yok
   $('#seviye-bilgi').textContent = s && s.bilgi ? s.bilgi : '';
   $('#yol-sec').innerHTML = `<button data-y="cumle" class="${aktifYol === 'cumle' ? 'secili' : ''}"><b>${tt('CÜMLELER')}</b><span>${tt('{n} bölüm', { n: dl.length })}</span></button>` +
-    `<button data-y="kelime" class="${aktifYol === 'kelime' ? 'secili' : ''}"><b>${tt('KELİMELER')}</b><span>${tt('{n} paket', { n: pl.length })}</span></button>`;
+    (seviyeYol(l) === 'ozel' ? '' : `<button data-y="kelime" class="${aktifYol === 'kelime' ? 'secili' : ''}"><b>${tt('KELİMELER')}</b><span>${tt('{n} paket', { n: pl.length })}</span></button>`);
   $('#yol-sec').querySelectorAll('button').forEach(b => b.onclick = () => {
     aktifYol = b.dataset.y; kayit.sonSekme = aktifYol; kaydet(); Ses.cal('tik', { ses: 0.4 }); listeCiz(); devamGuncelle();
     if (!ingSecildi(aktifYol)) ingSor(aktifYol);         // sekmeye dokununca bir kez sorulur; sonra alttaki düğmeyle değişir
@@ -17659,7 +17666,7 @@ function cumleDojo(r) {
   if (!ingSecildi('cumle')) { ingSor('cumle', () => cumleDojo(r)); return; }
   kayit.sonLvl = r.lvl; kayit.sonSekme = 'cumle'; kaydet();
   const basla = () => { if (!kayit.tutGor) { showTutorial(() => dojoBaslat(r)); return; } dojoBaslat(r); };
-  if (kayit.rehber && dersVarMi(r) && !kayit.ders[r.id]) { dersAc(r, basla, () => haritaAc(r.lvl)); return; }
+  if ((kayit.rehber || r.cark) && dersVarMi(r) && !kayit.ders[r.id]) { dersAc(r, basla, () => haritaAc(r.lvl)); return; }
   basla();
 }
 function paketBaslat(p) {
