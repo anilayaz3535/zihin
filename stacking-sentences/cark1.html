@@ -4915,6 +4915,7 @@ function ikinciTip(w, sira) {
   return 'ters';
 }
 function kelimeKuyruk(p) {
+  if (p.cark) return ozelKelimeKuyruk(p);
   const l = paketKelimeleri(p.id);
   const yeniSay = kayit.kelRehber ? 6 : 4;
   const yeni = l.filter(w => !kayit.kel[w.k]).slice(0, yeniSay);
@@ -4941,6 +4942,20 @@ function kelimeKuyruk(p) {
   });
   while (bekle.length || ri < tekrarSira.length) doldur(true);
   if (!q.length || q[q.length - 1].tip !== 'savunma') q.push({ tip: 'savunma' });
+  return { kuyruk: q, yeni };
+}
+/* Phrasal Verbs / Bağlaçlar KELİMELER (10 Aralık 2026, kullanıcı isteği: "harf harf yerine koyulmalı"): paketin 6 öğesi.
+   Her öğe önce tanıtılır (YENİ KELİME: oku, harflerini diz), iki madde sonra Türkçesi verilir ve İngilizcesi harf harf yazılır.
+   Hatayı bul, Türkçesini yaz ve başka paketlerden tekrar yok; harfler çarkta. */
+function ozelKelimeKuyruk(p) {
+  const l = paketKelimeleri(p.id), yeni = l.filter(w => !kayit.kel[w.k]), q = [], bekle = [];
+  const sira = yeni.length ? l.map(w => ({ w, yeni: !kayit.kel[w.k] })) : karistir(l.slice()).map(w => ({ w, yeni: false }));
+  sira.forEach(o => {
+    if (o.yeni) { q.push({ tip: 'tanis', w: o.w }); bekle.push({ w: o.w, min: q.length + 2 }); }
+    else bekle.push({ w: o.w, min: q.length });
+    while (bekle.length && bekle[0].min <= q.length) q.push({ tip: 'anlam', w: bekle.shift().w });
+  });
+  bekle.forEach(b => q.push({ tip: 'anlam', w: b.w }));
   return { kuyruk: q, yeni };
 }
 /* ---- kelime savunması: yanlış eşleşme ya da yanlış yazım ---- */
@@ -17630,10 +17645,9 @@ function devamGuncelle() {
 }
 function listeCiz() {
   const l = aktifLvlK, s = SEVIYE[l], dl = seviyeRakipleri(l), pl = seviyePaketleri(l);
-  if (seviyeYol(l) === 'ozel') aktifYol = 'cumle';   // Phrasal Verbs / Bağlaçlar: kelime paketi yok
   $('#seviye-bilgi').textContent = s && s.bilgi ? s.bilgi : '';
   $('#yol-sec').innerHTML = `<button data-y="cumle" class="${aktifYol === 'cumle' ? 'secili' : ''}"><b>${tt('CÜMLELER')}</b><span>${tt('{n} bölüm', { n: dl.length })}</span></button>` +
-    (seviyeYol(l) === 'ozel' ? '' : `<button data-y="kelime" class="${aktifYol === 'kelime' ? 'secili' : ''}"><b>${tt('KELİMELER')}</b><span>${tt('{n} paket', { n: pl.length })}</span></button>`);
+    `<button data-y="kelime" class="${aktifYol === 'kelime' ? 'secili' : ''}"><b>${tt('KELİMELER')}</b><span>${tt('{n} paket', { n: pl.length })}</span></button>`;
   $('#yol-sec').querySelectorAll('button').forEach(b => b.onclick = () => {
     aktifYol = b.dataset.y; kayit.sonSekme = aktifYol; kaydet(); Ses.cal('tik', { ses: 0.4 }); listeCiz(); devamGuncelle();
     if (!ingSecildi(aktifYol)) ingSor(aktifYol);         // sekmeye dokununca bir kez sorulur; sonra alttaki düğmeyle değişir
