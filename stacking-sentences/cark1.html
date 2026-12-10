@@ -4855,9 +4855,26 @@ function levenshtein(a, b) {
   for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return d[m][n];
 }
+/* Anlamı aynı kelimeler (holiday / vacation = tatil) "Türkçesi verilen kelimeyi bul" sorusunda birbirinin çeldiricisi olamaz:
+   ikisi de doğru cevap olurdu. Anlam parçası "tatil" ile "tatil (ABD)" aynı sayılır; "o (erkek)" ile "o (kadın)" ayrıdır. */
+let ANLAM_DIZIN = null;
+function anlamBolumleri(tr) {
+  return String(tr || '').replace(/·.*$/, '').split(/\s\/\s|[,;\/]/).map(x => x.trim().toLocaleLowerCase('tr')).filter(Boolean)
+    .map(x => { const m = x.match(/\(([^)]*)\)/); return { a: x.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim(), n: m ? m[1].trim() : '' }; }).filter(x => x.a);
+}
+function anlamDizini() {
+  if (ANLAM_DIZIN) return ANLAM_DIZIN;
+  ANLAM_DIZIN = {};
+  (C.packs || []).forEach(p => paketKelimeleri(p.id).forEach(w => { (ANLAM_DIZIN[w.k] = ANLAM_DIZIN[w.k] || []).push(...anlamBolumleri(w.tr)); }));
+  return ANLAM_DIZIN;
+}
+function anlamOrtak(tr, en) {
+  const a = anlamBolumleri(tr), b = anlamDizini()[String(en).toLowerCase()] || [];
+  return a.some(x => b.some(y => x.a === y.a && (!x.n || !y.n || x.n === y.n)));
+}
 function kelimeCeldirici(w, n, sesli) {
   const out = [], gor = {}; gor[w.k] = 1;
-  function ekle(x) { if (!x) return; const l = x.toLowerCase(); if (gor[l] || out.length >= n) return; gor[l] = 1; out.push(x); }
+  function ekle(x) { if (!x) return; const l = x.toLowerCase(); if (gor[l] || out.length >= n) return; gor[l] = 1; if (!sesli && anlamOrtak(w.tr, x)) return; out.push(x); }
   const paket = paketKelimeleri(w.pid);
   if (sesli) {
     const aday = paket.concat(w.d.map(x => ({ en: x, k: x.toLowerCase() }))).filter(q => q.k !== w.k && q.k.indexOf(' ') < 0);
@@ -4867,6 +4884,7 @@ function kelimeCeldirici(w, n, sesli) {
   w.d.forEach(ekle);
   const k = karistir(paket.slice());
   for (let j = 0; j < k.length && out.length < n; j++) ekle(k[j].en);
+  if (out.length < n) { const sv = (C.packs || []).find(p => p.id === w.pid); const h = karistir((sv ? seviyePaketleri(sv.lvl) : []).reduce((a, p) => a.concat(paketKelimeleri(p.id)), [])); for (let j = 0; j < h.length && out.length < n; j++) ekle(h[j].en); }
   return out;
 }
 function anlamCeldirici(w, n) {
