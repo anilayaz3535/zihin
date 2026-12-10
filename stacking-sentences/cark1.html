@@ -22,7 +22,11 @@
   /* ---------- overlay ---------- */
   #ov{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:14px;
     background:radial-gradient(ellipse at center,rgba(46,25,39,.45),rgba(26,14,23,.82))}
-  #ov.show{display:flex}
+  #ov.show{display:flex;animation:ovgel .18s ease-out}
+  #ov.show .card{animation:kartgel .24s cubic-bezier(.2,.9,.3,1.15)}
+  @keyframes ovgel{from{opacity:0}to{opacity:1}}
+  @keyframes kartgel{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){#ov.show,#ov.show .card{animation:none}}
   .card{width:100%;max-width:500px;max-height:100%;overflow:auto;padding:20px 18px 18px;text-align:center;
     background:linear-gradient(rgba(57,31,49,.94),rgba(39,21,34,.94));border:2px solid #f2ac3a;
     box-shadow:0 0 26px rgba(242,172,58,.45),inset 0 0 30px rgba(242,172,58,.1);border-radius:6px}
@@ -3683,6 +3687,22 @@ const cv = $('#c'), ctx = cv.getContext('2d');
 const bgC = document.createElement('canvas'), bgx = bgC.getContext('2d');
 const FONT = "Fredoka, Poppins, 'Trebuchet MS', sans-serif";   // videodaki gibi yuvarlak, tombul yazı
 let W = 0, H = 0, DPR = 1, L = {};
+// Uyarlanabilir çözünürlük: güçlü telefonda 3x keskinlik; oyun takılıyorsa 2x'e iner (gözle fark edilmez, akıcılık iki katına çıkar)
+let DPR_UST = (() => { try { return +localStorage.getItem('ne_dpr_ust') === 2 ? 2 : 3; } catch (e) { return 3; } })();
+const AKICI = { n: 0, top: 0, bas: 0 };
+function akicilikOlc(ms) {
+  if (DPR_UST <= 2 || (window.devicePixelRatio || 1) <= 2) return;
+  if (G.state !== 'playing' || document.hidden) { AKICI.n = AKICI.top = 0; AKICI.bas = 0; return; }
+  if (!AKICI.bas) { AKICI.bas = performance.now(); return; }
+  if (performance.now() - AKICI.bas < 2000 || ms > 200) return;   // ilk 2 sn ve sekme dönüşü gibi uzun boşluklar sayılmaz
+  AKICI.n++; AKICI.top += ms;
+  if (AKICI.n < 120) return;
+  const ort = AKICI.top / AKICI.n; AKICI.n = AKICI.top = 0;
+  if (ort > 24) {   // ~40 fps altı: çözünürlüğü düşür
+    DPR_UST = 2; try { localStorage.setItem('ne_dpr_ust', '2'); } catch (e) { }
+    layout();
+  }
+}
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, k) => a + (b - a) * k;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -3720,7 +3740,7 @@ function guvenliAlan() {
 function layout() {
   W = window.innerWidth; H = window.innerHeight;
   const E = guvenliAlan();
-  DPR = Math.min(3, window.devicePixelRatio || 1);   // telefonlar 3x: tuval tam çözünürlükte (bulanık olmasın)
+  DPR = Math.min(DPR_UST, window.devicePixelRatio || 1);   // telefonlar 3x: tuval tam çözünürlükte (bulanık olmasın)
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
   bgC.width = cv.width; bgC.height = cv.height;
@@ -10397,7 +10417,7 @@ function ckDene(x, y) {   // parmak bir parçanın içine girdi mi?
   const T = G.T, A = ylAlan(T);
   if (it.K.txt === dizSiradaki(R)) {
     CK.yol.push({ x: it.x, y: it.y, col: KARO_RENK[Math.max(0, it.K.ci) % KARO_RENK.length] });
-    Ses.nota(CK.adim++, 0.5); Ses.cal('kelime', { ses: 0.18, hiz: 1.2 });
+    Ses.nota(CK.adim++, 0.5); Ses.cal('kelime', { ses: 0.18, hiz: 1.2 }); Yerel.titret('hafif');
     ring(it.x, it.y, '#ffffff', it.b.r * 0.6, it.b.r * 1.8, 0.35, 3); sparkBurst(it.x, it.y, KARO_RENK[Math.max(0, it.K.ci) % KARO_RENK.length], 8, 200, 0.4, 'streak', 0);
     YL.items.splice(YL.items.indexOf(it), 1); CK.bos = 0;
     const simdi = G.t; CK.akis = CK.sonT != null && simdi - CK.sonT < 1.3 ? CK.akis + 1 : 1; CK.sonT = simdi; if (CK.basT == null) CK.basT = simdi;
@@ -17425,7 +17445,9 @@ function goster(html, sinif, ad) {
   card.innerHTML = html;
   card.querySelectorAll('.dinle').forEach(b => b.onclick = e => { e.stopPropagation(); sesAc(); Konus.soyle(b.dataset.en, { hiz: 0.85 }); });
   tmBagla(card);
-  card.scrollTop = 0; ov.classList.add('show');
+  card.scrollTop = 0;
+  if (ov.classList.contains('show')) { card.style.animation = 'none'; void card.offsetWidth; card.style.animation = ''; }   // ekrandan ekrana geçişte kart yeniden süzülür
+  ov.classList.add('show');
 }
 function ekranlariKapat() { ov.classList.remove('show'); ekran = null; tutOpen = false; }
 function panelAcik() { return ov.classList.contains('show') && ekran && ekran !== 'tut' && ekran !== 'pause'; }
@@ -18127,7 +18149,8 @@ function tutFinish() {
    ===================================================================== */
 let last = 0;
 function frame(ts) {
-  const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0); last = ts;
+  const ham = last ? ts - last : 0, dt = Math.min(0.05, ham / 1000); last = ts;
+  if (ham) akicilikOlc(ham);
   try { update(dt); draw(); } catch (e) { console.error(e); }
   requestAnimationFrame(frame);
 }
