@@ -72,6 +72,15 @@
   .kural h2{margin:0 0 8px;font-size:22px;color:#1c4a70}
   .kural .orn{display:flex;gap:8px;margin:8px 0}
   .kural .orn>div{flex:1;border-radius:14px;padding:8px 10px;font-size:15px}
+  .par small,.sec small{display:block;font-size:12px;font-weight:600;opacity:.88;line-height:1.1;margin-top:1px}
+  .trust{background:#fff3c4;color:#5a3b00;border-radius:14px;padding:10px 12px;font-size:19px;font-weight:600;line-height:1.35;margin-bottom:8px;text-align:center}
+  .trust mark{background:#ffd23d;color:#3a2600;border-radius:8px;padding:0 5px;box-shadow:0 2px 0 #c98f00}
+  .trust .bayrak{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;color:#a4600a;margin-bottom:2px}
+  .eng{background:#e3f1ff;color:#0b2a45;border-radius:14px;padding:8px 10px;min-height:56px;margin-top:10px}
+  .eng .bayrak{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;color:#1c6fb8;margin-bottom:2px;text-align:center}
+  .trpar{border:0;border-radius:14px;padding:8px 12px;margin:4px 3px;font:700 18px Fredoka,sans-serif;color:#5a3b00;background:#ffe7a3;box-shadow:0 3px 0 #c98f00;cursor:pointer;position:relative}
+  .trpar.kul{background:#e8e2d2;color:#a99d84;box-shadow:none}
+  .trpar .no{position:absolute;top:-9px;right:-6px;background:#1c6fb8;color:#fff;border-radius:50%;width:22px;height:22px;font-size:13px;line-height:22px;text-align:center}
   .salla{animation:salla .4s}
   @keyframes salla{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
   .sonuc{text-align:center}
@@ -94,10 +103,10 @@
 <div class="sayfa" id="ana">
   <h1>CÜMLE<br>MÜHENDİSİ</h1>
   <div class="alt">İngilizce cümle mantığını oynayarak öğren</div>
-  <div class="ozet">Türkçe kurup kelime kelime çevirme. <b>Önce kısa bir çekirdek</b> kur (I work), sonra <b>parça parça</b> genişlet. İngilizcede ana fikir başta: <b>Özne + Eylem</b>, detaylar arkadan gelir.</div>
+  <div class="ozet">🇹🇷 → 🇬🇧 <b>Türkçe cümleni İngilizceye böyle kur:</b><br>1) Önce <b>ÖZNE</b> (Ben → I)<br>2) Sonra Türkçenin <b>EN SONUNDAKİ</b> yüklem (çalışıyorum → work)<br>3) Kalanları Türkçede <b>sondan başa</b> doğru ekle.<br><small>Kız kardeşim | her hafta sonu | arkadaşlarıyla | sinemaya | <b>gider</b> → My sister <b>goes</b> to the cinema with her friends every weekend.</small></div>
   <button class="kart k1" data-mod="durum"><span class="ik">📷</span><span><b>Fotoğraf mı, Video mu?</b><small>Durum cümlesi mi, eylem cümlesi mi? Hatalıyı yakala.</small></span><span class="yil" id="y-durum"></span></button>
-  <button class="kart k2" data-mod="genislet"><span class="ik">🧱</span><span><b>Çekirdekten Genişlet</b><small>"I work" → "I usually work as a teacher in Istanbul…"</small></span><span class="yil" id="y-genislet"></span></button>
-  <button class="kart k3" data-mod="sondan"><span class="ik">🔁</span><span><b>Sondan Çöz</b><small>Önce özne, sonra sondan başa: Türkçesini kur.</small></span><span class="yil" id="y-sondan"></span></button>
+  <button class="kart k2" data-mod="genislet"><span class="ik">🧱</span><span><b>Çekirdekten Genişlet</b><small>Türkçe cümle büyüyor, sen İngilizcesine ekliyorsun.</small></span><span class="yil" id="y-genislet"></span></button>
+  <button class="kart k3" data-mod="sondan"><span class="ik">🔁</span><span><b>Türkçeden Kur</b><small>Türkçe cümleyi oku, İngilizcesini kur: önce özne, sonra sondan başa.</small></span><span class="yil" id="y-sondan"></span></button>
   <button class="kart k4" data-mod="final"><span class="ik">☕</span><span><b>Final: I drink coffee</b><small>Kendi cümleni kur, oyun hatanı açıklasın.</small></span><span class="yil" id="y-final"></span></button>
   <div class="alt" style="margin-top:auto">Toplam: <b id="toplam-jet" style="color:var(--altin)">0</b> 🪙</div>
 </div>
@@ -118,7 +127,7 @@
    MASTERCLASS Cümle Analizi" videosunun öğrettiklerinin oyunu (içerik kullanıcının gönderdiği video özetinden).
    1) Durum (fotoğraf: am/is/are, gerçek fiil yok) ↔ Eylem (video: gerçek fiil, am/is/are yok) ayrımı + hatalı cümleyi yakalama
    2) Çekirdekten genişletme: videodaki "I work" ve "I sent an email" dizileri; her adım doğru parça + doğru yer
-   3) Sondan çöz: Türkçesi önce özne, sonra sondan başa
+   3) Türkçeden kur: Türkçe cümleden İngilizce sıra = önce özne, sonra Türkçenin sonundan başa
    4) Final görevi: "I drink coffee" serbest genişletme
    Kelime sırası kuralı: her parçanın bir sıra değeri var (özne < sıklık < fiil < tanımlık < sıfat < nesne < rol < yön < birliktelik
    < konu < yer < zaman < vurgu < amaç < sebep). Doğru yuva = kendinden küçük değerli parçaların hemen arkası.
@@ -173,39 +182,50 @@ const DURUM_CUMLE = [
   ['They tired.', 'h', 'Durum cümlesi: are eksik.', 'They are tired.']
 ];
 
-/* ---------------- 2) Çekirdekten genişlet (videodaki diziler + aynı kurallarla iki dizi) ---------------- */
-// adım: { rol, ad (gösterilecek görev), dogru: metin, yanlis: [[metin, neden]] }
+/* Türkçe karşılıklar (Türkçe → İngilizce yönü için) */
+const DURUM_TR = {
+  'I am a teacher.': 'Öğretmenim.', 'She is happy.': 'O mutlu.', 'We are at home.': 'Evdeyiz.', 'They are very tired.': 'Onlar çok yorgun.',
+  'My brother is in London.': "Erkek kardeşim Londra'da.", 'The coffee is hot.': 'Kahve sıcak.', 'You are my best friend.': 'Sen benim en iyi arkadaşımsın.',
+  'It is cold today.': 'Bugün hava soğuk.', 'I work every day.': 'Her gün çalışırım.', 'She drinks coffee.': 'O kahve içer.', 'We play football.': 'Futbol oynarız.',
+  'They visit their grandparents.': 'Büyükanne ve büyükbabalarını ziyaret ederler.', 'My sister goes to the cinema.': 'Kız kardeşim sinemaya gider.',
+  'He speaks English very well.': 'O çok iyi İngilizce konuşur.', 'I usually wake up early.': 'Genellikle erken kalkarım.', "Tom didn't come to the party.": 'Tom partiye gelmedi.',
+  'I am work every day.': 'Her gün çalışırım.', 'We are play football.': 'Futbol oynarız.', 'She is drinks coffee.': 'O kahve içer.', 'He is go to school.': 'O okula gider.',
+  'I happy.': 'Mutluyum.', 'She very tired.': 'O çok yorgun.', 'We at home.': 'Evdeyiz.', 'They tired.': 'Onlar yorgun.'
+};
+
+/* ---------------- 2) Çekirdekten genişlet: Türkçe cümle büyür, oyuncu İngilizcesine ekler ---------------- */
+// cekirdek: [İngilizce, rol, Türkçe]; adım: trt = Türkçe cümlenin yeni hâli, trc = yeni eklenen Türkçe parça (trt içinde birebir geçer)
 const DIZILER = [
-  { cekirdek: [['I', 'ozne'], ['work', 'fiil']], tr: 'Bu günlerde, özellikle hafta içi, İstanbul\'da genellikle öğretmen olarak çalışıyorum çünkü online kurslarımı hazırlıyorum.',
+  { cekirdek: [['I', 'ozne', 'ben'], ['work', 'fiil', 'çalışıyorum']], trCekirdek: 'Çalışıyorum.',
     adim: [
-      { rol: 'rol', ad: 'Ne olarak çalışıyorsun? (rol)', dogru: 'as a teacher', yanlis: [['like a teacher', '"like" benzerlik anlatır (öğretmen gibi). Meslek / rol için "as".'], ['for a teacher', '"for a teacher" bir öğretmen İÇİN çalışmak demek. Rol için "as".']] },
-      { rol: 'yer', ad: 'Nerede? (konum)', dogru: 'in Istanbul', yanlis: [['at Istanbul', 'Şehir ve ülke için "in" kullanılır: in Istanbul.'], ['to Istanbul', '"to" yönelme (-e) anlatır. Çalışmak durağan: -de → in.']] },
-      { rol: 'zaman', ad: 'Ne zaman? (zaman)', dogru: 'these days', yanlis: [['in these days', '"these days" edatsız kullanılır.']] },
-      { rol: 'siklik', ad: 'Ne sıklıkla? (sıklık zarfı)', dogru: 'usually', yanlis: [['am usually', 'Eylem cümlesine am/is/are girmez: "I am usually work" yanlış.']] },
-      { rol: 'vurgu', ad: 'Virgülle vurgu ekle', dogru: ', especially on weekdays', yanlis: [[', especially in weekdays', 'Günler için "on": on Monday, on weekdays.']] },
-      { rol: 'sebep', ad: 'Neden? (because ile ikinci cümle)', dogru: 'because I am building my online courses', yanlis: [['because of I am building my online courses', '"because of" arkasına isim gelir (because of the rain). Cümle için "because".'], ['because I building my online courses', 'Şimdiki zaman: am + fiil-ing. "am" eksik.']] }
+      { rol: 'rol', trc: 'Öğretmen olarak', trt: 'Öğretmen olarak çalışıyorum.', dogru: 'as a teacher', yanlis: [['like a teacher', '"like" benzerlik anlatır (öğretmen gibi). "olarak" = as.'], ['for a teacher', '"for a teacher" bir öğretmen İÇİN çalışmak demek. "olarak" = as.']] },
+      { rol: 'yer', trc: "İstanbul'da", trk: "İstanbul'da", trt: "İstanbul'da öğretmen olarak çalışıyorum.", dogru: 'in Istanbul', yanlis: [['at Istanbul', 'Şehir ve ülke için "in": in Istanbul.'], ['to Istanbul', '"to" = -e (yönelme). "-de" burada in.']] },
+      { rol: 'zaman', trc: 'Bu günlerde', trt: "Bu günlerde İstanbul'da öğretmen olarak çalışıyorum.", dogru: 'these days', yanlis: [['in these days', '"these days" edatsız kullanılır.']] },
+      { rol: 'siklik', trc: 'genellikle', trt: "Bu günlerde İstanbul'da genellikle öğretmen olarak çalışıyorum.", dogru: 'usually', yanlis: [['am usually', 'Eylem cümlesine am/is/are girmez: "I am usually work" yanlış.']] },
+      { rol: 'vurgu', trc: 'özellikle hafta içi', trt: "Bu günlerde, özellikle hafta içi, İstanbul'da genellikle öğretmen olarak çalışıyorum.", dogru: ', especially on weekdays', yanlis: [[', especially in weekdays', 'Günler için "on": on Monday, on weekdays.']] },
+      { rol: 'sebep', trc: 'çünkü online kurslarımı hazırlıyorum', trt: "Bu günlerde, özellikle hafta içi, İstanbul'da genellikle öğretmen olarak çalışıyorum çünkü online kurslarımı hazırlıyorum.", dogru: 'because I am building my online courses', yanlis: [['because of I am building my online courses', '"because of" arkasına isim gelir (because of the rain). Cümle için "because".'], ['because I building my online courses', 'Şimdiki zaman: am + fiil-ing. "am" eksik.']] }
     ] },
-  { cekirdek: [['I', 'ozne'], ['sent', 'fiil'], ['an', 'tanim'], ['email', 'nesne']], tr: 'Hatayı düzeltmek için dün gece ofisten müşteriye yeni fiyatlar hakkında önemli bir e-posta gönderdim.',
+  { cekirdek: [['I', 'ozne', 'ben'], ['sent', 'fiil', 'gönderdim'], ['an', 'tanim', 'bir'], ['email', 'nesne', 'e-posta']], trCekirdek: 'Bir e-posta gönderdim.',
     adim: [
-      { rol: 'sifat', ad: 'E-posta nasıldı? (sıfat)', dogru: 'important', yanlis: [['importantly', '"-ly" ile biten kelime zarftır; ismin önüne sıfat gelir: important.']] },
-      { rol: 'yon', ad: 'Kime? (yönelme)', dogru: 'to the customer', yanlis: [['at the customer', 'Birine bir şey göndermek: send something TO someone.']] },
-      { rol: 'konu', ad: 'Ne hakkında? (konu)', dogru: 'about the new prices', yanlis: [['of the new prices', '"hakkında" = about.']] },
-      { rol: 'yer', ad: 'Nereden? (yer)', dogru: 'from the office', yanlis: [['to the office', '"to" -e anlatır. E-posta ofisTEN gönderildi → from.']] },
-      { rol: 'zaman', ad: 'Ne zaman? (zaman)', dogru: 'last night', yanlis: [['in last night', '"last" ile başlayan zamanlarda edat kullanılmaz: last night, last week.']] },
-      { rol: 'amac', ad: 'Niçin? (amaç: to + fiil)', dogru: 'to fix the mistake', yanlis: [['for fix the mistake', 'Amaç fiille anlatılırken "to + fiil": to fix.']] }
+      { rol: 'sifat', trc: 'Önemli', trt: 'Önemli bir e-posta gönderdim.', dogru: 'important', yanlis: [['importantly', '"-ly" ile biten kelime zarftır; ismin önüne sıfat gelir: important.']] },
+      { rol: 'yon', trc: 'Müşteriye', trt: 'Müşteriye önemli bir e-posta gönderdim.', dogru: 'to the customer', yanlis: [['at the customer', '"-e" göndermek: send something TO someone.']] },
+      { rol: 'konu', trc: 'yeni fiyatlar hakkında', trt: 'Müşteriye yeni fiyatlar hakkında önemli bir e-posta gönderdim.', dogru: 'about the new prices', yanlis: [['of the new prices', '"hakkında" = about.']] },
+      { rol: 'yer', trc: 'Ofisten', trt: 'Ofisten müşteriye yeni fiyatlar hakkında önemli bir e-posta gönderdim.', dogru: 'from the office', yanlis: [['to the office', '"to" = -e. "-den" = from.']] },
+      { rol: 'zaman', trc: 'Dün gece', trt: 'Dün gece ofisten müşteriye yeni fiyatlar hakkında önemli bir e-posta gönderdim.', dogru: 'last night', yanlis: [['in last night', '"last" ile başlayan zamanlarda edat kullanılmaz: last night, last week.']] },
+      { rol: 'amac', trc: 'Hatayı düzeltmek için', trt: 'Hatayı düzeltmek için dün gece ofisten müşteriye yeni fiyatlar hakkında önemli bir e-posta gönderdim.', dogru: 'to fix the mistake', yanlis: [['for fix the mistake', '"-mek için" = to + fiil: to fix.']] }
     ] },
-  { cekirdek: [['My sister', 'ozne'], ['goes', 'fiil']], tr: 'Kız kardeşim film sevdiği için her hafta sonu arkadaşlarıyla sinemaya gider.',
+  { cekirdek: [['My sister', 'ozne', 'kız kardeşim'], ['goes', 'fiil', 'gider']], trCekirdek: 'Kız kardeşim gider.',
     adim: [
-      { rol: 'yon', ad: 'Nereye? (yönelme)', dogru: 'to the cinema', yanlis: [['the cinema', '"go" ile yer belirtirken "to" gerekir: go to the cinema.'], ['in the cinema', '"in" içinde olmayı anlatır; gitmek yönelme: to.']] },
-      { rol: 'ile', ad: 'Kiminle?', dogru: 'with her friends', yanlis: [['by her friends', '"birlikte" = with.']] },
-      { rol: 'zaman', ad: 'Ne zaman?', dogru: 'every weekend', yanlis: [['in every weekend', '"every" ile başlayan zamanlarda edat kullanılmaz.']] },
-      { rol: 'sebep', ad: 'Neden?', dogru: 'because she loves films', yanlis: [['because she love films', 'She / he / it ile geniş zamanda fiil -s alır: loves.']] }
+      { rol: 'yon', trc: 'sinemaya', trt: 'Kız kardeşim sinemaya gider.', dogru: 'to the cinema', yanlis: [['the cinema', '"-e" gitmek: go TO. "to" eksik.'], ['in the cinema', '"in" = -de. "-e" = to.']] },
+      { rol: 'ile', trc: 'arkadaşlarıyla', trt: 'Kız kardeşim arkadaşlarıyla sinemaya gider.', dogru: 'with her friends', yanlis: [['by her friends', '"-le / birlikte" = with.']] },
+      { rol: 'zaman', trc: 'her hafta sonu', trt: 'Kız kardeşim her hafta sonu arkadaşlarıyla sinemaya gider.', dogru: 'every weekend', yanlis: [['in every weekend', '"every" ile başlayan zamanlarda edat kullanılmaz.']] },
+      { rol: 'sebep', trc: 'çünkü filmleri çok sever', trt: 'Kız kardeşim her hafta sonu arkadaşlarıyla sinemaya gider çünkü filmleri çok sever.', dogru: 'because she loves films', yanlis: [['because she love films', 'She / he / it ile geniş zamanda fiil -s alır: loves.']] }
     ] },
-  { cekirdek: [['Tom', 'ozne'], ["didn't come", 'fiil']], tr: 'Tom geçen cumartesi çok yorgun olduğu için doğum günü partisine gelmedi.',
+  { cekirdek: [['Tom', 'ozne', 'Tom'], ["didn't come", 'fiil', 'gelmedi']], trCekirdek: 'Tom gelmedi.',
     adim: [
-      { rol: 'yon', ad: 'Nereye?', dogru: 'to the birthday party', yanlis: [['the birthday party', '"come" ile yer belirtirken "to" gerekir.']] },
-      { rol: 'zaman', ad: 'Ne zaman?', dogru: 'last Saturday', yanlis: [['on last Saturday', '"last" ile başlayan zamanlarda edat kullanılmaz.']] },
-      { rol: 'sebep', ad: 'Neden?', dogru: 'because he was very tired', yanlis: [['because he very tired', 'Yorgun olmak bir DURUM: fiil yok, "was" gerekir.'], ['because of he was very tired', '"because of" arkasına isim gelir. Cümle için "because".']] }
+      { rol: 'yon', trc: 'doğum günü partisine', trt: 'Tom doğum günü partisine gelmedi.', dogru: 'to the birthday party', yanlis: [['the birthday party', '"-e" gelmek: come TO. "to" eksik.']] },
+      { rol: 'zaman', trc: 'geçen cumartesi', trt: 'Tom geçen cumartesi doğum günü partisine gelmedi.', dogru: 'last Saturday', yanlis: [['on last Saturday', '"last" ile başlayan zamanlarda edat kullanılmaz.']] },
+      { rol: 'sebep', trc: 'çünkü çok yorgundu', trt: 'Tom geçen cumartesi doğum günü partisine gelmedi çünkü çok yorgundu.', dogru: 'because he was very tired', yanlis: [['because he very tired', 'Yorgun olmak bir DURUM: fiil yok, "was" gerekir.'], ['because of he was very tired', '"because of" arkasına isim gelir. Cümle için "because".']] }
     ] }
 ];
 
@@ -219,18 +239,24 @@ const SONDAN = [
   [['Drivers', 'Sürücüler'], ['must be very careful', 'çok dikkatli olmalı'], ['while driving on icy roads', 'buzlu yollarda araba sürerken'], ['to avoid serious accidents', 'ciddi kazalardan kaçınmak için']]
 ];
 
-/* ---------------- 4) Final: I drink coffee ---------------- */
-const FINAL_CEKIRDEK = [['I', 'ozne'], ['drink', 'fiil'], ['coffee', 'nesne']];
+/* ---------------- 4) Final: I drink coffee (her seçeneğin Türkçesi; Türkçe cümle de birlikte büyür) ---------------- */
+const FINAL_CEKIRDEK = [['I', 'ozne', 'ben'], ['drink', 'fiil', 'içerim'], ['coffee', 'nesne', 'kahve']];
 const FINAL_HAVUZ = [
-  ['siklik', [['usually', 1], ['always', 1], ['am usually', 'Eylem cümlesine am/is/are girmez: "I am usually drink" olmaz.']]],
-  ['sifat', [['hot', 1], ['hotly', '"-ly" zarftır; ismin önüne sıfat gelir: hot coffee.']]],
-  ['ile', [['with my mother', 1], ['by my mother', '"birlikte" = with.']]],
-  ['yer', [['at home', 1], ['in the kitchen', 1], ['in home', '"evde" kalıbı: at home.']]],
-  ['zaman', [['every morning', 1], ['in every morning', '"every" ile edat kullanılmaz.']]],
-  ['vurgu', [[', especially on Mondays', 1], [', especially in Mondays', 'Günler için "on".']]],
-  ['amac', [['to wake up', 1], ['for wake up', 'Amaç: to + fiil → to wake up.']]],
-  ['sebep', [['because I am sleepy', 1], ['because I sleepy', 'Uykulu olmak DURUM: "am" gerekir.'], ['because of I am sleepy', '"because of" arkasına isim gelir.']]]
+  ['siklik', [['usually', 1, 'genellikle'], ['always', 1, 'her zaman'], ['am usually', 'Eylem cümlesine am/is/are girmez: "I am usually drink" olmaz.', 'genellikle']]],
+  ['sifat', [['hot', 1, 'sıcak'], ['hotly', '"-ly" zarftır; ismin önüne sıfat gelir: hot coffee.', 'sıcak']]],
+  ['ile', [['with my mother', 1, 'annemle'], ['by my mother', '"-le / birlikte" = with.', 'annemle']]],
+  ['yer', [['at home', 1, 'evde'], ['in the kitchen', 1, 'mutfakta'], ['in home', '"evde" kalıbı: at home.', 'evde']]],
+  ['zaman', [['every morning', 1, 'her sabah'], ['in every morning', '"every" ile edat kullanılmaz.', 'her sabah']]],
+  ['vurgu', [[', especially on Mondays', 1, 'özellikle pazartesileri'], [', especially in Mondays', 'Günler için "on".', 'özellikle pazartesileri']]],
+  ['amac', [['to wake up', 1, 'uyanmak için'], ['for wake up', '"-mek için" = to + fiil → to wake up.', 'uyanmak için']]],
+  ['sebep', [['because I am sleepy', 1, 'çünkü uykuluyum'], ['because I sleepy', 'Uykulu olmak DURUM: "am" gerekir.', 'çünkü uykuluyum'], ['because of I am sleepy', '"because of" arkasına isim gelir.', 'çünkü uykuluyum']]]
 ];
+// Türkçe cümlede parçaların doğal sırası (yüklem sonda)
+const TR_SIRA = ['ozne', 'zaman', 'vurgu', 'yer', 'ile', 'amac', 'siklik', 'sifat', 'nesne', 'fiil', 'sebep'];
+function trCumle(p) {
+  const s = p.slice().sort((a, b) => TR_SIRA.indexOf(a.rol) - TR_SIRA.indexOf(b.rol)).map(x => x.rol === 'vurgu' ? ', ' + x.tr + ',' : x.tr).join(' ').replace(/ ,/g, ',');
+  return s.charAt(0).toUpperCase() + s.slice(1) + '.';
+}
 
 /* ---------------- ortak ---------------- */
 const $ = id => document.getElementById(id);
@@ -325,57 +351,63 @@ function durumBasla() {
 function durumSoru() {
   if (O.adim >= D1.length) { bitir(true); return; }
   const [c] = D1[O.adim];
-  $('o-icerik').innerHTML = `<div class="kutu" id="k1"><div class="etiket">Bu cümle hangisi? · ${O.adim + 1}/${D1.length}</div><div class="buyuk">${esc(c)}</div></div>
-    <div class="tuslar"><button class="tus t-durum" data-c="d"><span>📷</span>DURUM</button><button class="tus t-eylem" data-c="e"><span>🎬</span>EYLEM</button><button class="tus t-hata" data-c="h"><span>⚠️</span>HATALI</button></div>`;
+  $('o-icerik').innerHTML = `<div class="kutu" id="k1"><div class="etiket">${O.adim + 1}/${D1.length} · Türkçe cümle İngilizceye böyle kurulmuş. Hangisi?</div>
+    <div class="trust"><span class="bayrak">🇹🇷 TÜRKÇE</span>${esc(DURUM_TR[c] || '')}</div>
+    <div class="buyuk" style="min-height:80px;padding:8px 4px"><span><span style="display:block;font-size:12px;letter-spacing:.08em;color:#1c6fb8">🇬🇧 İNGİLİZCE</span>${esc(c)}</span></div></div>
+    <div class="tuslar"><button class="tus t-durum" data-c="d"><span>📷</span>DURUM</button><button class="tus t-eylem" data-c="e"><span>🎬</span>EYLEM</button><button class="tus t-hata" data-c="h"><span>⚠️</span>HATALI</button></div>
+    <div class="ipucu" style="color:#cfefff">Türkçede yüklem bir <b>hareket</b> mi (çalışırım, içer) → EYLEM, yoksa <b>-im / -dir</b> eki mi (öğretmenim, yorgun) → DURUM (am/is/are)?</div>`;
   document.querySelectorAll('.tus').forEach(b => b.onclick = () => durumCevap(b.dataset.c));
 }
 function durumCevap(c) {
   if (O.bekle) return;
-  const [cumle, tur, neden, duzgun] = D1[O.adim], ad = { d: '📷 DURUM', e: '🎬 EYLEM', h: '⚠️ HATALI' };
+  const [cumle, tur, neden, duzgun] = D1[O.adim], ad = { d: '📷 DURUM', e: '🎬 EYLEM', h: '⚠️ HATALI' }, tr = `<p>🇹🇷 <b>${esc(DURUM_TR[cumle] || '')}</b></p>`;
   if (c === tur) {
     dogru(); O.adim++; hud();
-    if (tur === 'h') { bildir(true, 'Yakaladın! ⚠️', `<p>${esc(neden)}</p><div class="duz">✔ ${esc(duzgun)}</div>`, durumSoru); return; }
+    if (tur === 'h') { bildir(true, 'Yakaladın! ⚠️', `${tr}<p>${esc(neden)}</p><div class="duz">✔ ${esc(duzgun)}</div>`, durumSoru); return; }
     setTimeout(durumSoru, 280); return;   // akıcı: doğru cevapta hemen sıradaki
   }
   yanlis($('k1'));
   O.adim++;
-  bildir(false, 'Bu cümle: ' + ad[tur], `<p>${esc(neden)}</p>${duzgun ? `<div class="duz">✔ ${esc(duzgun)}</div>` : ''}`, durumSoru);
+  bildir(false, 'Bu cümle: ' + ad[tur], `${tr}<p>${esc(neden)}</p>${duzgun ? `<div class="duz">✔ ${esc(duzgun)}</div>` : ''}`, durumSoru);
 }
 
-/* ---------------- 2) Çekirdekten genişlet ---------------- */
-// parça listesi: [{ m: metin, rol, yeni }]
+/* ---------------- 2) Çekirdekten genişlet: Türkçe cümle büyür, oyuncu İngilizcesine ekler ---------------- */
+// parça listesi: [{ m: İngilizce, rol, tr: Türkçe, yeni }]
 const G2 = { dizi: 0, parca: [], adim: 0, secili: null, gecmis: [] };
 function parcaHtml(p, yuvalar) {
   let h = '';
   const n = p.length;
   for (let i = 0; i <= n; i++) {
     if (yuvalar) h += `<span class="yuva" data-i="${i}">+</span>`;
-    if (i < n) { const r = ROL[p[i].rol]; h += `<span class="par ${p[i].yeni ? '' : 'eski'}" style="background:${r.r}">${esc(p[i].m)}</span>`; }
+    if (i < n) { const r = ROL[p[i].rol]; h += `<span class="par ${p[i].yeni ? '' : 'eski'}" style="background:${r.r}">${esc(p[i].m)}${p[i].tr ? `<small>${esc(p[i].tr)}</small>` : ''}</span>`; }
   }
   return h;
 }
 const metin = p => p.map(x => x.m).join(' ').replace(/ ,/g, ',') + '.';
 // doğru yuva: kendinden küçük sıra değerli parçaların sayısı (parçalar sıralı)
 const dogruYuva = (p, rol) => p.filter(x => ROL[x.rol].s < ROL[rol].s).length;
+// Türkçe cümle, yeni parça vurgulu
+const trVurgu = (trt, trc) => { const i = trt.indexOf(trc); return i < 0 ? esc(trt) : esc(trt.slice(0, i)) + '<mark>' + esc(trc) + '</mark>' + esc(trt.slice(i + trc.length)); };
 function genisletBasla() {
   $('o-baslik').textContent = '🧱 Çekirdekten Genişlet';
   O.toplam = DIZILER.reduce((a, d) => a + d.adim.length, 0); G2.dizi = 0;
-  kuralGoster(`<h2>Uzun cümle tek blokta kurulmaz</h2>
-    Önce <b>kısa bir çekirdek</b> (I work), sonra her adımda <b>bir parça</b>: rol, yer, zaman, sıklık, vurgu, sebep…<br><br>
-    Her adımda: <b>1)</b> doğru parçayı seç, <b>2)</b> cümlede doğru yere (<b style="color:#1c9ad6">+</b>) koy.<br><br>
-    <i>${esc(GENEL)}</i>`, () => diziBasla());
+  kuralGoster(`<h2>Türkçe cümle büyüyor, sen İngilizcesini kuruyorsun</h2>
+    Önce <b>çekirdek</b>: <i>Çalışıyorum → I work</i>. Türkçede her adımda <mark style="background:#ffd23d;border-radius:6px;padding:0 4px">sarı</mark> bir parça eklenecek.<br><br>
+    <b>1)</b> O parçanın İngilizcesini seç, <b>2)</b> İngilizce cümlede doğru yere (<b style="color:#1c9ad6">+</b>) koy.<br><br>
+    Dikkat: Türkçede <b>başa</b> eklenen parça, İngilizcede genelde <b>sona</b> gider. <i>Bu günlerde</i> İstanbul'da çalışıyorum → I work in Istanbul <i>these days</i>.`, () => diziBasla());
 }
 function diziBasla() {
   const d = DIZILER[G2.dizi];
-  G2.parca = d.cekirdek.map(([m, rol]) => ({ m, rol })); G2.adim = 0; G2.secili = null; G2.gecmis = [metin(G2.parca)];
+  G2.parca = d.cekirdek.map(([m, rol, tr]) => ({ m, rol, tr })); G2.adim = 0; G2.secili = null; G2.gecmis = [[d.trCekirdek, metin(G2.parca)]];
   genisletCiz();
 }
 function genisletCiz() {
   const d = DIZILER[G2.dizi], a = d.adim[G2.adim], r = ROL[a.rol];
-  const secenek = G2.karisik && G2.karisikAdim === G2.adim ? G2.karisik : (G2.karisik = karistir([[a.dogru, 1], ...a.yanlis]), G2.karisikAdim = G2.adim, G2.karisik);
+  const secenek = G2.karisik && G2.karisikAdim === G2.adim && G2.karisikDizi === G2.dizi ? G2.karisik : (G2.karisik = karistir([[a.dogru, 1], ...a.yanlis]), G2.karisikAdim = G2.adim, G2.karisikDizi = G2.dizi, G2.karisik);
   $('o-icerik').innerHTML = `<div class="kutu" id="k2"><div class="etiket">Dizi ${G2.dizi + 1}/${DIZILER.length} · Adım ${G2.adim + 1}/${d.adim.length}</div>
-    <div class="cumle" id="cumle">${parcaHtml(G2.parca, !!G2.secili)}</div>
-    <div class="ipucu">${G2.secili ? 'Şimdi parçayı koyacağın yere (<b style="color:#1c9ad6">+</b>) dokun' : `<span class="rol" style="background:${r.r}">${r.ad}</span> ${esc(a.ad)}`}</div></div>
+    <div class="trust"><span class="bayrak">🇹🇷 TÜRKÇE CÜMLEN</span>${trVurgu(a.trt, a.trc)}</div>
+    <div class="eng"><span class="bayrak">🇬🇧 İNGİLİZCESİ</span><div class="cumle" id="cumle" style="min-height:44px">${parcaHtml(G2.parca, !!G2.secili)}</div></div>
+    <div class="ipucu">${G2.secili ? `<b>${esc(G2.secili.m)}</b> İngilizce cümlede nereye? (<b style="color:#1c9ad6">+</b>)` : `<span class="rol" style="background:${r.r}">${r.ad}</span> <mark style="background:#ffd23d;border-radius:6px;padding:0 4px">${esc(a.trc)}</mark> İngilizcede ne?`}</div></div>
     <div class="secenek">${secenek.map(([m, v], i) => `<button class="sec ${G2.secili && G2.secili.i === i ? 'secili' : ''}" data-i="${i}" style="background:${r.r}">${esc(m)}</button>`).join('')}</div>`;
   document.querySelectorAll('.sec').forEach(b => b.onclick = () => genisletSec(+b.dataset.i));
   document.querySelectorAll('.yuva').forEach(b => b.onclick = () => genisletKoy(+b.dataset.i));
@@ -394,76 +426,83 @@ function genisletKoy(i) {
     bildir(false, 'Yeri yanlış', `<p>${esc(ROL[a.rol].k || GENEL)}</p>`, genisletCiz); return;
   }
   G2.parca.forEach(p => p.yeni = false);
-  G2.parca.splice(i, 0, { m: G2.secili.m, rol: a.rol, yeni: true }); G2.secili = null;
-  G2.gecmis.push(metin(G2.parca));
+  G2.parca.splice(i, 0, { m: G2.secili.m, rol: a.rol, tr: a.trk || (a.trc.charAt(0).toLocaleLowerCase('tr') + a.trc.slice(1)), yeni: true }); G2.secili = null;
+  G2.gecmis.push([a.trt, metin(G2.parca)]);
   dogru(); O.adim++; G2.adim++; hud();
   if (G2.adim >= DIZILER[G2.dizi].adim.length) { genisletCiz2(); return; }
   genisletCiz();
 }
-// dizi bitti: cümle nasıl büyüdü + Türkçesi
+// dizi bitti: Türkçe ↔ İngilizce nasıl büyüdü
 function genisletCiz2() {
-  const d = DIZILER[G2.dizi];
-  $('o-icerik').innerHTML = `<div class="kutu"><div class="etiket">Cümle hazır! 🎉</div><div class="cumle">${parcaHtml(G2.parca.map(p => ({ ...p, yeni: false })), false)}</div>
-    <div class="tr">${esc(d.tr)}</div>
-    <div class="gecmis"><b>Nasıl büyüdü:</b>${G2.gecmis.map((m, i) => `<div><b>${i ? i + '.' : 'Çekirdek:'}</b> ${esc(m)}</div>`).join('')}</div>
+  const d = DIZILER[G2.dizi], son = d.adim[d.adim.length - 1].trt;
+  $('o-icerik').innerHTML = `<div class="kutu"><div class="etiket">Cümle hazır! 🎉</div>
+    <div class="trust"><span class="bayrak">🇹🇷 TÜRKÇE</span>${esc(son)}</div>
+    <div class="eng"><span class="bayrak">🇬🇧 İNGİLİZCE</span><div class="cumle">${parcaHtml(G2.parca.map(p => ({ ...p, yeni: false })), false)}</div></div>
+    <div class="ipucu">Türkçede yüklem (<b>${esc(G2.parca.find(p => p.rol === 'fiil').tr)}</b>) en sonda, İngilizcede özneden hemen sonra.</div>
+    <div class="gecmis"><b>Nasıl büyüdü:</b>${G2.gecmis.map(([t, m], i) => `<div><b>${i ? i + '.' : 'Çekirdek:'}</b> ${esc(t)}<br>→ ${esc(m)}</div>`).join('')}</div>
     <button class="buton" id="sonraki">${G2.dizi + 1 < DIZILER.length ? 'SIRADAKİ ÇEKİRDEK ▶' : 'BİTİR'}</button></div>`;
   ses('zafer');
   $('sonraki').onclick = () => { ses('tik'); G2.dizi++; if (G2.dizi >= DIZILER.length) bitir(true); else diziBasla(); };
 }
 
-/* ---------------- 3) Sondan çöz ---------------- */
-const G3 = { i: 0, liste: [], kul: [], sira: [] };
+/* ---------------- 3) Türkçeden kur: Türkçe cümle doğal sırasıyla; İngilizce sıra = özne, sonra Türkçenin sonundan başa ---------------- */
+// SONDAN verisi İngilizce sırada; Türkçe sırası = [0, n-1, n-2, …, 1]
+const G3 = { i: 0, liste: [], kul: [] };
 function sondanBasla() {
-  $('o-baslik').textContent = '🔁 Sondan Çöz';
+  $('o-baslik').textContent = '🔁 Türkçeden Kur';
   G3.liste = karistir(SONDAN).slice(0, 5); G3.i = 0; O.toplam = G3.liste.length;
-  kuralGoster(`<h2>Önce özne, sonra sondan başa</h2>
-    İngilizcede eylem özneden hemen sonra gelir; Türkçede yüklem sondadır.<br><br>
-    Uzun cümleyi Türkçeye çevirirken: <b>1)</b> önce <b>ÖZNEYİ</b> al, <b>2)</b> sonra <b>EN SONDAKİ</b> parçadan geriye doğru git.<br><br>
-    <i>My sister | goes | to the cinema | with her friends | every weekend</i><br>→ <b>Kız kardeşim</b> her hafta sonu arkadaşlarıyla sinemaya <b>gider</b>.`, sondanSoru);
+  kuralGoster(`<h2>Türkçe → İngilizce: önce özne, sonra sondan başa</h2>
+    Türkçede yüklem <b>en sonda</b>, İngilizcede özneden <b>hemen sonra</b>. Bu yüzden Türkçe cümleyi:<br>
+    <b>1)</b> önce <b>ÖZNEYİ</b> al,<br><b>2)</b> sonra <b>EN SONDAN</b> başlayıp geriye doğru oku.<br><br>
+    <div class="trust" style="font-size:16px"><b>Kız kardeşim</b> | her hafta sonu | arkadaşlarıyla | sinemaya | <b>gider</b></div>
+    → <b>My sister</b> <b>goes</b> to the cinema with her friends every weekend.<br><br>
+    Türkçe parçalara bu sırayla dokun; İngilizce cümle kendiliğinden kurulsun.`, sondanSoru);
 }
 function sondanSoru() {
   if (G3.i >= G3.liste.length) { bitir(true); return; }
-  const c = G3.liste[G3.i]; G3.kul = []; G3.sira = [0, ...c.map((_, i) => i).slice(1).reverse()];
-  sondanCiz();
+  G3.kul = []; sondanCiz();
 }
 function sondanCiz() {
-  const c = G3.liste[G3.i];
-  $('o-icerik').innerHTML = `<div class="kutu" id="k3"><div class="etiket">Cümle ${G3.i + 1}/${G3.liste.length} · Türkçesini kur</div>
-    <div class="ipucu" style="margin:0 0 8px">${G3.kul.length === 0 ? 'Önce <b>özneyi</b> seç' : 'Şimdi <b>sondan</b> başa doğru'}</div>
-    <div class="secenek" style="margin-top:0">${c.map(([en], i) => `<button class="sec ${G3.kul.includes(i) ? 'kul' : ''}" data-i="${i}" style="background:${i === 0 ? '#1c6fb8' : '#16758f'}">${esc(en)}</button>`).join('')}</div>
-    <div class="tr">${esc(G3.kul.map(i => c[i][1]).join(' '))}</div></div>`;
-  document.querySelectorAll('.sec').forEach(b => b.onclick = () => sondanSec(+b.dataset.i));
+  const c = G3.liste[G3.i], n = c.length, trSira = [0, ...c.map((_, i) => i).slice(1).reverse()];
+  const ipucu = G3.kul.length === 0 ? 'Önce <b>ÖZNEYİ</b> bul: kim?' : G3.kul.length === 1 ? 'Şimdi Türkçenin <b>EN SONUNDAKİ</b> yüklem' : G3.kul.length < n ? 'Devam: <b>sondan başa</b> doğru' : '';
+  $('o-icerik').innerHTML = `<div class="kutu" id="k3"><div class="etiket">Cümle ${G3.i + 1}/${G3.liste.length} · İngilizcesini kur</div>
+    <div class="trust" style="padding:8px 6px"><span class="bayrak">🇹🇷 TÜRKÇE CÜMLE</span>${trSira.map(k => `<button class="trpar ${G3.kul.includes(k) ? 'kul' : ''}" data-k="${k}">${esc(c[k][1])}${G3.kul.includes(k) ? `<span class="no">${G3.kul.indexOf(k) + 1}</span>` : ''}</button>`).join('')}</div>
+    <div class="ipucu" style="margin:4px 0">${ipucu}</div>
+    <div class="eng"><span class="bayrak">🇬🇧 İNGİLİZCESİ</span><div class="cumle" style="min-height:44px">${G3.kul.map((k, j) => `<span class="par ${j === G3.kul.length - 1 ? '' : 'eski'}" style="background:${k === 0 ? '#1c6fb8' : k === 1 ? '#e8661a' : '#16758f'}">${esc(c[k][0])}<small>${j + 1}. ${esc(c[k][1])}</small></span>`).join('')}</div></div></div>`;
+  document.querySelectorAll('.trpar').forEach(b => b.onclick = () => sondanSec(+b.dataset.k));
 }
-function sondanSec(i) {
-  if (O.bekle) return;
-  const c = G3.liste[G3.i], bekl = G3.sira[G3.kul.length];
-  if (i !== bekl) {
+function sondanSec(k) {
+  if (O.bekle || G3.kul.includes(k)) return;
+  const c = G3.liste[G3.i], bekl = G3.kul.length;   // İngilizce sıradaki parça = bekl
+  if (k !== bekl) {
     yanlis($('k3'));
-    bildir(false, 'Sıra bu değil', `<p>${G3.kul.length === 0 ? 'Önce <b>ÖZNE</b>: cümleyi kim yapıyor?' : 'Özneden sonra <b>en sondaki</b> parçadan geriye doğru git.'}</p><p>Sıradaki: <b>${esc(c[bekl][0])}</b> → <i>${esc(c[bekl][1])}</i></p>`, sondanCiz); return;
+    const neden = bekl === 0 ? 'Önce <b>ÖZNE</b>: cümleyi kim yapıyor?' : bekl === 1 ? 'Özneden hemen sonra <b>YÜKLEM</b> gelir: Türkçede o <b>en sonda</b>.' : 'Kalan parçalarda Türkçenin <b>sonundan</b> başa doğru git.';
+    bildir(false, 'Sıra bu değil', `<p>${neden}</p><p>Sıradaki: <b>${esc(c[bekl][1])}</b> → <i>${esc(c[bekl][0])}</i></p>`, sondanCiz); return;
   }
-  G3.kul.push(i); seri++; ses('iyi'); sondanCiz();
+  G3.kul.push(k); seri++; ses('iyi'); sondanCiz();
   if (G3.kul.length === c.length) {
-    const tr = G3.kul.map(k => c[k][1]).join(' ');
+    const tr = [0, ...c.map((_, i) => i).slice(1).reverse()].map(j => c[j][1]).join(' ');
     O.jet += 3; O.adim++; hud(); ucanYazi('+3 🪙');
-    bildir(true, 'Doğal Türkçe! ✔', `<p><i>${esc(c.map(x => x[0]).join(' '))}.</i></p><div class="duz">${esc(tr.charAt(0).toUpperCase() + tr.slice(1))}.</div>`, () => { G3.i++; sondanSoru(); });
+    bildir(true, 'İngilizcesi hazır! ✔', `<p>🇹🇷 ${esc(tr.charAt(0).toUpperCase() + tr.slice(1))}.</p><div class="duz">🇬🇧 ${esc(c.map(x => x[0]).join(' '))}.</div>`, () => { G3.i++; sondanSoru(); });
   }
 }
 
-/* ---------------- 4) Final: I drink coffee ---------------- */
+/* ---------------- 4) Final: I drink coffee (Türkçe cümle ve İngilizcesi birlikte büyür) ---------------- */
 const G4 = { parca: [], secili: null, kullanilan: {} };
 function finalBasla() {
   $('o-baslik').textContent = '☕ Final: I drink coffee';
-  G4.parca = FINAL_CEKIRDEK.map(([m, rol]) => ({ m, rol })); G4.secili = null; G4.kullanilan = {}; O.toplam = 6;
+  G4.parca = FINAL_CEKIRDEK.map(([m, rol, tr]) => ({ m, rol, tr })); G4.secili = null; G4.kullanilan = {}; O.toplam = 6;
   kuralGoster(`<h2>Videonun kapanış görevi</h2>
-    Çekirdek: <b>I drink coffee</b><br><br>
-    Kendi cümleni kur: sıklık, sıfat, kiminle, yer, zaman, vurgu, amaç ya da sebep ekle. Her gruptan <b>bir</b> parça seçebilirsin.<br><br>
+    Çekirdek: <b>Kahve içerim → I drink coffee</b><br><br>
+    Türkçe cümleni büyüt: her sabah, evde, annemle… Her parçanın Türkçesi altında yazıyor. Seçtiğin parçayı İngilizce cümlede doğru yere koy; Türkçe cümlen de üstte büyüsün.<br><br>
     Bazı parçalar <b>hatalı</b>: dikkat et! En az <b>6 parça</b> ekleyince cümlen tamam.`, finalCiz);
 }
 function finalCiz() {
   $('o-icerik').innerHTML = `<div class="kutu" id="k4"><div class="etiket">Senin cümlen · ${Object.keys(G4.kullanilan).length}/6 parça</div>
-    <div class="cumle" id="cumle">${parcaHtml(G4.parca, !!G4.secili)}</div>
-    <div class="ipucu">${G4.secili ? 'Parçayı koyacağın yere (<b style="color:#1c9ad6">+</b>) dokun' : 'Bir parça seç'}</div></div>
-    <div class="havuz">${FINAL_HAVUZ.map(([rol, sec], gi) => { const r = ROL[rol], bitti = G4.kullanilan[rol]; return `<div class="grup"><span class="rol" style="background:${r.r}">${r.ad}</span>${sec.map(([m], si) => `<button class="sec ${bitti ? 'kul' : ''} ${G4.secili && G4.secili.gi === gi && G4.secili.si === si ? 'secili' : ''}" data-g="${gi}" data-s="${si}" style="background:${r.r}">${esc(m)}</button>`).join('')}</div>`; }).join('')}</div>
+    <div class="trust"><span class="bayrak">🇹🇷 TÜRKÇE</span>${esc(trCumle(G4.parca))}</div>
+    <div class="eng"><span class="bayrak">🇬🇧 İNGİLİZCE</span><div class="cumle" id="cumle" style="min-height:44px">${parcaHtml(G4.parca, !!G4.secili)}</div></div>
+    <div class="ipucu">${G4.secili ? `<b>${esc(G4.secili.m)}</b> (${esc(G4.secili.tr)}) İngilizcede nereye? (<b style="color:#1c9ad6">+</b>)` : 'Aşağıdan bir parça seç'}</div></div>
+    <div class="havuz">${FINAL_HAVUZ.map(([rol, sec], gi) => { const r = ROL[rol], bitti = G4.kullanilan[rol]; return `<div class="grup"><span class="rol" style="background:${r.r}">${r.ad}</span>${sec.map(([m, , tr], si) => `<button class="sec ${bitti ? 'kul' : ''} ${G4.secili && G4.secili.gi === gi && G4.secili.si === si ? 'secili' : ''}" data-g="${gi}" data-s="${si}" style="background:${r.r}">${esc(m)}<small>${esc(tr)}</small></button>`).join('')}</div>`; }).join('')}</div>
     ${Object.keys(G4.kullanilan).length >= 6 ? '<button class="buton" id="tamam">CÜMLEM TAMAM ✔</button>' : ''}`;
   document.querySelectorAll('.havuz .sec').forEach(b => b.onclick = () => finalSec(+b.dataset.g, +b.dataset.s));
   document.querySelectorAll('.yuva').forEach(b => b.onclick = () => finalKoy(+b.dataset.i));
@@ -471,22 +510,23 @@ function finalCiz() {
 }
 function finalSec(gi, si) {
   if (O.bekle) return;
-  const [rol, sec] = FINAL_HAVUZ[gi], [m, v] = sec[si];
+  const [rol, sec] = FINAL_HAVUZ[gi], [m, v, tr] = sec[si];
   if (v !== 1) { yanlis($('k4')); G4.secili = null; bildir(false, 'Bu parça hatalı', `<p>${esc(v)}</p>`, finalCiz); return; }
-  ses('tik'); G4.secili = { gi, si, m, rol }; finalCiz();
+  ses('tik'); G4.secili = { gi, si, m, rol, tr }; finalCiz();
 }
 function finalKoy(i) {
   if (O.bekle || !G4.secili) return;
   const rol = G4.secili.rol, d = dogruYuva(G4.parca, rol);
   if (i !== d) { yanlis($('cumle')); bildir(false, 'Yeri yanlış', `<p>${esc(ROL[rol].k || GENEL)}</p>`, finalCiz); return; }
   G4.parca.forEach(p => p.yeni = false);
-  G4.parca.splice(i, 0, { m: G4.secili.m, rol, yeni: true }); G4.kullanilan[rol] = 1; G4.secili = null;
+  G4.parca.splice(i, 0, { m: G4.secili.m, rol, tr: G4.secili.tr, yeni: true }); G4.kullanilan[rol] = 1; G4.secili = null;
   dogru(); O.adim = Math.min(6, Object.keys(G4.kullanilan).length); hud(); finalCiz();
   if (Object.keys(G4.kullanilan).length === FINAL_HAVUZ.length) finalBitir();
 }
 function finalBitir() {
-  bitir(true, `<div class="etiket" style="margin-top:12px">Senin cümlen</div><div class="cumle">${parcaHtml(G4.parca.map(p => ({ ...p, yeni: false })), false)}</div>
-    <div class="ipucu">Yüksek sesle oku: önce <b>I drink</b> (ana fikir), sonra detaylar.</div>`);
+  bitir(true, `<div class="etiket" style="margin-top:12px">Senin cümlen</div><div class="trust">🇹🇷 ${esc(trCumle(G4.parca))}</div>
+    <div class="eng"><div class="cumle">${parcaHtml(G4.parca.map(p => ({ ...p, yeni: false })), false)}</div></div>
+    <div class="ipucu">Türkçede <b>içerim</b> en sonda; İngilizcede <b>I drink</b> başta (ana fikir), detaylar arkadan.</div>`);
 }
 
 /* ---------------- başlangıç ---------------- */
