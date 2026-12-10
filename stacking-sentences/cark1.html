@@ -4823,7 +4823,7 @@ function kelHazir() {
   return out;
 }
 // hatasız bilinen kelimenin oturumda kalan soruları kuyruktan çıkar (sayaç da doğru görünür)
-function kqBilindi(kq, w) { kq.kuyruk = kq.kuyruk.filter((it, n) => n < kq.i || !(it.w && it.w.k === w.k && it.tip !== 'tanis' && !it.tekrar)); }
+function kqBilindi(kq, w) { kq.kuyruk = kq.kuyruk.filter((it, n) => n < kq.i || !(it.w && it.w.k === w.k && it.tip !== 'tanis' && it.tip !== 'ters' && !it.tekrar)); }   // Türkçesini yaz: ters yön, kalır
 function kelBekleyen(n) {
   const sz = sozluk(), out = [];
   for (const k in kayit.kel) { const s = kayit.kel[k]; if (kelHataliMi(s) && sz[k]) out.push(sz[k]); }
@@ -4909,7 +4909,11 @@ function testTipi(w, sira) {
   if (kelimeOrnek(w) && boslukluMu(w)) { tipler.push('bosluk'); tipler.push('bosluk'); }
   return tipler[(sira + w.i) % tipler.length];
 }
+// TÜRKÇESİNİ YAZ (İngilizcesi verilir, Türkçesi harf harf) her yeni kelimede sorulur (10 Aralık 2026, kullanıcı isteği: "daha kalıcı olur").
+// Ek biçimindeki anlamlarda (-e rağmen, -diği halde) ve çok uzun anlamlarda sorulmaz: harf harf yazmaya uygun değil.
+function tersUygun(w) { const c = trCevap(w); return !!c && c.length <= 24 && !/^-|…|\s-/.test(c) && harfParcalari(c, 'tr').length > 0; }
 function ikinciTip(w, sira) {
+  if (tersUygun(w)) return 'ters';
   if (boslukluMu(w) && sira % 2 === 0) return 'bosluk';
   if (Konus.hazir() && sira % 3 === 1) return 'dinle';
   return 'ters';
@@ -4951,11 +4955,13 @@ function ozelKelimeKuyruk(p) {
   const l = paketKelimeleri(p.id), yeni = l.filter(w => !kayit.kel[w.k]), q = [], bekle = [];
   const sira = yeni.length ? l.map(w => ({ w, yeni: !kayit.kel[w.k] })) : karistir(l.slice()).map(w => ({ w, yeni: false }));
   sira.forEach(o => {
-    if (o.yeni) { q.push({ tip: 'tanis', w: o.w }); bekle.push({ w: o.w, min: q.length + 2 }); }
-    else bekle.push({ w: o.w, min: q.length });
-    while (bekle.length && bekle[0].min <= q.length) q.push({ tip: 'anlam', w: bekle.shift().w });
+    if (o.yeni) { q.push({ tip: 'tanis', w: o.w }); bekle.push({ w: o.w, tip: 'anlam', min: q.length + 2 }); }
+    else bekle.push({ w: o.w, tip: 'anlam', min: q.length });
+    if (tersUygun(o.w)) bekle.push({ w: o.w, tip: 'ters', min: q.length + 4 });   // İngilizcesi verilir, Türkçesi harf harf
+    bekle.sort((a, b) => a.min - b.min);
+    while (bekle.length && bekle[0].min <= q.length) { const b = bekle.shift(); q.push({ tip: b.tip, w: b.w }); }
   });
-  bekle.forEach(b => q.push({ tip: 'anlam', w: b.w }));
+  bekle.sort((a, b) => a.min - b.min).forEach(b => q.push({ tip: b.tip, w: b.w }));
   return { kuyruk: q, yeni };
 }
 /* ---- kelime savunması: yanlış eşleşme ya da yanlış yazım ---- */
@@ -6468,7 +6474,7 @@ function sonrakiTur() {
     const kq = D.kelime;
     if (kq.i >= kq.kuyruk.length) { dojoBitti(true); return; }
     const it = kq.kuyruk[kq.i++]; D.turYazi = kq.i + '/' + kq.kuyruk.length;
-    if (it.w && it.tip !== 'tanis' && !it.tekrar && kq.dogru[it.w.k] && !kq.hatali[it.w.k]) { sonrakiTur(); return; }   // bu oturumda hatasız bilinen kelime yeniden sorulmaz
+    if (it.w && it.tip !== 'tanis' && it.tip !== 'ters' && !it.tekrar && kq.dogru[it.w.k] && !kq.hatali[it.w.k]) { sonrakiTur(); return; }   // bu oturumda hatasız bilinen kelime yeniden sorulmaz
     if (it.tip === 'tanis') { turBaslat(turTanis(it)); return; }
     if (it.tip === 'savunma') { const km = kelimeSavunmaMaddesi(); if (!km) { sonrakiTur(); return; } turBaslat(turSav(km)); return; }
     turBaslat(turTest(it)); return;
@@ -6603,8 +6609,11 @@ function harfParcalari(metin, dil) {
   return String(metin || '').split(/\s+/).filter(Boolean).map(k => ({ yazi: k, dizi: [...k].filter(ch => HARF_RE.test(ch)).map(ch => ch.toLocaleUpperCase(yer)) })).filter(p => p.dizi.length);
 }
 // "Türkçesini harf harf diz" sorusunun cevabı: kısa anlamın ilk seçeneği, ayraç içindeki açıklama olmadan ("o (erkek)" → "o")
+const TR_EK_KALAN = new Set(['rağmen', 'kadar', 'beri', 'önce', 'sonra', 'ziyade', 'amacıyla', 'durumunda', 'sürece', 'bile']);   // ek atılınca anlamı doğru kalanlar
 function trCevap(w) {
-  const a = kisaAnlam(w.tr), ilk = a.split(/\s\/\s|;\s/)[0].replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  const a = kisaAnlam(w.tr);
+  let ilk = String(w.tr || '').replace(/\([^)]*\)/g, ' ').split(/\s\/\s|;\s|,\s/)[0].replace(/\s+/g, ' ').trim();   // önce ayraç, sonra ilk seçenek ("binmek (otobüs, tren)" → "binmek")
+  if (/^-/.test(ilk) && ilk.indexOf('…') < 0) { const k = ilk.split(' ').filter(x => !/^-/.test(x)).join(' '); if (TR_EK_KALAN.has(k)) ilk = k; }   // bağlaç: "-e rağmen" → "rağmen", "-den beri" → "beri"
   return harfParcalari(ilk, 'tr').length ? ilk : a;
 }
 function hedefDizi(R) { const h = R && R.hedef; return h ? h.parcalar[h.pi].dizi : []; }
@@ -7433,7 +7442,7 @@ function testBitir(temiz) {
     if (temiz) {
       kq.dogru[w.k] = (kq.dogru[w.k] || 0) + 1;
       if (!kq.hatali[w.k]) { kelDogru(w); kqBilindi(kq, w); }   // bu oturumda hatasız: öğrenildi, kalan soruları düşer
-    } else kq.kuyruk.splice(Math.min(kq.kuyruk.length, kq.i + 2), 0, { tip: it.tip === 'ters' ? 'anlam' : it.tip, w, tekrar: true });
+    } else kq.kuyruk.splice(Math.min(kq.kuyruk.length, kq.i + 2), 0, { tip: it.tip, w, tekrar: true });
     if (kq.gorulen.indexOf(w) < 0) kq.gorulen.push(w);
   } else if (D.antrenman) { if (temiz) { kelDogru(w); D.antrenman.hatirlanan++; } }
   else if (D.st) stCevap(it, temiz);
