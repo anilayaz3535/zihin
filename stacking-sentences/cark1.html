@@ -8316,49 +8316,12 @@ Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), { 'DURUM MU, EYLEM Mİ?': '
   'DURUM': 'STATE', 'EYLEM': 'ACTION', 'HATALI': 'WRONG', '📷 DURUM = fotoğraf: am / is / are, gerçek fiil yok · 🎬 EYLEM = video: gerçek fiil var': '📷 STATE = photo: am / is / are, no real verb · 🎬 ACTION = video: a real verb',
   'Bu cümle hangisi?': 'Which one is this sentence?', 'Bu cümle': 'This sentence', 'Önce ÖZNE + EYLEM, sonra detaylar': 'First SUBJECT + VERB, then the details',
   'Yeni parça İngilizcede nereye? (+)': 'Where does the new piece go in English? (+)', 'Yeri yanlış': 'Wrong place', 'TÜRKÇE CÜMLEN': 'YOUR TURKISH SENTENCE' });
-const CM_DURUM = [
-  ['Öğretmenim.', 'I am a teacher.', 'd', 'Fiil yok; kim olduğunu söylüyor → am.'],
-  ['O mutlu.', 'She is happy.', 'd', 'Nasıl olduğunu söylüyor, fiil yok → is.'],
-  ['Evdeyiz.', 'We are at home.', 'd', 'Nerede olduğumuzu söylüyor, fiil yok → are.'],
-  ['Onlar çok yorgun.', 'They are very tired.', 'd', 'Durum: yorgunlar. Fiil yok → are.'],
-  ["Erkek kardeşim Londra'da.", 'My brother is in London.', 'd', 'Nerede olduğu: durum → is.'],
-  ['Kahve sıcak.', 'The coffee is hot.', 'd', 'Kahvenin nasıl olduğu: durum → is.'],
-  ['Sen benim en iyi arkadaşımsın.', 'You are my best friend.', 'd', 'Kim olduğun: durum → are.'],
-  ['Bugün hava soğuk.', 'It is cold today.', 'd', 'Hava nasıl: durum → is.'],
-  ['Her gün çalışırım.', 'I work every day.', 'e', 'Gerçek fiil var (work) → am/is/are yok.'],
-  ['O kahve içer.', 'She drinks coffee.', 'e', 'Gerçek fiil var (drinks).'],
-  ['Futbol oynarız.', 'We play football.', 'e', 'Gerçek fiil var (play).'],
-  ['Büyükanne ve büyükbabalarını ziyaret ederler.', 'They visit their grandparents.', 'e', 'Gerçek fiil var (visit).'],
-  ['Kız kardeşim sinemaya gider.', 'My sister goes to the cinema.', 'e', 'Gerçek fiil var (goes).'],
-  ['O çok iyi İngilizce konuşur.', 'He speaks English very well.', 'e', 'Gerçek fiil var (speaks).'],
-  ['Genellikle erken kalkarım.', 'I usually wake up early.', 'e', 'Gerçek fiil var (wake up).'],
-  ['Tom partiye gelmedi.', "Tom didn't come to the party.", 'e', 'Gerçek fiil var (come), olumsuz geçmiş.'],
-  ['Her gün çalışırım.', 'I am work every day.', 'h', 'Eylem cümlesine am/is/are girmez: work zaten fiil.', 'I work every day.'],
-  ['Futbol oynarız.', 'We are play football.', 'h', 'Fiil varken araya are konmaz.', 'We play football.'],
-  ['O kahve içer.', 'She is drinks coffee.', 'h', 'drinks gerçek fiil; is gereksiz.', 'She drinks coffee.'],
-  ['O okula gider.', 'He is go to school.', 'h', 'go gerçek fiil; is olmaz. He ile fiil -s alır.', 'He goes to school.'],
-  ['Mutluyum.', 'I happy.', 'h', 'Durum cümlesinde gerçek fiil yok, am gerekir.', 'I am happy.'],
-  ['O çok yorgun.', 'She very tired.', 'h', 'Durum cümlesi: is eksik.', 'She is very tired.'],
-  ['Evdeyiz.', 'We at home.', 'h', 'Nerede olduğumuz bir durum: are eksik.', 'We are at home.'],
-  ['Onlar yorgun.', 'They tired.', 'h', 'Durum cümlesi: are eksik.', 'They are tired.']
-];
-const CM_KURAL = { O: 'Nesne (ne? kimi?) eylemin hemen arkasına gelir: I drink coffee.', P: 'Yer bilgisi (nerede? nereye?) eylemden ve nesneden sonra, zamandan önce gelir.',
-  T: 'Zaman bilgisi sona yakın gelir: önce NEREDE, sonra NE ZAMAN.', nasil: 'Nasıl? bilgisi eylemden ve nesneden sonra gelir: She speaks English very well.',
-  ek: 'İngilizcede önce ÖZNE + EYLEM, detaylar arkadan eklenir.' };
 // ek bölüm sırası: Türkçeden Kur → Durum mu Eylem mi → Çekirdekten Genişlet
-function ekBolumSec(R) {
-  if (D.plan && !D.kelime && !D.antrenman && !D.online && !D.gunluk && !D.st && kalanTur() === 0 && !D.fnOldu) { D.fnOldu = true; return { mod: 'final' }; }   // bölümün son cümlesi: FİNAL
+function ekBolumSec(R) {   // her doğru cümlede Türkçeden Kur; bölümün son cümlesinde FİNAL (Durum / Genişlet kullanıcı isteğiyle çıkarıldı)
+  if (D.plan && !D.kelime && !D.antrenman && !D.online && !D.gunluk && !D.st && kalanTur() === 0 && !D.fnOldu) { D.fnOldu = true; return { mod: 'final' }; }
   const v = R.tip === 'kur' ? tkVeri(R.s) : null;
-  const sira = ['tk', 'durum', 'gen'], bas = (D.ekSira || 0) % 3;
-  for (let i = 0; i < 3; i++) {
-    const m = sira[(bas + i) % 3];
-    if (m === 'tk' && v) { D.ekSira = bas + i + 1; return { mod: 'tk', v }; }
-    if (m === 'durum') { D.ekSira = bas + i + 1; return { mod: 'durum' }; }
-    if (m === 'gen' && v && cmGenUygun(v)) { D.ekSira = bas + i + 1; return { mod: 'gen', v }; }
-  }
-  return null;
+  return v ? { mod: 'tk', v } : null;
 }
-function cmGenUygun(v) { return v.P.length === v.ps.length && v.ps.length >= 3 && v.ps[0].rol === 'S' && v.ps[1].rol === 'V' && v.ps.slice(2).every(p => CM_KURAL[p.rol]); }
 function cmBaslik(ikon, ad, alt) { return `<div class="tk-bas">${ikon} ${esc(tt(ad))}</div><div class="tk-kural">${esc(tt(alt))}</div>`; }
 function cmAcHazirla(R, bitti, mod) {
   tkCss(); cmCss();
@@ -8404,85 +8367,7 @@ function cmDevamBekle(gecikme) {   // kart dokununca kapanır (son dokunuşun cl
   const el = TK.el; setTimeout(() => { if (TK.acik && TK.el === el) el.onclick = () => tkKapat(); }, gecikme || 500);
 }
 
-/* ---------- DURUM MU EYLEM Mİ ---------- */
-function cmDurumAc(R, bitti) {
-  const el = cmAcHazirla(R, bitti, 'durum');
-  D.cmDurum = D.cmDurum || karistir(CM_DURUM.map((_, i) => i)); if (!D.cmDurum.length) D.cmDurum = karistir(CM_DURUM.map((_, i) => i));
-  TK.d = CM_DURUM[D.cmDurum.pop()]; TK.cevap = null;
-  cmDurumYaz();
-}
-function cmDurumYaz() {
-  const [tr, en, tur, neden, duz] = TK.d, c = TK.cevap, ad = { d: '📷 ' + tt('DURUM'), e: '🎬 ' + tt('EYLEM'), h: '⚠️ ' + tt('HATALI') };
-  const btn = (k, ikon, a) => `<button class="cm-${k}${c ? (k === tur ? ' dogru' : ' soluk') : ''}" data-c="${k}"><span>${ikon}</span>${esc(tt(a))}</button>`;
-  TK.el.classList.toggle('bitti', !!c && c === tur);
-  TK.el.innerHTML = `<div class="tk-kart">${cmBaslik('📷', 'DURUM MU, EYLEM Mİ?', '📷 DURUM = fotoğraf: am / is / are, gerçek fiil yok · 🎬 EYLEM = video: gerçek fiil var')}
-    <div class="tk-cumle">🇹🇷 ${esc(tr)}</div><div class="cm-en" lang="en">🇬🇧 ${esc(en)}</div>
-    <div class="tk-kural" style="margin:0">${esc(tt('Bu cümle hangisi?'))}</div>
-    <div class="cm-tus">${btn('d', '📷', 'DURUM')}${btn('e', '🎬', 'EYLEM')}${btn('h', '⚠️', 'HATALI')}</div>
-    <div class="cm-not${c && c !== tur ? ' kotu' : ''}">${c ? (c === tur ? '✔ ' + esc(tt('DOĞRU!')) + ' ' : '✗ ' + esc(tt('Bu cümle')) + ': <b>' + ad[tur] + '</b><br>') + esc(neden) + (duz ? `<br><span class="duz" lang="en">✔ ${esc(duz)}</span>` : '') : ''}</div>
-    ${c ? `<div class="cm-alt">${esc(tt('Devam için dokun'))}</div>` : ''}</div>`;
-  if (!c) TK.el.querySelectorAll('.cm-tus button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); sesAc(); cmDurumCevap(b.dataset.c); }));
-}
-function cmDurumCevap(k) {
-  if (!TK.acik || TK.mod !== 'durum' || TK.cevap || G.state !== 'playing') return;
-  const tur = TK.d[2]; TK.cevap = k;
-  if (k === tur) { TK.jeton = 2; Ses.nota(3, 0.5); Ses.cal('kes', { ses: 0.6 }); }
-  else { Ses.cal('yanlis', { ses: 0.5 }); if (navigator.vibrate) navigator.vibrate(40); }
-  try { if (Konus.hazir()) Konus.soyle(TK.d[4] || TK.d[1]); } catch (e) { }
-  cmDurumYaz(); cmDevamBekle();
-  if (k === tur && tur !== 'h') TK.bitT = setTimeout(tkKapat, 1500);   // akıcı: doğru durum / eylemde kendiliğinden geçer
-}
-
-/* ---------- ÇEKİRDEKTEN GENİŞLET ---------- */
-function cmGenAc(R, v, bitti) {
-  cmAcHazirla(R, bitti, 'gen');
-  TK.v = v; TK.ekle = karistir(v.ps.slice(2)); TK.var = [v.ps[0], v.ps[1]]; TK.gi = 0; TK.hataK = new Set(); TK.mesaj = '';
-  cmGenYaz();
-}
-function cmGenYaz() {
-  const v = TK.v, bitti = TK.gi >= TK.ekle.length, yeni = bitti ? null : TK.ekle[TK.gi];
-  const renk = p => (DZ_ROL[p.rol] || DZ_ROL.ek)[2];
-  const trler = v.trSira.filter(p => TK.var.includes(p) || p === yeni);
-  let tr = trler.map(p => p === yeni ? '\u0001' + p.tr + '\u0002' : p.tr).join(' ');
-  tr = esc(tr.charAt(0) === '\u0001' ? '\u0001' + tr.charAt(1).toLocaleUpperCase('tr') + tr.slice(2) : tr.charAt(0).toLocaleUpperCase('tr') + tr.slice(1)).replace('\u0001', '<mark>').replace('\u0002', '</mark>') + '.';
-  const sirali = TK.var.slice().sort((a, b) => v.ps.indexOf(a) - v.ps.indexOf(b));
-  let en = '';
-  sirali.forEach((p, i) => { if (!bitti) en += `<span class="yuva" data-i="${i}">+</span>`; en += `<span class="tk-p eski" lang="en" style="background:${renk(p)}">${esc(p.en)}<small>${esc(p.tr)}</small></span>`; });
-  if (!bitti) en += `<span class="yuva" data-i="${sirali.length}">+</span>`;
-  TK.el.classList.toggle('bitti', bitti);
-  TK.el.innerHTML = `<div class="tk-kart">${cmBaslik('🧱', 'ÇEKİRDEKTEN GENİŞLET', 'Önce ÖZNE + EYLEM, sonra detaylar')}
-    <div class="tk-trler" style="display:block"><span class="bayrak" style="display:block">🇹🇷 ${esc(tt('TÜRKÇE CÜMLEN'))}</span><div class="cm-tr" style="background:none;padding:4px">${tr}</div></div>
-    ${yeni ? `<div class="cm-yeni" lang="en" style="background:${renk(yeni)}">${esc(yeni.en)}<small>${esc(yeni.tr)}</small></div>` : ''}
-    <div class="tk-ipucu" id="tk-ip">${TK.mesaj ? TK.mesaj : yeni ? '👉 ' + esc(tt('Yeni parça İngilizcede nereye? (+)')) : ''}</div>
-    <div class="tk-en"><span class="bayrak">🇬🇧 ${esc(tt('İNGİLİZCESİ'))}</span>${en}</div>
-    <div class="tk-tamam">✔ ${esc(tt('DOĞRU!'))}</div></div>`;
-  TK.el.querySelectorAll('.yuva').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); sesAc(); cmGenKoy(+b.dataset.i, b); }));
-}
-function cmGenDogruYuva() { const v = TK.v, y = TK.ekle[TK.gi]; return TK.var.filter(p => v.ps.indexOf(p) < v.ps.indexOf(y)).length; }
-function cmGenKoy(i, b) {
-  if (!TK.acik || TK.mod !== 'gen' || TK.gi >= TK.ekle.length || G.state !== 'playing') return;
-  const y = TK.ekle[TK.gi];
-  if (i !== cmGenDogruYuva()) {
-    TK.hataK.add(TK.gi); Ses.cal('yanlis', { ses: 0.5 }); if (navigator.vibrate) navigator.vibrate(40);
-    if (b) { b.classList.remove('hata'); void b.offsetWidth; b.classList.add('hata'); }
-    const ip = document.getElementById('tk-ip'); if (ip) ip.innerHTML = '✗ <b>' + esc(tt('Yeri yanlış')) + ':</b> ' + esc(CM_KURAL[y.rol] || CM_KURAL.ek);
-    return;
-  }
-  TK.var.push(y); TK.gi++; TK.mesaj = '';
-  Ses.nota(TK.gi + 1, 0.5);
-  cmGenYaz();
-  if (TK.gi >= TK.ekle.length) {
-    TK.jeton = TK.ekle.length - TK.hataK.size + 1;
-    Ses.cal('kes', { ses: 0.7 });
-    try { if (Konus.hazir()) Konus.soyle(TK.v.s.en); } catch (e) { }
-    cmDevamBekle(); TK.bitT = setTimeout(tkKapat, 1800);
-  }
-}
-function cmBot() {
-  if (TK.mod === 'final') { cmFinalBot(); return; }
-  if (TK.mod === 'durum') { if (!TK.cevap) cmDurumCevap(TK.d[2]); else tkKapat(); return; }
-  if (TK.mod === 'gen') { if (TK.gi < TK.ekle.length) cmGenKoy(cmGenDogruYuva()); else tkKapat(); }
-}
+function cmBot() { if (TK.mod === 'final') cmFinalBot(); }
 /* ---------- FİNAL (10 Aralık 2026, kullanıcı isteği): videonun kapanış görevi, bölümün SON doğru cümlesinden sonra bir kez.
    Çekirdek (I drink coffee / She reads books / We play football, sırayla) Türkçesiyle verilir. Gruplardan (sıklık, sıfat, kiminle,
    yer, zaman, vurgu, amaç, sebep) parça seçilir, İngilizce cümlede doğru + yuvasına konur; Türkçe cümle üstte büyür.
@@ -8535,61 +8420,260 @@ function fnTr(p) {
   const s = p.slice().sort((a, b) => FN_TR_SIRA.indexOf(a.rol) - FN_TR_SIRA.indexOf(b.rol)).map(x => x.rol === 'vurgu' ? ', ' + x.tr + ',' : x.tr).join(' ').replace(/ ,/g, ',');
   return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1) + '.';
 }
+/* FİNAL oyun sahnesi (10 Aralık 2026, kullanıcı isteği: "oynanış görüntüsünü daha oyun gibi yap"): tam ekran deniz sahnesi.
+   Parçalar yüzen BALONCUKLAR; baloncuğu sürükleyip cümledeki parlayan yuvaya bırak (ya da dokun → yuvaya dokun).
+   Doğru: parça cümleye zıplar, baloncuk patlar, +🪙 uçar, yıldız dolar, seri büyür, nota yükselir.
+   Hatalı parça: baloncuk kırmızı patlar, nedeni balonda yazar. Yanlış yer: yuva kırmızı yanar, kural yazar.
+   5 parça → MÜKEMMEL / HARİKA / İYİ afişi, 1-3 yıldız, konfeti, cümle okunur, DEVAM. */
+Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), { 'FİNAL': 'FINAL', 'Baloncuğu sürükle, cümlede doğru yere bırak!': 'Drag a bubble into the right place in the sentence!',
+  'Şimdi parlayan yere dokun': 'Now tap the glowing spot', 'MÜKEMMEL!': 'PERFECT!', 'HARİKA!': 'GREAT!', 'İYİ!': 'GOOD!', 'DEVAM ▶': 'CONTINUE ▶', 'SERİ': 'STREAK' });
+function fnCss() {
+  if (document.getElementById('fn-css')) return;
+  const st = document.createElement('style'); st.id = 'fn-css';
+  st.textContent = `#fn{position:fixed;inset:0;z-index:13;display:none;flex-direction:column;align-items:center;overflow:hidden;font-family:${FONT};color:#fff;-webkit-user-select:none;user-select:none;touch-action:none;
+    background:radial-gradient(ellipse at 50% -10%,#3fd0ff 0%,#1386c4 28%,#0a4f8a 58%,#05264d 100%)}
+  #fn.acik{display:flex;animation:fnGir .35s ease-out}
+  @keyframes fnGir{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:none}}
+  #fn .fn-isik{position:absolute;inset:-20% -40% auto;height:90%;pointer-events:none;opacity:.22;background:repeating-linear-gradient(100deg,transparent 0 40px,rgba(255,255,255,.55) 40px 70px,transparent 70px 140px);filter:blur(6px);animation:fnIsik 9s ease-in-out infinite alternate;transform-origin:50% 0}
+  @keyframes fnIsik{from{transform:skewX(-8deg) translateX(-30px)}to{transform:skewX(8deg) translateX(30px)}}
+  #fn .fn-kum{position:absolute;left:0;right:0;bottom:0;height:16%;pointer-events:none;background:radial-gradient(ellipse at 30% 120%,#e9c98a 0 45%,transparent 46%),radial-gradient(ellipse at 80% 130%,#d8b06a 0 50%,transparent 51%);opacity:.55}
+  #fn .fn-kab{position:absolute;bottom:-30px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.5),rgba(255,255,255,.05) 60%);pointer-events:none;animation:fnKab linear infinite}
+  @keyframes fnKab{to{transform:translateY(-115vh) translateX(20px)}}
+  #fn .fn-ic{position:relative;width:100%;max-width:560px;height:100%;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
+  #fn .fn-ust{display:flex;align-items:center;gap:8px}
+  #fn .fn-rozet{white-space:nowrap;padding:7px 13px;border-radius:999px;background:linear-gradient(#ffe066,#f5a623);color:#5a2d00;font-weight:800;font-size:17px;box-shadow:0 4px 0 #a4600a,0 0 18px rgba(255,210,63,.6);letter-spacing:.5px}
+  #fn .fn-yildiz{flex:1;display:flex;justify-content:center;gap:4px}
+  #fn .fn-yildiz i{font-style:normal;font-size:26px;filter:grayscale(1) brightness(.55);opacity:.7;transition:all .3s}
+  #fn .fn-yildiz i.dolu{filter:drop-shadow(0 0 8px #ffd23d);opacity:1;animation:fnYil .5s ease-out}
+  @keyframes fnYil{0%{transform:scale(.2) rotate(-90deg)}70%{transform:scale(1.4) rotate(10deg)}100%{transform:none}}
+  #fn .fn-jet{padding:6px 12px;border-radius:999px;background:rgba(4,30,60,.6);border:2px solid #ffd23d;font-weight:800;font-size:18px;color:#ffe066;min-width:72px;text-align:center}
+  #fn .fn-jet.vur{animation:fnVur .35s}
+  @keyframes fnVur{50%{transform:scale(1.25)}}
+  #fn .fn-seri{position:absolute;right:14px;top:calc(62px + env(safe-area-inset-top,0px));font-weight:900;font-size:22px;color:#ff7ad9;text-shadow:0 0 12px rgba(255,122,217,.8),0 3px 0 #6b0f4f;transform:rotate(-6deg);opacity:0;transition:opacity .2s}
+  #fn .fn-seri.var{opacity:1;animation:fnVur .4s}
+  #fn .fn-tabela{margin:12px 4px 0;padding:10px 14px 12px;border-radius:18px;background:linear-gradient(#a8743f,#7a4e24);border:3px solid #e0b072;box-shadow:0 6px 0 #4a2c10,inset 0 2px 0 rgba(255,255,255,.25);text-align:center}
+  #fn .fn-tabela small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.12em;color:#ffe3b0;opacity:.85}
+  #fn .fn-trc{font-size:20px;font-weight:700;line-height:1.3;color:#fff7e6;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+  #fn .fn-trc b{color:#ffe066;text-shadow:0 0 10px rgba(255,224,102,.8);animation:fnParla .8s ease-out}
+  @keyframes fnParla{from{color:#fff;text-shadow:0 0 22px #fff}}
+  #fn .fn-ray{position:relative;margin:14px 0 0;min-height:92px;padding:12px 6px;border-radius:22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;row-gap:10px;
+    background:linear-gradient(rgba(2,20,45,.55),rgba(2,20,45,.75));border:2px solid rgba(127,208,255,.45);box-shadow:inset 0 0 24px rgba(25,192,255,.25)}
+  #fn .fn-ray small.bayrak{position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:1px 10px;border-radius:999px;background:#0a4f8a;border:2px solid rgba(127,208,255,.6);font-size:11px;font-weight:800;letter-spacing:.1em;color:#bff6ff}
+  #fn .fn-p{position:relative;margin:0 3px;padding:8px 12px 7px;border-radius:16px;font-weight:800;font-size:20px;color:#08223f;text-align:center;line-height:1.05;
+    background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 55%),var(--c);box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 -3px 0 rgba(0,0,0,.15)}
+  #fn .fn-p small{display:block;font-size:11.5px;font-weight:700;opacity:.7;margin-top:2px}
+  #fn .fn-p.yeni{animation:fnZipla .55s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes fnZipla{0%{transform:translateY(-60px) scale(.3);opacity:0}60%{transform:translateY(6px) scale(1.12);opacity:1}100%{transform:none}}
+  #fn .fn-yuva{width:0;height:46px;margin:0;border-radius:14px;transition:width .2s,margin .2s;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:#19c0ff}
+  #fn.yerlestir .fn-yuva{width:34px;margin:0 2px;border:3px dashed #19c0ff;background:rgba(25,192,255,.14);animation:fnYuva .9s ease-in-out infinite;cursor:pointer}
+  #fn .fn-yuva.yakin{background:rgba(255,224,102,.4)!important;border-color:#ffe066!important;color:#ffe066;width:44px!important;box-shadow:0 0 18px #ffe066}
+  #fn .fn-yuva.hata{border-color:#ff5a4d!important;background:rgba(255,90,77,.35)!important;animation:fnSalla .35s!important}
+  @keyframes fnYuva{50%{transform:scale(1.12);box-shadow:0 0 14px #19c0ff}}
+  @keyframes fnSalla{25%,75%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
+  #fn .fn-ip{min-height:24px;margin:10px 4px 0;text-align:center;font-size:15.5px;font-weight:600;color:#dff8ff;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+  #fn .fn-deniz{position:relative;flex:1;min-height:0;margin-top:8px;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:16px 10px;padding:8px 2px 40px}
+  #fn .fn-b{position:relative;border:0;padding:12px 15px 10px;min-width:86px;border-radius:999px;font:800 16px ${FONT};color:#fff;cursor:grab;touch-action:none;text-align:center;line-height:1.05;
+    background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.75) 0 10%,rgba(255,255,255,.12) 32%,transparent 60%),radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--c) 55%,transparent),color-mix(in srgb,var(--c) 85%,#000) 100%);
+    border:2.5px solid color-mix(in srgb,var(--c) 70%,#fff);box-shadow:0 0 16px color-mix(in srgb,var(--c) 60%,transparent),inset 0 -6px 12px rgba(0,0,0,.25);
+    animation:fnSalin 3.2s ease-in-out infinite;animation-delay:var(--g);text-shadow:0 2px 2px rgba(0,0,0,.5)}
+  #fn .fn-b.gelen{animation:fnGelen .5s cubic-bezier(.3,1.6,.5,1) backwards,fnSalin 3.2s ease-in-out .5s infinite}
+  @keyframes fnGelen{from{transform:translateY(80px) scale(.2);opacity:0}}
+  #fn .fn-b small{display:block;font-size:11.5px;font-weight:700;opacity:.85;margin-top:2px}
+  #fn .fn-b em{position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:0 7px;border-radius:999px;font:800 9.5px ${FONT};letter-spacing:.06em;font-style:normal;color:#08223f;background:var(--c);white-space:nowrap;text-shadow:none}
+  @keyframes fnSalin{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-8px) rotate(1.5deg)}}
+  #fn .fn-b.secili{transform:scale(1.15)!important;animation:none;box-shadow:0 0 0 4px #ffe066,0 0 26px #ffe066}
+  #fn .fn-b.gidiyor{opacity:.25}
+  #fn .fn-b.pat{animation:fnPat .35s ease-out forwards;pointer-events:none}
+  #fn .fn-b.kirik{animation:fnKirik .5s ease-out forwards;pointer-events:none}
+  @keyframes fnPat{to{transform:scale(1.6);opacity:0}}
+  @keyframes fnKirik{0%{filter:none}30%{transform:scale(1.15) rotate(-6deg);filter:hue-rotate(-60deg) saturate(3)}100%{transform:scale(.2) rotate(30deg);opacity:0}}
+  #fn .fn-hayalet{position:fixed;left:0;top:0;z-index:20;pointer-events:none;animation:none!important;transform:translate(-50%,-50%) scale(1.12);box-shadow:0 0 0 3px #ffe066,0 10px 26px rgba(0,0,0,.45)}
+  #fn .fn-par{position:fixed;z-index:21;width:10px;height:10px;border-radius:50%;pointer-events:none;animation:fnPar .7s ease-out forwards}
+  @keyframes fnPar{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+  #fn .fn-ucan{position:fixed;z-index:21;pointer-events:none;font-weight:900;font-size:24px;transform:translate(-50%,-50%);text-shadow:0 3px 0 rgba(0,0,0,.45);animation:fnUcan .9s ease-out forwards}
+  @keyframes fnUcan{0%{opacity:0;transform:translate(-50%,-20%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-160%)}}
+  #fn .fn-balon{position:absolute;left:50%;top:44%;z-index:22;width:min(88%,440px);transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;padding:14px 16px;border-radius:22px;text-align:center;font-size:16.5px;font-weight:600;line-height:1.35;
+    background:linear-gradient(#ff8a7a,#d93a3a);border:3px solid #ffd0c8;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:all .2s cubic-bezier(.3,1.5,.5,1)}
+  #fn .fn-balon b{display:block;font-size:21px;margin-bottom:4px}
+  #fn .fn-balon.ac{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #fn .fn-son{position:absolute;inset:0;z-index:23;display:flex;align-items:center;justify-content:center;background:rgba(2,14,34,.55);animation:fnGir .3s ease-out}
+  #fn .fn-son .kart{width:min(92%,470px);padding:18px 16px 16px;border-radius:26px;text-align:center;background:linear-gradient(#1a5aa0,#0b2d5c);border:4px solid #ffd23d;box-shadow:0 0 40px rgba(255,210,63,.45),0 12px 30px rgba(0,0,0,.5)}
+  #fn .fn-son .afis{font-size:40px;font-weight:900;color:#ffe066;text-shadow:0 4px 0 #a4600a,0 0 24px rgba(255,224,102,.7);animation:fnAfis .6s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes fnAfis{from{transform:scale(.2) rotate(-12deg)}to{transform:none}}
+  #fn .fn-son .yil{font-size:46px;letter-spacing:6px;margin:4px 0}
+  #fn .fn-son .yil i{font-style:normal;display:inline-block;animation:fnYil .5s ease-out backwards}
+  #fn .fn-son .yil i.bos{filter:grayscale(1) brightness(.5)}
+  #fn .fn-son .en{font-size:19px;font-weight:800;line-height:1.3;margin:8px 0 4px;color:#fff}
+  #fn .fn-son .tr{font-size:15.5px;color:#ffe3b0;line-height:1.3}
+  #fn .fn-son .kaz{font-size:26px;font-weight:900;color:#ffe066;margin-top:8px}
+  #fn .fn-son button{margin-top:14px;width:100%;border:0;border-radius:18px;padding:14px;font:900 21px ${FONT};color:#3a2600;background:linear-gradient(#ffe066,#f5b324);box-shadow:0 6px 0 #a4600a;cursor:pointer}
+  #fn .fn-son button:active{transform:translateY(4px);box-shadow:0 2px 0 #a4600a}
+  #fn .fn-konf{position:absolute;top:-20px;width:9px;height:14px;z-index:24;pointer-events:none;animation:fnKonf linear forwards}
+  @keyframes fnKonf{to{transform:translateY(110vh) rotate(720deg)}}`;
+  document.head.appendChild(st);
+}
+function fnEl() { let el = document.getElementById('fn'); if (!el) { el = document.createElement('div'); el.id = 'fn'; document.body.appendChild(el); } return el; }
 function cmFinalAc(R, bitti) {
-  cmAcHazirla(R, bitti, 'final');
+  fnCss(); const el = fnEl();
   const k = (kayit.fnSira || 0) % FN_SETLER.length; kayit.fnSira = k + 1;
-  TK.fs = FN_SETLER[k]; TK.parca = TK.fs.cekirdek.map(([m, rol, tr]) => ({ m, rol, tr })); TK.secili = null; TK.kul = {}; TK.mesaj = ''; TK.hataSay = 0; TK.yeni = null;
-  cmFinalYaz();
+  Object.assign(TK, { acik: true, R, bitti, mod: 'final', el, jeton: 0, bitT: null, v: null, fs: FN_SETLER[k], secili: null, kul: {}, hataSay: 0, yeni: null, seri: 0, kazanc: 0, surukle: null });
+  TK.parca = TK.fs.cekirdek.map(([m, rol, tr]) => ({ m, rol, tr }));
+  if (typeof rehberEl !== 'undefined' && rehberEl) { rehberEl.classList.remove('show'); rehberT = 0; }
+  const kab = Array.from({ length: 16 }, () => { const s = 6 + Math.random() * 20; return `<i class="fn-kab" style="left:${Math.random() * 100}%;width:${s}px;height:${s}px;animation-duration:${7 + Math.random() * 10}s;animation-delay:${-Math.random() * 15}s"></i>`; }).join('');
+  // baloncuklar dalga dalga: ekranda en çok 4 grup, her grupta 1 doğru + 1 tuzak (kalabalık olmasın)
+  TK.gruplar = karistir(TK.fs.havuz.map((_, gi) => gi));
+  TK.bal = TK.fs.havuz.map(([, sec]) => { const d = sec.map((x, si) => si).filter(si => sec[si][1] === 1), y = sec.map((x, si) => si).filter(si => sec[si][1] !== 1);
+    return karistir([d[(Math.random() * d.length) | 0], ...(y.length ? [y[(Math.random() * y.length) | 0]] : [])]); });
+  el.className = 'acik';
+  el.innerHTML = `<div class="fn-isik"></div><div class="fn-kum"></div>${kab}
+    <div class="fn-ic">
+      <div class="fn-ust"><div class="fn-rozet">☕ ${esc(tt('FİNAL'))}</div><div class="fn-yildiz">${'<i>⭐</i>'.repeat(FN_HEDEF)}</div><div class="fn-jet">🪙 <b>0</b></div></div>
+      <div class="fn-seri"></div>
+      <div class="fn-tabela"><small>🇹🇷 ${esc(tt('TÜRKÇE CÜMLEN'))}</small><div class="fn-trc"></div></div>
+      <div class="fn-ray"><small class="bayrak">🇬🇧 ${esc(tt('İNGİLİZCESİ'))}</small></div>
+      <div class="fn-ip"></div>
+      <div class="fn-deniz"></div>
+      <div class="fn-balon"></div>
+    </div>`;
+  fnDenizYaz();
+  Ses.cal('yukselis', { ses: 0.6 });
+  fnRayYaz(); fnIpucu();
 }
-function cmFinalYaz() {
-  const n = Object.keys(TK.kul).length, bitti = n >= FN_HEDEF;
-  const sirali = TK.parca;   // her zaman İngilizce sırada tutulur
-  let en = '';
-  sirali.forEach((p, i) => { if (TK.secili) en += `<span class="yuva" data-i="${i}">+</span>`; en += `<span class="tk-p${p === TK.yeni ? '' : ' eski'}" lang="en" style="background:${FN_ROL[p.rol].r}">${esc(p.m)}<small>${esc(p.tr)}</small></span>`; });
-  if (TK.secili) en += `<span class="yuva" data-i="${sirali.length}">+</span>`;
-  const ip = TK.mesaj || (bitti ? '' : TK.secili ? '👉 <b>' + esc(TK.secili.m) + '</b> (' + esc(TK.secili.tr) + ') → +' : '👉 ' + esc(tt('Bir parça seç')) + ' · ' + esc(tt('{n} parça daha', { n: FN_HEDEF - n })));
-  TK.el.classList.toggle('bitti', bitti);
-  TK.el.innerHTML = `<div class="tk-kart">${cmBaslik('☕', 'FİNAL: KENDİ CÜMLENİ KUR', 'Çekirdeği büyüt: bir parça seç, doğru yere (+) koy')}
-    <div class="tk-trler" style="display:block"><span class="bayrak" style="display:block">🇹🇷 ${esc(tt('TÜRKÇE CÜMLEN'))}</span><div class="cm-tr" style="background:none;padding:4px">${esc(fnTr(TK.parca))}</div></div>
-    <div class="tk-en" style="margin-top:8px"><span class="bayrak">🇬🇧 ${esc(tt('İNGİLİZCESİ'))}</span>${en}</div>
-    <div class="tk-ipucu" id="tk-ip">${ip}</div>
-    ${bitti ? `<div class="tk-tamam">✔ ${esc(tt('DOĞRU!'))}</div><div class="cm-alt">${esc(tt('Devam için dokun'))}</div>` : `<div class="fn-havuz">${TK.fs.havuz.map(([rol, sec], gi) => { const r = FN_ROL[rol], kul = TK.kul[rol];
-      return `<div class="fn-grup"><span class="fn-rol" style="background:${r.r}">${esc(tt(r.ad))}</span>${sec.map(([m, , tr], si) => `<button class="fn-sec${kul ? ' kul' : ''}${TK.secili && TK.secili.gi === gi && TK.secili.si === si ? ' secili' : ''}" data-g="${gi}" data-s="${si}" style="--c:${r.r}" lang="en">${esc(m)}<small>${esc(tr)}</small></button>`).join('')}</div>`; }).join('')}</div>`}</div>`;
-  TK.el.querySelectorAll('.fn-sec').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); sesAc(); cmFinalSec(+b.dataset.g, +b.dataset.s); }));
-  TK.el.querySelectorAll('.yuva').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); sesAc(); cmFinalKoy(+b.dataset.i, b); }));
+// Türkçe tabela + İngilizce ray (yuvalar her parçanın arasında; yerleştirme kipinde açılır)
+function fnRayYaz() {
+  const el = TK.el, tr = fnTr(TK.parca), yeniTr = TK.yeni && TK.yeni.tr;
+  let trH = esc(tr);
+  if (yeniTr) { const i = tr.toLocaleLowerCase('tr').indexOf(yeniTr.toLocaleLowerCase('tr')); if (i >= 0) trH = esc(tr.slice(0, i)) + '<b>' + esc(tr.slice(i, i + yeniTr.length)) + '</b>' + esc(tr.slice(i + yeniTr.length)); }
+  el.querySelector('.fn-trc').innerHTML = trH;
+  const ray = el.querySelector('.fn-ray');
+  let h = `<small class="bayrak">🇬🇧 ${esc(tt('İNGİLİZCESİ'))}</small>`;
+  TK.parca.forEach((p, i) => { h += `<span class="fn-yuva" data-i="${i}">+</span><span class="fn-p${p === TK.yeni ? ' yeni' : ''}" lang="en" style="--c:${FN_ROL[p.rol].r}">${esc(p.m)}<small>${esc(p.tr)}</small></span>`; });
+  h += `<span class="fn-yuva" data-i="${TK.parca.length}">+</span>`;
+  ray.innerHTML = h;
+  ray.querySelectorAll('.fn-yuva').forEach(y => y.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (TK.secili) cmFinalKoy(+y.dataset.i, y); }));
+  const n = Object.keys(TK.kul).length;
+  el.querySelectorAll('.fn-yildiz i').forEach((s, i) => s.classList.toggle('dolu', i < n));
 }
-function cmFinalSec(gi, si) {
-  if (!TK.acik || TK.mod !== 'final' || G.state !== 'playing' || Object.keys(TK.kul).length >= FN_HEDEF) return;
+function fnIpucu(m) {
+  const ip = TK.el.querySelector('.fn-ip'); if (!ip) return;
+  ip.innerHTML = m || (TK.secili ? '👉 ' + esc(tt('Şimdi parlayan yere dokun')) : '🫧 ' + esc(tt('Baloncuğu sürükle, cümlede doğru yere bırak!')));
+  TK.el.classList.toggle('yerlestir', !!(TK.secili || TK.surukle));
+}
+function fnBalon(baslik, metin) {
+  const b = TK.el.querySelector('.fn-balon'); if (!b) return;
+  b.innerHTML = `<b>${esc(baslik)}</b>${esc(metin)}`; b.classList.add('ac');
+  clearTimeout(TK.balonT); TK.balonT = setTimeout(() => b.classList.remove('ac'), 2600);
+}
+function fnPatla(x, y, renk, n) {
+  for (let i = 0; i < (n || 14); i++) {
+    const p = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 70;
+    p.className = 'fn-par'; p.style.cssText = `left:${x - 5}px;top:${y - 5}px;background:${i % 3 ? renk : '#fff'};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px`;
+    TK.el.appendChild(p); setTimeout(() => p.remove(), 750);
+  }
+}
+function fnUcan(x, y, metin, renk) { const d = document.createElement('div'); d.className = 'fn-ucan'; d.textContent = metin; d.style.cssText = `left:${x}px;top:${y}px;color:${renk || '#ffe066'}`; TK.el.appendChild(d); setTimeout(() => d.remove(), 950); }
+const fnMerkez = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+// baloncuk: dokun = seç; sürükle = hayaletle taşı, yuvaya bırak
+function fnBaloncukOlay(b) {
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); sesAc(); if (!TK.acik || TK.mod !== 'final' || b.classList.contains('pat') || b.classList.contains('kirik')) return;
+    const bas = { x: e.clientX, y: e.clientY }; let hay = null;
+    try { b.setPointerCapture(e.pointerId); } catch (er) { }
+    const yakinYuva = (x, y) => { let en = null, ed = 70; TK.el.querySelectorAll('.fn-yuva').forEach(yv => { const [cx, cy] = fnMerkez(yv), d = Math.hypot(cx - x, cy - y); if (d < ed) { ed = d; en = yv; } }); return en; };
+    const hareket = ev => {
+      if (!hay && Math.hypot(ev.clientX - bas.x, ev.clientY - bas.y) > 10) {
+        if (!cmFinalSec(+b.dataset.g, +b.dataset.s, true)) { birak(null); return; }   // hatalı parça: tutunca patlar
+        hay = b.cloneNode(true); hay.classList.add('fn-hayalet'); hay.classList.remove('secili'); TK.el.appendChild(hay); b.classList.add('gidiyor'); TK.surukle = true; fnIpucu();
+      }
+      if (hay) { hay.style.left = ev.clientX + 'px'; hay.style.top = ev.clientY + 'px'; const y = yakinYuva(ev.clientX, ev.clientY); TK.el.querySelectorAll('.fn-yuva.yakin').forEach(q => q !== y && q.classList.remove('yakin')); if (y) y.classList.add('yakin'); }
+    };
+    const birak = ev => {
+      b.removeEventListener('pointermove', hareket); b.removeEventListener('pointerup', birak); b.removeEventListener('pointercancel', birak);
+      if (hay) {
+        hay.remove(); b.classList.remove('gidiyor'); TK.surukle = null;
+        const y = ev ? yakinYuva(ev.clientX, ev.clientY) : null;
+        if (y) cmFinalKoy(+y.dataset.i, y);
+        if (TK.secili) { TK.secili = null; fnSecimYaz(); fnIpucu(); }   // yanlış yere / boşluğa bırakıldı: baloncuk yerine döner
+      } else if (ev && ev.type === 'pointerup') cmFinalSec(+b.dataset.g, +b.dataset.s);   // dokunma
+    };
+    b.addEventListener('pointermove', hareket); b.addEventListener('pointerup', birak); b.addEventListener('pointercancel', birak);
+  });
+}
+function fnDenizYaz() {
+  const aktif = TK.gruplar.filter(gi => !TK.kul[TK.fs.havuz[gi][0]]).slice(0, 4), hepsi = [];
+  aktif.forEach(gi => TK.bal[gi].forEach(si => hepsi.push({ gi, si })));
+  karistir(hepsi);
+  const deniz = TK.el.querySelector('.fn-deniz'), eski = new Set([...deniz.querySelectorAll('.fn-b')].map(b => b.dataset.g + ':' + b.dataset.s));
+  deniz.innerHTML = hepsi.map(({ gi, si }, i) => { const [rol, sec] = TK.fs.havuz[gi], [m, , tr] = sec[si], r = FN_ROL[rol];
+    return `<button class="fn-b${eski.size && !eski.has(gi + ':' + si) ? ' gelen' : ''}" data-g="${gi}" data-s="${si}" lang="en" style="--c:${r.r};--g:${(-i * 0.41).toFixed(2)}s"><em>${esc(tt(r.ad))}</em>${esc(m.replace(/^, /, ''))}<small>${esc(tr)}</small></button>`; }).join('');
+  deniz.querySelectorAll('.fn-b').forEach(b => fnBaloncukOlay(b));
+  fnSecimYaz();
+}
+function fnSecimYaz() { TK.el.querySelectorAll('.fn-b').forEach(b => b.classList.toggle('secili', !!TK.secili && TK.secili.gi === +b.dataset.g && TK.secili.si === +b.dataset.s)); }
+function cmFinalYaz() { fnRayYaz(); fnSecimYaz(); fnIpucu(); }
+// seç: hatalıysa baloncuk kırılır (false döner); doğruysa seçili olur
+function cmFinalSec(gi, si, sessizSec) {
+  if (!TK.acik || TK.mod !== 'final' || G.state !== 'playing' || Object.keys(TK.kul).length >= FN_HEDEF) return false;
   const [rol, sec] = TK.fs.havuz[gi], [m, v, tr] = sec[si];
-  if (TK.kul[rol]) return;
-  if (v !== 1) { TK.hataSay++; TK.secili = null; TK.mesaj = '✗ <b>' + esc(tt('Bu parça hatalı')) + ':</b> ' + esc(v); Ses.cal('yanlis', { ses: 0.5 }); if (navigator.vibrate) navigator.vibrate(40); cmFinalYaz(); return; }
-  Ses.cal('tik', { ses: 0.5 }); TK.secili = { gi, si, m, rol, tr }; TK.mesaj = ''; cmFinalYaz();
+  if (TK.kul[rol]) return false;
+  const b = TK.el.querySelector(`.fn-b[data-g="${gi}"][data-s="${si}"]`);
+  if (v !== 1) {
+    TK.hataSay++; TK.seri = 0; TK.secili = null; fnSeri();
+    Ses.cal('yanlis', { ses: 0.55 }); if (navigator.vibrate) navigator.vibrate(60);
+    if (b) { const [x, y] = fnMerkez(b); fnPatla(x, y, '#ff5a4d', 16); b.classList.add('kirik'); }
+    TK.bal[gi] = TK.bal[gi].filter(x => x !== si);
+    fnBalon('✗ ' + tt('Bu parça hatalı'), v); cmFinalYaz(); return false;
+  }
+  if (TK.secili && TK.secili.gi === gi && TK.secili.si === si && !sessizSec) { TK.secili = null; cmFinalYaz(); return true; }   // ikinci dokunuş: bırak
+  Ses.cal('tik', { ses: 0.5 }); TK.secili = { gi, si, m, rol, tr }; cmFinalYaz(); return true;
 }
 function cmFinalDogruYuva() { const s = FN_ROL[TK.secili.rol].s; return TK.parca.filter(p => FN_ROL[p.rol].s < s).length; }
-function cmFinalKoy(i, b) {
+function fnSeri() { const s = TK.el.querySelector('.fn-seri'); if (!s) return; s.classList.remove('var'); if (TK.seri >= 2) { s.textContent = '🔥 ' + tt('SERİ') + ' x' + TK.seri; void s.offsetWidth; s.classList.add('var'); } }
+function cmFinalKoy(i, yv) {
   if (!TK.acik || TK.mod !== 'final' || !TK.secili || G.state !== 'playing') return;
   const rol = TK.secili.rol;
   if (i !== cmFinalDogruYuva()) {
-    TK.hataSay++; Ses.cal('yanlis', { ses: 0.5 }); if (navigator.vibrate) navigator.vibrate(40);
-    if (b) { b.classList.remove('hata'); void b.offsetWidth; b.classList.add('hata'); }
-    const ip = document.getElementById('tk-ip'); if (ip) ip.innerHTML = '✗ <b>' + esc(tt('Yeri yanlış')) + ':</b> ' + esc(FN_ROL[rol].k);
-    return;
+    TK.hataSay++; TK.seri = 0; fnSeri(); Ses.cal('yanlis', { ses: 0.5 }); if (navigator.vibrate) navigator.vibrate(50);
+    const y = yv || TK.el.querySelector(`.fn-yuva[data-i="${i}"]`); if (y) { y.classList.remove('hata'); void y.offsetWidth; y.classList.add('hata'); setTimeout(() => y.classList.remove('hata'), 450); }
+    fnBalon('✗ ' + tt('Yeri yanlış'), FN_ROL[rol].k); return;
   }
+  const { gi, si } = TK.secili, b = TK.el.querySelector(`.fn-b[data-g="${gi}"][data-s="${si}"]`);
   TK.yeni = { m: TK.secili.m, rol, tr: TK.secili.tr };
-  TK.parca.splice(i, 0, TK.yeni); TK.kul[rol] = 1; TK.secili = null; TK.mesaj = '';
+  TK.parca.splice(i, 0, TK.yeni); TK.kul[rol] = 1; TK.secili = null; TK.seri++;
   const n = Object.keys(TK.kul).length;
-  Ses.nota(n + 1, 0.5);
-  cmFinalYaz();
-  if (n >= FN_HEDEF) {
-    TK.jeton = Math.max(3, FN_HEDEF * 2 - TK.hataSay);
-    Ses.cal('kes', { ses: 0.7 });
-    try { if (Konus.hazir()) Konus.soyle(TK.parca.map(p => p.m).join(' ').replace(/ ,/g, ',') + '.'); } catch (e) { }
-    cmDevamBekle(700);   // final uzun: kendiliğinden kapanmaz, okunsun; dokununca devam
-  }
+  const kaz = 1 + Math.min(3, TK.seri - 1); TK.kazanc += kaz;
+  // baloncuk patlar, grubun öteki baloncukları da söner
+  if (b) { const [x, y] = fnMerkez(b); fnPatla(x, y, FN_ROL[rol].r, 12); b.classList.add('pat'); }
+  TK.el.querySelectorAll(`.fn-b[data-g="${gi}"]`).forEach(o => { if (o !== b) o.classList.add('pat'); });
+  if (n < FN_HEDEF) setTimeout(() => { if (TK.acik && TK.mod === 'final') fnDenizYaz(); }, 380);
+  Ses.nota(n + TK.seri, 0.55);
+  cmFinalYaz(); fnSeri();
+  const p = TK.el.querySelector('.fn-p.yeni');
+  if (p) { const [x, y] = fnMerkez(p); setTimeout(() => { fnPatla(x, y, '#ffe066', 18); fnUcan(x, y - 20, '+' + kaz + ' 🪙'); }, 260); }
+  const j = TK.el.querySelector('.fn-jet'); j.querySelector('b').textContent = TK.kazanc; j.classList.remove('vur'); void j.offsetWidth; j.classList.add('vur');
+  if (n >= FN_HEDEF) setTimeout(fnBitir, 700);
+}
+function fnBitir() {
+  if (!TK.acik || TK.mod !== 'final') return;
+  const yil = TK.hataSay === 0 ? 3 : TK.hataSay <= 2 ? 2 : 1, afis = ['', 'İYİ!', 'HARİKA!', 'MÜKEMMEL!'][yil];
+  TK.jeton = TK.kazanc + yil * 2;
+  const en = TK.parca.map(p => p.m).join(' ').replace(/ ,/g, ',') + '.';
+  Ses.cal('kes', { ses: 0.8 }); [0, 4, 7, 12].forEach((nn, i) => setTimeout(() => Ses.nota(nn + 8, 0.5), i * 130));
+  try { if (Konus.hazir()) Konus.soyle(en); } catch (e) { }
+  const s = document.createElement('div'); s.className = 'fn-son';
+  s.innerHTML = `<div class="kart"><div class="afis">${esc(tt(afis))}</div>
+    <div class="yil">${[0, 1, 2].map(i => `<i class="${i < yil ? '' : 'bos'}" style="animation-delay:${0.25 + i * 0.18}s">⭐</i>`).join('')}</div>
+    <div class="en" lang="en">🇬🇧 ${esc(en)}</div><div class="tr">🇹🇷 ${esc(fnTr(TK.parca))}</div>
+    <div class="kaz">+${TK.jeton} 🪙</div><button>${esc(tt('DEVAM ▶'))}</button></div>`;
+  TK.el.appendChild(s);
+  const renk = ['#ffd23d', '#19f0ff', '#ff7ad9', '#3dff7a', '#ff8f7a'];
+  for (let i = 0; i < 40; i++) { const c = document.createElement('i'); c.className = 'fn-konf'; c.style.cssText = `left:${Math.random() * 100}%;background:${renk[i % 5]};animation-duration:${1.6 + Math.random() * 1.6}s;animation-delay:${Math.random() * 0.6}s`; s.appendChild(c); }
+  const btn = s.querySelector('button'); setTimeout(() => { btn.onclick = () => { Ses.cal('tik', { ses: 0.5 }); tkKapat(); }; }, 400);
 }
 function cmFinalBot() {
-  if (Object.keys(TK.kul).length >= FN_HEDEF) { tkKapat(); return; }
-  if (!TK.secili) { const gi = TK.fs.havuz.findIndex(([rol]) => !TK.kul[rol]); cmFinalSec(gi, TK.fs.havuz[gi][1].findIndex(x => x[1] === 1)); return; }
+  if (TK.el.querySelector('.fn-son')) { tkKapat(); return; }
+  if (Object.keys(TK.kul).length >= FN_HEDEF) return;
+  if (!TK.secili) { const gi = TK.gruplar.find(g => !TK.kul[TK.fs.havuz[g][0]]); cmFinalSec(gi, TK.bal[gi].find(si => TK.fs.havuz[gi][1][si][1] === 1)); return; }
   cmFinalKoy(cmFinalDogruYuva());
 }
 /* =====================================================================
@@ -8696,9 +8780,9 @@ function ptToplu(R, bitir, gecikme) {   // Türkçeden Kur (patlatmanın yerine)
   const sec = R.tip === 'kur' ? ekBolumSec(R) : null;   // Türkçeden Kur → Durum mu Eylem mi → Çekirdekten Genişlet
   if (!sec) { R.diz.faz = 'bitti'; bitir(); return; }
   R.diz.faz = 'patlat'; R.bekleyen = [];
-  const PB = { tk: ['✔ TÜRKÇEDEN KUR', 'Türkçe parçalara İngilizce sırayla dokun'], durum: ['✔ DURUM MU, EYLEM Mİ?', 'Bu cümle hangisi?'], gen: ['✔ ÇEKİRDEKTEN GENİŞLET', 'Önce ÖZNE + EYLEM, sonra detaylar'], final: ['✔ FİNAL', 'Çekirdeği büyüt: bir parça seç, doğru yere (+) koy'] }[sec.mod];
+  const PB = { tk: ['✔ TÜRKÇEDEN KUR', 'Türkçe parçalara İngilizce sırayla dokun'], final: ['✔ FİNAL', 'Baloncuğu sürükle, cümlede doğru yere bırak!'] }[sec.mod];
   R.prompt = Object.assign({}, R.prompt, { ust: tt(PB[0]), ana: tt(PB[1]), alt: '', tr: false, dinle: false, sonuc: 'ok', ilerleme: false });
-  sonra(gecikme, () => { if (G.R !== R || R.diz.faz !== 'patlat') return; if (sec.mod === 'tk') tkAc(R, sec.v, bitir); else if (sec.mod === 'durum') cmDurumAc(R, bitir); else if (sec.mod === 'final') cmFinalAc(R, bitir); else cmGenAc(R, sec.v, bitir); });
+  sonra(gecikme, () => { if (G.R !== R || R.diz.faz !== 'patlat') return; if (sec.mod === 'tk') tkAc(R, sec.v, bitir); else cmFinalAc(R, bitir); });
 }
 function ptBilgiGoster(devam) {
   const n = Math.floor(D.hak || 0), k = D.ptDogru || 0, harf = D.ptTip === 'harf';
@@ -17829,7 +17913,7 @@ const SLIDES = [
   { t: 'TÜRKÇEDEN KUR', demo: `<div class="ctxt" style="top:8px;color:#ffd23d;font-size:15px">🔁 TÜRKÇEDEN KUR</div>
       <div class="ctxt" style="top:34px;color:#fff3c4;font-size:16px">Ben · cumartesileri · parkta · binerim</div>
       <div class="ctxt" style="top:62px;color:#9feeff;font-size:15px">I · ride · in the park · on Saturdays</div>`,
-    txt: `Her doğru cümleden sonra <b class="gold">TÜRKÇEDEN KUR</b> açılır: Türkçe cümlenin parçaları Türkçedeki sırasıyla durur. Onlara <b>İngilizce sırayla</b> dokun: önce <b>ÖZNE</b> (Ben → I), sonra Türkçede en sondaki <b>YÜKLEM</b> (binerim → ride), sonra kalanları Türkçenin <b>sonundan başa</b> doğru. Her dokunuşta İngilizcesi alttaki cümleye eklenir. Böylece Türkçe düşündüğün cümleyi İngilizcede nasıl kuracağını otomatik öğrenirsin. İlk denemede doğru dokunduğun her parça 🪙 kazandırır. Sıradaki doğru cümlede <b class="gold">DURUM MU, EYLEM Mİ?</b> gelir: 📷 durum cümlesinde am / is / are var, gerçek fiil yok; 🎬 eylem cümlesinde gerçek fiil var; ⚠️ <i>I am work</i>, <i>I happy</i> gibi karışık olanlar hatalı. Bir sonrakinde <b class="gold">ÇEKİRDEKTEN GENİŞLET</b>: kurduğun cümle önce ÖZNE + EYLEM olarak verilir, kalan parçaları İngilizcede doğru yere (+) koyarsın; Türkçesi üstte büyür. Bölümün <b>son cümlesinden</b> sonra <b class="gold">☕ FİNAL</b> gelir: <i>I drink coffee</i> gibi bir çekirdeği sıklık, sıfat, kiminle, yer, zaman, vurgu, amaç ve sebep parçalarıyla kendin büyütürsün; bazı parçalar bilerek hatalıdır.` },
+    txt: `Her doğru cümleden sonra <b class="gold">TÜRKÇEDEN KUR</b> açılır: Türkçe cümlenin parçaları Türkçedeki sırasıyla durur. Onlara <b>İngilizce sırayla</b> dokun: önce <b>ÖZNE</b> (Ben → I), sonra Türkçede en sondaki <b>YÜKLEM</b> (binerim → ride), sonra kalanları Türkçenin <b>sonundan başa</b> doğru. Her dokunuşta İngilizcesi alttaki cümleye eklenir. Böylece Türkçe düşündüğün cümleyi İngilizcede nasıl kuracağını otomatik öğrenirsin. İlk denemede doğru dokunduğun her parça 🪙 kazandırır. Bölümün <b>son cümlesinden</b> sonra <b class="gold">☕ FİNAL</b> gelir: <i>I drink coffee</i> gibi bir çekirdeği sıklık, sıfat, kiminle, yer, zaman, vurgu, amaç ve sebep parçalarıyla kendin büyütürsün: baloncukları sürükleyip cümlede doğru yere bırak. Bazı baloncuklar bilerek hatalıdır.` },
   { t: 'KOMBO, JOKER, GÜÇLER', demo: `<div class="pill" style="--c:#ff8a2a;left:50%;top:12px;margin-left:-56px;font-size:16px">AKIŞ x4!</div>
       <div class="pill" style="--c:#4dc3ff;left:4%;bottom:22px">⏳ YAVAŞ</div><div class="pill pj" style="--c:#ffd23d;left:50%;bottom:22px;margin-left:-44px">🃏 JOKER</div><div class="pill" style="--c:#ff7a3c;right:4%;bottom:22px">💣 BOMBA</div>`,
     txt: `Art arda doğru kelime koydukça <b>seri</b> büyür ve daha çok puan alırsın. Ödüller alttaki <b>kutularda</b> durur: ⏳ <b>YAVAŞ</b> süreyi yavaşlatır, 🃏 <b>JOKER</b> bir kelimenin Türkçesini gösterir, 💣 <b>CÜMLE BOMBASI</b> hata göstergesini 2 dilim boşaltır. Kullanmak için kutuya dokun.` },
@@ -17854,7 +17938,7 @@ const SLIDES = [
     'Sometimes an English sentence <b>with a mistake</b> appears at the top (marked ✗). Look at its Turkish and build the <b>correct</b> sentence in the wheel. The wrong word stays in the wheel as a <b>trap</b>; avoid it. A short rule is shown when you finish.',
     'A new word is first shown on a <b>card</b>; tap the text to listen. Then its <b>letters</b> sit on the circle; slide over them in order to spell the word. Sometimes you are asked the Turkish, sometimes the English, sometimes the word for the <b>gap</b> in a sentence.',
     'Each round has a <b>time</b> limit; it runs down in the bar under the Turkish text. Sliding to a trap word, a wrong sentence or running out of time fills the <b class="red">mistake meter</b> on the left. If it fills up, the <b>game is over</b>. Building a sentence correctly empties it a little.',
-    'After every correct sentence <b class="gold">BUILD FROM TURKISH</b> opens: the pieces of the Turkish sentence stand in Turkish order. Tap them <b>in English order</b>: first the <b>SUBJECT</b> (Ben → I), then the <b>VERB</b>, which is last in Turkish (binerim → ride), then the rest <b>from the end of the Turkish backwards</b>. Each tap adds the English piece to the sentence below, so you learn how a sentence you think in Turkish is built in English. Every piece you get right first time earns 🪙. After the next correct sentence comes <b class="gold">STATE OR ACTION?</b>: 📷 a state sentence has am / is / are and no real verb; 🎬 an action sentence has a real verb; ⚠️ mixed ones like <i>I am work</i> or <i>I happy</i> are wrong. After the one after that, <b class="gold">GROW FROM THE CORE</b>: your sentence starts as SUBJECT + VERB and you put the other pieces in the right place (+) in English while the Turkish grows above. After the <b>last sentence</b> of the level comes the <b class="gold">☕ FINAL</b>: grow a core like <i>I drink coffee</i> yourself with how-often, adjective, with-whom, place, time, emphasis, purpose and reason pieces; some pieces are wrong on purpose.',
+    'After every correct sentence <b class="gold">BUILD FROM TURKISH</b> opens: the pieces of the Turkish sentence stand in Turkish order. Tap them <b>in English order</b>: first the <b>SUBJECT</b> (Ben → I), then the <b>VERB</b>, which is last in Turkish (binerim → ride), then the rest <b>from the end of the Turkish backwards</b>. Each tap adds the English piece to the sentence below, so you learn how a sentence you think in Turkish is built in English. Every piece you get right first time earns 🪙. After the <b>last sentence</b> of the level comes the <b class="gold">☕ FINAL</b>: grow a core like <i>I drink coffee</i> yourself with how-often, adjective, with-whom, place, time, emphasis, purpose and reason pieces; drag the bubbles into the right place in the sentence. Some bubbles are wrong on purpose.',
     'Correct words in a row grow your <b>streak</b> and your score. Rewards wait in the <b>boxes</b> below: ⏳ <b>SLOW</b> slows the timer, 🃏 <b>JOKER</b> shows the Turkish of a word, 💣 <b>SENTENCE BOMB</b> empties the mistake meter by 2 notches. Tap a box to use it.',
     'Every level you finish in <b>CAREER</b> gives a <b>🎣 fishing</b> chance; the creatures you catch swim in your aquarium. Finish the Daily Task every day and <b>feed</b> them. In 📖 <b>Collection</b>, tap a creature’s card to <b>remove it from the aquarium</b> or <b>add it back</b>.',
     'Sentences and words you got wrong <b>come back</b> later so you do not forget them. The <b>🔁 Review</b> button asks the ones that are due. Every level has a <b>📖 lesson</b>. In <b>🎓 PRACTICE</b> the English is visible and there is no pressure; in <b>🎣 CAREER</b> the English is hidden and every success earns a fish.'];
