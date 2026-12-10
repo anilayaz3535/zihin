@@ -1925,7 +1925,15 @@ try { if (localStorage.getItem('te_dil') === 'en') { document.getElementById('yu
 window.addEventListener('error', function (e) {
   var m = (e && (e.message || (e.target && e.target.src && ('Yüklenemedi: ' + e.target.src)))) || 'Bilinmeyen hata';
   window.__hata.push(m);
-  var c = document.getElementById('card'); if (!c || window.__acildi) return;
+  if (e && e.lineno) m += ' (satır ' + e.lineno + ')';
+  if (window.__acildi) {   // oyun açıldıktan sonraki hatalar da görünsün (telefonda bulmak için): altta kırmızı kutu, dokununca kapanır
+    if (/ResizeObserver|NotAllowedError|AbortError|play\(\)|not allowed|interrupted/i.test(m)) return;   // ses izni / kesilen oynatma: zararsız
+    var k = document.getElementById('hata-kutu');
+    if (!k) { k = document.createElement('div'); k.id = 'hata-kutu'; k.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;padding:10px 12px;border-radius:12px;background:#7a1022;color:#fff;font:13px/1.35 sans-serif;word-break:break-word;box-shadow:0 4px 18px rgba(0,0,0,.5)'; k.onclick = function () { k.remove(); }; document.body.appendChild(k); }
+    k.textContent = '⚠ Hata (ekran görüntüsünü Claude\'a gönder, dokununca kapanır): ' + String(m).slice(0, 300);
+    return;
+  }
+  var c = document.getElementById('card'); if (!c) return;
   c.innerHTML = '<div class="go" style="font-size:34px">BİR SORUN VAR</div><p class="aciklama">Oyun açılırken hata oluştu. Bu yazıyı Claude\'a gönderirsen düzeltebilirim:</p><p class="aciklama" style="color:#ffb0b8;word-break:break-all">' + String(window.__hata.join(' | ')).replace(/[<>&]/g, '') + '</p>';
 }, true);
 window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason; window.dispatchEvent(new ErrorEvent('error', { message: String(r && (r.message || r)) })); });
