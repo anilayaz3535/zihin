@@ -4857,6 +4857,9 @@ function levenshtein(a, b) {
 }
 /* Anlamı aynı kelimeler (holiday / vacation = tatil) "Türkçesi verilen kelimeyi bul" sorusunda birbirinin çeldiricisi olamaz:
    ikisi de doğru cevap olurdu. Anlam parçası "tatil" ile "tatil (ABD)" aynı sayılır; "o (erkek)" ile "o (kadın)" ayrıdır. */
+// Türkçe karşılıkları farklı yazılmış eş anlamlılar: birbirinin yanlış şıkkı olamaz
+const ES_ANLAM = (() => { const m = {}; 'fast|quick;bye|goodbye;somebody|someone;development|growth;alternative|option;necessity|requirement;exclusively|solely;flourish|thrive;depict|portray;foreigner|outsider;devise|formulate;circumference|perimeter;relinquish|renounce;approximation|estimation;crucial|essential;look out|watch out;abrasion|attrition;accidental|incidental;fantasy|illusion;acceptance|adoption;historic|historical;interfere|intervene;grasp|grip;neglect|overlook;informative|instructive;inflow|influx;base|basis;thinking|thought;print|publish;frightening|horrible;greatly|significantly;jeans|trousers;intermediate|moderate;long-standing|long-time;combat|warfare;erroneously|wrongly;unjustly|wrongfully;courageous|gallant;exciting|thrilling;instructional|instructive;rustle up|whip up;inasmuch as|insofar as;sweep|vacuum;also|too|furthermore|moreover|besides|in addition;because|as|for|given that|seeing that|inasmuch as|now that;however|nevertheless|nonetheless|be that as it may;in contrast|on the other hand|whereas|conversely|while;so that|so as to|in order to;so|therefore|hence|thus|consequently|as a result|accordingly;although|though|even though|albeit|despite|in spite of|notwithstanding;no sooner … than|hardly … when|as soon as|once;if|provided that|as long as|on condition that|in the event that|supposing'.split(';').forEach(p => { const g = p.split('|'); g.forEach(a => g.forEach(b => { if (a !== b) (m[a] = m[a] || {})[b] = 1; })); }); return m; })();
+function esAnlam(a, b) { const x = ES_ANLAM[String(a).toLowerCase()]; return !!(x && x[String(b).toLowerCase()]); }
 let ANLAM_DIZIN = null;
 function anlamBolumleri(tr) {
   return String(tr || '').replace(/·.*$/, '').split(/\s\/\s|[,;\/]/).map(x => x.trim().toLocaleLowerCase('tr')).filter(Boolean)
@@ -4874,7 +4877,7 @@ function anlamOrtak(tr, en) {
 }
 function kelimeCeldirici(w, n, sesli) {
   const out = [], gor = {}; gor[w.k] = 1;
-  function ekle(x) { if (!x) return; const l = x.toLowerCase(); if (gor[l] || out.length >= n) return; gor[l] = 1; if (!sesli && anlamOrtak(w.tr, x)) return; out.push(x); }
+  function ekle(x) { if (!x) return; const l = x.toLowerCase(); if (gor[l] || out.length >= n) return; gor[l] = 1; if (!sesli && (anlamOrtak(w.tr, x) || esAnlam(w.k, x))) return; out.push(x); }
   const paket = paketKelimeleri(w.pid);
   if (sesli) {
     const aday = paket.concat(w.d.map(x => ({ en: x, k: x.toLowerCase() }))).filter(q => q.k !== w.k && q.k.indexOf(' ') < 0);
@@ -4889,16 +4892,22 @@ function kelimeCeldirici(w, n, sesli) {
 }
 function anlamCeldirici(w, n) {
   const out = [], dogru = kisaAnlam(w.tr), par = anlamParcalari(w.tr), gor = {};
+  const yasak = new Set(Object.keys(ES_ANLAM[w.k] || {}).flatMap(e => (anlamDizini()[e] || []).map(y => y.a)));
   gor[dogru.toLowerCase()] = 1;
-  const havuz = karistir(paketKelimeleri(w.pid).slice());
-  havuz.sort((a, b) => (a.pos === w.pos ? 0 : 1) - (b.pos === w.pos ? 0 : 1));
-  for (let i = 0; i < havuz.length && out.length < n; i++) {
-    const q = havuz[i]; if (q.k === w.k) continue;
-    const a = kisaAnlam(q.tr), l = a.toLowerCase();
-    if (gor[l]) continue;
-    if (anlamParcalari(q.tr).some(x => par.indexOf(x) >= 0)) continue;
-    gor[l] = 1; out.push(a);
+  function dene(havuz) {
+    havuz.sort((a, b) => (a.pos === w.pos ? 0 : 1) - (b.pos === w.pos ? 0 : 1));
+    for (let i = 0; i < havuz.length && out.length < n; i++) {
+      const q = havuz[i]; if (q.k === w.k || esAnlam(w.k, q.k)) continue;
+      const a = kisaAnlam(q.tr), l = a.toLowerCase();
+      if (gor[l]) continue;
+      if (yasak.size && anlamBolumleri(q.tr).some(y => yasak.has(y.a))) continue;
+      if (anlamParcalari(q.tr).some(x => par.indexOf(x) >= 0)) continue;
+      if (anlamOrtak(q.tr, w.k)) continue;
+      gor[l] = 1; out.push(a);
+    }
   }
+  dene(karistir(paketKelimeleri(w.pid).slice()));
+  if (out.length < n) { const sv = (C.packs || []).find(p => p.id === w.pid); dene(karistir((sv ? seviyePaketleri(sv.lvl) : []).reduce((a, p) => a.concat(paketKelimeleri(p.id)), []))); }
   return out;
 }
 // Türklerin sık yaptığı yazım hataları; sonuç gerçek bir kelime olmamalı
