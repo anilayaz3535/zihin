@@ -8,15 +8,9 @@ Aç: https://anilayaz3535.github.io/zihin/
 
 ## Oyun: Stacking Sentences · Akvaryum
 
-İngilizce cümle kurma oyunu (su altı / balık tutma sürümü). Tek dosya, internet gerekmez.
+İngilizce cümle ve kelime oyunu (A1–C2, sınavlar, Phrasal Verbs, Bağlaçlar).
 
-Aç: https://anilayaz3535.github.io/zihin/stacking-sentences/
+Aç: https://anilayaz3535.github.io/zihin/stacking-sentences/cark1.html
+(https://anilayaz3535.github.io/zihin/stacking-sentences/ adresi de buraya yönlendirir.)
 
-Orijinal akvaryum sürümü (balık avı, sonraki dizme modlarından önceki hâli):
-https://anilayaz3535.github.io/zihin/stacking-sentences/orjinal.html
-
-Çark oyunu 1 (kelime çarkının renkli öğe izinden önceki hâli):
-https://anilayaz3535.github.io/zihin/stacking-sentences/cark1.html
-
-Cümle Mühendisi (İngilizce cümle mantığı oyunu):
-https://anilayaz3535.github.io/zihin/stacking-sentences/muhendis.html
+Eski sürümler (orjinal.html, kilit/resif/yaris/muhendis denemeleri) 10 Aralık 2026'da depodan kaldırıldı; git geçmişinde duruyorlar.
