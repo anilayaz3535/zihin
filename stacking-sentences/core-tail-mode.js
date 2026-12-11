@@ -464,6 +464,82 @@
   }
   .ck2-oltabtn{margin:2px}
   @media (max-width:720px){
+    .kasa-tema.sik .yuva-k .et{font-size:0}.kasa-tema.sik .yuva-k .et em{font-size:10px;margin:0}
+    .kasa-tema.sik .yuva{min-height:28px}.kasa-tema.sik .havuz-bas{display:none}
+    .kasa-tema.sik2 .ck2-kasa .ks-kc,.kasa-tema.sik2 .ck2-kasa .ks-kp{display:none}.kasa-tema.sik2 .ck2-kasa .ks-kg{grid-template-columns:1fr}
+    .kasa-tema.sik2 .ks-ist small{display:none}.kasa-tema.sik2 .dug button{padding:6px}.kasa-tema.sik2 .ipucu{font-size:11px}
+  }
+  /* telefon: kasa tek ekrana sığar, aşağı kaydırmak gerekmez (11 Aralık 2026, kullanıcı isteği) */
+  @media (max-width:720px){
+    #ov:has(.kasa-kart){padding:6px}
+    #ov .card.kasa-kart{max-height:calc(100dvh - 12px);border-width:2px!important}
+    .ck2.kasa-tema{padding:0 0 6px}
+    .kasa-tema .ks-ust{flex-wrap:nowrap;gap:4px;padding:4px 6px}
+    .kasa-tema .ks-ust .geri{padding:4px 10px;min-height:0;font-size:16px}
+    .kasa-tema .ks-bolum{display:none}
+    .kasa-tema .ks-ist b{font-size:13px}.kasa-tema .ks-ist small{font-size:8px}
+    .kasa-tema .ks-tr{margin:6px 6px 0;padding:5px 8px;font-size:14px;line-height:1.25}
+    .kasa-tema .ks-gorev{display:none}
+    .kasa-tema .ks-govde{padding:5px 6px 0;gap:5px}
+    .kasa-tema .ck2-kasa{padding:4px 6px}.kasa-tema .ck2-kasa .ks-kb{display:none}
+    .kasa-tema .ck2-kasa:before{inset:3px}
+    .kasa-tema .ck2-kasa .ks-kg{grid-template-columns:1fr 46px 38px;gap:6px}
+    .kasa-tema .ck2-kasa .ks-kl{flex-direction:row;gap:4px}.kasa-tema .ck2-kasa .ks-kk{flex:1;padding:2px 3px;border-width:1px}
+    .kasa-tema .ck2-kasa .ks-kk small{display:none}
+    .kasa-tema .ck2-kasa .kadran{max-width:46px}
+    .kasa-tema .ck2-kasa .ks-kp{width:38px;height:46px;border-width:2px;border-radius:7px}.kasa-tema .ck2-kasa .ks-kp-kapi span,.kasa-tema .ck2-kasa .ks-kp-ic span{display:none}
+    .kasa-tema .ck2-kasa .ks-kp-kapi .ks-kol{width:5px;height:14px;right:2px;border-width:1px}
+    .kasa-tema .ks-kilitler{gap:5px}
+    .kasa-tema .asama{padding:4px 6px}
+    .kasa-tema .asama.kapali{flex:0 0 auto;padding:3px 8px}.kasa-tema .asama.kapali .ks-disli{display:none}.kasa-tema .asama.kapali .ab{padding:0;font-size:11px}
+    .kasa-tema .ks-disli{flex-basis:30px}.kasa-tema .ks-disli .disli{width:30px;height:30px}
+    .kasa-tema .asama .ab{font-size:11px;padding-bottom:2px}
+    .kasa-tema .asama .yuvalar{gap:3px;row-gap:4px}
+    .kasa-tema .yuva{min-width:54px;min-height:32px}
+    .kasa-tema .yuva:empty:before{font-size:17px}
+    .kasa-tema .yuva-k .et{font-size:9px}.kasa-tema .yuva-k .et em{font-size:11px}
+    .kasa-tema .arti{font-size:15px;margin-top:-18px}
+    .kasa-tema .ks-alt{margin:5px 6px 0;padding-top:5px;gap:5px}
+    .kasa-tema .ks-havuz{padding:5px 6px}
+    .kasa-tema .havuz-bas{margin:0 0 4px;font-size:11px}.kasa-tema .havuz-bas small{display:none}
+    .kasa-tema .havuz-k{gap:5px}
+    .kasa-tema .blk{font-size:13px!important;padding:5px 8px!important}
+    .kasa-tema .dug{gap:6px}.kasa-tema .dug button{font-size:12px;padding:8px 6px}
+    .kasa-tema .ipucu{margin:6px 6px 0;padding:4px 8px;font-size:12px;line-height:1.25}.kasa-tema .ipucu b{display:none}
+    /* açılan kilit tek satıra iner: yalnız bulunan İngilizce öbekler */
+    .kasa-tema .asama.acildi{flex:0 0 auto;padding:3px 8px}
+    .kasa-tema .asama.acildi .ks-disli,.kasa-tema .asama.acildi .bulundu,.kasa-tema .asama.acildi .yuva-k .et{display:none}
+    .kasa-tema .asama.acildi .ab{padding:0 0 2px}
+    .kasa-tema .asama.acildi .yuva{min-width:0;min-height:0}
+    .kasa-tema .asama.acildi .yuva .blk{font-size:11px!important;padding:2px 6px!important}
+    .kasa-tema .asama.acildi .arti{margin-top:0;font-size:11px}
+    /* ödül */
+    .kasa-tema .ck2-odul{padding:8px}
+    .kasa-tema:has(.ck2-odul) .ks-tr,.kasa-tema:has(.ck2-odul) .ipucu{display:none}   /* ödülde Türkçe zaten kartta */
+    .ck2 .ck2-odul .ol,.ck2 .ck2-odul .ol.boy-k,.ck2 .ck2-odul .ol.boy-b{width:58px}
+    .ck2 .ck2-odul h3{font-size:18px}.ck2 .ck2-odul p{font-size:12px;margin:0 0 4px}
+    .ck2 .ck2-odul .cumle-en{font-size:14px}.kasa-tema .ck2-odul .cumle-tr{font-size:11px}
+    .ck2 .ck2-odul .virgul{font-size:12px;padding:5px 8px;margin-top:5px}
+    .ck2 .ck2-odul .row{margin-top:6px}.ck2 .ck2-odul .row button{padding:8px 16px;font-size:14px}
+  }
+  @media (max-width:720px) and (max-height:700px){
+    .kasa-tema .ks-tr{font-size:13px;padding:4px 6px}
+    .kasa-tema .blk{font-size:12px!important;padding:4px 7px!important}
+    .kasa-tema .havuz-k{gap:4px}
+    .kasa-tema .yuva-k .et em{font-size:10px}
+  }
+  @media (max-width:720px) and (max-height:600px){   /* küçük telefon: kasa şeridi yalnız kilit rozetleri */
+    .kasa-tema .ck2-kasa .ks-kc,.kasa-tema .ck2-kasa .ks-kp{display:none}
+    .kasa-tema .ck2-kasa .ks-kg{grid-template-columns:1fr}
+    .kasa-tema .ck2-kasa{padding:3px 5px}
+    .kasa-tema .havuz-bas{display:none}
+    .kasa-tema .ks-ist small{display:none}
+    .kasa-tema .yuva-k .et{font-size:0}.kasa-tema .yuva-k .et em{font-size:10px;margin:0}
+    .kasa-tema .yuva{min-height:28px}
+    .kasa-tema .dug button{padding:6px 6px}
+    .kasa-tema .ck2-odul .cumle-tr{display:none}
+  }
+  @media (max-width:720px){
     .ck2 .govde{display:block}
     .ck2 .ck2-cark{position:absolute;right:0;top:0;width:46px}.ck2 .ck2-cark b{display:none}
     .ck2 .ust{padding-right:50px;min-height:48px}
@@ -738,6 +814,7 @@
       <div class="ipucu" role="status"><span>💡</span><b>${tt('Kasa Şifresi İpucu')}:</b><span class="m">${esc(tt(o.ipucu || ''))}</span></div>
     </div>`, 'genis ck2-kart kasa-kart', 'cekirdek');
     $('#ck2-geri').onclick = geri;
+    kasaSigdir(); setTimeout(kasaSigdir, 300);
   }
   function kasaDurum(kilitler, ai) {   // ai: açılan kilit sayısı
     const el = card.querySelector('.ck2 .ck2-kasa'); if (!el) return;
@@ -758,6 +835,7 @@
     const dn = el.querySelector('.kadran-don'); if (dn) dn.style.transform = `rotate(${ai * 120}deg)`;
     card.querySelectorAll('.ck2 .ks-bar i').forEach((x, i) => { x.classList.toggle('ok', i < ai); x.textContent = i < ai ? '★' : '🔒'; });
     const n = $('#ck2-kilitsay'); if (n) n.textContent = ai + '/' + kilitler.length;
+    kasaSigdir();
   }
 
   // Ortak ekran: üst bilgi, Türkçe kartı, çark, kamera, orta içerik, havuz, ipucu çubuğu, düğmeler
@@ -785,7 +863,19 @@
     const el = card.querySelector('.ck2 .ipucu'); if (!el) return;
     el.querySelector('.m').textContent = m ? tt(m) : '';
     el.classList.toggle('kotu', tur === 'kotu'); el.classList.toggle('iyi', tur === 'iyi');
+    kasaSigdir();
   }
+  // telefonda kasa ekranı kaydırma istemesin: taşarsa adım adım sıkışır (sik → sik2)
+  function kasaSigdir() {
+    const k = card.querySelector('.ck2.kasa-tema'); if (!k) return;
+    k.classList.remove('sik', 'sik2');
+    if (window.innerWidth > 720) return;
+    const tasar = () => card.scrollHeight > card.clientHeight + 1;
+    if (tasar()) k.classList.add('sik');
+    if (tasar()) k.classList.add('sik2');
+  }
+  window.addEventListener('resize', () => kasaSigdir());
+  document.addEventListener('pointerup', () => setTimeout(kasaSigdir, 80));   // blok yuvaya girince yükseklik değişir
   function puanEkle(n) { OT.puan += n; const el = $('#ck2-puan'); if (el) el.textContent = OT.puan; }
 
   function turAc() {
