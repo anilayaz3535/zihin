@@ -15940,7 +15940,8 @@ Olay.dinle('bolumBitti', v => {
 });
 function balikDugmeHtml() {
   const n = akv().bekleyen || 0; if (!n) return '';
-  return `<button class="big balik-tut" data-balik>🎣 ${tt('BALIK TUT!')}${n > 1 ? ` <small>×${n}</small>` : ''}</button>`;
+  const kasa = !!(window.CekirdekKuyruk && CekirdekKuyruk.balikOncesi);   // önce Şifreli Kasa, açılınca balık tutma
+  return `<button class="big balik-tut" data-balik>${kasa ? '🔐 ' + tt('ŞİFRELİ KASA') : '🎣 ' + tt('BALIK TUT!')}${n > 1 ? ` <small>×${n}</small>` : ''}</button>`;
 }
 // balık tutmadan önce son tur: Şifreli Kasa (core-tail-mode.js), son bitirilen bölümün seviyesinde
 document.addEventListener('click', e => {
@@ -18355,7 +18356,7 @@ function girisGosterAc(hedef, yol) {
 
 </script>
 <!-- Çekirdek & Kuyruk modu (İngilizce düşünme sırası): isteğe bağlı elle kayıtlar + modül -->
-<script src="veri/cekirdek.js?v=20261211g"></script>
-<script src="core-tail-mode.js?v=20261211g"></script>
+<script src="veri/cekirdek.js?v=20261211h"></script>
+<script src="core-tail-mode.js?v=20261211h"></script>
 </body>
 </html>
