@@ -15944,20 +15944,24 @@ function balikDugmeHtml() {
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-balik]'); if (b) { e.preventDefault(); balikTutAc(); } });
 
 /* ---------------- şans: nadirlik, sonra tür ---------------- */
-function balikSec(rnd) {
+function balikSec(rnd, boy) {   // boy: boyutlu olta (Çekirdek & Kuyruk kasası) yalnız o boydan balık tutar
   rnd = rnd || Math.random;
   const top = NADIRLIK.reduce((t, n) => t + n.agirlik, 0); let r = rnd() * top, n = 0;
   for (; n < NADIRLIK.length - 1; n++) { r -= NADIRLIK[n].agirlik; if (r < 0) break; }
-  const aday = BALIKLAR.filter(b => b.n === n);
+  let aday = BALIKLAR.filter(b => b.n === n && (!boy || b.boy === boy));
+  if (!aday.length) aday = BALIKLAR.filter(b => b.boy === boy);
   return aday[Math.floor(rnd() * aday.length) % aday.length];
 }
 
 /* ---------------- balık tutma ekranı (sonuç ekranının üstünde) ---------------- */
 let balikOv = null;
-function balikTutAc() {
-  const a = akv(); if (!a.bekleyen) return;
+// boyutlu olta: a.olta = { k, o, b } (Çekirdek & Kuyruk kasasının ödülü); boy verilmezse bölüm sonu balık hakkı
+const oltaSay = boy => ((akv().olta || {})[boy] || 0);
+function balikTutAc(boy) {
+  const a = akv(); boy = typeof boy === 'string' ? boy : null;
+  if (boy ? !oltaSay(boy) : !a.bekleyen) return;
   sesAc(); balikKapat();
-  balikOv = document.createElement('div'); balikOv.id = 'balik-ov';
+  balikOv = document.createElement('div'); balikOv.id = 'balik-ov'; balikOv.__boy = boy;
   balikOv.innerHTML = `<div class="bt-sahne"><div class="bt-ip"></div><div class="bt-samandira" id="bt-sam">🎣</div>
       <div class="bt-yazi" id="bt-yazi">${tt('Oltan suda… bekle!')}</div>
       <button class="big bt-cek" id="bt-cek" disabled>${tt('ÇEK!')}</button></div>
@@ -15974,9 +15978,11 @@ function balikTutAc() {
   $('#bt-sam').onclick = () => { if (!balikOv.classList.contains('vurdu')) { $('#bt-yazi').textContent = tt('Daha değil… şamandıra batınca çek!'); } else balikCek(); };
 }
 function balikCek() {
-  const a = akv(); if (!balikOv || !a.bekleyen || balikOv.classList.contains('tuttu')) return;
-  const b = balikSec(), yeni = !(a.b[b.id] > 0), boyYeni = !akvAcik(b.boy);
-  a.bekleyen--; a.b[b.id] = (a.b[b.id] || 0) + 1; a.toplam = (a.toplam || 0) + 1;
+  const a = akv(), boy = balikOv && balikOv.__boy;
+  if (!balikOv || (boy ? !oltaSay(boy) : !a.bekleyen) || balikOv.classList.contains('tuttu')) return;
+  const b = balikSec(null, boy), yeni = !(a.b[b.id] > 0), boyYeni = !akvAcik(b.boy);
+  if (boy) a.olta[boy]--; else a.bekleyen--;
+  a.b[b.id] = (a.b[b.id] || 0) + 1; a.toplam = (a.toplam || 0) + 1;
   if (!a.ilk) a.ilk = bugunAnahtar();
   kaydet();
   Olcum.olay('balik_tutuldu', { id: b.id, n: b.n });
@@ -15989,11 +15995,11 @@ function balikCek() {
     <div class="bt-etiket"><span style="--n:${N.renk}">${tt(N.ad)}</span><span>${tt(b.boy === 'k' ? 'Küçük' : b.boy === 'o' ? 'Orta boy' : 'Büyük')}</span></div>
     <p>${boyYeni ? `🎉 ${tt('{a} açıldı!', { a: tt(A.ad) })}` : tt('{a} içine eklendi.', { a: tt(A.ad) })}</p>
     <button class="big bt-git" id="bt-akv">🐠 ${tt('AKVARYUMA GİT')}</button>
-    <div class="row">${a.bekleyen ? `<button class="sec" id="bt-yine">🎣 ${tt('BİR DAHA AT')} <small>×${a.bekleyen}</small></button>` : ''}<button class="sec" id="bt-tamam">${tt('TAMAM')}</button></div>`;
+    <div class="row">${(boy ? oltaSay(boy) : a.bekleyen) ? `<button class="sec" id="bt-yine">🎣 ${tt('BİR DAHA AT')} <small>×${boy ? oltaSay(boy) : a.bekleyen}</small></button>` : ''}<button class="sec" id="bt-tamam">${tt('TAMAM')}</button></div>`;
   Ses.cal(b.n >= 2 ? 'zafer' : 'yukselis', { ses: 0.6 }); Yerel.titret('basari');
-  const y = $('#bt-yine'); if (y) y.onclick = () => balikTutAc();
+  const y = $('#bt-yine'); if (y) y.onclick = () => balikTutAc(boy);
   $('#bt-akv').onclick = () => { balikKapat(); akvaryumAc(b.boy, { yeni: b.id }); };
-  $('#bt-tamam').onclick = () => { balikKapat(); balikDugmeleriYenile(); };
+  $('#bt-tamam').onclick = () => { balikKapat(); balikDugmeleriYenile(); if (boy) document.dispatchEvent(new CustomEvent('oltaBitti')); };
 }
 function balikKapat() { if (balikOv) { clearTimeout(balikOv.__t); balikOv.remove(); balikOv = null; } }
 // sonuç ekranında kalan düğme: hak bittiyse kalkar, sayı güncellenir

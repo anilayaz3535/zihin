@@ -63,7 +63,13 @@
   const BAG_CELDIRICI = { because: 'so', so: 'because', when: 'so', if: 'so', to: 'so' };   // anlamca açıkça uymayan
   const BAG_TANIM = { because: 'because = çünkü, -dığı için (neden)', so: 'so = bu yüzden (sonuç)', when: 'when = -dığında, -ince (zaman)', if: 'if = -sa, -se (koşul)', to: 'to = -mak için (amaç)' };
   const BAG_YUVA = { because: 'NEDEN?', so: 'SONUÇ NE?', when: 'NE ZAMAN?', if: 'HANGİ KOŞULDA?', to: 'NE İÇİN?' };
-  const TUR_PLANI = ['kur', 'kur', 'sira', 'bag', 'fazla', 'kur', 'eslesme', 'bag'];
+  const TUR_PLANI = ['kur', 'kur', 'sira', 'bag', 'fazla', 'kur', 'eslesme', 'kasa'];   // son tur: Çevir Bul Kasası (ödül: olta)
+  // Kasa ödülü: seviyeye göre boyutlu olta (Küçük / Orta / Büyük akvaryum balığı tutar). Günde en çok OLTA_GUN_SINIR olta.
+  const OLTA_BOY = { A1: 'k', A2: 'k', B1: 'o', B2: 'o', C1: 'b', C2: 'b' };
+  const OLTA_AD = { k: 'Küçük Olta', o: 'Orta Boy Olta', b: 'Büyük Olta' };
+  const OLTA_AKV = { k: 'Küçük Akvaryum', o: 'Orta Akvaryum', b: 'Büyük Akvaryum' };
+  const OLTA_GUN_SINIR = 3;
+  const KILIT_AD = { cek: 'Çekirdek', kuy: 'Kuyruk', bag: 'Bağlaç' };
   const CARK = [   // Düşünce Çarkı dilimleri (tasarımdaki sıra ve renkler)
     { k: 'cek', ad: 'Çekirdek', alt: '(Core)', r: '#2f8fe0' },
     { k: 'kuy', ad: 'Kuyruk', alt: '(Tail)', r: '#8e4fd0' },
@@ -215,7 +221,7 @@
   .ck2 .ust .bas{flex:1;min-width:0}
   .ck2 .ust .bas b{display:block;font:800 15px/1.15 Fredoka,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ck2 .noktalar{display:flex;gap:4px;align-items:center;margin-top:4px}
-  .ck2 .noktalar i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.25)}
+  .ck2 .noktalar i{flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.25)}
   .ck2 .noktalar i.ok{background:#4fa3ff}.ck2 .noktalar i.simdi{background:#ffd23d;box-shadow:0 0 0 2px rgba(255,210,61,.4)}
   .ck2 .puan{font:800 14px/1 Fredoka,sans-serif;background:rgba(255,255,255,.12);padding:7px 10px;border-radius:12px;white-space:nowrap}
   .ck2 .tr-kart{border-radius:16px;padding:10px 12px;margin:0 0 8px;text-align:center;background:rgba(255,255,255,.96);color:#1d2433;box-shadow:0 0 0 3px #f4a13a,0 6px 14px rgba(0,0,0,.2)}
@@ -303,6 +309,159 @@
   .ck2-ornek{margin:8px 0;padding:10px;border-radius:14px;background:rgba(0,20,50,.4);font:600 14px/1.5 Fredoka,Poppins,sans-serif;color:#e8f6ff;text-align:left}
   .ck2-ornek b.c{color:#9fd3ff}.ck2-ornek b.k{color:#e2bcff}.ck2-ornek b.b{color:#ffb3d4}
   .gs-btn.cekirdek{background:linear-gradient(180deg,#2f8fe0,#a04fd0)}
+  /* --- Çevir Bul Kasası: çelik + pirinç tema (yalnız .kasa-tema altında) --- */
+  .ck2 .noktalar .ek{margin-left:6px;font:800 11px/1 Fredoka,sans-serif;color:#ffe08a;white-space:nowrap}
+  #ov .card.kasa-kart{max-width:min(1240px,98vw);padding:0;border-radius:18px;border:3px solid #b8892e!important;
+    background:radial-gradient(ellipse at 50% 35%,#2a3a49 0,#17222d 55%,#0e151c 100%)!important;box-shadow:0 0 0 2px #3b2a0c,0 0 34px rgba(242,193,78,.35),inset 0 0 40px rgba(0,0,0,.5)!important}
+  .ck2.kasa-tema{--pir1:#f5d888;--pir2:#c9962c;--pir3:#6b4a12;color:#f1e6cc;padding:0 0 10px}
+  .kasa-tema .ks-ust{display:flex;align-items:center;gap:12px;padding:8px 14px;background:linear-gradient(#2c3a47,#1c2732);border-bottom:3px solid var(--pir2);border-radius:15px 15px 0 0;box-shadow:inset 0 -1px 0 #f5d88855}
+  .kasa-tema .ks-ust .geri{flex:0 0 auto}
+  .kasa-tema .ks-marka{display:flex;align-items:center;gap:6px;padding-right:12px;border-right:2px solid #c9962c66}
+  .kasa-tema .ks-marka .disli{width:40px;height:40px}
+  .kasa-tema .ks-marka b{display:block;font:800 20px/1 Fredoka,sans-serif;letter-spacing:.5px;background:linear-gradient(#fff1bd,#e3b650 55%,#a7761c);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .kasa-tema .ks-marka small{font:600 9px/1.2 Fredoka,sans-serif;letter-spacing:.6px;color:#d7e2ec}
+  .kasa-tema .ks-bolum{flex:1;min-width:0;text-align:center}
+  .kasa-tema .ks-bolum b{font:700 15px/1.2 Fredoka,sans-serif;color:#fff}.kasa-tema .ks-bolum b span{color:var(--pir1)}.kasa-tema .ks-bolum b small{font-weight:600;color:#d9cfb5}
+  .kasa-tema .ks-bar{display:flex;gap:4px;justify-content:center;margin-top:5px}
+  .kasa-tema .ks-bar i{font-style:normal;width:44px;height:16px;border-radius:9px;background:#0d141a;border:1px solid #5d6771;font-size:10px;line-height:15px;color:#8b96a3}
+  .kasa-tema .ks-bar i.ok{background:linear-gradient(#f5d888,#c9962c);color:#5c3f0e;border-color:#fff1bd;font-size:13px}
+  .kasa-tema .ks-ist{padding:0 10px;border-left:2px solid #c9962c55;text-align:left}
+  .kasa-tema .ks-ist small{display:block;font:700 10px/1 Fredoka,sans-serif;letter-spacing:.5px;color:#d7e2ec}
+  .kasa-tema .ks-ist b{font:800 18px/1.2 Fredoka,sans-serif;color:var(--pir1);white-space:nowrap}
+  .kasa-tema .ks-tr{margin:12px 16px 0;padding:10px 16px;text-align:center;font:700 19px/1.3 Fredoka,sans-serif;color:#fff;border-radius:8px;
+    background:linear-gradient(#18222b,#0f171e);border:3px solid var(--pir2);box-shadow:0 0 0 3px #3b2a0c,0 0 0 5px #a7761c,0 6px 16px rgba(0,0,0,.5),inset 0 0 18px rgba(0,0,0,.6)}
+  .kasa-tema .ks-tr b{color:var(--pir1)}
+  .kasa-tema .ks-gorev{width:max-content;max-width:92%;margin:8px auto 0;padding:5px 16px;border-radius:0 0 12px 12px;font:600 14px/1.3 Fredoka,sans-serif;color:#fff;text-align:center;
+    background:linear-gradient(#3a2c12,#251c0b);border:2px solid var(--pir2);border-top:none;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+  .kasa-tema .ks-gorev b{color:var(--pir1)}
+  .kasa-tema .ks-govde{display:grid;grid-template-columns:minmax(330px,46%) 1fr;gap:14px;padding:12px 16px 0;align-items:stretch}
+  .kasa-tema .orta{min-width:0}
+  /* kasa gövdesi */
+  .kasa-tema .ck2-kasa{position:relative;display:flex;flex-direction:column;border-radius:16px;padding:10px 12px 14px;color:#fff;
+    background:linear-gradient(145deg,#9aa5b1 0,#6e7986 40%,#56606b 100%);border:3px solid #3c444e;
+    box-shadow:inset 0 0 0 2px #b8c2cc,inset 0 0 24px rgba(0,0,0,.45),0 10px 22px rgba(0,0,0,.55)}
+  .kasa-tema .ck2-kasa:before{content:'';position:absolute;inset:6px;border-radius:12px;pointer-events:none;
+    background:radial-gradient(circle,#e6ebf0 0 2px,#4b545e 3px,transparent 4px) 0 0/100% 100% no-repeat;
+    box-shadow:none;--r:radial-gradient(circle at center,#dfe5ea 0 2.5px,#454e58 3.5px,transparent 4.5px);
+    background:var(--r) left 6px top 6px/12px 12px no-repeat,var(--r) right 6px top 6px/12px 12px no-repeat,var(--r) left 6px bottom 6px/12px 12px no-repeat,var(--r) right 6px bottom 6px/12px 12px no-repeat}
+  .kasa-tema .ck2-kasa .ks-kb{width:max-content;margin:-10px auto 10px;padding:6px 26px 7px;font:800 18px/1 Fredoka,sans-serif;letter-spacing:.6px;color:#fff6dc;
+    background:linear-gradient(#7d8894,#59636e);border:3px solid #3c444e;border-top:none;border-radius:0 0 14px 14px;text-shadow:0 2px 0 rgba(0,0,0,.5);clip-path:polygon(0 0,100% 0,92% 100%,8% 100%)}
+  .kasa-tema .ck2-kasa .ks-kg{flex:1;display:grid;grid-template-columns:auto minmax(120px,1fr) auto;gap:10px;align-items:center}
+  .kasa-tema .ck2-kasa .ks-kl{display:flex;flex-direction:column;gap:10px}
+  .kasa-tema .ck2-kasa .ks-kk{border-radius:9px;padding:6px 10px;background:linear-gradient(#3e4752,#2b323a);border:2px solid #7b8692;text-align:center;min-width:92px;transition:all .45s;box-shadow:0 3px 6px rgba(0,0,0,.4)}
+  .kasa-tema .ck2-kasa .ks-kk b{display:block;font:800 13px/1.1 Fredoka,sans-serif;color:#fff}
+  .kasa-tema .ck2-kasa .ks-kk span{display:block;font:800 12px/1.25 Fredoka,sans-serif;color:#aeb8c2}
+  .kasa-tema .ck2-kasa .ks-kk small{display:block;font:600 10px/1.1 Fredoka,sans-serif;color:#d7e2ec}
+  .kasa-tema .ck2-kasa .ks-kk.aranan{border-color:#f2c14e;background:linear-gradient(#4a3a14,#2c230c);box-shadow:0 0 14px rgba(242,193,78,.65)}.kasa-tema .ck2-kasa .ks-kk.aranan span{color:#ffd76a}
+  .kasa-tema .ck2-kasa .ks-kk.acik{border-color:#4fd27a;background:linear-gradient(#1f4d31,#143322);box-shadow:0 0 14px rgba(79,210,122,.6)}.kasa-tema .ck2-kasa .ks-kk.acik span{color:#7dffb0}
+  .kasa-tema .ck2-kasa .ks-kc{display:flex;justify-content:center}
+  .kasa-tema .ck2-kasa .kadran{width:100%;max-width:280px;display:block;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+  .kasa-tema .ck2-kasa .kadran-don{transition:transform 1.1s cubic-bezier(.3,1.35,.5,1);transform-origin:100px 100px}
+  .kasa-tema .ck2-kasa .ks-kp{position:relative;width:132px;height:196px;border-radius:12px;background:#0f151b;border:5px solid #59636e;
+    box-shadow:inset 0 0 0 3px #2b323a,inset 0 0 26px #000,0 4px 10px rgba(0,0,0,.5);overflow:hidden;perspective:500px}
+  .kasa-tema .ck2-kasa .ks-kp-ic{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .kasa-tema .ck2-kasa .olta-svg{width:92%;max-height:150px}
+  .kasa-tema .ck2-kasa .olta-svg .isik{animation:ck2isik 2.2s ease-in-out infinite;transform-origin:64px 70px}
+  @keyframes ck2isik{50%{opacity:.6;transform:scale(.9)}}
+  .kasa-tema .ck2-kasa.acildi .ks-kp-ic span{opacity:1}
+  .kasa-tema .ck2-kasa .ks-kp-ic span{opacity:0;transition:opacity .4s .8s;font:800 10px/1.1 Fredoka,sans-serif;color:#3a2a00;background:linear-gradient(#ffe9a6,#e3b650);border-radius:6px;padding:2px 6px}
+  .kasa-tema .ck2-kasa .ks-kp-kapi{position:absolute;inset:0;transform-origin:left center;transition:transform 1.2s cubic-bezier(.55,0,.3,1);display:flex;align-items:flex-end;justify-content:center;padding:0 4px 12px;
+    background:linear-gradient(transparent 0 18%,#59636e 18% 21%,transparent 21% 79%,#59636e 79% 82%,transparent 82%),repeating-linear-gradient(90deg,transparent 0 13px,#6f7a86 13px 17px,#3a424b 17px 19px)}
+  .kasa-tema .ck2-kasa .ks-kp-kapi .ks-kol{position:absolute;right:4px;top:44%;width:12px;height:34px;border-radius:6px;background:linear-gradient(90deg,#9aa5b1,#4b545e);border:2px solid #2b323a}
+  .kasa-tema .ck2-kasa .ks-kp-kapi span{font:800 11px/1.15 Fredoka,sans-serif;text-align:center;color:#fff;text-shadow:0 2px 3px #000}
+  .kasa-tema .ck2-kasa.acildi .ks-kp-kapi{transform:rotateY(-108deg)}
+  .kasa-tema .ck2-kasa.acildi{animation:ck2sars .5s ease-out}
+  .kasa-tema .ck2-kasa.acildi .olta-svg{animation:ck2olta 1s ease-out .6s both}
+  @keyframes ck2sars{30%{transform:translateX(-3px) rotate(-.5deg)}60%{transform:translateX(3px) rotate(.5deg)}}
+  /* kilit satırları */
+  .kasa-tema .ks-kilitler{display:flex;flex-direction:column;gap:10px;height:100%}
+  .kasa-tema .asama{display:flex;align-items:center;gap:10px;flex:1;border-radius:14px;padding:8px 12px;color:#fff;overflow:visible;
+    background:linear-gradient(#243241,#18222d);border:2px solid #5d6771;box-shadow:inset 0 0 18px rgba(0,0,0,.45),0 4px 10px rgba(0,0,0,.4)}
+  .kasa-tema .asama.aktif{border:3px solid var(--pir1);background:linear-gradient(#7a5a18,#4d3810);box-shadow:0 0 0 2px #3b2a0c,0 0 22px rgba(242,193,78,.6)}
+  .kasa-tema .asama.acildi{border-color:#3d9b5e;background:linear-gradient(#1d3a2b,#14261d)}
+  .kasa-tema .asama.kapali{opacity:1;filter:none}
+  .kasa-tema .asama.kapali .yuvalar{opacity:.55}
+  .kasa-tema .ks-disli{flex:0 0 66px}.kasa-tema .ks-disli .disli{width:66px;height:66px;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+  .kasa-tema .asama.aktif .disli{animation:ck2don 6s linear infinite}
+  @keyframes ck2don{to{transform:rotate(360deg)}}
+  .kasa-tema .ks-ic{flex:1;min-width:0;position:relative}
+  .kasa-tema .asama .ab{padding:0 0 4px;text-align:left;background:none!important;font:800 14px/1.2 Fredoka,sans-serif;color:#fff;letter-spacing:.2px}
+  .kasa-tema .asama .ab small{display:inline;font-size:11px;opacity:.8}
+  .kasa-tema .asama .dr{color:#ffd76a}.kasa-tema .asama.acildi .dr{color:#7dffb0}.kasa-tema .asama.kapali .dr{color:#aeb8c2}
+  .kasa-tema .asama .kilit{display:none}
+  .kasa-tema .asama .yuvalar{justify-content:flex-start;padding:2px 0;gap:6px}
+  .kasa-tema .yuva{min-width:84px;min-height:42px;border-radius:9px;border:2px dashed #8f99a5;background:rgba(0,0,0,.35)}
+  .kasa-tema .asama.aktif .yuva{border-color:#e3b650;background:rgba(20,14,2,.55)}
+  .kasa-tema .yuva:empty:before{content:'?';font:800 22px/1 Fredoka,sans-serif;color:#e3b650;opacity:.85}
+  .kasa-tema .yuva.dolu{border:none;background:none}
+  .kasa-tema .yuva.hedef{border-color:#fff;background:rgba(255,215,106,.25)}
+  .kasa-tema .yuva-k .et{color:#ffd76a;font:800 10px/1.15 Fredoka,sans-serif;text-transform:uppercase;max-width:130px}
+  .kasa-tema .yuva-k .et em{display:block;font:600 12px/1.15 Fredoka,sans-serif;text-transform:none;color:#fff;margin-top:1px}
+  .kasa-tema .arti{color:var(--pir1);font-size:20px;margin-top:-22px}
+  .kasa-tema .bulundu{position:absolute;right:0;top:-2px;padding:4px 10px;border-radius:9px;font:800 12px/1.2 Fredoka,sans-serif;color:#b9ffd0;background:#143322;border:2px solid #3d9b5e;box-shadow:0 0 10px rgba(79,210,122,.4)}
+  /* pirinç bloklar */
+  .kasa-tema .blk,.ck2-ucan .kasa-blk{background:linear-gradient(#fbe7a6,#e2b552 55%,#c18e2a)!important;color:#2a1d05!important;text-shadow:0 1px 0 #fff3c8!important;
+    border:2px solid #7d5a14!important;box-shadow:0 3px 0 #5c3f0e,inset 0 1px 0 #fff6d6!important;font-weight:800}
+  .kasa-tema .yuva .blk{box-shadow:0 0 0 2px #fff1bd,0 0 12px rgba(242,193,78,.7)!important}
+  .kasa-tema .asama.acildi .yuva .blk{box-shadow:0 0 0 2px #7dffb0,0 0 10px rgba(79,210,122,.6)!important}
+  /* alt bant: seçenekler + düğmeler */
+  .kasa-tema .ks-alt{display:flex;gap:12px;align-items:stretch;margin:14px 16px 0;padding-top:12px;border-top:2px solid #c9962c88}
+  .kasa-tema .ks-havuz{flex:1;min-width:0;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:linear-gradient(#1b2631,#121b23);border:2px solid #5d6771;box-shadow:inset 0 0 14px rgba(0,0,0,.5)}
+  .kasa-tema .ks-sifre .sifre{width:64px;height:70px;display:block}
+  .kasa-tema .ks-hv{flex:1;min-width:0}
+  .kasa-tema .havuz-bas{display:block;margin:0 0 6px;text-align:left;font:700 13px/1.2 Fredoka,sans-serif;color:#fff}.kasa-tema .havuz-bas:before,.kasa-tema .havuz-bas:after{display:none}
+  .kasa-tema .havuz-bas small{font-weight:600;color:#c9d3dc}
+  .kasa-tema .havuz-k{justify-content:flex-start}
+  .kasa-tema .dug{flex-direction:column;justify-content:center;gap:10px;margin:0}
+  .kasa-tema .dug button{min-width:230px;padding:13px 16px;font-size:16px;border-radius:12px}
+  .kasa-tema .dug .kontrol{background:linear-gradient(#fbe08e,#d9a940 55%,#a7761c);color:#2a1d05;border:2px solid #fff1bd;box-shadow:0 0 0 2px #5c3f0e,0 4px 0 #3b2a0c,0 0 16px rgba(242,193,78,.5)}
+  .kasa-tema .dug .ipal{background:linear-gradient(#3c5a78,#24384d);color:#fff;border:2px solid #8fb3d6;box-shadow:0 0 0 2px #142231,0 4px 0 #0c1520}
+  .kasa-tema .ipucu{margin:10px 16px 0;min-height:0;padding:7px 12px;background:rgba(0,0,0,.3);color:#fff;border:none;border-left:4px solid #e3b650;border-radius:8px;font-size:14px}
+  .kasa-tema .ipucu b{color:var(--pir1);white-space:nowrap}
+  .kasa-tema .ipucu.kotu{background:rgba(120,20,30,.55);border-left-color:#ff6b7a;color:#fff}
+  .kasa-tema .ipucu.iyi{background:rgba(20,80,45,.55);border-left-color:#4fd27a;color:#fff}
+  /* ödül */
+  .ck2 .ck2-odul{text-align:center;padding:12px;border-radius:16px;background:rgba(255,255,255,.96);color:#1d2433;box-shadow:0 0 0 3px #f2c14e,0 0 28px rgba(242,193,78,.6)}
+  .kasa-tema .ck2-odul{height:100%;background:linear-gradient(#2a2412,#17130a);color:#fff;border:3px solid var(--pir1);box-shadow:0 0 0 2px #3b2a0c,0 0 30px rgba(242,193,78,.55)}
+  .ck2 .ck2-odul .ol{width:120px;margin:0 auto;animation:ck2olta 1s ease-out}
+  .ck2 .ck2-odul .ol .olta-svg{width:100%;display:block}
+  .ck2 .ck2-odul .ol.boy-k{width:96px}.ck2 .ck2-odul .ol.boy-b{width:150px}
+  .ck2 .ck2-odul h3{margin:2px 0;font:800 24px/1.2 Fredoka,sans-serif;color:#ffd76a}
+  .ck2 .ck2-odul p{margin:2px 0 8px;font:600 14px/1.3 Fredoka,sans-serif}
+  .ck2 .ck2-odul .cumle-en{font:800 17px/1.3 Fredoka,sans-serif;color:#9fd3ff}
+  .ck2 .ck2-odul .cumle-tr{font:600 13px/1.3 Fredoka,sans-serif;opacity:.85}
+  .ck2 .ck2-odul .virgul{background:rgba(255,255,255,.08);color:#fff}.ck2 .ck2-odul .virgul .not{color:#d7e2ec}
+  .ck2 .ck2-odul .row{justify-content:center;gap:8px;margin-top:10px}
+  @keyframes ck2olta{0%{transform:translateY(40px) scale(.3) rotate(-30deg);opacity:0}70%{transform:translateY(-6px) scale(1.1) rotate(6deg);opacity:1}100%{transform:none}}
+  @media (max-width:900px){
+    .kasa-tema .ks-govde{grid-template-columns:1fr}
+    .kasa-tema .ck2-kasa .kadran{max-width:200px}
+    .kasa-tema .ks-marka{display:none}
+  }
+  @media (max-width:720px){
+    .kasa-tema .ks-ust{flex-wrap:wrap;gap:6px;padding:6px 8px}
+    .kasa-tema .ks-bolum{order:5;flex:1 1 100%}.kasa-tema .ks-bolum b{font-size:13px}.kasa-tema .ks-bar i{width:34px}
+    .kasa-tema .ks-ist{flex:1;padding:0 6px}.kasa-tema .ks-ist b{font-size:14px}.kasa-tema .ks-ist small{font-size:9px}
+    .kasa-tema .ks-tr{margin:10px 8px 0;padding:8px;font-size:16px}
+    .kasa-tema .ks-gorev{font-size:12px;padding:4px 10px}
+    .kasa-tema .ks-govde{padding:10px 8px 0;gap:10px}
+    .kasa-tema .ck2-kasa{padding:8px 8px 10px}.kasa-tema .ck2-kasa .ks-kb{font-size:13px;margin-bottom:6px}
+    .kasa-tema .ck2-kasa .ks-kg{grid-template-columns:86px 1fr 84px;gap:6px}
+    .kasa-tema .ck2-kasa .ks-kl{gap:5px}.kasa-tema .ck2-kasa .ks-kk{min-width:0;padding:3px 4px}
+    .kasa-tema .ck2-kasa .ks-kk b{font-size:10px}.kasa-tema .ck2-kasa .ks-kk span{font-size:9px}.kasa-tema .ck2-kasa .ks-kk small{font-size:8px}
+    .kasa-tema .ck2-kasa .kadran{max-width:140px}
+    .kasa-tema .ck2-kasa .ks-kp{width:84px;height:128px;border-width:4px}.kasa-tema .ck2-kasa .ks-kp-kapi span{font-size:8px}
+    .kasa-tema .asama{padding:7px 8px;gap:6px}.kasa-tema .ks-disli{flex-basis:40px}.kasa-tema .ks-disli .disli{width:40px;height:40px}
+    .kasa-tema .asama .ab{font-size:12px}.kasa-tema .asama .ab small{display:none}
+    .kasa-tema .asama.kapali .yuvalar{display:none}
+    .kasa-tema .yuva{min-width:62px;min-height:38px}
+    .kasa-tema .bulundu{position:static;display:inline-block;margin-top:4px;font-size:11px}
+    .kasa-tema .ks-alt{flex-direction:column;margin:12px 8px 0}
+    .kasa-tema .ks-sifre{display:none}
+    .kasa-tema .dug{flex-direction:row}.kasa-tema .dug button{min-width:0;flex:1;font-size:14px;padding:12px 8px}
+    .kasa-tema .ipucu{margin:8px 8px 0;font-size:13px}
+  }
+  .ck2-oltabtn{margin:2px}
   @media (max-width:720px){
     .ck2 .govde{display:block}
     .ck2 .ck2-cark{position:absolute;right:0;top:0;width:46px}.ck2 .ck2-cark b{display:none}
@@ -313,7 +472,7 @@
     .ck2 .blk{font-size:15px;padding:7px 9px}
     .ck2 .dug{width:100%}.ck2 .dug button{flex:1}
   }
-  @media (prefers-reduced-motion:reduce){.ck2 .blk,.ck2 .kamera .yazi,.ck2 .cark-don,.ck2 .ayna .blk{transition:none!important;animation:none!important}}`;
+  @media (prefers-reduced-motion:reduce){.ck2 .ck2-kasa *,.ck2 .ck2-odul .ol,.ck2 .blk,.ck2 .kamera .yazi,.ck2 .cark-don,.ck2 .ayna .blk{transition:none!important;animation:none!important}}`;
   function cssEkle() { if (document.getElementById('ck2-css')) return; const s = document.createElement('style'); s.id = 'ck2-css'; s.textContent = CSS; document.head.appendChild(s); }
 
   /* ---------------- Düşünce Çarkı (SVG) ---------------- */
@@ -364,7 +523,10 @@
     const bagsiz = x => !x.bag;
     TUR_PLANI.forEach(tur => {
       let k = null, ek = null;
-      if (tur === 'bag') k = al(x => !!x.bag);
+      if (tur === 'kasa') {   // 3 kilit için bağlaçlı + kuyruklu cümle; yoksa bağlaçlı; yoksa kuyruklu (2 kilit)
+        k = al(x => !!x.bag && x.oz.length > x.cj) || al(x => !!x.bag) || al(bagsiz);
+        if (k) ek = kasaCeldiricileri(k, hv);
+      } else if (tur === 'bag') k = al(x => !!x.bag);
       else if (tur === 'sira') k = al(x => bagsiz(x) && x.cj === 3);
       else if (tur === 'fazla') { k = al(x => bagsiz(x) && x.cj === 3); if (k) { ek = fazlaBul(k, hv); if (!ek) k = null; } }
       else if (tur === 'eslesme') k = al(x => bagsiz(x) && x.oz.length >= 3 && new Set(x.oz.map(o => sade(o.tr))).size === x.oz.length);
@@ -373,7 +535,7 @@
       if (!k) return;
       secilen.add(k.kimlik); kaliplar.add(kalip(k)); turlar.push({ tur, k, ek });
     });
-    return turlar.length ? { lvl, turlar, i: 0, puan: 0, hatasiz: 0 } : null;
+    return turlar.length ? { lvl, turlar, i: 0, puan: 0, hatasiz: 0, seri: 0 } : null;
   }
   // savFazla: başka cümlenin TEK KELİMELİK kuyruk öbeği; Türkçesi bu cümlede geçmez, İngilizcesi bu cümlede yoktur
   function fazlaBul(k, hv) {
@@ -381,6 +543,66 @@
     return karistir(hv.filter(x => x !== k).flatMap(x => x.oz.filter(o => !o.cek && !/\s/.test(o.en.trim()) && !/^\(/.test(o.tr))))
       .find(o => !t.includes(sade(o.tr)) && !kelimeVar(en, sade(o.en))) || null;
   }
+
+  // ÇEVİR BUL çeldiricisi: aynı roldeki başka bir öbek. Doğruluk için:
+  //   · Türkçesi bu Türkçe cümlede geçmez, İngilizcesi bu İngilizce cümlede geçmez
+  //   · Türkçesi ve İngilizcesi doğru öbekle aynı kökten tek kelime paylaşmaz (eş anlamlı / doğru sayılabilecek olanlar elenir)
+  //   · Mümkünse ilk kelimesi aynı olan seçilir (with him ↔ with her friend): göze benzer, anlamca yanlış
+  const TR_DOLGU = new Set(['bir', 'bu', 'şu', 'o', 'çok', 'en', 'ile', 'için', 'gibi', 'daha', 'her', 've', 'de', 'da']);
+  const EN_DOLGU = new Set(['a', 'an', 'the', 'with', 'at', 'in', 'on', 'to', 'for', 'of', 'by', 'from', 'my', 'your', 'his', 'her', 'our', 'their', 'its', 'some', 'every', 'last', 'next', 'this', 'that', 'very', 'all']);
+  const kokler = (m, dolgu, n) => sade(m).split(' ').filter(w => w && !dolgu.has(w)).map(w => w.slice(0, n));
+  function cevirCeldirici(k, slot, hv, kullanilan) {
+    const t = sade(k.tr), en = sade(k.en), se = sade(slot.en), st = sade(slot.tr);
+    const tk = new Set(kokler(slot.tr, TR_DOLGU, 3)), ek = new Set(kokler(slot.en, EN_DOLGU, 4));
+    const aday = hv.filter(x => x !== k).flatMap(x => x.oz.filter(o => o.rol === slot.rol && !o.trYok && !/^\(/.test(o.tr) && !/[()]/.test(o.tr)))
+      .filter(o => {
+        const oe = sade(o.en), ot = sade(o.tr);
+        if (!oe || !ot || oe === se || ot === st || kullanilan.has(oe) || oe.split(' ').length > 4) return false;
+        if (kelimeVar(en, oe) || kelimeBul(t, ot, 0) >= 0) return false;
+        if (kokler(o.tr, TR_DOLGU, 3).some(w => tk.has(w)) || kokler(o.en, EN_DOLGU, 4).some(w => ek.has(w))) return false;
+        return true;
+      });
+    if (!aday.length) return null;
+    const ilk = se.split(' ')[0], benzer = aday.filter(o => sade(o.en).split(' ')[0] === ilk);
+    const o = karistir(benzer.length ? benzer : aday)[0];
+    kullanilan.add(sade(o.en));
+    return { rol: o.rol, en: o.en, tr: o.tr };
+  }
+  // her kilide bir çeldirici: çekirdekte fiil ya da nesne (özne zamirleri Türkçede tek "o" olduğu için seçilmez), kuyrukta bir ayrıntı
+  function kasaCeldiricileri(k, hv) {
+    const out = [], kul = new Set();
+    const dene = (slotlar, asama) => { for (const i of slotlar) { const c = cevirCeldirici(k, k.oz[i], hv, kul); if (c) { c.asama = asama; c.hedef = i; out.push(c); return; } } };
+    dene(karistir(k.oz.map((o, i) => i).filter(i => k.oz[i].rol === 'V' || k.oz[i].rol === 'O')), 'cek');
+    const ku = k.oz.map((o, i) => i).filter(i => !k.oz[i].cek);
+    dene(ku.filter(i => k.oz[i].rol === 'kiminle').concat(karistir(ku.filter(i => k.oz[i].rol !== 'kiminle'))), 'kuy');
+    return out;
+  }
+
+  /* ---------------- olta (kasa ödülü) ---------------- */
+  function oltaSayisi(boy) { try { return ((akv().olta || {})[boy]) || 0; } catch (e) { return 0; } }
+  // dönen: 'verildi' | 'gunluk' (bugünkü olta hakkı doldu) | 'dolu' (bu boydan çok birikti) | 'yok' (akvaryum yok)
+  function oltaVer(boy) {
+    try {
+      if (typeof akv !== 'function') return 'yok';
+      const a = akv(), g = bugunAnahtar();
+      if (!a.oltaGun || a.oltaGun.g !== g) a.oltaGun = { g, n: 0 };
+      if (a.oltaGun.n >= OLTA_GUN_SINIR) return 'gunluk';
+      a.olta = a.olta || {};
+      if ((a.olta[boy] || 0) >= BALIK_BIRIKIM) return 'dolu';
+      a.olta[boy] = (a.olta[boy] || 0) + 1; a.oltaGun.n++;
+      kaydet(); return 'verildi';
+    } catch (e) { return 'yok'; }
+  }
+  function oltaDugmeleri() {   // biriken oltalar: dokununca balık tutma ekranı (cark1.html balikTutAc) o boyla açılır
+    return ['k', 'o', 'b'].filter(b => oltaSayisi(b) > 0).map(b => `<button class="sec ck2-oltabtn" data-olta="${b}">🎣 ${tt(OLTA_AD[b])} ×${oltaSayisi(b)}</button>`).join('');
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-olta]'); if (!b || typeof balikTutAc !== 'function') return;
+    e.preventDefault(); tik(); balikTutAc(b.dataset.olta);
+  });
+  document.addEventListener('oltaBitti', () => {   // balık tutulup ekran kapanınca olta sayıları yenilenir
+    document.querySelectorAll('[data-olta]').forEach(b => { const n = oltaSayisi(b.dataset.olta); if (!n) b.remove(); else b.innerHTML = `🎣 ${tt(OLTA_AD[b.dataset.olta])} ×${n}`; });
+  });
 
   function ac() {
     cssEkle(); try { sesAc(); } catch (e) { }
@@ -394,11 +616,132 @@
         ${tt('Türkçe')}: <b class="k">Dün</b> <b class="k">arkadaşıyla</b> <b class="k">kitapçıdan</b> <b class="c">bir kitap</b> <b class="c">aldı</b>.</div>
       <p class="aciklama">${tt('İngilizcede önce büyük resim söylenir: Kim + Ne yaptı + Neyi (çekirdek). Ayrıntılar arkaya eklenir: Nasıl → Kiminle → Nerede → Ne zaman (kuyruk). En sonda bağlaçla cümle uzar. Türkçede ise ayrıntılar önde, yüklem sonda.')}</p>
       <p class="gs-soru">${tt('Seviyeni seç')}</p>
-      <div class="ck2-sec">${SEVIYELER.map(l => `<button data-l="${l}" ${say[l] ? '' : 'disabled'}>${l}<small>${tt('{n} cümle', { n: say[l] })}</small></button>`).join('')}</div>`, 'genis', 'cekirdek');
+      <div class="ck2-sec">${SEVIYELER.map(l => `<button data-l="${l}" ${say[l] ? '' : 'disabled'}>${l}<small>${tt('{n} cümle', { n: say[l] })}</small></button>`).join('')}</div>
+      <p class="aciklama ortali">🔐 ${tt('Her oturumun sonunda Çevir Bul Kasası var: şifreyi çöz, oltayı kazan! (A1–A2 küçük, B1–B2 orta, C1–C2 büyük akvaryum balığı)')}</p>
+      <div class="row">${oltaDugmeleri()}</div>`, 'genis', 'cekirdek');
     $('#ck2-geri').onclick = geri;
     card.querySelectorAll('.ck2-sec button[data-l]').forEach(b => b.onclick = () => { tik(); OT = oturumKur(b.dataset.l); if (OT) turAc(); });
   }
   function geri() { try { Konus.sus(); } catch (e) { } ucanTemizle(); OT = null; if (typeof girisSecimAc === 'function') girisSecimAc('antrenman'); else acilisAc(); }
+
+  /* ---------------- ÇEVİR BUL KASASI (görünüm) ---------------- */
+  /* ---------------- ÇEVİR BUL KASASI (görünüm: çelik + pirinç) ---------------- */
+  let SVG_NO = 0;
+  // büyük pirinç kasa çarkı: dış kollar, kadranlı yüz, iç tekerlek kolları, göbek. .kadran-don her kilitte döner
+  function carkKasaSvg() {
+    const id = 'ksc' + (++SVG_NO);
+    const dis = [...Array(8)].map((_, i) => `<g transform="rotate(${i * 45 + 22.5} 100 100)"><rect x="94.5" y="0" width="11" height="40" rx="5" fill="url(#${id}p)" stroke="#5c3f0e" stroke-width="1.4"/><circle cx="100" cy="2" r="9.5" fill="url(#${id}d)" stroke="#5c3f0e" stroke-width="1.4"/></g>`).join('');
+    const ic = [...Array(8)].map((_, i) => `<rect x="96" y="36" width="8" height="40" rx="3" fill="url(#${id}p)" stroke="#5c3f0e" stroke-width="1" transform="rotate(${i * 45} 100 100)"/>`).join('');
+    const tik = [...Array(60)].map((_, i) => `<rect x="99.3" y="35" width="1.4" height="${i % 5 ? 5 : 9}" fill="#232a31" transform="rotate(${i * 6} 100 100)"/>`).join('');
+    return `<svg class="kadran" viewBox="-12 -12 224 224" aria-hidden="true"><defs>
+      <radialGradient id="${id}d" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff4c2"/><stop offset=".45" stop-color="#e3b650"/><stop offset="1" stop-color="#7d5a14"/></radialGradient>
+      <linearGradient id="${id}p" x1="0" x2="1"><stop offset="0" stop-color="#8a6418"/><stop offset=".5" stop-color="#f5d888"/><stop offset="1" stop-color="#8a6418"/></linearGradient>
+      <radialGradient id="${id}c" cx=".4" cy=".35" r=".85"><stop offset="0" stop-color="#d9dfe5"/><stop offset=".55" stop-color="#8c97a3"/><stop offset="1" stop-color="#4c5560"/></radialGradient>
+      <radialGradient id="${id}g" cx=".5" cy=".5" r=".5"><stop offset=".7" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="100" cy="104" r="104" fill="url(#${id}g)"/>
+      <g class="kadran-don">${dis}
+        <circle cx="100" cy="100" r="76" fill="none" stroke="url(#${id}d)" stroke-width="18"/>
+        <circle cx="100" cy="100" r="85" fill="none" stroke="#5c3f0e" stroke-width="1.6"/>
+        <circle cx="100" cy="100" r="67" fill="url(#${id}c)" stroke="#5c3f0e" stroke-width="1.6"/>
+        ${tik}
+        <circle cx="100" cy="100" r="52" fill="none" stroke="#5d6771" stroke-width="2"/><circle cx="100" cy="100" r="46" fill="none" stroke="#a9b3bd" stroke-width="1"/>
+        ${ic}
+        <circle cx="100" cy="100" r="40" fill="none" stroke="url(#${id}d)" stroke-width="7"/></g>
+      <circle cx="100" cy="100" r="24" fill="url(#${id}d)" stroke="#5c3f0e" stroke-width="2"/>
+      <circle cx="100" cy="100" r="13" fill="url(#${id}c)" stroke="#5c3f0e" stroke-width="1.5"/>
+      <ellipse cx="92" cy="92" rx="7" ry="4" fill="#fff" opacity=".45"/></svg>`;
+  }
+  // parlayan olta (kasanın içindeki ödül)
+  function oltaSvg() {
+    const id = 'kso' + (++SVG_NO);
+    return `<svg class="olta-svg" viewBox="0 0 120 150" aria-hidden="true"><defs>
+      <radialGradient id="${id}g"><stop offset="0" stop-color="#fff8d6"/><stop offset=".35" stop-color="#ffd76a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb800" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}r" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6a4512"/><stop offset=".55" stop-color="#e7bd55"/><stop offset="1" stop-color="#fff1bd"/></linearGradient></defs>
+      <circle class="isik" cx="64" cy="70" r="60" fill="url(#${id}g)"/>
+      <path d="M18 140 Q 52 74 106 12" stroke="url(#${id}r)" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M18 140 L 34 112" stroke="#3b2612" stroke-width="10" stroke-linecap="round"/>
+      <path d="M21 134 L 31 117" stroke="#7a5228" stroke-width="3" stroke-linecap="round"/>
+      ${[[52, 84], [70, 56], [88, 33]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="none" stroke="#e9eef3" stroke-width="1.6"/>`).join('')}
+      <circle cx="40" cy="113" r="10" fill="#d7dde3" stroke="#59626c" stroke-width="2"/><circle cx="40" cy="113" r="3.5" fill="#59626c"/>
+      <path d="M106 12 Q 114 52 101 92" stroke="#eef3f7" stroke-width="1.3" fill="none"/>
+      <path d="M101 92 v9 a6 6 0 0 1 -12 0 v-3" stroke="#dfe5ea" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>`;
+  }
+  // kilit dişlisi: durum = 'acik' (yeşil ✓) | 'aranan' (büyüteç) | 'kilitli' (asma kilit)
+  function disliSvg(durum) {
+    const id = 'ksd' + (++SVG_NO), n = 10, pt = [];
+    for (let i = 0; i < n; i++) { const a = i * 360 / n; [[-11, 22], [-6, 29], [6, 29], [11, 22]].forEach(([d, r]) => { const x = (a + d) * Math.PI / 180; pt.push((32 + r * Math.sin(x)).toFixed(1) + ',' + (32 - r * Math.cos(x)).toFixed(1)); }); }
+    const ic = durum === 'acik' ? '<circle cx="32" cy="32" r="16" fill="#2fae5c" stroke="#b9f3c9" stroke-width="2"/><path d="M24 32 l6 6 l11 -12" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+      : durum === 'aranan' ? '<circle cx="32" cy="32" r="16" fill="#3b4652" stroke="#f3d37a" stroke-width="2"/><circle cx="29.5" cy="29.5" r="7.5" fill="#bfe3ff" fill-opacity=".55" stroke="#e9eef3" stroke-width="3"/><path d="M35 35 l7 7" stroke="#c9962c" stroke-width="5" stroke-linecap="round"/>'
+      : '<circle cx="32" cy="32" r="16" fill="#3a424c" stroke="#8b96a3" stroke-width="2"/><path d="M26.5 30 v-4 a5.5 5.5 0 0 1 11 0 v4" stroke="#e3b650" stroke-width="3" fill="none"/><rect x="23.5" y="29" width="17" height="13" rx="2.5" fill="#e3b650" stroke="#7d5a14" stroke-width="1.2"/><circle cx="32" cy="35" r="2" fill="#5c3f0e"/>';
+    return `<svg class="disli ${durum}" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d888"/><stop offset=".55" stop-color="#c9962c"/><stop offset="1" stop-color="#6b4a12"/></linearGradient></defs>
+      <polygon points="${pt.join(' ')}" fill="url(#${id})" stroke="#5c3f0e" stroke-width="1.2"/>${ic}</svg>`;
+  }
+  // havuzun yanındaki şifre kadranı
+  function sifreSvg() {
+    const id = 'kss' + (++SVG_NO);
+    return `<svg class="sifre" viewBox="0 0 80 86" aria-hidden="true"><defs><radialGradient id="${id}" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff4c2"/><stop offset=".5" stop-color="#d9a940"/><stop offset="1" stop-color="#6b4a12"/></radialGradient></defs>
+      <rect x="33" y="0" width="14" height="10" rx="3" fill="#c9962c" stroke="#5c3f0e"/><circle cx="40" cy="48" r="36" fill="url(#${id})" stroke="#5c3f0e" stroke-width="2"/>
+      <circle cx="40" cy="48" r="26" fill="#e8eef3" stroke="#8a6418" stroke-width="2"/>${[...Array(40)].map((_, i) => `<rect x="39.5" y="23" width="1" height="${i % 5 ? 3 : 6}" fill="#3a3a3a" transform="rotate(${i * 9} 40 48)"/>`).join('')}
+      <circle cx="40" cy="48" r="10" fill="url(#${id})" stroke="#5c3f0e"/><path d="M40 24 l-3 -5 h6 z" fill="#b8262e"/></svg>`;
+  }
+  const KILIT_DURUM = { acik: 'AÇILDI 🔓', aranan: 'ŞİMDİ: ÇEVİR & BUL! 🔍', kilitli: 'SONRAKİ 🔒' };
+  const KILIT_BASLIK = { cek: ['ÇEKİRDEK KİLİDİ', 'CORE LOCK'], kuy: ['KUYRUK KİLİDİ', 'TAIL LOCK'], bag: ['BAĞLAÇ KİLİDİ', 'CONNECTOR LOCK'] };
+  const KILIT_ALT = { cek: 'Kim + Ne yaptı + Neyi', kuy: 'Nasıl + Kiminle + Nerede + Ne zaman', bag: 'Bağlaç + Neden / Amaç' };
+  // kilit satırları (sağ panel): her satırda dişli, başlık + durum, yuvalar (soru + Türkçesi)
+  function kasaKilitHtml(kilitler, yuvaHtml) {
+    return `<div class="ks-kilitler">${kilitler.map((a, i) => `<div class="asama ${a} ${i ? 'kapali' : 'aktif'}" data-a="${a}">
+      <div class="ks-disli">${disliSvg(i ? 'kilitli' : 'aranan')}</div>
+      <div class="ks-ic"><div class="ab">${i + 1}. ${tt(KILIT_BASLIK[a][0])} <small>(${KILIT_BASLIK[a][1]})</small> — <span class="dr">[${tt(KILIT_DURUM[i ? 'kilitli' : 'aranan'])}]</span></div>
+        <div class="kilit"></div><div class="yuvalar">${yuvaHtml(a)}</div></div></div>`).join('')}</div>`;
+  }
+  // tam ekran kasa sahnesi (tasarım görseli): üst bant, Türkçe levha, görev, kasa + kilitler, seçenek havuzu, düğmeler, ipucu
+  function kasaSahne(k, orta, o) {
+    const n = o.kilitler.length;
+    goster(`<div class="ck2 kasa-tema">
+      <div class="ks-ust"><button class="geri" id="ck2-geri" aria-label="${esc(tt('← Geri'))}">←</button>
+        <div class="ks-marka">${disliSvg('aranan')}<div><b>${tt('CÜMLE ÇARKI')}</b><small>${tt('İNGİLİZCE DÜŞÜNME AKADEMİSİ')}</small></div></div>
+        <div class="ks-bolum"><b><span>${tt('BÖLÜM')} ${OT.i + 1}:</span> ${tt('Çevir Bul Kasa Şifresi')} <small>(${tt('Ödül')}: ${tt(OLTA_AD[o.boy])} 🎣)</small></b>
+          <div class="ks-bar">${o.kilitler.map(() => '<i>🔒</i>').join('')}</div></div>
+        <div class="ks-ist"><small>${tt('PUAN')}:</small><b id="ck2-puan">${OT.puan}</b></div>
+        <div class="ks-ist"><small>${tt('KİLİTLER')}:</small><b><span id="ck2-kilitsay">0/${n}</span> ${tt('Açıldı')}</b></div>
+        <div class="ks-ist"><small>🔥 ${tt('SERİ')}:</small><b>${OT.seri || 0}</b></div></div>
+      <div class="ks-tr"><b>${tt('TÜRKÇE')}:</b> “${esc(trBuyuk(k.tr))}”</div>
+      <div class="ks-gorev"><b>${tt('GÖREV')}:</b> ${tt('Türkçesini düşün, doğru İngilizce öbeği')} <b>${tt('ÇEVİR BUL')}</b> ${tt('ve kilide yerleştir!')}</div>
+      <div class="ks-govde">
+        <div class="ck2-kasa"><div class="ks-kb">${tt('ÇEVİR BUL KASASI')}</div>
+          <div class="ks-kg"><div class="ks-kl">${o.kilitler.map((a, i) => `<div class="ks-kk${i ? '' : ' aranan'}" data-kk="${a}"><b>${tt('KİLİT')} ${i + 1}</b><span>${i ? '🔒 ' + tt('KİLİTLİ') : '🔍 ' + tt('ARANIYOR')}</span><small>${tt(KILIT_AD[a])}</small></div>`).join('')}</div>
+            <div class="ks-kc">${carkKasaSvg()}</div>
+            <div class="ks-kp"><div class="ks-kp-ic">${oltaSvg()}<span>${tt(OLTA_AD[o.boy])}</span></div>
+              <div class="ks-kp-kapi"><i class="ks-kol"></i><span>${tt('KİLİTLERİ AÇ, OLTAYI AL!')}</span></div></div></div></div>
+        <div class="orta">${orta}</div></div>
+      <div class="ks-alt"><div class="ks-havuz"><div class="ks-sifre">${sifreSvg()}</div><div class="ks-hv">
+          <div class="havuz-bas"><b>${tt('ÇEVİR & BUL SEÇENEKLERİ')}</b> <small>(${tt('Doğru öbeği seçip kilide yerleştir')})</small></div>
+          <div class="havuz-k">${o.havuz}</div></div></div>
+        <div class="dug"><button class="kontrol" id="ck2-kontrol">🔑 ${tt('ŞİFREYİ KONTROL ET / ÇEVİR')}</button><button class="ipal" id="ck2-ipal">${tt('İPUCU AL')}</button></div></div>
+      <div class="ipucu" role="status"><span>💡</span><b>${tt('Kasa Şifresi İpucu')}:</b><span class="m">${esc(tt(o.ipucu || ''))}</span></div>
+    </div>`, 'genis ck2-kart kasa-kart', 'cekirdek');
+    $('#ck2-geri').onclick = geri;
+  }
+  function kasaDurum(kilitler, ai) {   // ai: açılan kilit sayısı
+    const el = card.querySelector('.ck2 .ck2-kasa'); if (!el) return;
+    kilitler.forEach((a, i) => {
+      const d = i < ai ? 'acik' : i === ai ? 'aranan' : 'kilitli';
+      const kk = el.querySelector(`[data-kk="${a}"]`);
+      kk.classList.toggle('acik', d === 'acik'); kk.classList.toggle('aranan', d === 'aranan');
+      kk.querySelector('span').textContent = d === 'acik' ? '🔓 ' + tt('AÇILDI') : d === 'aranan' ? '🔍 ' + tt('ARANIYOR') : '🔒 ' + tt('KİLİTLİ');
+      const sat = card.querySelector(`.ck2 .ks-kilitler .asama[data-a="${a}"]`); if (!sat) return;
+      sat.classList.toggle('acildi', d === 'acik');
+      sat.querySelector('.ks-disli').innerHTML = disliSvg(d);
+      sat.querySelector('.dr').textContent = '[' + tt(KILIT_DURUM[d]) + ']';
+      if (d === 'acik' && !sat.querySelector('.bulundu')) {
+        const b = document.createElement('div'); b.className = 'bulundu';
+        b.innerHTML = `✔ ${tt(KILIT_AD[a] + ' bulundu!')}`; sat.querySelector('.ks-ic').appendChild(b);
+      }
+    });
+    const dn = el.querySelector('.kadran-don'); if (dn) dn.style.transform = `rotate(${ai * 120}deg)`;
+    card.querySelectorAll('.ck2 .ks-bar i').forEach((x, i) => { x.classList.toggle('ok', i < ai); x.textContent = i < ai ? '★' : '🔒'; });
+    const n = $('#ck2-kilitsay'); if (n) n.textContent = ai + '/' + kilitler.length;
+  }
 
   // Ortak ekran: üst bilgi, Türkçe kartı, çark, kamera, orta içerik, havuz, ipucu çubuğu, düğmeler
   function sahne(k, gorev, orta, o) {
@@ -406,17 +749,18 @@
     goster(`<div class="ck2">
       <div class="ust"><button class="geri" id="ck2-geri" aria-label="${esc(tt('← Geri'))}">←</button>
         <div class="bas"><b>${tt('CÜMLE ÇARKI')} · ${esc(o.baslik || '')}</b>
-          <div class="noktalar">${OT.turlar.map((t, i) => `<i class="${i < OT.i ? 'ok' : i === OT.i ? 'simdi' : ''}"></i>`).join('')}</div></div>
+          <div class="noktalar">${OT.turlar.map((t, i) => `<i class="${i < OT.i ? 'ok' : i === OT.i ? 'simdi' : ''}"></i>`).join('')}
+            ${o.kasa ? `<span class="ek">🔒 ${tt('KİLİTLER')} <span id="ck2-kilitsay">0/${o.kasa.kilitler.length}</span></span>` : ''}<span class="ek">🔥 ${OT.seri || 0}</span></div></div>
         <div class="puan">${tt('PUAN')}: <span id="ck2-puan">${OT.puan}</span></div></div>
-      <div class="govde"><div class="ck2-cark"><b>${tt('DÜŞÜNCE ÇARKI')}</b>${carkSvg()}</div>
+      <div class="govde${o.kasa ? ' kasa-g' : ''}">${o.kasa ? kasaHtml(o.kasa) : `<div class="ck2-cark"><b>${tt('DÜŞÜNCE ÇARKI')}</b>${carkSvg()}</div>`}
         <div class="sag">
           <div class="tr-kart"><small>${tt('TÜRKÇE')}:</small><div class="cumle">“${esc(trBuyuk(k.tr))}”</div><div class="gorev">${tt('Görev')}: ${esc(gorev)}</div></div>
           ${o.kamera ? `<div class="kamera"><span class="yazi" aria-live="polite"></span><small>${tt('🎬 Kamera: büyük resim bekleniyor…')}</small></div>` : ''}
           <div class="orta">${orta}</div>
         </div></div>
-      ${o.havuz != null ? `<div class="havuz-bas">${tt('KELİME VE ÖBEK HAVUZU')}</div><div class="havuz-k">${o.havuz}</div>` : ''}
+      ${o.havuz != null ? `<div class="havuz-bas">${o.kasa ? tt('ÇEVİR & BUL SEÇENEKLERİ') : tt('KELİME VE ÖBEK HAVUZU')}</div><div class="havuz-k">${o.havuz}</div>` : ''}
       <div class="alt"><div class="ipucu" role="status"><span>💡</span><span class="m">${esc(o.ipucu || '')}</span></div>
-        <div class="dug">${o.kontrol ? `<button class="kontrol" id="ck2-kontrol">${tt('KONTROL ET')}</button>` : ''}<button class="ipal" id="ck2-ipal">${tt('İPUCU AL')}</button></div></div>
+        <div class="dug">${o.kontrol ? `<button class="kontrol" id="ck2-kontrol">${o.kasa ? '🔑 ' + tt('ŞİFREYİ KONTROL ET') : tt('KONTROL ET')}</button>` : ''}<button class="ipal" id="ck2-ipal">${tt('İPUCU AL')}</button></div></div>
     </div>`, 'genis ck2-kart', 'cekirdek');
     $('#ck2-geri').onclick = geri;
   }
@@ -430,13 +774,13 @@
   function turAc() {
     ucanTemizle();
     const t = OT.turlar[OT.i]; t.hata = 0; t.ipucu = 0;
-    if (t.tur === 'kur' || t.tur === 'bag') kurAc(t);
+    if (t.tur === 'kur' || t.tur === 'bag' || t.tur === 'kasa') kurAc(t);
     else if (t.tur === 'sira') siraAc(t);
     else if (t.tur === 'fazla') fazlaAc(t);
     else eslesmeAc(t);
   }
   function turBitti(t) {
-    if (!t.hata && !t.ipucu) OT.hatasiz++;
+    if (!t.hata && !t.ipucu) { OT.hatasiz++; OT.seri = (OT.seri || 0) + 1; } else OT.seri = 0;
     OT.i++;
     if (OT.i < OT.turlar.length) turAc(); else sonuc();
   }
@@ -453,6 +797,7 @@
       <div style="font-size:34px;margin:4px 0">${'⭐'.repeat(yildiz)}${'☆'.repeat(3 - yildiz)}</div>
       <p class="aciklama ortali">${tt('{y}/{n} tur hatasız ve ipucusuz · {p} puan', { y, n, p: puan })}</p>
       <div class="ck2-ornek">${tt('Hatırla')}: ${tt('İngilizce')} <b class="c">${tt('Kim + Ne yaptı + Neyi')}</b> → <b class="k">${tt('Nasıl → Kiminle → Nerede → Ne zaman')}</b> → <b class="b">${tt('bağlaç + ek öbek')}</b><br>${tt('Türkçe')}: <b class="k">${tt('ayrıntılar önde')}</b> → <b class="c">${tt('yüklem sonda')}</b></div>
+      <div class="row">${oltaDugmeleri()}</div>
       <button class="big" id="ck2-yine">${tt('YENİ OTURUM ▶')}</button>
       <div class="row"><button class="sec" id="ck2-son">${tt('← Geri')}</button></div></div>`, 'genis', 'cekirdek');
     $('#ck2-yine').onclick = () => { tik(); OT = oturumKur(lvl); if (OT) turAc(); };
@@ -500,28 +845,35 @@
 
   /* ---------------- KUR / BAĞLAÇLI UZUN CÜMLE ---------------- */
   function kurAc(t) {
-    const k = t.k, bag = t.tur === 'bag' ? k.bag : null;
-    // bloklar: ana cümle öbekleri + (bağlaç, ek öbek, çeldirici bağlaç)
-    const bl = k.oz.map((o, i) => ({ i, rol: o.rol, en: o.en, asama: o.cek ? 'cek' : 'kuy', soru: o.soru }));
+    const kasa = t.tur === 'kasa', k = t.k, bag = (t.tur === 'bag' || kasa) ? k.bag : null;
+    // bloklar: ana cümle öbekleri + (bağlaç, ek öbek, çeldirici bağlaç) + kasada ÇEVİR BUL çeldiricileri
+    const bl = k.oz.map((o, i) => ({ i, rol: o.rol, en: o.en, asama: o.cek ? 'cek' : 'kuy', soru: o.soru, tr: o.trYok ? '(' + o.tr + ')' : o.tr }));
     if (bag) {
-      bl.push({ i: bl.length, rol: 'baglac', en: bag.en, asama: 'bag', soru: 'BAĞLAÇ?' });
-      bl.push({ i: bl.length, rol: 'yan', en: bag.yanCumle, asama: 'bag', soru: BAG_YUVA[bag.k] });
+      bl.push({ i: bl.length, rol: 'baglac', en: bag.en, asama: 'bag', soru: 'BAĞLAÇ?', tr: bag.tr });
+      bl.push({ i: bl.length, rol: 'yan', en: bag.yanCumle, asama: 'bag', soru: BAG_YUVA[bag.k], tr: bag.yan.tr });
       const c = BAG_CELDIRICI[bag.k]; if (c && !kelimeVar(sade(k.en), c)) bl.push({ i: bl.length, rol: 'baglac', en: c, asama: 'bag', celdirici: true });
     }
+    if (kasa) (t.ek || []).forEach(c => bl.push({ i: bl.length, rol: c.rol, en: c.en, asama: c.asama, celdirici: true, cevir: c }));
     const yuvaBl = bl.filter(b => !b.celdirici);
     const asamaYuva = a => yuvaBl.filter(b => b.asama === a);
+    // kasada yuvanın altında Türkçesi yazar: oyuncu anlamı okuyup İngilizcesini "çevirip bulur"
     const yuvaHtml = a => asamaYuva(a).map((b, j) => (j ? '<span class="arti">+</span>' : '') +
-      `<div class="yuva-k"><div class="yuva" data-y="${b.i}"></div><div class="et">${esc(tt(soruYaz(b.soru)))}</div></div>`).join('');
+      `<div class="yuva-k"><div class="yuva" data-y="${b.i}"></div><div class="et">${esc(tt(soruYaz(b.soru)))}${kasa ? `<em>${esc(b.tr)}</em>` : ''}</div></div>`).join('');
     const varRol = new Set(k.oz.map(o => o.rol));
-    const orta = `<div class="serit">
-      <div class="asama cek aktif" data-a="cek"><div class="ab">1. ${tt('ÇEKİRDEK (CORE)')}<small>${tt('Kim + Ne Yaptı + Neyi')}</small></div><div class="kilit"></div><div class="yuvalar">${yuvaHtml('cek')}</div></div>
-      ${asamaYuva('kuy').length ? `<span class="bagla">→</span><div class="asama kuy kapali" data-a="kuy"><div class="ab">2. ${tt('KUYRUK (TAIL)')}<small>${Object.keys(KUYRUK_SIRA).map(r => `<i class="${varRol.has(r) ? 'var' : ''}">${tt(trBuyuk(ROL_AD[r]))}</i>`).join(' → ')}</small></div><div class="kilit">🔒</div><div class="yuvalar">${yuvaHtml('kuy')}</div></div>` : ''}
-      ${bag ? `<span class="bagla">→</span><div class="asama bag kapali" data-a="bag"><div class="ab">3. ${tt('BAĞLAÇ & EK UZANTI')}<small>${tt('Bağlaç')} + ${tt(soruYaz(BAG_YUVA[bag.k]))}</small></div><div class="kilit">🔒</div><div class="yuvalar">${yuvaHtml('bag')}</div></div>` : ''}
+    const orta = `<div class="serit${kasa ? ' kasa-serit' : ''}">
+      <div class="asama cek aktif" data-a="cek"><div class="ab">1. ${kasa ? tt('ÇEKİRDEK KİLİDİ') : tt('ÇEKİRDEK (CORE)')}<small>${tt('Kim + Ne Yaptı + Neyi')}</small></div><div class="kilit"></div><div class="yuvalar">${yuvaHtml('cek')}</div></div>
+      ${asamaYuva('kuy').length ? `<span class="bagla">→</span><div class="asama kuy kapali" data-a="kuy"><div class="ab">2. ${kasa ? tt('KUYRUK KİLİDİ') : tt('KUYRUK (TAIL)')}<small>${Object.keys(KUYRUK_SIRA).map(r => `<i class="${varRol.has(r) ? 'var' : ''}">${tt(trBuyuk(ROL_AD[r]))}</i>`).join(' → ')}</small></div><div class="kilit">🔒</div><div class="yuvalar">${yuvaHtml('kuy')}</div></div>` : ''}
+      ${bag ? `<span class="bagla">→</span><div class="asama bag kapali" data-a="bag"><div class="ab">${asamaYuva('kuy').length ? 3 : 2}. ${kasa ? tt('BAĞLAÇ KİLİDİ') : tt('BAĞLAÇ & EK UZANTI')}<small>${tt('Bağlaç')} + ${tt(soruYaz(BAG_YUVA[bag.k]))}</small></div><div class="kilit">🔒</div><div class="yuvalar">${yuvaHtml('bag')}</div></div>` : ''}
     </div>`;
-    const havuzHtml = karistir(bl.slice()).map(b => `<button class="blk r-${b.rol}" data-b="${b.i}">${esc(b.en)}</button>`).join('');
-    sahne(k, bag ? tt('Önce çekirdeği kilitle, sonra kuyruğu ve bağlacı tak!') : tt('Önce çekirdeği kilitle, sonra kuyruğu tak!'), orta,
-      { baslik: bag ? tt('Bağlaçlı Uzun Cümle') : tt('Çekirdek & Kuyruk'), kamera: true, havuz: havuzHtml, kontrol: true, ipucu: 'İngilizcede önce büyük resmi söyle, sonra ayrıntıları ekle.' });
+    const havuzHtml = karistir(bl.slice()).map(b => `<button class="blk r-${b.rol}${kasa ? ' kasa-blk' : ''}" data-b="${b.i}">${esc(b.en)}</button>`).join('');
     const asamalar = ['cek', 'kuy', 'bag'].filter(a => asamaYuva(a).length);
+    const oltaBoy = OLTA_BOY[OT.lvl] || 'k';
+    if (kasa) kasaSahne(k, kasaKilitHtml(asamalar, yuvaHtml), { kilitler: asamalar, boy: oltaBoy, havuz: havuzHtml,
+      ipucu: tt('Önce ana çekirdeği çevir bul ({c}) → Sonra ayrıntıları tak → En son bağlacı yerleştir!', { c: asamaYuva('cek').map(b => b.tr).join(' + ') }) });
+    else sahne(k, kasa ? tt('Türkçesini düşün, doğru İngilizce öbeği ÇEVİR BUL ve kilide yerleştir!') : bag ? tt('Önce çekirdeği kilitle, sonra kuyruğu ve bağlacı tak!') : tt('Önce çekirdeği kilitle, sonra kuyruğu tak!'), orta,
+      { baslik: kasa ? tt('Çevir Bul Kasa Şifresi') + ' (' + tt('Ödül') + ': ' + tt(OLTA_AD[oltaBoy]) + ')' : bag ? tt('Bağlaçlı Uzun Cümle') : tt('Çekirdek & Kuyruk'),
+        kamera: !kasa, havuz: havuzHtml, kontrol: true, kasa: kasa ? { kilitler: asamalar, boy: oltaBoy } : null,
+        ipucu: kasa ? 'Kasa şifresi: önce çekirdeği çevir bul, sonra ayrıntıları tak, en son bağlacı yerleştir.' : 'İngilizcede önce büyük resmi söyle, sonra ayrıntıları ekle.' });
     let ai = 0, bitti = false;
     const acikAsama = () => asamalar[ai];
     const kamera = card.querySelector('.ck2 .kamera .yazi'), kamEt = card.querySelector('.ck2 .kamera small');
@@ -533,7 +885,7 @@
     carkGoster(bag ? 'uzun' : 'cek'); setTimeout(() => { if (!bitti && ai === 0) carkGoster('cek'); }, bag ? 900 : 0);
 
     function kameraYaz(yeni) {   // çekirdek kilitlenince sahne kurulur; her ayrıntıda kamera geri çekilir
-      if (ai === 0 && !bitti) return;
+      if (!kamera || (ai === 0 && !bitti)) return;
       kamera.innerHTML = yuvaBl.filter(b => yuvaEl(b.i).firstChild)
         .map(b => `<span class="${b.asama === 'cek' ? 'c' : b.asama === 'kuy' ? 'k' : 'b'}${yeni && b.i === yeni.i ? ' yeni' : ''}">${esc(b.en)}</span>`).join(' ');
       const ayr = yuvaBl.filter(b => b.asama !== 'cek' && yuvaEl(b.i).firstChild).length;
@@ -542,6 +894,10 @@
       if (yeni) { carkGoster('kamera'); setTimeout(() => { if (!bitti) carkGoster(acikAsama() === 'bag' ? 'bag' : acikAsama()); }, 650); }
     }
     function yanlisIpucu(b, hedefB) {
+      if (b.cevir) {   // ÇEVİR BUL: seçilenin anlamı ve aranan Türkçe
+        const yb = asamaYuva(b.asama).find(x => x.i === b.cevir.hedef) || hedefB;
+        return tt('“{e}” = {t}. Aranan: “{a}”', { e: b.en, t: b.cevir.tr, a: yb.tr });
+      }
       if (b.celdirici) return tt('“{c}” uymaz. {a} · {b}', { c: b.en, a: tt(BAG_TANIM[bag.k]), b: tt(BAG_TANIM[b.en] || '') });
       const a = acikAsama();
       if (b.asama !== a) return b.asama === 'bag' ? IPUCU.bagErken : IPUCU.kuyrukErken;
@@ -577,8 +933,11 @@
       const bos = bosYuvalar();
       if (bos.length) { tik(); ipucu(tt('Boş yuva var: {s}', { s: tt(soruYaz(bos[0].soru)) }), 'kotu'); parlat(yuvaEl(bos[0].i)); return; }
       const a = acikAsama(), el = card.querySelector(`.ck2 .asama[data-a="${a}"]`);
-      el.classList.remove('aktif'); el.querySelector('.kilit').textContent = '🔒 ' + tt('KİLİTLENDİ'); kilitSes(); puanEkle(20);
+      el.classList.remove('aktif'); el.querySelector('.kilit').textContent = kasa ? '🔓 ' + tt('AÇILDI') : '🔒 ' + tt('KİLİTLENDİ');
+      if (kasa) { try { Ses.cal('damga', { ses: 0.6 }); Yerel.titret('orta'); } catch (e) { } } else kilitSes();
+      puanEkle(20);
       ai++;
+      if (kasa) kasaDurum(asamalar, ai);
       if (ai === 1) { kameraYaz(null); enOku(asamaYuva('cek').map(b => b.en).join(' ')); }
       if (ai < asamalar.length) {
         const s = asamalar[ai], n = card.querySelector(`.ck2 .asama[data-a="${s}"]`);
@@ -589,6 +948,7 @@
         kontrolDurum(); return;
       }
       bitti = true; kontrolBtn.disabled = true; $('#ck2-ipal').disabled = true; kontrolBtn.classList.remove('hazir');
+      if (kasa) { kasaAcildi(t, oltaBoy); return; }
       kamera.innerHTML = `<span class="c">${esc(k.en)}</span>`; kamera.style.transform = `scale(${bag ? 0.62 : 0.8})`; kamEt.textContent = tt('🎬 Bütün sahne');
       card.querySelectorAll('.ck2 .havuz-k .blk').forEach(e => { e.style.transition = 'opacity .3s'; e.style.opacity = '0'; });
       ipucu(t.hata || t.ipucu ? 'Tamam! Şimdi Türkçe ile karşılaştır.' : 'Hatasız! 🌟', 'iyi');
@@ -602,6 +962,35 @@
       ipucu(tt('Sıradaki yuva: {s} (parlayan bloğu bul).', { s: tt(soruYaz(bos[0].soru)) }));
     };
     sesYonerge(SES.kur, () => trOku(k.tr));
+  }
+
+  // Şifre çözüldü: kadran döner, kapı açılır, olta çıkar (seviyeye göre boy; günde en çok OLTA_GUN_SINIR)
+  function kasaAcildi(t, boy) {
+    const k = t.k, kasaEl = card.querySelector('.ck2 .ck2-kasa');
+    if (kasaEl) kasaEl.classList.add('acildi');
+    try { Ses.cal('kasa', { ses: 0.8 }); Ses.cal('zafer', { ses: 0.5, gecikme: 0.5 }); Yerel.titret('basari'); } catch (e) { }
+    puanEkle(50);
+    card.querySelectorAll('.ck2 .havuz-k .blk').forEach(e => { e.style.transition = 'opacity .3s'; e.style.opacity = '0'; });
+    const durum = oltaVer(boy);
+    ipucu(durum === 'verildi' ? tt('Kasa açıldı! {o} senin.', { o: tt(OLTA_AD[boy]) }) : 'Kasa açıldı!', 'iyi');
+    setTimeout(() => {
+      if (!OT || OT.turlar[OT.i] !== t) return;
+      card.querySelectorAll('.ck2 .havuz-bas,.ck2 .havuz-k,.ck2 .ks-alt').forEach(e => e.remove());
+      const orta = card.querySelector('.ck2 .orta'); if (!orta) return;
+      const not = durum === 'verildi' ? tt('{a} balıkları için. Elindeki: ×{n}', { a: tt(OLTA_AKV[boy]), n: oltaSayisi(boy) })
+        : durum === 'gunluk' ? tt('Bugünkü olta hakkın doldu ({n}/{n}). Yarın yine kazanabilirsin!', { n: OLTA_GUN_SINIR })
+        : durum === 'dolu' ? tt('Bu boydan çok oltan birikti; önce onları kullan.') : '';
+      orta.innerHTML = `<div class="ck2-odul"><div class="ol boy-${boy}">${oltaSvg()}</div>
+        <h3>${durum === 'verildi' ? tt('{o} kazandın!', { o: tt(OLTA_AD[boy]) }) : tt('KASA AÇILDI!')}</h3><p>${esc(not)}</p>
+        <div class="cumle-en">“${esc(k.en)}”</div><div class="cumle-tr">“${esc(trBuyuk(k.tr))}”</div></div>`;
+      const od = orta.querySelector('.ck2-odul');
+      virgulGoster(od, k.bag);
+      const row = document.createElement('div'); row.className = 'row';
+      row.innerHTML = `${oltaSayisi(boy) ? `<button class="big" data-olta="${boy}">🎣 ${tt('OLTAYI AT')}</button>` : ''}<button class="sec" id="ck2-devam">${tt('DEVAM ▶')}</button>`;
+      od.appendChild(row);
+      enOku(k.en);
+      $('#ck2-devam').onclick = () => { tik(); try { Konus.sus(); } catch (e) { } turBitti(t); };
+    }, 1400);
   }
 
   /* ---------------- TÜRKÇE SIRA AYNASI (+ virgül farkı) ---------------- */
@@ -826,10 +1215,27 @@
       'İki öbeğin Türkçesi yer değiştirmiş: doğru anlamı yanlış eşleşmenin üstüne kaydır.': 'Two meanings have swapped: drag the right meaning onto the wrong match.', 'İngilizce öbek ↔ Türkçe anlam': 'English part ↔ Turkish meaning', 'Hata Avcısı: Eşleşme': 'Mistake Hunter: Match',
       'Doğru eşleşme! Her öbeğin anlamı yerinde.': 'Correct match! Every part has its meaning.', '“{e}” = {t} doğru eşleşmiş.': '“{e}” = {t} is already correct.', 'Parlayan anlam yanlış yerde: doğru yerini bul.': 'The glowing meaning is in the wrong place: find where it belongs.',
       'OTURUM TAMAM!': 'SESSION DONE!', '{y}/{n} tur hatasız ve ipucusuz · {p} puan': '{y}/{n} rounds without mistakes or hints · {p} points', 'Hatırla': 'Remember', 'Kim + Ne yaptı + Neyi': 'Who + Did what + What', 'Nasıl → Kiminle → Nerede → Ne zaman': 'How → With whom → Where → When',
-      'bağlaç + ek öbek': 'connector + extra part', 'ayrıntılar önde': 'details first', 'yüklem sonda': 'verb last', 'YENİ OTURUM ▶': 'NEW SESSION ▶'
+      'bağlaç + ek öbek': 'connector + extra part',
+      'Çevir Bul Kasa Şifresi': 'Translate & Find Safe Code',
+      'İNGİLİZCE DÜŞÜNME AKADEMİSİ': 'ENGLISH THINKING ACADEMY', 'BÖLÜM': 'STAGE', 'SERİ': 'STREAK', 'Açıldı': 'Open', 'GÖREV': 'TASK',
+      'Türkçesini düşün, doğru İngilizce öbeği': 'Think of the Turkish, find the right English phrase', 'ÇEVİR BUL': '(TRANSLATE & FIND)', 've kilide yerleştir!': 'and put it in the lock!',
+      'Doğru öbeği seçip kilide yerleştir': 'Pick the right phrase and put it in the lock', 'ŞİFREYİ KONTROL ET / ÇEVİR': 'CHECK / TURN THE CODE', 'Kasa Şifresi İpucu': 'Safe Code Hint',
+      'ŞİMDİ: ÇEVİR & BUL! 🔍': 'NOW: TRANSLATE & FIND! 🔍', 'AÇILDI 🔓': 'OPEN 🔓', 'SONRAKİ 🔒': 'NEXT 🔒',
+      'Çekirdek bulundu!': 'Core found!', 'Kuyruk bulundu!': 'Tail found!', 'Bağlaç bulundu!': 'Connector found!',
+      'Önce ana çekirdeği çevir bul ({c}) → Sonra ayrıntıları tak → En son bağlacı yerleştir!': 'Find the core first ({c}) → then attach the details → put the connector last!', 'Ödül': 'Reward', 'Küçük Olta': 'Small Rod', 'Orta Boy Olta': 'Medium Rod', 'Büyük Olta': 'Big Rod',
+      'Küçük Akvaryum': 'Small Aquarium', 'Orta Akvaryum': 'Medium Aquarium', 'Büyük Akvaryum': 'Big Aquarium',
+      'ÇEVİR BUL KASASI': 'TRANSLATE & FIND SAFE', 'KİLİT': 'LOCK', 'KİLİTLER': 'LOCKS', 'KİLİTLİ': 'LOCKED', 'ARANIYOR': 'SEARCHING', 'AÇILDI': 'OPEN', 'Bağlaç': 'Connector',
+      'KİLİTLERİ AÇ, OLTAYI AL!': 'OPEN THE LOCKS, GET THE ROD!', 'ÇEKİRDEK KİLİDİ': 'CORE LOCK', 'KUYRUK KİLİDİ': 'TAIL LOCK', 'BAĞLAÇ KİLİDİ': 'CONNECTOR LOCK',
+      'ŞİFREYİ KONTROL ET': 'CHECK THE CODE', 'ÇEVİR & BUL SEÇENEKLERİ': 'TRANSLATE & FIND OPTIONS',
+      'Türkçesini düşün, doğru İngilizce öbeği ÇEVİR BUL ve kilide yerleştir!': 'Think of the Turkish, find the right English phrase and put it in the lock!',
+      'Kasa şifresi: önce çekirdeği çevir bul, sonra ayrıntıları tak, en son bağlacı yerleştir.': 'Safe code: find the core first, then attach the details, and the connector last.',
+      '“{e}” = {t}. Aranan: “{a}”': '“{e}” = {t}. Looking for: “{a}”', 'Kasa açıldı! {o} senin.': 'The safe is open! The {o} is yours.', 'Kasa açıldı!': 'The safe is open!',
+      '{a} balıkları için. Elindeki: ×{n}': 'For {a} fish. You have: ×{n}', 'Bugünkü olta hakkın doldu ({n}/{n}). Yarın yine kazanabilirsin!': 'You have reached today\'s rod limit ({n}/{n}). Win more tomorrow!',
+      'Bu boydan çok oltan birikti; önce onları kullan.': 'You have many rods of this size; use them first.', '{o} kazandın!': 'You won the {o}!', 'KASA AÇILDI!': 'SAFE OPENED!', 'OLTAYI AT': 'CAST THE ROD',
+      'Her oturumun sonunda Çevir Bul Kasası var: şifreyi çöz, oltayı kazan! (A1–A2 küçük, B1–B2 orta, C1–C2 büyük akvaryum balığı)': 'Each session ends with the Translate & Find Safe: crack the code, win a rod! (A1–A2 small, B1–B2 medium, C1–C2 big aquarium fish)', 'ayrıntılar önde': 'details first', 'yüklem sonda': 'verb last', 'YENİ OTURUM ▶': 'NEW SESSION ▶'
     });
   } catch (e) { }
 
   cssEkle();
-  window.CekirdekKuyruk = { ac, geri, havuz, kayitKur, oturumKur, _ot: () => OT, _virgul: virgulGoster };
+  window.CekirdekKuyruk = { ac, geri, havuz, kayitKur, oturumKur, _ot: () => OT, _virgul: virgulGoster, _turAc: turAc, _celdirici: kasaCeldiricileri };
 })();
