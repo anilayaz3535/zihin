@@ -15945,12 +15945,14 @@ function balikDugmeHtml() {
 // balık tutmadan önce son tur: Şifreli Kasa (core-tail-mode.js), son bitirilen bölümün seviyesinde
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-balik]'); if (!b) return;
-  e.preventDefault();
+  e.preventDefault(); balikKasaliAc();
+});
+function balikKasaliAc() {
   if (window.CekirdekKuyruk && CekirdekKuyruk.balikOncesi && (akv().bekleyen || 0) > 0) {
     let l = null; try { l = localStorage.getItem('ne_kasa_lvl'); } catch (er) { }
     CekirdekKuyruk.balikOncesi(l, () => balikTutAc());
   } else balikTutAc();
-});
+}
 
 /* ---------------- şans: nadirlik, sonra tür ---------------- */
 function balikSec(rnd, boy) {   // boy: boyutlu olta (Çekirdek & Kuyruk kasası) yalnız o boydan balık tutar
@@ -18001,7 +18003,7 @@ function sonucGoster() {
     <div class="row">${d.antrenman ? '' : `<button class="sec" id="s-tekrar">${tt(d.kazandi ? 'TEKRAR OYNA' : 'TEKRAR DENE')}</button>`}<button class="sec" id="s-harita">${tt(d.gunluk ? 'ANA MENÜ' : d.oyunModu === 'antrenman' ? 'ANTRENMAN' : 'KARİYER')}</button></div></div>`;
   goster(ic, 'genis', 'sonuc');
   const sy = $('#s-yem'); if (sy) sy.onclick = () => { Ses.cal('tik', { ses: 0.5 }); akvaryumAc(null, { yem: true }); };
-  if (d.oyunModu === 'kariyer' && d.kazandi && akv().bekleyen) setTimeout(() => { if (ekran === 'sonuc' && !balikOv) balikTutAc(); }, 1300);   // KARİYER: her başarı = hemen balık tut
+  if (d.oyunModu === 'kariyer' && d.kazandi && akv().bekleyen) setTimeout(() => { if (ekran === 'sonuc' && !balikOv) balikKasaliAc(); }, 1300);   // KARİYER: her başarı = hemen balık tut
   halkalariDoldur(card);
   if (d.ilerleme && d.ilerleme.hedefOldu) sonra(0.9, () => Ses.cal('yukselis', { ses: 0.6 }));
   if (d.uniteTamam) sonra(d.ilerleme && d.ilerleme.hedefOldu ? 1.7 : 0.9, () => Ses.cal('yukselis', { ses: 0.7 }));
@@ -18353,7 +18355,7 @@ function girisGosterAc(hedef, yol) {
 
 </script>
 <!-- Çekirdek & Kuyruk modu (İngilizce düşünme sırası): isteğe bağlı elle kayıtlar + modül -->
-<script src="veri/cekirdek.js?v=20261211f"></script>
-<script src="core-tail-mode.js?v=20261211f"></script>
+<script src="veri/cekirdek.js?v=20261211g"></script>
+<script src="core-tail-mode.js?v=20261211g"></script>
 </body>
 </html>
