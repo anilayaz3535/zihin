@@ -63,7 +63,7 @@
   const BAG_CELDIRICI = { because: 'so', so: 'because', when: 'so', if: 'so', to: 'so' };   // anlamca açıkça uymayan
   const BAG_TANIM = { because: 'because = çünkü, -dığı için (neden)', so: 'so = bu yüzden (sonuç)', when: 'when = -dığında, -ince (zaman)', if: 'if = -sa, -se (koşul)', to: 'to = -mak için (amaç)' };
   const BAG_YUVA = { because: 'NEDEN?', so: 'SONUÇ NE?', when: 'NE ZAMAN?', if: 'HANGİ KOŞULDA?', to: 'NE İÇİN?' };
-  const TUR_PLANI = ['kasa', 'kasa', 'sira', 'kasa', 'fazla', 'kasa', 'eslesme', 'kasa'];   // cümle kurma turları Çevir Bul Kasası (ödül: olta); arada hata avcısı turları
+  const TUR_PLANI = ['kur', 'kur', 'sira', 'bag', 'fazla', 'kur', 'eslesme', 'kasa'];   // son tur: Çevir Bul Kasası (ödül: olta)
   // Kasa ödülü: seviyeye göre boyutlu olta (Küçük / Orta / Büyük akvaryum balığı tutar). Günde en çok OLTA_GUN_SINIR olta.
   const OLTA_BOY = { A1: 'k', A2: 'k', B1: 'o', B2: 'o', C1: 'b', C2: 'b' };
   const OLTA_AD = { k: 'Küçük Olta', o: 'Orta Boy Olta', b: 'Büyük Olta' };
@@ -531,7 +531,7 @@
       else if (tur === 'fazla') { k = al(x => bagsiz(x) && x.cj === 3); if (k) { ek = fazlaBul(k, hv); if (!ek) k = null; } }
       else if (tur === 'eslesme') k = al(x => bagsiz(x) && x.oz.length >= 3 && new Set(x.oz.map(o => sade(o.tr))).size === x.oz.length);
       else k = al(bagsiz);
-      if (!k) { tur = 'kasa'; k = al(x => !!x.bag && x.oz.length > x.cj) || al(x => !!x.bag) || al(bagsiz); if (k) ek = kasaCeldiricileri(k, hv); }   // eski cümle kurma ekranı yok: yedek de kasa
+      if (!k) { tur = 'kur'; k = al(bagsiz); }
       if (!k) return;
       secilen.add(k.kimlik); kaliplar.add(kalip(k)); turlar.push({ tur, k, ek });
     });
@@ -617,7 +617,7 @@
       <p class="aciklama">${tt('İngilizcede önce büyük resim söylenir: Kim + Ne yaptı + Neyi (çekirdek). Ayrıntılar arkaya eklenir: Nasıl → Kiminle → Nerede → Ne zaman (kuyruk). En sonda bağlaçla cümle uzar. Türkçede ise ayrıntılar önde, yüklem sonda.')}</p>
       <p class="gs-soru">${tt('Seviyeni seç')}</p>
       <div class="ck2-sec">${SEVIYELER.map(l => `<button data-l="${l}" ${say[l] ? '' : 'disabled'}>${l}<small>${tt('{n} cümle', { n: say[l] })}</small></button>`).join('')}</div>
-      <p class="aciklama ortali">🔐 ${tt('Cümleleri Çevir Bul Kasası ile kur: şifreyi çöz, oltayı kazan! (A1–A2 küçük, B1–B2 orta, C1–C2 büyük akvaryum balığı)')}</p>
+      <p class="aciklama ortali">🔐 ${tt('Her oturumun sonunda Çevir Bul Kasası var: şifreyi çöz, oltayı kazan! (A1–A2 küçük, B1–B2 orta, C1–C2 büyük akvaryum balığı)')}</p>
       <div class="row">${oltaDugmeleri()}</div>`, 'genis', 'cekirdek');
     $('#ck2-geri').onclick = geri;
     card.querySelectorAll('.ck2-sec button[data-l]').forEach(b => b.onclick = () => { tik(); OT = oturumKur(b.dataset.l); if (OT) turAc(); });
@@ -1232,7 +1232,7 @@
       '“{e}” = {t}. Aranan: “{a}”': '“{e}” = {t}. Looking for: “{a}”', 'Kasa açıldı! {o} senin.': 'The safe is open! The {o} is yours.', 'Kasa açıldı!': 'The safe is open!',
       '{a} balıkları için. Elindeki: ×{n}': 'For {a} fish. You have: ×{n}', 'Bugünkü olta hakkın doldu ({n}/{n}). Yarın yine kazanabilirsin!': 'You have reached today\'s rod limit ({n}/{n}). Win more tomorrow!',
       'Bu boydan çok oltan birikti; önce onları kullan.': 'You have many rods of this size; use them first.', '{o} kazandın!': 'You won the {o}!', 'KASA AÇILDI!': 'SAFE OPENED!', 'OLTAYI AT': 'CAST THE ROD',
-      'Cümleleri Çevir Bul Kasası ile kur: şifreyi çöz, oltayı kazan! (A1–A2 küçük, B1–B2 orta, C1–C2 büyük akvaryum balığı)': 'Build sentences with the Translate & Find Safe: crack the code, win a rod! (A1–A2 small, B1–B2 medium, C1–C2 big aquarium fish)', 'ayrıntılar önde': 'details first', 'yüklem sonda': 'verb last', 'YENİ OTURUM ▶': 'NEW SESSION ▶'
+      'Her oturumun sonunda Çevir Bul Kasası var: şifreyi çöz, oltayı kazan! (A1–A2 küçük, B1–B2 orta, C1–C2 büyük akvaryum balığı)': 'Each session ends with the Translate & Find Safe: crack the code, win a rod! (A1–A2 small, B1–B2 medium, C1–C2 big aquarium fish)', 'ayrıntılar önde': 'details first', 'yüklem sonda': 'verb last', 'YENİ OTURUM ▶': 'NEW SESSION ▶'
     });
   } catch (e) { }
 
