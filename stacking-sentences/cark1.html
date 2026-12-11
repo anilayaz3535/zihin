@@ -15934,6 +15934,7 @@ const akvAcik = boy => boy === 'k' || BALIKLAR.some(b => b.boy === boy && akv().
 
 /* ---------------- bölüm sonu: balık hakkı ---------------- */
 Olay.dinle('bolumBitti', v => {
+  if (v && v.kazandi && v.lvl) { try { localStorage.setItem('ne_kasa_lvl', v.lvl); } catch (e) { } }   // balık öncesi kasanın seviyesi
   if (!v || !v.kazandi || v.oyun !== 'kariyer' || BALIK_ODUL_MOD.indexOf(v.mod) < 0) return;   // yalnız KARİYER (antrenmanda balık yok)
   const a = akv(); a.bekleyen = Math.min(BALIK_BIRIKIM, (a.bekleyen || 0) + 1);
 });
@@ -15941,7 +15942,15 @@ function balikDugmeHtml() {
   const n = akv().bekleyen || 0; if (!n) return '';
   return `<button class="big balik-tut" data-balik>🎣 ${tt('BALIK TUT!')}${n > 1 ? ` <small>×${n}</small>` : ''}</button>`;
 }
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-balik]'); if (b) { e.preventDefault(); balikTutAc(); } });
+// balık tutmadan önce son tur: Şifreli Kasa (core-tail-mode.js), son bitirilen bölümün seviyesinde
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-balik]'); if (!b) return;
+  e.preventDefault();
+  if (window.CekirdekKuyruk && CekirdekKuyruk.balikOncesi && (akv().bekleyen || 0) > 0) {
+    let l = null; try { l = localStorage.getItem('ne_kasa_lvl'); } catch (er) { }
+    CekirdekKuyruk.balikOncesi(l, () => balikTutAc());
+  } else balikTutAc();
+});
 
 /* ---------------- şans: nadirlik, sonra tür ---------------- */
 function balikSec(rnd, boy) {   // boy: boyutlu olta (Çekirdek & Kuyruk kasası) yalnız o boydan balık tutar
@@ -18344,7 +18353,7 @@ function girisGosterAc(hedef, yol) {
 
 </script>
 <!-- Çekirdek & Kuyruk modu (İngilizce düşünme sırası): isteğe bağlı elle kayıtlar + modül -->
-<script src="veri/cekirdek.js?v=20261211e"></script>
-<script src="core-tail-mode.js?v=20261211e"></script>
+<script src="veri/cekirdek.js?v=20261211f"></script>
+<script src="core-tail-mode.js?v=20261211f"></script>
 </body>
 </html>

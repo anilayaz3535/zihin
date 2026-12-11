@@ -215,6 +215,7 @@
 
   /* ---------------- stil (ayrı blok: yalnız .ck2 altında) ---------------- */
   const CSS = `
+  #ov.ck2-ust{z-index:35}
   .card.ck2-kart{max-width:min(1180px,97vw);padding:12px 12px 14px}
   .ck2{text-align:left;color:#fff;font-family:Fredoka,Poppins,sans-serif;position:relative}
   .ck2 .ust{display:flex;align-items:center;gap:8px;margin-bottom:8px}
@@ -514,14 +515,14 @@
 
   /* ---------------- oturum ---------------- */
   let OT = null;   // { lvl, turlar: [{ tur, k, ek }], i, puan, hatasiz }
-  function oturumKur(lvl) {
+  function oturumKur(lvl, plan) {
     const hv = havuz(lvl); if (!hv.length) return null;
     // aynı kalıbın (aynı fiil + aynı kuyruk) bir oturumda tekrar etmemesi için imza
     const kalip = k => sade(k.oz[1].en) + '|' + sade(k.oz.filter(o => !o.cek).map(o => o.en).join(' '));
     const secilen = new Set(), kaliplar = new Set(), turlar = [];
     const al = f => karistir(hv.filter(k => !secilen.has(k.kimlik) && !kaliplar.has(kalip(k)) && f(k)))[0] || karistir(hv.filter(k => !secilen.has(k.kimlik) && f(k)))[0] || null;
     const bagsiz = x => !x.bag;
-    TUR_PLANI.forEach(tur => {
+    (plan || TUR_PLANI).forEach(tur => {
       let k = null, ek = null;
       if (tur === 'kasa') {   // 3 kilit için bağlaçlı + kuyruklu cümle; yoksa bağlaçlı; yoksa kuyruklu (2 kilit)
         k = al(x => !!x.bag && x.oz.length > x.cj) || al(x => !!x.bag) || al(bagsiz);
@@ -617,7 +618,28 @@
     $('#ck2-geri').onclick = geri;
     card.querySelectorAll('.ck2-sec button[data-l]').forEach(b => b.onclick = () => { tik(); OT = oturumKur(b.dataset.l); if (OT) turAc(); });
   }
-  function geri() { try { Konus.sus(); } catch (e) { } ucanTemizle(); OT = null; if (typeof girisSecimAc === 'function') girisSecimAc('antrenman'); else acilisAc(); }
+  /* ---------------- KARİYER: balık tutmadan önce son tur = Şifreli Kasa ----------------
+     Açık ekran (kartın içi, olayları ile) kenara alınır; kasa açılınca geri konur ve balık tutma başlar. */
+  let BALIK = null;
+  function balikOncesi(lvl, sonra) {
+    if (BALIK) return;
+    if (SEVIYELER.indexOf(lvl) < 0) lvl = 'A1';
+    let ot = null;
+    try { cssEkle(); ot = oturumKur(lvl, ['kasa']); } catch (e) { ot = null; }
+    if (!ot) { sonra(); return; }
+    const frag = document.createDocumentFragment(); while (card.firstChild) frag.appendChild(card.firstChild);
+    BALIK = { frag, cls: card.className, ekran, tut: tutOpen, ovAcik: ov.classList.contains('show'), sonra, ot: OT, sc: card.scrollTop };
+    try { sesAc(); } catch (e) { }
+    ov.classList.add('ck2-ust'); OT = ot; OT.balik = true; turAc();
+  }
+  function balikDon() {
+    const b = BALIK; if (!b) return null; BALIK = null;
+    try { Konus.sus(); } catch (e) { } ucanTemizle(); OT = b.ot;
+    card.innerHTML = ''; card.appendChild(b.frag); card.className = b.cls; card.scrollTop = b.sc;
+    ov.classList.remove('ck2-ust'); ekran = b.ekran; tutOpen = b.tut; if (!b.ovAcik) ov.classList.remove('show');
+    return b;
+  }
+  function geri() { if (BALIK) { balikDon(); return; } try { Konus.sus(); } catch (e) { } ucanTemizle(); OT = null; if (typeof girisSecimAc === 'function') girisSecimAc('antrenman'); else acilisAc(); }
 
   /* ---------------- ÇEVİR BUL KASASI (görünüm) ---------------- */
   /* ---------------- ÇEVİR BUL KASASI (görünüm: çelik + pirinç) ---------------- */
@@ -695,7 +717,7 @@
     goster(`<div class="ck2 kasa-tema">
       <div class="ks-ust"><button class="geri" id="ck2-geri" aria-label="${esc(tt('← Geri'))}">←</button>
         <div class="ks-marka">${disliSvg('aranan')}<div><b>${tt('CÜMLE ÇARKI')}</b><small>${tt('İNGİLİZCE DÜŞÜNME AKADEMİSİ')}</small></div></div>
-        <div class="ks-bolum"><b><span>${tt('BÖLÜM')} ${OT.i + 1}:</span> ${tt('Çevir Bul Kasa Şifresi')} <small>(${tt('Ödül')}: ${tt(OLTA_AD[o.boy])} 🎣)</small></b>
+        <div class="ks-bolum"><b><span>${tt('BÖLÜM')} ${OT.i + 1}:</span> ${tt('Çevir Bul Kasa Şifresi')} <small>(${tt('Ödül')}: ${OT && OT.balik ? tt('Balık tutma hakkı') : tt(OLTA_AD[o.boy])} 🎣)</small></b>
           <div class="ks-bar">${o.kilitler.map(() => '<i>🔒</i>').join('')}</div></div>
         <div class="ks-ist"><small>${tt('PUAN')}:</small><b id="ck2-puan">${OT.puan}</b></div>
         <div class="ks-ist"><small>${tt('KİLİTLER')}:</small><b><span id="ck2-kilitsay">0/${n}</span> ${tt('Açıldı')}</b></div>
@@ -707,7 +729,7 @@
           <div class="ks-kg"><div class="ks-kl">${o.kilitler.map((a, i) => `<div class="ks-kk${i ? '' : ' aranan'}" data-kk="${a}"><b>${tt('KİLİT')} ${i + 1}</b><span>${i ? '🔒 ' + tt('KİLİTLİ') : '🔍 ' + tt('ARANIYOR')}</span><small>${tt(KILIT_AD[a])}</small></div>`).join('')}</div>
             <div class="ks-kc">${carkKasaSvg()}</div>
             <div class="ks-kp"><div class="ks-kp-ic">${oltaSvg()}<span>${tt(OLTA_AD[o.boy])}</span></div>
-              <div class="ks-kp-kapi"><i class="ks-kol"></i><span>${tt('KİLİTLERİ AÇ, OLTAYI AL!')}</span></div></div></div></div>
+              <div class="ks-kp-kapi"><i class="ks-kol"></i><span>${OT && OT.balik ? tt('KİLİTLERİ AÇ, BALIK TUT!') : tt('KİLİTLERİ AÇ, OLTAYI AL!')}</span></div></div></div></div>
         <div class="orta">${orta}</div></div>
       <div class="ks-alt"><div class="ks-havuz"><div class="ks-sifre">${sifreSvg()}</div><div class="ks-hv">
           <div class="havuz-bas"><b>${tt('ÇEVİR & BUL SEÇENEKLERİ')}</b> <small>(${tt('Doğru öbeği seçip kilide yerleştir')})</small></div>
@@ -865,7 +887,7 @@
     if (kasa) kasaSahne(k, kasaKilitHtml(asamalar, yuvaHtml), { kilitler: asamalar, boy: oltaBoy, havuz: havuzHtml,
       ipucu: tt('Önce ana çekirdeği çevir bul ({c}) → Sonra ayrıntıları tak → En son bağlacı yerleştir!', { c: asamaYuva('cek').map(b => b.tr).join(' + ') }) });
     else sahne(k, kasa ? tt('Türkçesini düşün, doğru İngilizce öbeği ÇEVİR BUL ve kilide yerleştir!') : bag ? tt('Önce çekirdeği kilitle, sonra kuyruğu ve bağlacı tak!') : tt('Önce çekirdeği kilitle, sonra kuyruğu tak!'), orta,
-      { baslik: kasa ? tt('Çevir Bul Kasa Şifresi') + ' (' + tt('Ödül') + ': ' + tt(OLTA_AD[oltaBoy]) + ')' : bag ? tt('Bağlaçlı Uzun Cümle') : tt('Çekirdek & Kuyruk'),
+      { baslik: kasa ? tt('Çevir Bul Kasa Şifresi') + ' (' + tt('Ödül') + ': ' + (OT && OT.balik ? tt('Balık tutma hakkı') : tt(OLTA_AD[oltaBoy])) + ')' : bag ? tt('Bağlaçlı Uzun Cümle') : tt('Çekirdek & Kuyruk'),
         kamera: !kasa, havuz: havuzHtml, kontrol: true, kasa: kasa ? { kilitler: asamalar, boy: oltaBoy } : null,
         ipucu: kasa ? 'Kasa şifresi: önce çekirdeği çevir bul, sonra ayrıntıları tak, en son bağlacı yerleştir.' : 'İngilizcede önce büyük resmi söyle, sonra ayrıntıları ekle.' });
     let ai = 0, bitti = false;
@@ -965,7 +987,7 @@
     try { Ses.cal('kasa', { ses: 0.8 }); Ses.cal('zafer', { ses: 0.5, gecikme: 0.5 }); Yerel.titret('basari'); } catch (e) { }
     puanEkle(50);
     card.querySelectorAll('.ck2 .havuz-k .blk').forEach(e => { e.style.transition = 'opacity .3s'; e.style.opacity = '0'; });
-    const durum = oltaVer(boy);
+    const durum = OT && OT.balik ? 'balik' : oltaVer(boy);
     ipucu(durum === 'verildi' ? tt('Kasa açıldı! {o} senin.', { o: tt(OLTA_AD[boy]) }) : 'Kasa açıldı!', 'iyi');
     setTimeout(() => {
       if (!OT || OT.turlar[OT.i] !== t) return;
@@ -979,6 +1001,14 @@
         <div class="cumle-en">“${esc(k.en)}”</div><div class="cumle-tr">“${esc(trBuyuk(k.tr))}”</div></div>`;
       const od = orta.querySelector('.ck2-odul');
       virgulGoster(od, k.bag);
+      if (durum === 'balik') {   // kariyer: kasa açıldı, sıra balık tutmada
+        od.querySelector('h3').textContent = tt('KASA AÇILDI!'); od.querySelector('p').textContent = tt('Şimdi balık tutma zamanı!');
+        const rb = document.createElement('div'); rb.className = 'row';
+        rb.innerHTML = `<button class="big" id="ck2-balik">🎣 ${tt('BALIK TUT!')}</button>`;
+        od.appendChild(rb); enOku(k.en);
+        $('#ck2-balik').onclick = () => { tik(); const b = balikDon(); if (b) b.sonra(); };
+        return;
+      }
       const row = document.createElement('div'); row.className = 'row';
       row.innerHTML = `${oltaSayisi(boy) ? `<button class="big" data-olta="${boy}">🎣 ${tt('OLTAYI AT')}</button>` : ''}<button class="sec" id="ck2-devam">${tt('DEVAM ▶')}</button>`;
       od.appendChild(row);
@@ -1179,7 +1209,7 @@
   /* ---------------- İngilizce arayüz ---------------- */
   try {
     Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), {
-      'ÇEKİRDEK & KUYRUK': 'CORE & TAIL', 'ŞİFRELİ KASA': 'CODE VAULT', 'Çevir bul, şifreyi çöz, oltayı kazan': 'Translate, crack the code, win a rod', 'İngilizce düşünme sırası': 'Think in English order', 'Seviyeni seç': 'Choose your level', '{n} cümle': '{n} sentences', 'Çekirdek ve kuyrukla İngilizce sırası': 'English order with core & tail',
+      'ÇEKİRDEK & KUYRUK': 'CORE & TAIL', 'Şimdi balık tutma zamanı!': 'Now it is time to fish!', 'ŞİFRELİ KASA': 'CODE VAULT', 'Çevir bul, şifreyi çöz, oltayı kazan': 'Translate, crack the code, win a rod', 'İngilizce düşünme sırası': 'Think in English order', 'Seviyeni seç': 'Choose your level', '{n} cümle': '{n} sentences', 'Çekirdek ve kuyrukla İngilizce sırası': 'English order with core & tail',
       'İngilizce': 'English', 'Türkçe': 'Turkish',
       'İngilizcede önce büyük resim söylenir: Kim + Ne yaptı + Neyi (çekirdek). Ayrıntılar arkaya eklenir: Nasıl → Kiminle → Nerede → Ne zaman (kuyruk). En sonda bağlaçla cümle uzar. Türkçede ise ayrıntılar önde, yüklem sonda.': 'English says the big picture first: Who + Did what + What (core). Details follow: How → With whom → Where → When (tail). A connector makes the sentence longer at the end. Turkish puts the details first and the verb last.',
       'CÜMLE ÇARKI': 'SENTENCE WHEEL', 'PUAN': 'SCORE', 'DÜŞÜNCE ÇARKI': 'THINKING WHEEL', 'Düşünce Çarkı': 'Thinking Wheel', 'TÜRKÇE': 'TURKISH', 'Görev': 'Task', '🎬 Kamera: büyük resim bekleniyor…': '🎬 Camera: waiting for the big picture…',
@@ -1219,7 +1249,7 @@
       'Önce ana çekirdeği çevir bul ({c}) → Sonra ayrıntıları tak → En son bağlacı yerleştir!': 'Find the core first ({c}) → then attach the details → put the connector last!', 'Ödül': 'Reward', 'Küçük Olta': 'Small Rod', 'Orta Boy Olta': 'Medium Rod', 'Büyük Olta': 'Big Rod',
       'Küçük Akvaryum': 'Small Aquarium', 'Orta Akvaryum': 'Medium Aquarium', 'Büyük Akvaryum': 'Big Aquarium',
       'ÇEVİR BUL KASASI': 'TRANSLATE & FIND SAFE', 'KİLİT': 'LOCK', 'KİLİTLER': 'LOCKS', 'KİLİTLİ': 'LOCKED', 'ARANIYOR': 'SEARCHING', 'AÇILDI': 'OPEN', 'Bağlaç': 'Connector',
-      'KİLİTLERİ AÇ, OLTAYI AL!': 'OPEN THE LOCKS, GET THE ROD!', 'ÇEKİRDEK KİLİDİ': 'CORE LOCK', 'KUYRUK KİLİDİ': 'TAIL LOCK', 'BAĞLAÇ KİLİDİ': 'CONNECTOR LOCK',
+      'KİLİTLERİ AÇ, OLTAYI AL!': 'OPEN THE LOCKS, GET THE ROD!', 'KİLİTLERİ AÇ, BALIK TUT!': 'OPEN THE LOCKS, GO FISHING!', 'Balık tutma hakkı': 'A fishing turn', 'ÇEKİRDEK KİLİDİ': 'CORE LOCK', 'KUYRUK KİLİDİ': 'TAIL LOCK', 'BAĞLAÇ KİLİDİ': 'CONNECTOR LOCK',
       'ŞİFREYİ KONTROL ET': 'CHECK THE CODE', 'ÇEVİR & BUL SEÇENEKLERİ': 'TRANSLATE & FIND OPTIONS',
       'Türkçesini düşün, doğru İngilizce öbeği ÇEVİR BUL ve kilide yerleştir!': 'Think of the Turkish, find the right English phrase and put it in the lock!',
       'Kasa şifresi: önce çekirdeği çevir bul, sonra ayrıntıları tak, en son bağlacı yerleştir.': 'Safe code: find the core first, then attach the details, and the connector last.',
@@ -1231,5 +1261,5 @@
   } catch (e) { }
 
   cssEkle();
-  window.CekirdekKuyruk = { ac, geri, havuz, kayitKur, oturumKur, _ot: () => OT, _virgul: virgulGoster, _turAc: turAc, _celdirici: kasaCeldiricileri };
+  window.CekirdekKuyruk = { ac, geri, balikOncesi, havuz, kayitKur, oturumKur, _ot: () => OT, _virgul: virgulGoster, _turAc: turAc, _celdirici: kasaCeldiricileri };
 })();
