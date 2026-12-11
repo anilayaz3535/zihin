@@ -8381,6 +8381,26 @@ function tkCss() {
   #tk.bitti .tk-tamam{display:block}`;
   document.head.appendChild(st);
 }
+/* Etap başı sesli anlatım: zorlanan etaplarda ne yapılacağı, oyun açılışı başına BİR KEZ okunur
+   (11 Aralık 2026, kullanıcı isteği: "etapta ne yapması gerektiğini söyleyen seslendirme, 1 seferlik etap başında") */
+const ETAP_ANLATIM = {
+  tk: 'Türkçeden kur! Türkçe parçalara, İngilizce sırasıyla dokun. Önce özneye dokun: kim? Sonra Türkçe cümlenin sonundan başa doğru git.',
+  final: 'Final! Şimdi cümleni büyüteceksin. Ortadaki soruya bak. Aşağıdaki baloncuklardan doğru cevabı seç ve cümleye sürükle.',
+  kasa: 'Şifreli kasa! Üstteki Türkçe cümleyi oku. Aşağıdaki İngilizce parçalardan doğru olanı bul ve kilitteki boş kutuya taşı. Bütün kilitler açılınca kasa açılır.'
+};
+Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), {
+  [ETAP_ANLATIM.tk]: 'Build from Turkish! Tap the Turkish pieces in English order. First tap the subject: who? Then go from the end of the Turkish sentence to the start.',
+  [ETAP_ANLATIM.final]: 'Final! Now you will make your sentence longer. Look at the question in the middle. Pick the right answer from the bubbles below and drag it into the sentence.',
+  [ETAP_ANLATIM.kasa]: 'Code vault! Read the Turkish sentence at the top. Find the right English piece below and move it into the empty box of the lock. When all locks open, the vault opens.'
+});
+const ETAP_ANLATILDI = new Set();
+function etapAnlat(ad, sonra) {
+  if (ETAP_ANLATILDI.has(ad) || !ETAP_ANLATIM[ad] || !yonergeAcik()) { if (sonra) sonra(); return false; }
+  ETAP_ANLATILDI.add(ad);
+  let ok = false; try { ok = yonergeSoyle(ETAP_ANLATIM[ad], { bitti: sonra }); } catch (e) { ok = false; }
+  if (!ok && sonra) sonra();
+  return ok;
+}
 function tkAc(R, v, bitti) {
   tkCss();
   let el = document.getElementById('tk');
@@ -8390,6 +8410,7 @@ function tkAc(R, v, bitti) {
   if (typeof rehberEl !== 'undefined' && rehberEl) { rehberEl.classList.remove('show'); rehberT = 0; }
   Ses.cal('yukselis', { ses: 0.5 });
   tkYaz();
+  etapAnlat('tk');
 }
 function tkYaz() {
   const v = TK.v, el = TK.el, bitti = TK.k >= v.ps.length;
@@ -8678,6 +8699,7 @@ function cmFinalAc(R, bitti) {
     </div>`;
   Ses.cal('yukselis', { ses: 0.6 });
   fnRayYaz(); fnSoruYaz(); fnDenizYaz(); fnIpucu();
+  etapAnlat('final');
 }
 // Türkçe tabela + İngilizce ray (yuvalar her parçanın arasında; yerleştirme kipinde açılır)
 function fnRayYaz() {
@@ -18356,7 +18378,7 @@ function girisGosterAc(hedef, yol) {
 
 </script>
 <!-- Çekirdek & Kuyruk modu (İngilizce düşünme sırası): isteğe bağlı elle kayıtlar + modül -->
-<script src="veri/cekirdek.js?v=20261211h"></script>
-<script src="core-tail-mode.js?v=20261211h"></script>
+<script src="veri/cekirdek.js?v=20261211i"></script>
+<script src="core-tail-mode.js?v=20261211i"></script>
 </body>
 </html>

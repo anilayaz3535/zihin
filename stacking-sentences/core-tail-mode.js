@@ -977,7 +977,8 @@
       t.ipucu++; tik(); parlat(blokEl(bos[0].i)); parlat(yuvaEl(bos[0].i));
       ipucu(tt('Sıradaki yuva: {s} (parlayan bloğu bul).', { s: tt(soruYaz(bos[0].soru)) }));
     };
-    sesYonerge(SES.kur, () => trOku(k.tr));
+    if (kasa && typeof etapAnlat === 'function') etapAnlat('kasa', () => trOku(k.tr));   // kasa: ne yapılacağı bir kez anlatılır, sonra cümle okunur
+    else sesYonerge(SES.kur, () => trOku(k.tr));
   }
 
   // Şifre çözüldü: kadran döner, kapı açılır, olta çıkar (seviyeye göre boy; günde en çok OLTA_GUN_SINIR)
