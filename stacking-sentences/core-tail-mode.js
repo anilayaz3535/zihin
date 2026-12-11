@@ -63,7 +63,7 @@
   const BAG_CELDIRICI = { because: 'so', so: 'because', when: 'so', if: 'so', to: 'so' };   // anlamca açıkça uymayan
   const BAG_TANIM = { because: 'because = çünkü, -dığı için (neden)', so: 'so = bu yüzden (sonuç)', when: 'when = -dığında, -ince (zaman)', if: 'if = -sa, -se (koşul)', to: 'to = -mak için (amaç)' };
   const BAG_YUVA = { because: 'NEDEN?', so: 'SONUÇ NE?', when: 'NE ZAMAN?', if: 'HANGİ KOŞULDA?', to: 'NE İÇİN?' };
-  const TUR_PLANI = ['kur', 'kur', 'sira', 'bag', 'fazla', 'kur', 'eslesme', 'kasa'];   // son tur: Çevir Bul Kasası (ödül: olta)
+  const TUR_PLANI = ['kasa', 'kasa', 'kasa'];   // son tur: Çevir Bul Kasası (ödül: olta)
   // Kasa ödülü: seviyeye göre boyutlu olta (Küçük / Orta / Büyük akvaryum balığı tutar). Günde en çok OLTA_GUN_SINIR olta.
   const OLTA_BOY = { A1: 'k', A2: 'k', B1: 'o', B2: 'o', C1: 'b', C2: 'b' };
   const OLTA_AD = { k: 'Küçük Olta', o: 'Orta Boy Olta', b: 'Büyük Olta' };
@@ -531,7 +531,7 @@
       else if (tur === 'fazla') { k = al(x => bagsiz(x) && x.cj === 3); if (k) { ek = fazlaBul(k, hv); if (!ek) k = null; } }
       else if (tur === 'eslesme') k = al(x => bagsiz(x) && x.oz.length >= 3 && new Set(x.oz.map(o => sade(o.tr))).size === x.oz.length);
       else k = al(bagsiz);
-      if (!k) { tur = 'kur'; k = al(bagsiz); }
+      if (!k) { tur = 'kasa'; k = al(x => !!x.bag) || al(bagsiz); if (k) ek = kasaCeldiricileri(k, hv); }
       if (!k) return;
       secilen.add(k.kimlik); kaliplar.add(kalip(k)); turlar.push({ tur, k, ek });
     });
@@ -610,14 +610,9 @@
     D = null; try { Konus.sus(); } catch (e) { }
     const say = {}; SEVIYELER.forEach(l => { say[l] = havuz(l).length; });
     goster(`<div class="ust-satir"><button class="geri" id="ck2-geri">${tt('← Geri')}</button></div>
-      <div class="gs-bas">🧩 ${tt('ÇEKİRDEK & KUYRUK')}</div>
-      <p class="gs-not">${tt('İngilizce düşünme sırası')}</p>
-      <div class="ck2-ornek">${tt('İngilizce')}: <b class="c">She bought a book</b> → <b class="k">with her friend</b> → <b class="k">at the bookstore</b> → <b class="k">yesterday</b><br>
-        ${tt('Türkçe')}: <b class="k">Dün</b> <b class="k">arkadaşıyla</b> <b class="k">kitapçıdan</b> <b class="c">bir kitap</b> <b class="c">aldı</b>.</div>
-      <p class="aciklama">${tt('İngilizcede önce büyük resim söylenir: Kim + Ne yaptı + Neyi (çekirdek). Ayrıntılar arkaya eklenir: Nasıl → Kiminle → Nerede → Ne zaman (kuyruk). En sonda bağlaçla cümle uzar. Türkçede ise ayrıntılar önde, yüklem sonda.')}</p>
+      <div class="gs-bas">🔐 ${tt('ŞİFRELİ KASA')}</div>
       <p class="gs-soru">${tt('Seviyeni seç')}</p>
       <div class="ck2-sec">${SEVIYELER.map(l => `<button data-l="${l}" ${say[l] ? '' : 'disabled'}>${l}<small>${tt('{n} cümle', { n: say[l] })}</small></button>`).join('')}</div>
-      <p class="aciklama ortali">🔐 ${tt('Her oturumun sonunda Çevir Bul Kasası var: şifreyi çöz, oltayı kazan! (A1–A2 küçük, B1–B2 orta, C1–C2 büyük akvaryum balığı)')}</p>
       <div class="row">${oltaDugmeleri()}</div>`, 'genis', 'cekirdek');
     $('#ck2-geri').onclick = geri;
     card.querySelectorAll('.ck2-sec button[data-l]').forEach(b => b.onclick = () => { tik(); OT = oturumKur(b.dataset.l); if (OT) turAc(); });
@@ -796,7 +791,6 @@
     goster(`<div class="ck2" style="text-align:center"><div class="go zafer">${tt('OTURUM TAMAM!')}</div>
       <div style="font-size:34px;margin:4px 0">${'⭐'.repeat(yildiz)}${'☆'.repeat(3 - yildiz)}</div>
       <p class="aciklama ortali">${tt('{y}/{n} tur hatasız ve ipucusuz · {p} puan', { y, n, p: puan })}</p>
-      <div class="ck2-ornek">${tt('Hatırla')}: ${tt('İngilizce')} <b class="c">${tt('Kim + Ne yaptı + Neyi')}</b> → <b class="k">${tt('Nasıl → Kiminle → Nerede → Ne zaman')}</b> → <b class="b">${tt('bağlaç + ek öbek')}</b><br>${tt('Türkçe')}: <b class="k">${tt('ayrıntılar önde')}</b> → <b class="c">${tt('yüklem sonda')}</b></div>
       <div class="row">${oltaDugmeleri()}</div>
       <button class="big" id="ck2-yine">${tt('YENİ OTURUM ▶')}</button>
       <div class="row"><button class="sec" id="ck2-son">${tt('← Geri')}</button></div></div>`, 'genis', 'cekirdek');
@@ -1185,7 +1179,7 @@
   /* ---------------- İngilizce arayüz ---------------- */
   try {
     Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), {
-      'ÇEKİRDEK & KUYRUK': 'CORE & TAIL', 'İngilizce düşünme sırası': 'Think in English order', 'Seviyeni seç': 'Choose your level', '{n} cümle': '{n} sentences', 'Çekirdek ve kuyrukla İngilizce sırası': 'English order with core & tail',
+      'ÇEKİRDEK & KUYRUK': 'CORE & TAIL', 'ŞİFRELİ KASA': 'CODE VAULT', 'Çevir bul, şifreyi çöz, oltayı kazan': 'Translate, crack the code, win a rod', 'İngilizce düşünme sırası': 'Think in English order', 'Seviyeni seç': 'Choose your level', '{n} cümle': '{n} sentences', 'Çekirdek ve kuyrukla İngilizce sırası': 'English order with core & tail',
       'İngilizce': 'English', 'Türkçe': 'Turkish',
       'İngilizcede önce büyük resim söylenir: Kim + Ne yaptı + Neyi (çekirdek). Ayrıntılar arkaya eklenir: Nasıl → Kiminle → Nerede → Ne zaman (kuyruk). En sonda bağlaçla cümle uzar. Türkçede ise ayrıntılar önde, yüklem sonda.': 'English says the big picture first: Who + Did what + What (core). Details follow: How → With whom → Where → When (tail). A connector makes the sentence longer at the end. Turkish puts the details first and the verb last.',
       'CÜMLE ÇARKI': 'SENTENCE WHEEL', 'PUAN': 'SCORE', 'DÜŞÜNCE ÇARKI': 'THINKING WHEEL', 'Düşünce Çarkı': 'Thinking Wheel', 'TÜRKÇE': 'TURKISH', 'Görev': 'Task', '🎬 Kamera: büyük resim bekleniyor…': '🎬 Camera: waiting for the big picture…',
