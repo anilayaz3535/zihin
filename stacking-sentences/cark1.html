@@ -17578,6 +17578,7 @@ function panelGeri() {
   if (ekran === 'yol' || ekran === 'cark' || ekran === 'etkinlik' || ekran === 'akvaryum') { acilisAc(); return; }
   if (ekran === 'yolBas' || ekran === 'dukkan' || ekran === 'canBitti' || ekran === 'yolSinav') { yolHaritaAc(); return; }
   if (ekran === 'online') { onlineSonMod = null; girisSecimAc('online'); return; }
+  if (ekran === 'cekirdek' && window.CekirdekKuyruk) { CekirdekKuyruk.geri(); return; }   // core-tail-mode.js
   if (ekran === 'onlineBalik' || ekran === 'girisSecim' || ekran === 'gorev' || ekran === 'magaza') { acilisAc(); return; }
   if (ekran === 'harita' || ekran === 'profil' || ekran === 'onlineSecim' || ekran === 'ilk' || ekran === 'ilkHedef') { acilisAc(); return; }
   haritaAc();
@@ -18301,10 +18302,12 @@ function girisSecimAc(hedef) {
     <div class="gs-secenek">
       <button class="gs-btn cumle" data-y="cumle"><i>📝</i><b>${tt('CÜMLELER')}</b><small>${tt('Türkçe cümlenin İngilizcesini kur')}</small></button>
       <button class="gs-btn kelime" data-y="kelime"><i>🔤</i><b>${tt('KELİMELER')}</b><small>${tt('Kelimeleri harf harf öğren')}</small></button>
+      ${hedef === 'antrenman' && window.CekirdekKuyruk ? `<button class="gs-btn cekirdek" id="gs-cekirdek"><i>🧩</i><b>${tt('ÇEKİRDEK & KUYRUK')}</b><small>${tt('Çekirdek ve kuyrukla İngilizce sırası')}</small></button>` : ''}
     </div>`, '', 'girisSecim');
   yonergeSoyle(tt('Ne çalışmak istersin? Cümleler mi, kelimeler mi?'));
   $('#gs-geri').onclick = () => (hedef === 'online' ? onlineBalikAc() : acilisAc());
-  card.querySelectorAll('.gs-btn').forEach(b => b.onclick = () => {
+  const ckb = $('#gs-cekirdek'); if (ckb) ckb.onclick = () => { Ses.cal('tik', { ses: 0.5 }); CekirdekKuyruk.ac(); };   // core-tail-mode.js
+  card.querySelectorAll('.gs-btn:not(#gs-cekirdek)').forEach(b => b.onclick = () => {
     sesAc(); Ses.cal('tik', { ses: 0.5 }); Konus.sus();
     const yol = b.dataset.y;
     if (hedef === 'online') { onlineTur = yol; onlineSonMod = null; onlineModAc('hiz'); return; }
@@ -18334,5 +18337,8 @@ function girisGosterAc(hedef, yol) {
 }
 
 </script>
+<!-- Çekirdek & Kuyruk modu (İngilizce düşünme sırası): isteğe bağlı elle kayıtlar + modül -->
+<script src="veri/cekirdek.js"></script>
+<script src="core-tail-mode.js"></script>
 </body>
 </html>
