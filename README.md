@@ -18,6 +18,12 @@ Tek dokunuşluk zamanlama oyunu: top kaybolur, tam zamanında dokun.
 
 Aç: https://anilayaz3535.github.io/zihin/kor-nokta/ (ayrıntılar ve para kazanma: `kor-nokta/BENIOKU.md`)
 
+## Oyun: Topaç Arenası
+
+Topaç savaşı: topacını alttaki çarkı çevirerek kendin döndürürsün, duran topaç kaybeder.
+
+Aç: https://anilayaz3535.github.io/zihin/topac/ (ayrıntılar: `topac/BENIOKU.md`)
+
 ## Oyun: Stacking Sentences · Kahramanlar
 
 İngilizce cümle ve kelime oyunu (A1–C2, sınavlar, Phrasal Verbs, Bağlaçlar).
