@@ -27,3 +27,6 @@ Not: Tuzak hasarı ilk pakette 50 (2x) idi; Tuzak baskın kaldığı için 40'a 
 ## Geliştirici notu
 Yerel test için kendi PeerJS sunucusu `?peer=127.0.0.1:9000` parametresiyle verilebilir.
 Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">` değerini değiştir; açık olan eski kopyalar menüdeyken kendini yeniler.
+
+
+7.6: Başarılı her saldırıda görünür pençe, ısırık ve kabuk darbesi efektleri zorunlu hale getirildi.

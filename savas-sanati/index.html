@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="7.5 (karakter özel saldırıları)">
+<meta name="oyun-surum" content="7.6 (görünür imza darbeleri)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -335,6 +335,12 @@ img{display:block;max-width:100%}
 .bite path:nth-child(2){animation-delay:.16s .08s,.5s}
 @keyframes biteIn{to{stroke-dashoffset:0}}
 @keyframes biteOut{to{opacity:0;transform:scale(1.18)}}
+.claw{width:calc(var(--fw)*1.42);aspect-ratio:1;z-index:6}
+.claw svg{width:100%;height:100%;overflow:visible}
+.claw path{fill:none;stroke:#fff6df;stroke-width:6;stroke-linecap:round;stroke-dasharray:120;stroke-dashoffset:120;filter:drop-shadow(0 0 5px #ff542f) drop-shadow(0 0 15px #ff1f1f);animation:clawIn .2s forwards ease-out,clawOut .38s .32s forwards}
+.claw path:nth-child(2){animation-delay:.06s,.38s}.claw path:nth-child(3){animation-delay:.12s,.44s}
+@keyframes clawIn{to{stroke-dashoffset:0}}
+@keyframes clawOut{to{opacity:0;transform:translateX(8%) scale(1.2)}}
 .shellhit{width:calc(var(--fw)*1.8);aspect-ratio:1;border-radius:50%;z-index:5;border:8px solid #ffe19a;background:radial-gradient(circle,#fff7cf 0 10%,#d99b42 22%,rgba(255,179,71,.25) 48%,transparent 70%);box-shadow:0 0 22px #ffbd4d,0 0 58px rgba(255,104,48,.8);animation:shellHit .7s forwards ease-out}
 @keyframes shellHit{0%{opacity:1;transform:translate(-50%,-50%) scale(.25) rotate(0)}30%{transform:translate(-50%,-50%) scale(1.15) rotate(100deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.75) rotate(220deg)}}
 .chains{width:calc(var(--fw)*1.15);aspect-ratio:1;z-index:5}
@@ -766,9 +772,9 @@ const DIFF={
 const MAXHP=100,ROUNDS=3;
 
 const IC={
-  sword:'<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/>',
+  sword:'<path d="M14.5 17.6 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/>',
   shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 7v10"/>',
-  trap:'<path d="M2.5 13h19"/><path d="M4.5 13a7.5 7.5 0 0 0 15 0"/><path d="m4.5 13 1.5-3.2 1.6 3.2 1.6-3.2 1.6 3.2 1.6-3.2 1.6 3.2 1.6-3.2 1.6 3.2 1.4-3.2"/><path d="M12 20.5V23"/>',
+  trap:'<path d="M2.5 13h19"/><path d="M4.5 13a7.6 7.6 0 0 0 15 0"/><path d="m4.5 13 1.5-3.2 1.6 3.2 1.6-3.2 1.6 3.2 1.6-3.2 1.6 3.2 1.6-3.2 1.6 3.2 1.4-3.2"/><path d="M12 20.5V23"/>',
   bolt:'<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
   ban:'<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>',
   lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
@@ -779,10 +785,10 @@ const IC={
   voff:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
   x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
-  hit:'<path d="m12 2 2.4 6.2L21 9l-5 4.4L17.5 21 12 17.5 6.5 21 8 13.4 3 9l6.6-.8z"/>',
+  hit:'<path d="m12 2 2.4 6.2L21 9l-5 4.4L17.6 21 12 17.6 6.5 21 8 13.4 3 9l6.6-.8z"/>',
   eq:'<path d="M5 9h14"/><path d="M5 15h14"/>',
-  chat:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.5A8.5 8.5 0 1 1 21 11.5z"/>',
-  chain:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'
+  chat:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.6L3 21l2-5.5A8.5 8.5 0 1 1 21 11.5z"/>',
+  chain:'<path d="M10 13a5 5 0 0 0 7.6.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.6-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'
 };
 const ic=(n,extra='')=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${IC[n]}</svg>`;
 
@@ -1407,7 +1413,16 @@ function fxX(s,col){
 function fxBite(s){
   return fxAt('bite',s,'<svg viewBox="0 0 100 100"><path d="M18 28Q50 55 82 28"/><path d="M18 72Q50 45 82 72"/></svg>',900);
 }
+function fxClaw(s){
+  return fxAt('claw',s,'<svg viewBox="0 0 100 100"><path d="M14 10Q38 42 78 88"/><path d="M42 7Q55 42 87 70"/><path d="M68 8Q72 38 94 51"/></svg>',900);
+}
 function fxShellHit(s){return fxAt('shellhit',s,'',900)}
+function signatureFx(w,l){
+  const key=(w==='p'?S.pc:S.ec);
+  if(key==='kp'){fxClaw(l);tag(w,'PENÇE DARBESİ','#ff5b3a')}
+  else if(key==='gt'){fxBite(l);tag(w,'ISIRIK DARBESİ','#ff9b3d')}
+  else if(key==='dk'){fxShellHit(l);tag(w,'KABUK DARBESİ','#8fd18a')}
+}
 async function shellBash(s,dist,pw){
   const d=dirOf(s),p=portOf(s);
   await wa(p,[
@@ -1483,7 +1498,7 @@ async function impact(r,pm,em){
     ghostTrail(w,kp?430:330,kp?'#ff4a2a':CH[C[w]].c);
     await lunge(w,gap-pw*(kp?.54:.58),{ms:kp?520:430,prep:kp?.18:.1,hop:kp?.30:.14});
     SFX.hit();
-    fxSlash(l);if(kp)fxX(l,'#ff3b3b');
+    fxSlash(l);signatureFx(w,l);
     fxBurst(l,MV.A.c);
     showVerdict();
     if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');else if(kp)zoomPunch(l,1.035);
@@ -1503,14 +1518,14 @@ async function impact(r,pm,em){
     // kaplumbağa kabuğa kapanır, zıplayarak kabuk darbesiyle öne fırlar
     const lp=turtle?Promise.resolve():lunge(l,gap*.18,{ms:360,prep:.06,hop:.02});
     fxShield(w);SFX.clang();
-    if(turtle){ghostTrail(w,430,'#8fd18a');await shellBash(w,gap-pw*.58,pw);tag(w,'KABUK DARBE','#8fd18a');fxShellHit(l)}
+    if(turtle){ghostTrail(w,430,'#8fd18a');await shellBash(w,gap-pw*.58,pw);tag(w,'KABUK DARBE','#8fd18a')}
     else wa(portOf(w),[{transform:'none'},{transform:`scale(1.06,.95) translateY(${pw*.02}px)`,offset:.35,easing:EZ.out},{transform:'none',easing:EZ.back}],{duration:520});
     if(dk){F[w].classList.remove('shell');void F[w].offsetWidth;F[w].classList.add('shell');tag(w,'Kaya Kabuk','#8fd18a')}
     await lp;
     await sleep(120);
     fxOrb(w,l,MV.D.c);
     await sleep(330);
-    SFX.hit();fxWave(l,'#8fdcff');fxBurst(l,MV.D.c);
+    SFX.hit();fxWave(l,'#8fdcff');fxBurst(l,MV.D.c);signatureFx(w,l);
     showVerdict();
     if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');
     shake();buzz(kozHit?[60,40,80]:50);
@@ -1541,7 +1556,7 @@ async function impact(r,pm,em){
       await teleport(w,dw*pw*.14);
       fxX(l,'#b48cff');
     }
-    SFX.hit();if(gt)fxBite(l);fxBurst(l,'#ffb347');fxWave(l,'#c08bff');
+    SFX.hit();fxBurst(l,'#ffb347');fxWave(l,'#c08bff');signatureFx(w,l);
     showVerdict();
     if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');else zoomPunch(l,1.04);
     if(gt)tag(w,'SERT ISIRIK','#ff9b3d');
