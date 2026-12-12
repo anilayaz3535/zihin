@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0a0e13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="oyun-surum" content="1">
+<meta name="oyun-surum" content="2 (dengeli rakip)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -434,9 +434,9 @@ const CH={
 };
 const CK=Object.keys(CH);
 const DIFF={
-  kolay:{ad:'Kolay',iq:.25,temp:24,mis:.35},
-  normal:{ad:'Normal',iq:.7,temp:9,mis:.08},
-  zor:{ad:'Zor',iq:1,temp:3.5,mis:0}
+  kolay:{ad:'Kolay',iq:.25,temp:24,mis:.35,read:.15},
+  normal:{ad:'Normal',iq:.7,temp:9,mis:.06,read:.4},
+  zor:{ad:'Zor',iq:1,temp:4,mis:0,read:.6}
 };
 const MAXHP=100,ROUNDS=3;
 
@@ -465,8 +465,9 @@ const store={
   get(k,d){try{const v=localStorage.getItem('sst-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem('sst-'+k,JSON.stringify(v))}catch(e){}}
 };
-const blankMem=()=>({freq:{A:0,D:0,T:0},trans:{A:{A:0,D:0,T:0},D:{A:0,D:0,T:0},T:{A:0,D:0,T:0}}});
+const blankMem=()=>({freq:{A:0,D:0,T:0},ai:{A:0,D:0,T:0},trans:{A:{A:0,D:0,T:0},D:{A:0,D:0,T:0},T:{A:0,D:0,T:0}}});
 let MEM=store.get('hafiza',null)||blankMem();
+if(!MEM.ai)MEM.ai={A:0,D:0,T:0};
 let STATS=store.get('skor',{w:0,l:0,d:0,seri:0,enIyi:0});
 const PREF=Object.assign({ses:true,pc:'kp',ec:'rnd',diff:'normal'},store.get('ayar',{}));
 const savePref=()=>store.set('ayar',PREF);
@@ -551,23 +552,31 @@ function newMatch(pc,ec){
 const allowed=side=>MS.filter(m=>!S.bans[side].has(m));
 
 /* ================= yapay zeka ================= */
+// Rakip iki parçalı karar verir:
+// 1) Dengeli strateji: o turun can/tur durumuna göre 3x3 oyunun denge (Nash) karışımı. Tahmin edilemez, sömürülemez.
+// 2) Okuma: oyuncunun alışkanlıklarından tahmin ettiği hamleye en iyi cevap.
+// Tahmine ne kadar güvendiği (veri miktarı, zorluk) iki parçanın oranını belirler. Böylece tek bir hamleye (ör. Tuzak) yapışmaz.
 function predictP(pAllowed){
   const iq=DIFF[S.diff].iq, L={A:0,D:0,T:0};
-  L[CH[S.pc].fav]+=.35*iq;
+  L[CH[S.pc].fav]+=.3*iq;
   const f=MEM.freq,ft=f.A+f.D+f.T;
   if(ft>=3)MS.forEach(m=>L[m]+=iq*1.8*(f[m]/ft-1/3));
+  // oyuncu da rakibin alışkanlığını okur: rakip sık Tuzak oynuyorsa oyuncu Savun'a kayar
+  const g=MEM.ai,gt=g.A+g.D+g.T;
+  if(gt>=3)MS.forEach(m=>L[beaterOf(m)]+=iq*1.2*(g[m]/gt-1/3));
   const last=S.hist[S.hist.length-1];
   if(last){
     const tr=MEM.trans[last.p],tt=tr.A+tr.D+tr.T;
     if(tt>=2)MS.forEach(m=>L[m]+=iq*2.4*((tr[m]+1)/(tt+3)-1/3));
-    if(last.win==='p')L[last.p]+=.45*iq;              // kazanan aynı hamlede kalır
-    else if(last.win==='e')L[beaterOf(last.e)]+=.45*iq; // kaybeden rakibin son hamlesini yenene geçer
+    if(last.win==='p')L[last.p]+=.4*iq;                // kazanan aynı hamlede kalır
+    else if(last.win==='e')L[beaterOf(last.e)]+=.4*iq;  // kaybeden rakibin son hamlesini yenene geçer
+    L[beaterOf(last.e)]+=.2*iq;                         // rakibin tekrarına karşı önlem
     const prev=S.hist[S.hist.length-2];
     if(prev&&prev.p===last.p)L[last.p]-=.4*iq;          // iki kez aynısı → değiştirme eğilimi
   }
   if(S.round===ROUNDS){
     const d=S.hp.p-S.hp.e;
-    if(d<0){L.T+=.4*iq;L.A+=.2*iq}else if(d>0)L.D+=.35*iq;
+    if(d<0){L.T+=.3*iq;L.A+=.2*iq}else if(d>0)L.D+=.3*iq;
   }
   const q={A:0,D:0,T:0};let s=0;
   pAllowed.forEach(m=>{q[m]=Math.exp(L[m]*2);s+=q[m]});
@@ -575,31 +584,52 @@ function predictP(pAllowed){
   return q;
 }
 function utility(pH,eH,term){const d=eH-pH;return term?(d>0?80:d<0?-80:0)+d*.4:d}
-function evalAI(m,k,q,pAllowed){
+// rakip hamlesi m (koz k) ile oyuncu hamlesi x karşılaştığında rakip için beklenen değer
+function payoff(m,k,x){
   const pk=S.koz.p?(S.round===ROUNDS?.75:.25):0;
   let u=0;
-  for(const x of pAllowed){
-    if(!q[x])continue;
-    for(const [on,w] of [[true,pk],[false,1-pk]]){
-      if(!w)continue;
-      const r=resolve(x,m,on,k,S.pc,S.ec);
-      const pH=clampHP(S.hp.p-r.dP+r.hP),eH=clampHP(S.hp.e-r.dE+r.hE);
-      const term=S.round===ROUNDS||pH<=0||eH<=0;
-      let v=utility(pH,eH,term);
-      if(!term){if(r.lockP)v+=7;if(r.lockE)v-=7}
-      u+=q[x]*w*v;
-    }
+  for(const [on,w] of [[true,pk],[false,1-pk]]){
+    if(!w)continue;
+    const r=resolve(x,m,on,k,S.pc,S.ec);
+    const pH=clampHP(S.hp.p-r.dP+r.hP),eH=clampHP(S.hp.e-r.dE+r.hE);
+    const term=S.round===ROUNDS||pH<=0||eH<=0;
+    let v=utility(pH,eH,term);
+    if(!term){if(r.lockP)v+=7;if(r.lockE)v-=7}
+    u+=w*v;
   }
   return u;
 }
-const KOZ_RES={1:10,2:6,3:0},BAN_RES={1:18,2:8,3:0};
-function bestValue(pAllowed,eAllowed){
-  const q=predictP(pAllowed);let best=-1e9;
-  for(const m of eAllowed)for(const k of (S.koz.e?[false,true]:[false])){
-    const v=evalAI(m,k,q,pAllowed)-(k?KOZ_RES[S.round]:0);if(v>best)best=v;
+// küçük sıfır toplamlı oyunu fiktif oyunla çöz: rakibin denge karışımı ve oyunun değeri
+function solve(eA,pA,k){
+  const U=eA.map(m=>pA.map(x=>payoff(m,k,x)));
+  const rc=eA.map(()=>0),cc=pA.map(()=>0),rs=eA.map(()=>0),cs=pA.map(()=>0);
+  let r=0,c=0;
+  for(let it=0;it<1500;it++){
+    rc[r]++;cc[c]++;
+    for(let j=0;j<pA.length;j++)cs[j]+=U[r][j];
+    for(let i=0;i<eA.length;i++)rs[i]+=U[i][c];
+    r=rs.indexOf(Math.max(...rs));c=cs.indexOf(Math.min(...cs));
   }
-  return best;
+  const n=rc.reduce((a,b)=>a+b),mix=rc.map(v=>v/n),cm=cc.map(v=>v/n);
+  let val=0;eA.forEach((_,i)=>pA.forEach((_,j)=>val+=mix[i]*cm[j]*U[i][j]));
+  return {U,mix,val};
 }
+// rakibin bu turki planı: dengeli karışım + okuma karışımı
+function plan(pA,eA,k){
+  const D=DIFF[S.diff],q=predictP(pA),{U,mix,val}=solve(eA,pA,k);
+  const ev=eA.map((_,i)=>pA.reduce((a,x,j)=>a+q[x]*U[i][j],0));
+  // okuma: beklenen değere göre yumuşak en iyi cevap
+  const mx=Math.max(...ev);let s=0;
+  const br=ev.map(v=>{const w=Math.exp((v-mx)/D.temp);s+=w;return w}).map(w=>w/s);
+  // tahmine güven: verinin miktarı ve tahminin belirginliği
+  const ft=MEM.freq.A+MEM.freq.D+MEM.freq.T+S.hist.length*2;
+  const sharp=Math.max(...pA.map(x=>q[x]))-1/pA.length;
+  const conf=Math.min(D.read,D.read*(Math.min(1,ft/12)*.5+Math.min(1,sharp*3)*.5));
+  const strat=eA.map((_,i)=>(1-conf)*mix[i]+conf*br[i]);
+  const value=(1-conf)*val+conf*ev.reduce((a,v,i)=>a+v*strat[i],0);
+  return {strat,value,ev,q};
+}
+const KOZ_RES={1:10,2:6,3:0},BAN_RES={1:14,2:7,3:0};
 function aiBanDecide(){
   if(!S.ban.e)return null;
   const pA=allowed('p');if(pA.length<2)return null;
@@ -608,37 +638,44 @@ function aiBanDecide(){
     if(S.round===ROUNDS||(S.round===2&&Math.random()<.2))return pickRand(pA);
     return null;
   }
-  const eA=allowed('e'),base=bestValue(pA,eA);
+  const eA=allowed('e'),base=plan(pA,eA,false).value;
   let bestB=null,gain=-1e9;
   for(const b of pA){
-    const g=bestValue(pA.filter(x=>x!==b),eA)-base+(Math.random()-.5)*D.mis*20;
+    const g=plan(pA.filter(x=>x!==b),eA,false).value-base+(Math.random()-.5)*D.mis*20;
     if(g>gain){gain=g;bestB=b}
   }
   if(S.round===ROUNDS||gain>BAN_RES[S.round])return bestB;
   return null;
 }
 function aiPick(){
-  const D=DIFF[S.diff],pA=allowed('p'),eA=allowed('e'),q=predictP(pA);
-  const opts=[];
-  for(const m of eA)for(const k of (S.koz.e?[false,true]:[false])){
-    let v=evalAI(m,k,q,pA)-(k?KOZ_RES[S.round]:0);
-    if(k&&S.diff==='kolay')v-=Math.random()*14;
-    opts.push({m,k,v});
+  const D=DIFF[S.diff],pA=allowed('p'),eA=allowed('e');
+  let m;
+  if(Math.random()<D.mis)m=pickRand(eA);
+  else{
+    const {strat}=plan(pA,eA,false);
+    let r=Math.random();m=eA[eA.length-1];
+    for(let i=0;i<eA.length;i++){r-=strat[i];if(r<=0){m=eA[i];break}}
   }
-  if(Math.random()<D.mis){const o=pickRand(opts.filter(o=>!o.k||S.round===ROUNDS));return o||opts[0]}
-  const mx=Math.max(...opts.map(o=>o.v));
-  let s=0;opts.forEach(o=>{o.w=Math.exp((o.v-mx)/D.temp);s+=o.w});
-  let r=Math.random()*s;
-  for(const o of opts){r-=o.w;if(r<=0)return o}
-  return opts[opts.length-1];
+  // Özel Koz: son turda mutlaka; öncesinde, seçilen hamlenin kazanma ihtimali yüksekse
+  let k=false;
+  if(S.koz.e){
+    if(S.round===ROUNDS)k=true;
+    else{
+      const q=predictP(pA),pWin=q[MV[m].beats]||0;
+      const need=S.diff==='kolay'?.7:S.round===1?.5:.42;
+      k=pWin>need&&Math.random()<(S.diff==='kolay'?.4:.85);
+    }
+  }
+  return {m,k};
 }
-function learn(pm){
+function learn(pm,em){
   MEM.freq[pm]++;
+  if(em)MEM.ai[em]++;
   const last=S.hist[S.hist.length-1];
   if(last)MEM.trans[last.p][pm]++;
   // eski alışkanlıklar yavaşça unutulsun
   const ft=MEM.freq.A+MEM.freq.D+MEM.freq.T;
-  if(ft>120){MS.forEach(m=>{MEM.freq[m]*=.8;MS.forEach(n=>MEM.trans[m][n]*=.8)})}
+  if(ft>120){MS.forEach(m=>{MEM.freq[m]*=.8;MEM.ai[m]*=.8;MS.forEach(n=>MEM.trans[m][n]*=.8)})}
   store.set('hafiza',MEM);
 }
 
@@ -867,7 +904,7 @@ async function play(){
   renderFighter('p',true);renderFighter('e',true);
   if(realHeal.p){await sleep(250);healFx('p',realHeal.p)}
   if(realHeal.e){await sleep(250);healFx('e',realHeal.e)}
-  learn(pm);
+  learn(pm,em);
   S.hist.push({p:pm,e:em,pk,ek,win:r.win,r,banP:usedBan,banE:S.aiBan});
   if(r.lockP&&S.round<ROUNDS)S.lockNext.p=true;
   if(r.lockE&&S.round<ROUNDS)S.lockNext.e=true;
