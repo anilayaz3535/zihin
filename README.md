@@ -18,6 +18,12 @@ Tek dokunuşluk zamanlama oyunu: top kaybolur, tam zamanında dokun.
 
 Aç: https://anilayaz3535.github.io/zihin/kor-nokta/ (ayrıntılar ve para kazanma: `kor-nokta/BENIOKU.md`)
 
+## Oyun: Fırıl
+
+Topaç savaşı: alttaki alanda daire çizerek hızlanır, parmağını fırlatarak saldırır, basılı tutarak savunursun.
+
+Aç: https://anilayaz3535.github.io/zihin/firil/ (ayrıntılar: `firil/BENIOKU.md`)
+
 ## Oyun: Topaç Arenası
 
 Topaç savaşı: alttaki geometrik şekilleri parmağınla çizersin; ne kadar hızlı çizersen topaç o kadar hızlı döner, duran topaç kaybeder.
