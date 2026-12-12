@@ -9,6 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <title>Kör Nokta</title>
+<meta name="claude:search" content="Tek dokunuşla oynanan bir zamanlama oyunu. Top koyu bir çemberde döner, bir tur sonra kaybolur; oyuncu top yeşil kapıdan geçtiği anda ekrana dokunur ve sapmayı milisaniye olarak görür. Günlük meydan okuma, emoji karelerle paylaşım ve açılabilen top renkleri var. Bir refleks ve iç saat oyunu.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{height:100%;background:#0b0d17;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
@@ -426,8 +427,9 @@ $('#bAltinReklam').onclick=async()=>{if(await Reklam.odullu()){S.coins+=40;kayde
 $('#bPaylas').onclick=()=>{
   const d=S.daily[gunAnahtari()];
   const metin=`Kör Nokta #${gunNo()} — ${d.toplam}ms sapma\n${d.kare}\nSen kaç ms? ${location.href.split(/[?#]/)[0]}`;
-  if(navigator.share)navigator.share({text:metin}).catch(()=>{});
-  else navigator.clipboard.writeText(metin).then(()=>toast('Panoya kopyalandı'),()=>toast(metin));
+  const kopyala=()=>navigator.clipboard.writeText(metin).then(()=>toast('Panoya kopyalandı'),()=>toast(metin));
+  if(navigator.share)navigator.share({text:metin}).catch(e=>{if(e&&e.name!=='AbortError')kopyala();});
+  else kopyala();
 };
 
 /* ---------- giriş ---------- */
