@@ -612,6 +612,53 @@
     .kasa-tema .blk{font-size:18px!important;padding:7px 10px!important}
     .kasa-tema .yuva{min-height:42px}
   }
+  /* şifre çarkı (13 Aralık 2026) */
+  .kasa-tema.carkli .havuz-k,.kasa-tema.carkli .ks-sifre,.kasa-tema.carkli .havuz-bas,.kasa-tema.carkli .dug .kontrol{display:none}
+  .kasa-tema.carkli .ks-havuz{justify-content:center;padding:8px}
+  .kasa-tema.carkli .ks-alt{flex-direction:column;align-items:stretch}
+  .kasa-tema.carkli .dug{flex-direction:row}.kasa-tema.carkli .dug button{flex:1;min-width:0}
+  .kc-cark{position:relative;width:min(100%,400px,48vh);aspect-ratio:1;margin:0 auto;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;
+    background:radial-gradient(circle,#2c3a47 0 29%,#1a242d 30% 66%,#2c3a47 67% 69%,#141c23 70%);border:4px solid #c9962c;box-shadow:0 0 0 3px #3b2a0c,0 0 24px rgba(242,193,78,.35),inset 0 0 30px rgba(0,0,0,.6)}
+  .kc-cark:before{content:'';position:absolute;inset:7%;border-radius:50%;border:2px dashed rgba(242,193,78,.35);pointer-events:none}
+  .kc-cark.bos{display:none}
+  .kasa-kart .ck2.kasa-tema:has(.ck2-odul){justify-content:flex-start}.kasa-kart .kasa-tema:has(.ck2-odul) .ks-govde{flex:1 0 auto;align-content:center}.kasa-tema.carkli:has(.ck2-odul) .ks-alt{display:none}
+  .kc-iz{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+  .kc-iz line{stroke:#f2c14e;stroke-width:9;stroke-linecap:round;opacity:0;filter:drop-shadow(0 0 6px #f2c14e)}
+  .kc-cark.cekiyor .kc-iz line{opacity:.9}
+  .kc-hub{position:absolute;left:50%;top:50%;width:36%;height:36%;transform:translate(-50%,-50%);border-radius:50%;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:6px;
+    background:radial-gradient(circle at 35% 30%,#fff4c2,#e3b650 45%,#a7761c);border:3px solid #5c3f0e;box-shadow:0 0 0 3px #f5d888,0 6px 14px rgba(0,0,0,.5);color:#2a1d05;animation:kcHub .35s ease-out}
+  .kc-hub b{font:800 clamp(12px,3.6vw,16px)/1.05 Fredoka,sans-serif;letter-spacing:.3px}
+  .kc-hub span{font:800 clamp(15px,4.6vw,21px)/1.1 Fredoka,sans-serif;color:#3a2600}
+  @keyframes kcHub{from{transform:translate(-50%,-50%) scale(.5) rotate(-30deg);opacity:0}}
+  .kc-s{position:absolute;transform:translate(-50%,-50%);z-index:3;display:flex;justify-content:center;width:36%}
+  .kc-cark.n2 .kc-s,.kc-cark.n3 .kc-s{width:44%}
+  .kasa-tema .kc-cark .kc-b{max-width:100%;white-space:normal;line-height:1.1;font-size:clamp(15px,4.6vw,21px)!important;padding:9px 10px!important;cursor:pointer;animation:kcGel .35s ease-out backwards}
+  @keyframes kcGel{from{transform:scale(.3);opacity:0}}
+  .kasa-tema .kc-cark .kc-b.yakin{transform:scale(1.1);box-shadow:0 0 0 3px #fff,0 0 18px #f2c14e!important}
+  .kasa-tema .kc-cark .kc-b.kc-dogru{transform:scale(1.15);opacity:0;transition:all .35s;box-shadow:0 0 0 3px #7dffb0,0 0 20px #4fd27a!important}
+  .kasa-tema .kc-cark .kc-b.kc-yanlis{animation:ck2tsars .45s;background:linear-gradient(#ffb3b3,#e05a5a)!important}
+  .kasa-tema.carkli .ck2-kasa{display:none}
+  .kasa-tema.carkli .ks-hv{flex:1;min-width:0;display:flex;justify-content:center}
+  @media (min-width:901px){
+    .kasa-tema.carkli .ks-govde{grid-template-columns:1fr minmax(320px,42%)}
+    .kasa-tema.carkli .ks-govde .ks-alt{margin:0;padding:0;border:none}
+    .kasa-tema.carkli:has(.ck2-odul) .ks-govde{grid-template-columns:minmax(0,640px);justify-content:center}
+  }
+  @media (max-width:900px){   /* çark kalan yüksekliğe sığar */
+    .kasa-kart .ck2.kasa-tema.carkli{height:100%;min-height:0;flex:1 1 auto;justify-content:flex-start}
+    .kasa-kart .kasa-tema.carkli .ks-alt{flex:1 1 0;min-height:190px;margin:6px 6px 0;padding-top:6px}
+    .kasa-tema.carkli .ks-havuz{flex:1 1 0;min-height:0;padding:4px 2px;border:none;background:none;box-shadow:none;display:flex}
+    .kasa-tema.carkli .ks-hv{container-type:size;height:100%;align-items:center}
+    .kasa-tema.carkli .kc-cark{width:min(100cqw,100cqh);height:min(100cqw,100cqh);flex:none}
+    .kasa-tema.carkli .dug button{padding:11px 8px}
+    .kasa-tema.carkli .ipucu{flex:0 0 auto}
+  }
+  @media (max-width:900px) and (max-height:700px){
+    .kasa-tema.carkli .ks-tr{font-size:18px;padding:6px 8px;margin-top:6px}
+    .kasa-tema.carkli .asama{padding:6px 8px}
+    .kasa-tema.carkli .ipucu{font-size:14px;padding:5px 8px;margin-top:6px}
+    .kasa-tema.carkli .dug button{padding:9px 8px;font-size:16px}
+  }
   @media (prefers-reduced-motion:reduce){.ck2 .ck2-kasa *,.ck2 .ck2-odul .ol,.ck2 .blk,.ck2 .kamera .yazi,.ck2 .cark-don,.ck2 .ayna .blk{transition:none!important;animation:none!important}}`;
   function cssEkle() { if (document.getElementById('ck2-css')) return; const s = document.createElement('style'); s.id = 'ck2-css'; s.textContent = CSS; document.head.appendChild(s); }
 
@@ -1194,6 +1241,70 @@
       t.ipucu++; tik(); parlat(blokEl(bos[0].i)); parlat(yuvaEl(bos[0].i));
       ipucu(tt('Sıradaki yuva: {s} (parlayan bloğu bul).', { s: tt(soruYaz(bos[0].soru)) }));
     };
+    if (kasa) kasaCarkKur();
+    // ŞİFRE ÇARKI (13 Aralık 2026, kullanıcı isteği: "kasa şifresini çark şeklinde yapalım", Final'deki çark gibi):
+    // çarkın ortasında aranan kutunun sorusu ve Türkçesi, çevresinde İngilizce seçenekler; doğruya kaydır ya da dokun,
+    // öbek kilitteki yerine kendisi oturur; kilit dolunca kendiliğinden açılır.
+    function kasaCarkKur() {
+      const kok = card.querySelector('.ck2.kasa-tema'); kok.classList.add('carkli');
+      if (window.innerWidth > 900) card.querySelector('.ck2 .ks-govde').appendChild(card.querySelector('.ck2 .ks-alt'));   // geniş ekranda çark kilitlerin yanında
+      const hv = card.querySelector('.ck2 .ks-hv');
+      const kap = document.createElement('div'); kap.className = 'kc-cark'; hv.appendChild(kap);
+      const yerde = b => { const e = blokEl(b.i); return !!(e && e.classList.contains('ok')); };
+      let mesgul = false;
+      function ciz() {
+        const bos = bitti ? [] : bosYuvalar();
+        if (!bos.length) { kap.innerHTML = ''; kap.classList.add('bos'); return; }
+        kap.classList.remove('bos');
+        const h = bos[0], kalan = bl.filter(b => b.i !== h.i && !yerde(b));
+        const sec = karistir([h].concat(karistir(kalan).slice(0, 5))), n = sec.length, R = n <= 3 ? 31 : 34;
+        kap.className = 'kc-cark n' + n;
+        kap.innerHTML = `<svg class="kc-iz"><line x1="0" y1="0" x2="0" y2="0"/></svg>
+          <div class="kc-hub r-${h.rol}"><b>${esc(tt(soruYaz(h.soru)))}</b><span>${esc(h.tr)}</span></div>
+          ${sec.map((b, i) => { const a = (-90 + i * 360 / n) * Math.PI / 180;
+            return `<div class="kc-s" style="left:${(50 + Math.cos(a) * R).toFixed(1)}%;top:${(50 + Math.sin(a) * R).toFixed(1)}%"><button class="blk kasa-blk r-${b.rol} kc-b" data-b="${b.i}" style="animation-delay:${(i * 0.05).toFixed(2)}s">${esc(b.en)}</button></div>`; }).join('')}`;
+      }
+      function sec(btn) {
+        if (mesgul || bitti) return;
+        const b = bl[+btn.dataset.b], h = bosYuvalar()[0]; if (!b || !h) return;
+        dene(b);
+        if (yuvaEl(h.i).firstChild) {   // doğru: öbek kilide oturdu
+          mesgul = true; btn.classList.add('kc-dogru');
+          setTimeout(() => {
+            mesgul = false;
+            if (!bosYuvalar().length && !bitti) { kontrolBtn.onclick(); setTimeout(() => { ciz(); kasaSigdir(); }, 450); }
+            else ciz();
+          }, 380);
+        } else { btn.classList.remove('kc-yanlis'); void btn.offsetWidth; btn.classList.add('kc-yanlis'); }
+      }
+      const cizgi = () => kap.querySelector('.kc-iz line');
+      const altindaki = (x, y) => { const e = document.elementFromPoint(x, y), b = e && e.closest && e.closest('.kc-b'); return b && kap.contains(b) ? b : null; };
+      const iz = (x, y) => { const l = cizgi(), hub = kap.querySelector('.kc-hub'); if (!l || !hub) return; const c = kap.getBoundingClientRect(), hr = hub.getBoundingClientRect();
+        l.setAttribute('x1', hr.left + hr.width / 2 - c.left); l.setAttribute('y1', hr.top + hr.height / 2 - c.top); l.setAttribute('x2', x - c.left); l.setAttribute('y2', y - c.top); };
+      let aktif = false, ilk = null, secildi = false;
+      kap.addEventListener('pointerdown', e => {
+        if (bitti || mesgul) return; e.preventDefault();
+        aktif = true; secildi = false; ilk = altindaki(e.clientX, e.clientY); kap.classList.add('cekiyor'); iz(e.clientX, e.clientY);
+        try { kap.setPointerCapture(e.pointerId); } catch (er) { }
+      });
+      kap.addEventListener('pointermove', e => {
+        if (!aktif || secildi) return; iz(e.clientX, e.clientY);
+        const b = altindaki(e.clientX, e.clientY);
+        kap.querySelectorAll('.kc-b.yakin').forEach(o => o !== b && o.classList.remove('yakin'));
+        if (b && b !== ilk) { secildi = true; aktif = false; kap.classList.remove('cekiyor'); sec(b); }
+        else if (b) b.classList.add('yakin');
+      });
+      const birak = e => {
+        if (!aktif) return; aktif = false; kap.classList.remove('cekiyor'); kap.querySelectorAll('.kc-b.yakin').forEach(o => o.classList.remove('yakin'));
+        const b = altindaki(e.clientX, e.clientY); if (b && e.type === 'pointerup' && !secildi) sec(b);
+      };
+      kap.addEventListener('pointerup', birak); kap.addEventListener('pointercancel', birak);
+      const ipal = $('#ck2-ipal'), eskiIp = ipal.onclick;
+      ipal.onclick = e => { eskiIp(e); const bos = bosYuvalar(); if (bos.length) parlat(kap.querySelector(`.kc-b[data-b="${bos[0].i}"]`)); };
+      ciz();
+      ipucu(tt('Çarkın ortasındaki kutunun İngilizcesini bul: parmağını kaydır ya da dokun!'));
+      kasaSigdir(); setTimeout(kasaSigdir, 300);
+    }
     if (kasa && typeof etapAnlat === 'function') etapAnlat('kasa', () => trOku(k.tr));   // kasa: ne yapılacağı bir kez anlatılır, sonra cümle okunur
     else sesYonerge(SES.kur, () => trOku(k.tr));
   }
@@ -1524,7 +1635,7 @@
       'Önce ana çekirdeği çevir bul ({c}) → Sonra ayrıntıları tak → En son bağlacı yerleştir!': 'Find the core first ({c}) → then attach the details → put the connector last!', 'Ödül': 'Reward', 'Küçük Olta': 'Small Rod', 'Orta Boy Olta': 'Medium Rod', 'Büyük Olta': 'Big Rod',
       'Küçük Akvaryum': 'Small Aquarium', 'Orta Akvaryum': 'Medium Aquarium', 'Büyük Akvaryum': 'Big Aquarium',
       'ÇEVİR BUL KASASI': 'TRANSLATE & FIND SAFE', 'KİLİT': 'LOCK', 'KİLİTLER': 'LOCKS', 'KİLİTLİ': 'LOCKED', 'ARANIYOR': 'SEARCHING', 'AÇILDI': 'OPEN', 'Bağlaç': 'Connector',
-      'KİLİTLERİ AÇ, OLTAYI AL!': 'OPEN THE LOCKS, GET THE ROD!', 'Çarkları kaydır: Türkçesine uyan İngilizceyi ortadaki çizgiye getir. Hepsi ayarlanınca KONTROL ET!': 'Spin the wheels: bring the English that matches the Turkish to the middle line. When all are set, CHECK!', 'Şifre hazır görünüyor: KONTROL ET!': 'The code looks ready: CHECK!', '{s} çarkı çevrildi. Sen de diğerlerini bul!': 'The {s} wheel was turned. Find the others!', 'KİLİTLERİ AÇ, BALIK TUT!': 'OPEN THE LOCKS, GO FISHING!', 'Balık tutma hakkı': 'A fishing turn', 'ÇEKİRDEK KİLİDİ': 'CORE LOCK', 'KUYRUK KİLİDİ': 'TAIL LOCK', 'BAĞLAÇ KİLİDİ': 'CONNECTOR LOCK',
+      'KİLİTLERİ AÇ, OLTAYI AL!': 'OPEN THE LOCKS, GET THE ROD!', 'Çarkları kaydır: Türkçesine uyan İngilizceyi ortadaki çizgiye getir. Hepsi ayarlanınca KONTROL ET!': 'Spin the wheels: bring the English that matches the Turkish to the middle line. When all are set, CHECK!', 'Şifre hazır görünüyor: KONTROL ET!': 'The code looks ready: CHECK!', 'Çarkın ortasındaki kutunun İngilizcesini bul: parmağını kaydır ya da dokun!': 'Find the English for the box in the middle of the wheel: slide your finger or tap!', '{s} çarkı çevrildi. Sen de diğerlerini bul!': 'The {s} wheel was turned. Find the others!', 'KİLİTLERİ AÇ, BALIK TUT!': 'OPEN THE LOCKS, GO FISHING!', 'Balık tutma hakkı': 'A fishing turn', 'ÇEKİRDEK KİLİDİ': 'CORE LOCK', 'KUYRUK KİLİDİ': 'TAIL LOCK', 'BAĞLAÇ KİLİDİ': 'CONNECTOR LOCK',
       'ŞİFREYİ KONTROL ET': 'CHECK THE CODE', 'ÇEVİR & BUL SEÇENEKLERİ': 'TRANSLATE & FIND OPTIONS',
       'Türkçesini düşün, doğru İngilizce öbeği ÇEVİR BUL ve kilide yerleştir!': 'Think of the Turkish, find the right English phrase and put it in the lock!',
       'Kasa şifresi: önce çekirdeği çevir bul, sonra ayrıntıları tak, en son bağlacı yerleştir.': 'Safe code: find the core first, then attach the details, and the connector last.',
