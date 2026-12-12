@@ -576,6 +576,42 @@
     .ck2 .blk{font-size:15px;padding:7px 9px}
     .ck2 .dug{width:100%}.ck2 .dug button{flex:1}
   }
+  /* tam boy kasa ve büyük yazılar (13 Aralık 2026, kullanıcı isteği: "kelimeleri büyük yap, ekrana tam boy yap") */
+  #ov:has(.card.kasa-kart){padding:calc(4px + env(safe-area-inset-top,0px)) calc(4px + env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) calc(4px + env(safe-area-inset-left,0px))}
+  .card.ck2-kart.kasa-kart{width:100%;max-width:100%;height:100%;max-height:100%;padding:0;display:flex;flex-direction:column}
+  .kasa-kart .ck2.kasa-tema{flex:1 0 auto;display:flex;flex-direction:column;min-height:100%;padding-bottom:8px}
+  .kasa-kart .ck2.kasa-tema{justify-content:space-between}
+  .kasa-kart .kasa-tema .ks-kilitler{justify-content:space-evenly}
+  .kasa-kart .kasa-tema .ipucu{flex:0 0 auto}
+  .kasa-tema .ks-tr{font-size:22px}
+  .kasa-tema .blk{font-size:21px!important;padding:10px 14px!important;border-radius:12px}
+  .kasa-tema .havuz-k{gap:8px}
+  .kasa-tema .yuva{min-width:96px;min-height:52px}
+  .kasa-tema .yuva:empty:before{font-size:26px}
+  .kasa-tema .yuva-k .et{font-size:12px}.kasa-tema .yuva-k .et em{font-size:15px}
+  .kasa-tema .asama .ab{font-size:16px}
+  .kasa-tema .havuz-bas{font-size:16px}
+  .kasa-tema .dug button{font-size:18px}
+  .kasa-tema .ipucu{font-size:16px}
+  @media (max-width:720px){
+    .kasa-tema .ks-tr{font-size:23px;margin:8px 6px 0;padding:10px 8px}
+    .kasa-tema .blk{font-size:23px!important;padding:11px 14px!important}
+    .kasa-tema .havuz-k{gap:9px}
+    .kasa-tema .yuva{min-width:84px;min-height:56px}
+    .kasa-tema .yuva-k .et{font-size:12px}.kasa-tema .yuva-k .et em{font-size:17px}
+    .kasa-tema .asama{padding:12px 8px}
+    .kasa-tema .asama .ab{font-size:15px}
+    .kasa-tema .ks-govde{padding:8px 6px 0}.kasa-tema .ks-alt{margin:10px 6px 0}.kasa-tema .ipucu{margin:8px 6px 0;font-size:16px}
+    .kasa-tema .havuz-bas{font-size:16px}
+    .kasa-tema .dug button{font-size:19px;padding:15px 8px}
+    .kasa-tema .ks-ist b{font-size:17px}
+  }
+  @media (max-width:370px){.kasa-tema .yuva{min-width:66px}.kasa-tema .blk{font-size:20px!important;padding:9px 11px!important}.kasa-tema .ks-tr{font-size:20px}}
+  @media (max-width:720px) and (max-height:700px){
+    .kasa-tema .ks-tr{font-size:18px}
+    .kasa-tema .blk{font-size:18px!important;padding:7px 10px!important}
+    .kasa-tema .yuva{min-height:42px}
+  }
   @media (prefers-reduced-motion:reduce){.ck2 .ck2-kasa *,.ck2 .ck2-odul .ol,.ck2 .blk,.ck2 .kamera .yazi,.ck2 .cark-don,.ck2 .ayna .blk{transition:none!important;animation:none!important}}`;
   function cssEkle() { if (document.getElementById('ck2-css')) return; const s = document.createElement('style'); s.id = 'ck2-css'; s.textContent = CSS; document.head.appendChild(s); }
 
