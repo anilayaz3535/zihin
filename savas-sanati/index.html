@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="7.2 (tam boy arena düellosu)">
+<meta name="oyun-surum" content="7.5 (karakter özel saldırıları)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -329,6 +329,14 @@ img{display:block;max-width:100%}
 @keyframes ptg{0%{opacity:0;transform:translate(-50%,-60%) scale(.5)}12%{opacity:1;transform:translate(-50%,-100%) scale(1.08)}20%{transform:translate(-50%,-100%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-150%)}}
 .slash.x path{stroke:#fff;stroke-width:7;filter:drop-shadow(0 0 6px var(--sl,#ff3b3b)) drop-shadow(0 0 16px var(--sl,#ff3b3b));animation:sl .18s .12s forwards ease-out,slf .4s .55s forwards}
 .slash.x path:nth-child(2){animation-delay:.2s,.55s}
+.bite{width:calc(var(--fw)*1.25);aspect-ratio:1;z-index:5}
+.bite svg{width:100%;height:100%;overflow:visible}
+.bite path{fill:none;stroke:#fff3d1;stroke-width:8;stroke-linecap:round;filter:drop-shadow(0 0 6px #f7a33b) drop-shadow(0 0 15px #ff573d);stroke-dasharray:90;stroke-dashoffset:90;animation:biteIn .22s .08s forwards ease-out,biteOut .42s .42s forwards}
+.bite path:nth-child(2){animation-delay:.16s .08s,.5s}
+@keyframes biteIn{to{stroke-dashoffset:0}}
+@keyframes biteOut{to{opacity:0;transform:scale(1.18)}}
+.shellhit{width:calc(var(--fw)*1.8);aspect-ratio:1;border-radius:50%;z-index:5;border:8px solid #ffe19a;background:radial-gradient(circle,#fff7cf 0 10%,#d99b42 22%,rgba(255,179,71,.25) 48%,transparent 70%);box-shadow:0 0 22px #ffbd4d,0 0 58px rgba(255,104,48,.8);animation:shellHit .7s forwards ease-out}
+@keyframes shellHit{0%{opacity:1;transform:translate(-50%,-50%) scale(.25) rotate(0)}30%{transform:translate(-50%,-50%) scale(1.15) rotate(100deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.75) rotate(220deg)}}
 .chains{width:calc(var(--fw)*1.15);aspect-ratio:1;z-index:5}
 .chains svg{width:100%;height:100%;overflow:visible}
 .chains path{fill:none;stroke:#c9a8ff;stroke-width:5;stroke-dasharray:6 4;stroke-linecap:round;filter:drop-shadow(0 0 6px #8a5cff) drop-shadow(0 0 12px #5a2fd1);opacity:0;animation:chn 1.45s forwards}
@@ -341,13 +349,13 @@ img{display:block;max-width:100%}
 @keyframes shl{30%{box-shadow:0 0 0 3px #ffe08a,0 0 40px #ffc24a,0 0 80px rgba(255,194,74,.6)}}
 
 /* serbest duran savaşçı figürleri (kart yerine) */
-.fighter .port.fig{width:calc(var(--w)*1.38);height:calc(var(--w)*1.42);aspect-ratio:auto;border:0;border-radius:0;background:none;box-shadow:none;transform-origin:50% 100%}
+.fighter .port.fig{width:calc(var(--w)*1.38);height:calc(var(--w)*1.42);aspect-ratio:auto;border:0;border-radius:0;background:none;box-shadow:none;transform-origin:50% 100%;--face:1}
 .fighter .port.fig::before{content:"";position:absolute;left:50%;bottom:-3%;width:78%;height:14%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);z-index:-1}
-.fighter .port.fig img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;border-radius:0;transform-origin:50% 100%;
+.fighter .port.fig img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;border-radius:0;transform-origin:50% 100%;transform:scaleX(var(--face));
   filter:drop-shadow(0 0 1.5px rgba(0,0,0,.7)) drop-shadow(0 12px 14px rgba(0,0,0,.55)) drop-shadow(0 0 16px color-mix(in srgb,var(--side) 40%,transparent));
-  animation:brth 3.2s ease-in-out infinite}
+  animation:brth 3.2s ease-in-out infinite;will-change:transform,filter}
 .fighter.e .port.fig img{animation-delay:-1.6s}
-@keyframes brth{0%,100%{scale:1 1}50%{scale:1.012 1.028}}
+@keyframes brth{0%,100%{transform:translateY(0) rotate(0deg) scaleX(var(--face)) scaleY(1)}25%{transform:translateY(-.8%) rotate(-.55deg) scaleX(var(--face)) scaleY(1.014)}50%{transform:translateY(-1.8%) rotate(0deg) scaleX(var(--face)) scaleY(1.035)}75%{transform:translateY(-.8%) rotate(.55deg) scaleX(var(--face)) scaleY(1.014)}}
 .fighter .port.fig[data-ch=dk] img{height:92%;margin-top:8%}
 .fighter .port.fig .pick{top:2%;width:26%;border-width:2px;z-index:3}
 .fighter.p .port.fig .pick{left:24%}.fighter.e .port.fig .pick{left:76%}
@@ -358,6 +366,11 @@ img{display:block;max-width:100%}
 .fighter.heal .port.fig{animation:none}
 .fighter.heal .port.fig img{animation:healf .7s}
 @keyframes healf{40%{filter:brightness(1.3) drop-shadow(0 0 18px #5ee38f)}}
+.fighter.low .port.fig::after{content:"";position:absolute;inset:4% 10% 2%;border-radius:42% 42% 30% 30%;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 50% 58%,rgba(255,53,71,.38),transparent 68%);filter:blur(8px);animation:lowAura .75s ease-in-out infinite alternate}
+.fighter.low .port.fig img{animation:brthLow 1.35s ease-in-out infinite}
+.fighter.critical .port.fig::after{background:radial-gradient(ellipse at 50% 58%,rgba(255,45,55,.64),transparent 66%);animation:lowAura .38s ease-in-out infinite alternate}
+@keyframes lowAura{from{opacity:.42;transform:scale(.92)}to{opacity:1;transform:scale(1.08)}}
+@keyframes brthLow{0%,100%{transform:translateY(0) rotate(0) scaleX(var(--face)) scaleY(1);filter:brightness(1)}45%{transform:translateY(-2.2%) rotate(-.9deg) scaleX(var(--face)) scaleY(1.045);filter:brightness(1.08)}70%{transform:translateY(.3%) rotate(.65deg) scaleX(var(--face)) scaleY(1.008);filter:brightness(.94)}}
 .ghost.fig{border-radius:0;box-shadow:none;background-size:contain;background-position:50% 100%;opacity:.55;filter:drop-shadow(0 0 8px var(--gc)) drop-shadow(0 0 2px var(--gc)) brightness(1.4) saturate(1.6)}
 .ghost.fig.mx{transform:scaleX(-1);animation-name:ghom}
 @keyframes ghom{to{opacity:0;transform:scaleX(-1) scale(.96)}}
@@ -412,6 +425,8 @@ img{display:block;max-width:100%}
 #game{background:var(--arena) center/cover no-repeat #0d1410}
 #game .stage{background:none;min-height:240px}
 #game .stage::before{background:linear-gradient(rgba(6,9,12,.55),transparent 26%,transparent 72%,rgba(6,9,12,.35))}
+#game .stage.danger::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at 50% 58%,transparent 34%,rgba(110,8,18,.22) 100%);box-shadow:inset 0 0 90px rgba(255,35,50,.16);animation:dangerPulse 1.1s ease-in-out infinite alternate}
+@keyframes dangerPulse{from{opacity:.38}to{opacity:.9}}
 .hc{position:absolute;top:10px;display:flex;gap:10px;align-items:flex-start;z-index:5;width:min(calc(50% - 52px),470px)}
 .hc.p{left:10px}.hc.e{right:10px;flex-direction:row-reverse;text-align:right}
 .hc .av{flex:none;width:clamp(50px,8.5vw,98px);aspect-ratio:1;border-radius:10px;padding:3px;background:linear-gradient(145deg,#e2b468,#6b4a22 50%,#c7944a);box-shadow:0 6px 16px rgba(0,0,0,.6)}
@@ -454,6 +469,7 @@ img{display:block;max-width:100%}
 .fighter .rune .i{stroke-width:1.6;opacity:.8}
 .fighter .rune::before{content:"";position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--side) 38%,transparent),transparent 68%);animation:rgl 2.4s ease-in-out infinite alternate}
 .fighter.e{--side:#ffc24a}
+.fighter.e .port.fig{--face:-1}
 @keyframes rgl{from{opacity:.55}to{opacity:1}}
 .dock{background:linear-gradient(180deg,rgba(8,11,15,0),rgba(8,11,15,.72) 22%,rgba(8,11,15,.94));border-top:0;box-shadow:none;padding:4px 10px calc(var(--sb) + 10px)}
 .caprow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;width:min(1200px,100%);margin:0 auto 8px}
@@ -763,7 +779,7 @@ const IC={
   voff:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
   x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
-  hit:'<path d="m12 2 2.4 6.2L21 9l-5 4.4L17.5 21 12 17.3 6.5 21 8 13.4 3 9l6.6-.8z"/>',
+  hit:'<path d="m12 2 2.4 6.2L21 9l-5 4.4L17.5 21 12 17.5 6.5 21 8 13.4 3 9l6.6-.8z"/>',
   eq:'<path d="M5 9h14"/><path d="M5 15h14"/>',
   chat:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.5A8.5 8.5 0 1 1 21 11.5z"/>',
   chain:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'
@@ -1089,6 +1105,8 @@ function renderFighter(side,anim){
   if(anim)chip.style.width=hp+'%';else{chip.style.transition='none';chip.style.width=hp+'%';chip.offsetWidth;chip.style.transition=''}
   h.querySelector('.hp span').textContent=`HP: ${hp}/${MAXHP}`;
   h.classList.toggle('low',hp<=30);
+  f.classList.toggle('low',hp<=30);f.classList.toggle('critical',hp<=15);
+  $('#stage').classList.toggle('danger',S.hp.p<=30||S.hp.e<=30);
   h.querySelector('.chips').innerHTML=`<span class="chp${S.koz[side]?'':' used'}" title="Özel Koz ${S.koz[side]?'hazır':'kullanıldı'}">${ic('bolt')}Özel Koz</span><span class="chp ban${S.ban[side]?'':' used'}" title="Yasaklama ${S.ban[side]?'hazır':'kullanıldı'}">${ic('lock')}Yasak</span>`;
   const port=f.querySelector('.port');
   port.querySelectorAll('.lockchip,.think').forEach(x=>x.remove());
@@ -1245,6 +1263,10 @@ async function play(){
   S.hp.p=clampHP(S.hp.p-r.dP+r.hP);S.hp.e=clampHP(S.hp.e-r.dE+r.hE);
   const realHeal={p:Math.max(0,S.hp.p-clampHP(before.p-r.dP)),e:Math.max(0,S.hp.e-clampHP(before.e-r.dE))};
   renderFighter('p',true);renderFighter('e',true);
+  if(S.hp.p<=30&&before.p>30)tag('p','SON GÜÇ','#ff4d5e');
+  if(S.hp.e<=30&&before.e>30)tag('e','SON GÜÇ','#ff4d5e');
+  if(!S.over&&Math.abs(S.hp.p-S.hp.e)<=15)banner(`<b>Son anlar!</b> Bir hamle daha her şeyi değiştirebilir.`);
+  else if(!S.over&&(S.hp.p<=20||S.hp.e<=20))banner(`<b>Dayan!</b> Bir el daha ve maç senin olabilir.`);
   if(realHeal.p){await sleep(250);healFx('p',realHeal.p)}
   if(realHeal.e){await sleep(250);healFx('e',realHeal.e)}
   if(!NET.on)learn(pm,em);
@@ -1382,6 +1404,20 @@ function fxSmoke(s,col){
 function fxX(s,col){
   return fxAt('slash x',s,'<svg viewBox="0 0 100 100"><path d="M12 14Q50 44 88 88"/><path d="M88 12Q52 46 14 90"/></svg>',900).style.setProperty('--sl',col);
 }
+function fxBite(s){
+  return fxAt('bite',s,'<svg viewBox="0 0 100 100"><path d="M18 28Q50 55 82 28"/><path d="M18 72Q50 45 82 72"/></svg>',900);
+}
+function fxShellHit(s){return fxAt('shellhit',s,'',900)}
+async function shellBash(s,dist,pw){
+  const d=dirOf(s),p=portOf(s);
+  await wa(p,[
+    {transform:'none',offset:0},
+    {transform:`translateY(${-pw*.2}px) scale(.62,.62) rotate(${d*12}deg)`,offset:.26,easing:EZ.in},
+    {transform:`translateX(${d*dist*.82}px) translateY(${-pw*.28}px) scale(.78,.78) rotate(${d*250}deg)`,offset:.72,easing:EZ.out},
+    {transform:`translateX(${d*dist}px) translateY(0) scale(1.08,.86) rotate(${d*360}deg)`,offset:1,easing:EZ.back}
+  ],{duration:620});
+  setT(s,`translateX(${d*dist}px) scale(1.08,.86)`);
+}
 async function teleport(s,toX){
   const p=portOf(s);
   fxSmoke(s,'#5a3d99');
@@ -1443,14 +1479,15 @@ async function impact(r,pm,em){
 
   if(wm==='A'){
     // SALDIR: hazırlan → atıl → pençe → geri çekil
-    const kp=r.bonus==='kp';
-    ghostTrail(w,330,kp?'#ff4a2a':CH[C[w]].c);
-    await lunge(w,gap-pw*.58,{ms:kp?440:400,prep:kp?.14:.1});
+    const kp=C[w]==='kp';
+    ghostTrail(w,kp?430:330,kp?'#ff4a2a':CH[C[w]].c);
+    await lunge(w,gap-pw*(kp?.54:.58),{ms:kp?520:430,prep:kp?.18:.1,hop:kp?.30:.14});
     SFX.hit();
     fxSlash(l);if(kp)fxX(l,'#ff3b3b');
     fxBurst(l,MV.A.c);
     showVerdict();
     if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');else if(kp)zoomPunch(l,1.035);
+    if(kp)tag(w,'SERT PENÇE','#ff6a4d');
     shake();buzz(kozHit?[60,40,80]:50);
     sparksAt(l,kozHit?'#ffd36b':MV.A.c,kozHit?28:18);
     await hitStop(kozHit?170:kp?110:70);
@@ -1462,10 +1499,12 @@ async function impact(r,pm,em){
   }else if(wm==='D'){
     // SAVUN: kalkan açılır, tuzağa basan rakip sekip geri savrulur, enerji dalgası vurur
     const dk=r.bonus==='dk';
-    // tuzakçı önce kapanını kurmak için öne sokulur
-    const lp=lunge(l,gap*.18,{ms:360,prep:.06,hop:.02});
+    const turtle=C[w]==='dk';
+    // kaplumbağa kabuğa kapanır, zıplayarak kabuk darbesiyle öne fırlar
+    const lp=turtle?Promise.resolve():lunge(l,gap*.18,{ms:360,prep:.06,hop:.02});
     fxShield(w);SFX.clang();
-    wa(portOf(w),[{transform:'none'},{transform:`scale(1.06,.95) translateY(${pw*.02}px)`,offset:.35,easing:EZ.out},{transform:'none',easing:EZ.back}],{duration:520});
+    if(turtle){ghostTrail(w,430,'#8fd18a');await shellBash(w,gap-pw*.58,pw);tag(w,'KABUK DARBE','#8fd18a');fxShellHit(l)}
+    else wa(portOf(w),[{transform:'none'},{transform:`scale(1.06,.95) translateY(${pw*.02}px)`,offset:.35,easing:EZ.out},{transform:'none',easing:EZ.back}],{duration:520});
     if(dk){F[w].classList.remove('shell');void F[w].offsetWidth;F[w].classList.add('shell');tag(w,'Kaya Kabuk','#8fd18a')}
     await lp;
     await sleep(120);
@@ -1491,9 +1530,9 @@ async function impact(r,pm,em){
     F[w].classList.remove('shell');
   }else{
     // TUZAK: saldıran rakip atılır, rün kapanı yerden fışkırır, zincirlenip geri fırlatılır
-    const gt=r.bonus==='gt';
-    ghostTrail(l,260,CH[C[l]].c);
-    await lunge(l,gap-pw*.66,{ms:380});
+    const gt=C[w]==='gt';
+    ghostTrail(l,gt?330:260,CH[C[l]].c);
+    await lunge(l,gap-pw*(gt?.61:.66),{ms:gt?450:380,hop:gt?.24:.08});
     fxRune(l);SFX.snap();
     if(gt){fxChains(l);tag(w,'Gölge Zinciri','#b48cff')}
     await hitStop(gt?160:110);
@@ -1502,9 +1541,10 @@ async function impact(r,pm,em){
       await teleport(w,dw*pw*.14);
       fxX(l,'#b48cff');
     }
-    SFX.hit();fxBurst(l,'#ffb347');fxWave(l,'#c08bff');
+    SFX.hit();if(gt)fxBite(l);fxBurst(l,'#ffb347');fxWave(l,'#c08bff');
     showVerdict();
     if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');else zoomPunch(l,1.04);
+    if(gt)tag(w,'SERT ISIRIK','#ff9b3d');
     shake();buzz(kozHit?[60,40,80]:50);
     sparksAt(l,kozHit?'#ffd36b':MV.T.c,kozHit?28:18);
     await hitStop(kozHit?160:70);
