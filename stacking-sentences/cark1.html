@@ -2071,6 +2071,14 @@
   .sv-secenek[hidden]{display:none!important}
   .sv-dinle.kucuk{padding:6px 10px;font-size:20px;border-radius:12px}
   .sv-alan{display:flex;flex-direction:column}
+  .svh-oda{display:flex;flex-direction:column;align-items:center;gap:6px;margin:12px 0 4px;padding:12px;border-radius:16px;background:rgba(80,140,255,.16);border:2px solid rgba(120,170,255,.35);text-align:center}
+  .svh-oda-git{display:block;margin:0 auto 8px;font-size:13px;padding:6px 14px}
+  .svh-oda b{font-size:15px;letter-spacing:.5px}.svh-oda small{opacity:.85;font-size:12px}.svh-oda .oda-katil{margin:2px 0 0}
+  .sv-rakip{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 8px;padding:6px 10px;margin:0 0 6px;border-radius:12px;background:rgba(255,122,150,.16);border:1.5px solid rgba(255,122,150,.45);font-size:13px}
+  .sv-rakip b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}.sv-r-tk{grid-column:2;font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden}
+  .sv-r-bar{grid-column:1/3;position:relative;height:14px;border-radius:7px;background:rgba(0,0,0,.3);overflow:hidden}.sv-r-bar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#ff7a96,#ffb04d);transition:width .4s}
+  .sv-r-p{position:relative;display:block;text-align:center;font-size:10px;font-weight:800;line-height:14px}.sv-r-y{grid-column:3;grid-row:1/3;font-size:18px;color:#ffc83d}.sv-r-y span:not(.dolu){opacity:.4}
+  .sv-rakip.bitti{opacity:.75}.sv-sonuc .sv-rakip{max-width:340px;margin:10px auto}
   .sv-binalar{flex:1;align-content:center;gap:12px 8px}
   .sv-bina{padding:10px 4px 8px}.sv-bina i{font-size:clamp(40px,13vw,58px)}.sv-bina.merkez i{font-size:clamp(48px,16vw,70px)}.sv-bina b{font-size:13.5px}
   .sv-dinle{align-self:center;border:0;border-radius:14px;padding:10px 18px;background:#ffd23f;color:#3b2410;font:700 17px Fredoka,sans-serif;cursor:pointer}
@@ -12662,7 +12670,7 @@ function odaBaglan(kod, rol, o) {
   o = o || {};
   odaSifirla();
   OD.rol = rol; OD.kod = kod; OD.ad = temizAd(aktifProfil() ? aktifProfil().ad : 'Oyuncu');
-  OD.mod = o.mod === 'strateji' ? 'strateji' : 'hiz'; OD.oto = !!o.oto; OD.eslesme = !!o.eslesme;
+  OD.mod = svModAl(o.mod); OD.oto = !!o.oto; OD.eslesme = !!o.eslesme;
   if (rol === 'ev') OD.lvl = SEVIYELER.indexOf(o.lvl) >= 0 ? o.lvl : onlineSeviye();
   Ag.baslat(kod, onlineMesaj, agDurumu);
   OD.nabizT = setInterval(nabiz, 3000);
@@ -12703,7 +12711,7 @@ function onlineMesaj(o) {
   if (o.t === 'oda') {
     if (OD.rol !== 'misafir' || OD.rakip) return;
     clearInterval(OD.araT); OD.araT = null;
-    OD.rakip = { cid: o.c, ad: rakipAdi(o.ad, o.c), son: Date.now(), b: typeof o.b === 'string' && balikBul(o.b) ? o.b : null, akv: typeof o.akv === 'string' ? o.akv.slice(0, 1500) : null }; OD.lvl = SEVIYELER.indexOf(o.lvl) >= 0 ? o.lvl : 'A1'; OD.mod = o.mod === 'strateji' ? 'strateji' : 'hiz';
+    OD.rakip = { cid: o.c, ad: rakipAdi(o.ad, o.c), son: Date.now(), b: typeof o.b === 'string' && balikBul(o.b) ? o.b : null, akv: typeof o.akv === 'string' ? o.akv.slice(0, 1500) : null }; OD.lvl = SEVIYELER.indexOf(o.lvl) >= 0 ? o.lvl : 'A1'; OD.mod = svModAl(o.mod);
     Ses.cal('yukselis', { ses: 0.5 });
     if (ekran === 'oda') lobiGuncelle();
     return;
@@ -12714,9 +12722,18 @@ function onlineMesaj(o) {
   r.son = Date.now();
   if (o.t === 'emo') { emoAl(o); return; }   // hazır emoji (emoji.js)
   if (o.t === 'nabiz') {
-    if (OD.rol === 'misafir' && ((o.lvl && o.lvl !== OD.lvl && SEVIYELER.indexOf(o.lvl) >= 0) || (o.mod && o.mod !== OD.mod))) { if (SEVIYELER.indexOf(o.lvl) >= 0) OD.lvl = o.lvl; OD.mod = o.mod === 'strateji' ? 'strateji' : 'hiz'; if (ekran === 'oda') lobiGuncelle(); }
+    if (OD.rol === 'misafir' && ((o.lvl && o.lvl !== OD.lvl && SEVIYELER.indexOf(o.lvl) >= 0) || (o.mod && o.mod !== OD.mod))) { if (SEVIYELER.indexOf(o.lvl) >= 0) OD.lvl = o.lvl; OD.mod = svModAl(o.mod); if (ekran === 'oda') lobiGuncelle(); }
     return;
   }
+  if (o.t === 'basla' && o.mod === 'savas') {   // arkadaşla Kahraman Savaşı (kahraman.js)
+    if (OD.rol !== 'misafir') return;
+    Ag.gonder({ t: 'hazir', mac: o.mac, hedef: o.c });
+    if (OD.mac === o.mac) return;
+    OD.mac = o.mac; OD.lvl = SEVIYELER.indexOf(o.lvl) >= 0 ? o.lvl : 'A1'; OD.mod = 'savas';
+    svOnlineBaslat(o.mac, Math.max(1, Math.min(99, Math.floor(+o.kale || 1))), OD.lvl);
+    return;
+  }
+  if (o.t === 'sdurum') { svOnlineMesaj(o); return; }
   if (o.t === 'basla') {
     if (OD.rol !== 'misafir' || !Array.isArray(o.cum) || !o.cum.length) return;
     Ag.gonder({ t: 'hazir', mac: o.mac, hedef: o.c });
@@ -12742,6 +12759,8 @@ function onlineMesaj(o) {
 function rakipGitti(neden) {
   const r = OD.rakip; if (!r) return;
   OD.rakip = null;
+  if (SVON && !SVON.karar) { if (!SVON.rakip.bitti) svOnlineKarar('ayrildi'); else if (SVON.ben) svOnlineKarar(); return; }   // arkadaşla savaş (bitirip çıktıysa sonucu sayılır)
+  if (ekran === 'savasOnlineSonuc') { if (OD.rol !== 'ev') { odadanCik(true); svHazirAc(); not(tt(neden === 'ayrildi' ? 'Ev sahibi odayı kapattı.' : 'Ev sahibiyle bağlantı koptu.')); } else not(tt(neden === 'ayrildi' ? '{ad} odadan ayrıldı.' : '{ad} ile bağlantı koptu.', { ad: r.ad })); const t = $('#svo-tekrar'); if (t) t.remove(); return; }
   if (STR && STR.online && !STR.karar) { strRakipGitti(neden); return; }
   if (D && D.online && !D.online.karar) { onlineKararVer('kazandin', tt(neden === 'ayrildi' ? '{ad} maçtan ayrıldı.' : '{ad} ile bağlantı koptu.', { ad: esc(r.ad) })); return; }
   if (OD.rol === 'ev') { not(tt(neden === 'ayrildi' ? '{ad} odadan ayrıldı.' : '{ad} ile bağlantı koptu.', { ad: r.ad })); if (ekran === 'oda') lobiGuncelle(); }
@@ -12777,6 +12796,7 @@ function onlineKelimeler(lvl) {
 }
 function macBaslatEv() {
   if (OD.rol !== 'ev' || !OD.rakip) return;
+  if (OD.mod === 'savas') { svOnlineEvBaslat(); return; }   // Kahraman Savaşı (kahraman.js)
   const kel = onlineTur === 'kelime';
   const strat = OD.mod === 'strateji', mac = Math.random().toString(36).slice(2, 9), cum = strat ? strCumleler(OD.lvl) : kel ? onlineKelimeler(OD.lvl) : onlineCumleler(OD.lvl), tohum = Math.random().toString(36).slice(2, 10);
   OD.mac = mac; OD.hazirMac = null;
@@ -13158,13 +13178,16 @@ function pazarMaca(g, kod, lvl) {
 }
 
 /* ---------------- ekranlar ---------------- */
+const svModAl = m => (m === 'strateji' || m === 'savas' ? m : 'hiz');
 const ONLINE_MOD = {
+  savas: { i: '⚔️', ad: 'KAHRAMAN SAVAŞI', alt: 'Arkadaşınla canlı savaş', kural: 'Aynı kaleye aynı anda saldırın; en çok yıldız, sonra en çok hasar, sonra en kısa süre kazanır.' },
   hiz: { i: '🏁', ad: 'ONLINE', alt: 'Aynı cümleleri önce kuran kazanır', kural: 'İkiniz de aynı {n} cümleyi kurarsınız: kelimelere sırayla dokun, HAZIRIM’a bas. Önce bitiren kazanır; hata göstergesi dolan kaybeder.' },
   strateji: { i: '🧠', ad: 'STRATEJİ', alt: 'Renkleri diz, doğru kelimeleri seç, büyük patlamayı yap', kural: 'Aynı tahta, aynı cümle, sınırlı hamle. Aynı renkleri kelimelerin yanına topla, doğru kelimeleri kutulara çek ve bombala. Doğru cümle her zaman kazanır; ikiniz de doğruysa çok patlatan kazanır. 3 tur.' },
 };
 // online giriş: önce mod seçimi; bir moddan geri dönülünce (uyarıyla) o modun ekranı
 // 29 Kasım 2026 (kullanıcı isteği): Online tek oyun — Hız ve Strateji seçimi kaldırıldı; doğrudan seviye ve eşleşme ekranı
 function onlineAc(uyari) {
+  if (onlineYol === 'savas') { svHazirAc(); if (uyari) not(uyari); return; }   // arkadaşla savaş odasından dönüş
   if (onlineYol === 'pazar') onlineYol = 'bot';
   onlineModAc('hiz', uyari);
 }
@@ -13323,13 +13346,14 @@ function lobiAc() {
       <div><span>${tt('Seviye')}</span>${ev && !OD.oto ? `<select id="oda-lvl" class="secici">${SEVIYELER.map(l => `<option value="${l}"${l === OD.lvl ? ' selected' : ''}>${l} · ${esc(seviyeAd(l))}</option>`).join('')}</select>` : '<b id="oda-lvl-yazi"></b>'}</div>
     </div>
     <span id="oda-rakip" hidden></span>
+    ${OD.mod === 'savas' && ev ? `<div class="oda-bilgi"><div><span>${tt('Kale')}</span><b>${svKale(OD.kale || 1).i} ${esc(tt(svKale(OD.kale || 1).ad))} · ${tt('ikinizde aynı')}</b></div></div>` : ''}
     ${ev && !OD.oto ? '<button class="big" id="oda-basla">' + tt('MAÇI BAŞLAT') + '</button>' : '<p class="aciklama" id="oda-not" style="text-align:center"></p>'}
     <div class="row"><button class="sec" id="oda-cik">${tt('ODADAN ÇIK')}</button></div>`, '', 'oda');
   $('#oda-cik').onclick = () => { odadanCik(); onlineAc(); };
   if (OD.oto && OD.rol === 'misafir') setTimeout(() => { if (ekran === 'oda' && !OD.rakip) { odadanCik(true); onlineAc(tt('Rakiple bağlantı kurulamadı. Tekrar dene.')); } }, 16000);
   const pay = $('#oda-paylas');
   if (pay) pay.onclick = () => {
-    const metin = tt('Stacking Sentences’ta benimle oyna! Online → {mod} → Oda kodu: {kod}', { mod: tt(mx.ad), kod: OD.kod });
+    const metin = OD.mod === 'savas' ? tt('Stacking Sentences’ta benimle Kahraman Savaşı yap! Kahramanlarım → Savaş → Katıl → Oda kodu: {kod}', { kod: OD.kod }) : tt('Stacking Sentences’ta benimle oyna! Online → {mod} → Oda kodu: {kod}', { mod: tt(mx.ad), kod: OD.kod });
     if (navigator.share) navigator.share({ text: metin }).catch(() => { });
     else if (navigator.clipboard) navigator.clipboard.writeText(metin).then(() => not(tt('Kopyalandı: {k}', { k: OD.kod })), () => { });
   };
@@ -16586,13 +16610,14 @@ function svGorevUret(tip) {
 
 /* ---------------- savaş durumu ---------------- */
 let SV = null;
-function svBaslat(no, takim, lvl) {
+function svBaslat(no, takim, lvl, opt) {
   takim = takim.filter(khSahip).slice(0, SV_TAKIM); if (!takim.length) return;
   const k = svKale(no), havuz = svHavuzSec(lvl);
   if (!havuz.c.length) { not(tt('Bu seviyede soru bulunamadı.')); return; }
   const s = svKayit(); s.takim = takim; s.lvl = lvl; kaydet();
   svDur();
-  SV = { no, k, lvl, havuz, top: svKaleCan(k), sure: SV_SURE, t0: performance.now(), bitti: false, gorev: null, hedef: k.binalar.findIndex(b => b.vurus) , son: [],
+  const online = (opt && opt.online) || null;
+  SV = { no, k, lvl, havuz, online, top: svKaleCan(k), sure: SV_SURE, t0: performance.now() + (online ? SV_GERI_SAYIM : 0), bitti: false, gorev: null, hedef: k.binalar.findIndex(b => b.vurus) , son: [],
     kh: takim.map(id => { const h = khBul(id), sv = khSeviye(id); return { id, h, s: sv, can: khCan(h, sv), max: khCan(h, sv), yorgun: 0 }; }),
     istat: { dogru: 0, yanlis: 0, kritik: 0 } };
   if (SV.hedef < 0) SV.hedef = 0;
@@ -16602,7 +16627,7 @@ function svBaslat(no, takim, lvl) {
   try { Olcum.olay('savas_basladi', { kale: no, lvl, takim: takim.join(',') }); } catch (e) { }
 }
 function svDur() { if (SV) { clearInterval(SV.saat); SV.saat = null; } }
-function svKalan() { return SV ? Math.max(0, SV.sure - (performance.now() - SV.t0) / 1000) : 0; }
+function svKalan() { return SV ? Math.max(0, Math.min(SV.sure, SV.sure - (performance.now() - SV.t0) / 1000)) : 0; }
 function svYuzde() { const kalan = SV.k.binalar.reduce((t, b) => t + Math.max(0, b.can), 0); return Math.round((1 - kalan / SV.top) * 100); }
 function svYildiz() {
   const p = svYuzde(), m = SV.k.binalar.find(b => b.t === 'merkez');
@@ -16611,6 +16636,12 @@ function svYildiz() {
 function svTik() {
   if (!SV || SV.bitti) return;
   if (ekran !== 'savas') { svDur(); return; }   // ekrandan çıkıldı
+  if (SV.online) {   // arkadaşla savaş: geri sayım, durum gönderimi
+    const once = SV.t0 - performance.now();
+    if (once > 0) { svMesaj(tt('Hazır ol…') + ' ' + Math.ceil(once / 1000), ''); return; }
+    if (!SV.basladi) { SV.basladi = true; svMesaj(tt('BAŞLA!') + ' ' + tt('Hedef binaya dokun, sonra bir kahraman seç!'), 'iyi'); try { Ses.cal('gong', { ses: 0.5 }); } catch (e) { } svOnlineGonder(false); }
+    if (performance.now() - (SV.online.gonderT || 0) > 3000) svOnlineGonder(false);
+  }
   const kalan = svKalan(), e = $('#sv-saat');
   if (e) { e.textContent = Math.floor(kalan / 60) + ':' + String(Math.floor(kalan % 60)).padStart(2, '0'); e.classList.toggle('az', kalan < 30); }
   const g = SV.gorev;
@@ -16629,6 +16660,7 @@ function svEkran() {
       <div class="sv-kale-ad"><b>${SV.k.i} ${esc(tt(SV.k.ad))}</b><small>${tt('Kale {n}', { n: SV.no })} · ${tt('Sorular: {l}', { l: SV.lvl })}</small></div>
       <div class="sv-saat" id="sv-saat">3:00</div></div>
     <div class="sv-ilerleme"><div class="sv-yuzde"><i id="sv-yuzde-bar"></i><span id="sv-yuzde">0%</span></div><div class="sv-yildizlar" id="sv-yildiz">☆☆☆</div></div>
+    ${SV.online ? svRakipHtml() : ''}
     <div class="sv-alan" id="sv-alan"><div class="sv-binalar" id="sv-binalar"></div><div class="sv-gorev" id="sv-gorev"></div></div>
     <div class="sv-mesaj" id="sv-mesaj">${tt('Hedef binaya dokun, sonra bir kahraman seç!')}</div>
     <div class="sv-takim" id="sv-takim"></div></div>`, 'genis sv-kart', 'savas');
@@ -16655,7 +16687,7 @@ function svCiz() {
 }
 function svMesaj(m, cls) { const e = $('#sv-mesaj'); if (e) { e.textContent = m; e.className = 'sv-mesaj ' + (cls || ''); } }
 function svKahramanSec(j) {
-  if (!SV || SV.bitti || (SV.gorev && !SV.gorev.bitti)) return;
+  if (!SV || SV.bitti || (SV.gorev && !SV.gorev.bitti) || performance.now() < SV.t0) return;
   const x = SV.kh[j];
   if (x.can <= 0) { svMesaj(tt('{a} savaşamaz durumda.', { a: tt(x.h.ad) }), 'kotu'); Ses.cal('geri', { ses: 0.4 }); return; }
   if (x.yorgun) { svMesaj(tt('{a} yorgun: bu tur başka bir kahraman seç.', { a: tt(x.h.ad) }), 'kotu'); Ses.cal('geri', { ses: 0.4 }); return; }
@@ -16775,15 +16807,17 @@ function svSonKontrol() {
   if (SV.kh.every(k => k.can <= 0)) { svBitir('takim'); return; }
   if (svKalan() <= 0) { svBitir('sure'); return; }
   if (SV.k.binalar[SV.hedef].can <= 0) { SV.hedef = svYeniHedef(); svCiz(); }
+  if (SV.online) svOnlineGonder(false);
 }
 function svCikSor() {
-  if (!SV || SV.bitti) { svHazirAc(); return; }
+  if (!SV || SV.bitti) { if (SVON) { svOnlineKapat(); odadanCik(); } svHazirAc(); return; }
   if (SV.gorev && !SV.gorev.bitti) return;
   if (confirm(tt('Savaştan çıkarsan şimdiye kadarki yıldızlarınla biter. Çıkmak istiyor musun?'))) svBitir('cikti');
 }
 function svBitir(neden) {
   if (!SV || SV.bitti) return;
   SV.bitti = true; svDur();
+  if (SV.online) { const r = { y: svYildiz(), p: svYuzde(), neden, sure: performance.now() - SV.t0 }; setTimeout(() => { if (SVON && !SVON.karar) svOnlineBitti(r); }, neden === 'cikti' ? 0 : 900); return; }
   const no = SV.no, y = svYildiz(), p = svYuzde(), s = svKayit(), once = s.y[no] || 0;
   let jeton = 0, sandik = null;
   if (y > once) { jeton += (y - once) * 15; s.y[no] = y; } else jeton += y * 3;
@@ -16824,7 +16858,8 @@ let svSeciliKale = null, svSeciliTakim = null;
 function svHazirAc(no, donus) {
   if (G.state !== 'menu') demo();
   D = null; try { Ses.muzik('menu'); Konus.sus(); } catch (e) { }
-  svDur(); SV = null;
+  svDur(); SV = null; svOnlineKapat();
+  if (!OD.kod && onlineYol === 'savas') onlineYol = 'bot';   // arkadaş odasından çıkıldı
   if (typeof donus === 'function') svHazirAc.donus = donus;
   const s = svKayit(), sahip = KAHRAMANLAR.filter(h => khSahip(h.id));
   if (no) svSeciliKale = no;
@@ -16836,6 +16871,7 @@ function svHazirAc(no, donus) {
   goster(`<div class="ust-satir"><button class="geri" id="svh-geri">${tt('← Geri')}</button><span class="kh-cuzdan">🪙 ${kayit.jeton || 0}</span></div>
     <div class="gs-bas">⚔️ ${tt('KAHRAMAN SAVAŞI')}</div>
     <p class="gs-not">${tt('Her vuruş bir İngilizce görev: doğru cevap = vuruş!')}</p>
+    <button class="sec svh-oda-git" id="svh-oda-git">👥 ${tt('ARKADAŞINLA CANLI SAVAŞ')} ↓</button>
     <div class="bolum">${tt('Kale seç')}</div>
     <div class="svh-kaleler" id="svh-kaleler">${kaleler.map(k => { const ac = k.no <= s.acik, y = s.y[k.no] || 0; return `<button class="svh-kale${k.no === svSeciliKale ? ' secili' : ''}${ac ? '' : ' kilitli'}" data-no="${k.no}"${ac ? '' : ' disabled'}>
       <i>${ac ? k.i : '🔒'}</i><b>${esc(tt(k.ad))}</b><small>${ac ? k.binalar.map(b => b.i).join('') : tt('Önceki kaleden 1 yıldız al')}</small><span class="svh-y">${[0, 1, 2].map(i => i < y ? '★' : '☆').join('')}</span></button>`; }).join('')}</div>
@@ -16845,7 +16881,13 @@ function svHazirAc(no, donus) {
     <div class="bolum">${tt('Soruların seviyesi')}</div>
     <div class="lvl-karolar" id="svh-lvl">${SEVIYELER.map(l => `<button data-l="${l}" class="${l === lvl ? 'secili' : ''}${seviyeHak(l) ? '' : ' kilitli'}" style="--r:${LVL_RENK[l]}">${seviyeHak(l) ? l : '🔒'}</button>`).join('')}</div>
     <button class="big" id="svh-basla"${svSeciliTakim.length ? '' : ' disabled'}>⚔️ ${tt('SALDIR!')}</button>
-    <p class="aciklama kucuk" style="text-align:center">${tt('Kuleler saldıran kahramana ateş eder. Yanlış cevapta daha sert vurur ve kahramanın bir tur yorulur.')}</p>`, '', 'savasHazir');
+    <p class="aciklama kucuk" style="text-align:center">${tt('Kuleler saldıran kahramana ateş eder. Yanlış cevapta daha sert vurur ve kahramanın bir tur yorulur.')}</p>
+    <div class="svh-oda"><b>👥 ${tt('ARKADAŞINLA CANLI SAVAŞ')}</b><small>${tt('Aynı kaleye ikiniz aynı anda saldırırsınız. En çok yıldızı alan kazanır!')}</small>
+      <button class="sec" id="svh-oda-kur">🔑 ${tt('ODA KUR')}</button>
+      <div class="oda-katil"><input id="svh-kod" inputmode="numeric" maxlength="4" placeholder="${tt('Kod')}" autocomplete="off"><button class="sec" id="svh-katil">${tt('KATIL')}</button></div></div>`, '', 'savasHazir');
+  $('#svh-oda-kur').onclick = () => { sesAc(); svOnlineOdaKur(); };
+  $('#svh-oda-git').onclick = () => { const e = $('.svh-oda'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  { const kat = () => { sesAc(); svOnlineKatil($('#svh-kod').value); }; $('#svh-katil').onclick = kat; $('#svh-kod').onkeydown = e => { if (e.key === 'Enter') kat(); }; }
   $('#svh-geri').onclick = () => { const d = svHazirAc.donus; svHazirAc.donus = null; (d || (() => kahramanAc()))(); };
   card.querySelectorAll('.svh-kale:not([disabled])').forEach(b => b.onclick = () => { Ses.cal('tik', { ses: 0.4 }); svSeciliKale = +b.dataset.no; svHazirAc(); });
   card.querySelectorAll('.svh-kh').forEach(b => b.onclick = () => {
@@ -16879,6 +16921,142 @@ try {
     'Kale seç': 'Choose a castle', 'Önceki kaleden 1 yıldız al': 'Get 1 star at the previous castle', 'Takımın ({a}/{b})': 'Your team ({a}/{b})', 'Soruların seviyesi': 'Question level', 'SALDIR!': 'ATTACK!',
     'Kuleler saldıran kahramana ateş eder. Yanlış cevapta daha sert vurur ve kahramanın bir tur yorulur.': 'Towers shoot the attacking hero. On a wrong answer they hit harder and your hero is tired for a turn.',
     'Dinlediğin cümleyi kelimelerle kur': 'Build the sentence you hear with words',
+  });
+} catch (e) { }
+
+/* ---------------- ARKADAŞLA CANLI SAVAŞ (12 Aralık 2026, 3. aşama; oda koduyla, online.js altyapısı) ----------------
+   Ev sahibi oda kurar (kale + soru seviyesi onun seçimi); ikisi de aynı kaleye kendi kahramanlarıyla aynı anda saldırır.
+   Mesajlar: basla {mod:'savas', mac, lvl, kale} → hazir · sdurum {mac, y, p, b (bitti), sure, tk (takım)}.
+   Karar: çok yıldız > çok hasar > kısa süre. Ödül: kazanan 20, berabere 10, kaybeden 5 jeton (kale ilerlemesi değişmez). */
+let SVON = null;
+const SV_GERI_SAYIM = 3000;
+function svOnlineOdaKur() {
+  if (!svSeciliTakim || !svSeciliTakim.length) { not(tt('Önce takımına en az bir kahraman seç.')); return; }
+  svKayit().takim = svSeciliTakim.slice(); kaydet();
+  onlineYol = 'savas';
+  odaBaglan(String(1000 + Math.floor(Math.random() * 9000)), 'ev', { mod: 'savas', lvl: svSeviye() });
+  OD.kale = svSeciliKale || 1;
+  lobiAc();
+}
+function svOnlineKatil(kod) {
+  kod = String(kod || '').replace(/\D/g, '');
+  if (kod.length !== 4) { not(tt('4 haneli oda kodunu yaz.')); return; }
+  if (!svSeciliTakim || !svSeciliTakim.length) { not(tt('Önce takımına en az bir kahraman seç.')); return; }
+  svKayit().takim = svSeciliTakim.slice(); kaydet();
+  onlineYol = 'savas';
+  odaBaglan(kod, 'misafir', { mod: 'savas' });
+  lobiAc();
+}
+function svOnlineEvBaslat() {
+  if (OD.rol !== 'ev' || !OD.rakip) return;
+  const mac = Math.random().toString(36).slice(2, 9), kale = Math.max(1, Math.min(OD.kale || 1, svKayit().acik));
+  OD.mac = mac; OD.hazirMac = null;
+  const msg = { t: 'basla', hedef: OD.rakip.cid, mac, lvl: OD.lvl, mod: 'savas', kale };
+  Ag.gonder(Object.assign({}, msg));
+  let n = 0; clearInterval(OD.baslaT);
+  OD.baslaT = setInterval(() => { if (OD.hazirMac === mac || ++n > 8 || OD.mac !== mac || !OD.rakip) { clearInterval(OD.baslaT); OD.baslaT = null; return; } Ag.gonder(Object.assign({}, msg, { hedef: OD.rakip.cid })); }, 1000);
+  svOnlineBaslat(mac, kale, OD.lvl);
+}
+function svOnlineBaslat(mac, kale, lvl) {
+  const s = svKayit();
+  let takim = s.takim.filter(khSahip);
+  if (!takim.length) takim = KAHRAMANLAR.filter(h => khSahip(h.id)).map(h => h.id).sort((a, b) => khSeviye(b) - khSeviye(a)).slice(0, SV_TAKIM);
+  SVON = { mac, rakip: { ad: OD.rakip ? OD.rakip.ad : tt('Rakip'), y: 0, p: 0, bitti: false, sure: 0, tk: '' }, ben: null, karar: null, gonderT: 0, basT: performance.now() };
+  svBaslat(kale, takim, SEVIYE[lvl] ? lvl : 'A1', { online: SVON });
+}
+function svOnlineTakimYaz() { return SV ? SV.kh.map(x => x.h.i + x.s).join(' ') : ''; }
+function svOnlineGonder(bitti) {
+  if (!SVON || !OD.kod) return;
+  const ben = SVON.ben, y = ben ? ben.y : SV ? svYildiz() : 0, p = ben ? ben.p : SV ? svYuzde() : 0, sure = ben ? ben.sure : SV ? Math.round(Math.max(0, performance.now() - SV.t0)) : 0;
+  Ag.gonder({ t: 'sdurum', mac: SVON.mac, y, p, b: bitti ? 1 : 0, sure, tk: svOnlineTakimYaz() || SVON.tk || '' });
+  SVON.gonderT = performance.now();
+}
+function svOnlineMesaj(o) {   // onlineMesaj (eşleşilen rakipten) çağırır
+  if (!SVON || o.mac !== SVON.mac) return;
+  const r = SVON.rakip;
+  r.y = clamp(Math.floor(+o.y || 0), 0, 3); r.p = clamp(Math.floor(+o.p || 0), 0, 100); r.sure = Math.max(0, +o.sure || 0);
+  if (typeof o.tk === 'string') r.tk = o.tk.slice(0, 40);
+  if (o.b) r.bitti = true;
+  svOnlineRakipCiz();
+  if (r.bitti && SVON.ben && !SVON.karar) svOnlineKarar();
+}
+function svOnlineRakipCiz() {
+  if (!SVON) return; const r = SVON.rakip;
+  svTum('.sv-rakip').forEach(e => {
+    e.querySelector('.sv-r-bar i').style.width = r.p + '%';
+    e.querySelector('.sv-r-p').textContent = r.p + '%';
+    e.querySelector('.sv-r-y').innerHTML = [0, 1, 2].map(i => `<span class="${i < r.y ? 'dolu' : ''}">${i < r.y ? '★' : '☆'}</span>`).join('');
+    const t = e.querySelector('.sv-r-tk'); if (t) t.textContent = r.tk || '';
+    e.classList.toggle('bitti', r.bitti);
+  });
+}
+const svRakipHtml = () => SVON ? `<div class="sv-rakip"><b>👤 ${esc(SVON.rakip.ad)}</b><span class="sv-r-tk"></span><div class="sv-r-bar"><i></i><span class="sv-r-p">0%</span></div><span class="sv-r-y">☆☆☆</span></div>` : '';
+// kendi savaşı bitti: sonucu gönder, rakibi bekle
+function svOnlineBitti(r) {
+  SVON.ben = { y: r.y, p: r.p, sure: Math.round(Math.min(SV_SURE * 1000, r.sure)), neden: r.neden };
+  let n = 0; svOnlineGonder(true);
+  clearInterval(SVON.bitT); SVON.bitT = setInterval(() => { if (!SVON || SVON.karar || ++n > 6) { clearInterval(SVON && SVON.bitT); return; } svOnlineGonder(true); }, 1200);
+  if (SVON.rakip.bitti) { svOnlineKarar(); return; }
+  goster(`<div class="sv-sonuc"><div class="gs-bas">⏳ ${tt('RAKİP BEKLENİYOR')}</div>
+    <div class="sonuc-alt">${tt('Senin sonucun')}: ${[0, 1, 2].map(i => i < r.y ? '★' : '☆').join('')} · ${tt('{p}% hasar', { p: r.p })}</div>
+    ${svRakipHtml()}
+    <p class="aciklama" style="text-align:center">${tt('{ad} hâlâ saldırıyor. Bitirince sonuç gelecek.', { ad: esc(SVON.rakip.ad) })}</p>
+    <div class="row"><button class="sec" id="svb-cik">${tt('ODADAN ÇIK')}</button></div></div>`, '', 'savasBekle');
+  svOnlineRakipCiz();
+  $('#svb-cik').onclick = () => { svOnlineKapat(); odadanCik(); svHazirAc(); };
+  clearInterval(SVON.bekT); SVON.bekT = setInterval(() => {   // rakip sonucu hiç gelmezse: süresi bitmiş sayılır
+    if (!SVON || SVON.karar) { clearInterval(SVON && SVON.bekT); return; }
+    if (performance.now() - SVON.basT > (SV_SURE + 25) * 1000) { SVON.rakip.bitti = true; svOnlineKarar(); }
+  }, 1000);
+}
+function svOnlineKarar(neden) {
+  if (!SVON || SVON.karar) return;
+  const b = SVON.ben || { y: SV ? svYildiz() : 0, p: SV ? svYuzde() : 0, sure: SV_SURE * 1000 }, r = SVON.rakip;
+  let k = neden === 'ayrildi' ? 'kazandin' : b.y !== r.y ? (b.y > r.y ? 'kazandin' : 'kaybettin') : b.p !== r.p ? (b.p > r.p ? 'kazandin' : 'kaybettin')
+    : Math.abs(b.sure - r.sure) > 500 ? (b.sure < r.sure ? 'kazandin' : 'kaybettin') : 'berabere';
+  SVON.karar = { k, neden };
+  clearInterval(SVON.bitT); clearInterval(SVON.bekT);
+  if (SV && !SV.bitti) { SV.bitti = true; svDur(); }   // rakip ayrıldı: savaş burada biter
+  const jeton = k === 'kazandin' ? 20 : k === 'berabere' ? 10 : 5;
+  jetonEkle(jeton);
+  kayit.istat.online = (kayit.istat.online || 0) + 1;
+  if (k === 'kazandin') kayit.istat.onlineGalibiyet = (kayit.istat.onlineGalibiyet || 0) + 1;
+  kaydet();
+  try { Olcum.olay('savas_online_bitti', { k, y: b.y, ry: r.y }); } catch (e) { }
+  svOnlineSonucAc(b, jeton);
+}
+function svOnlineSonucAc(b, jeton) {
+  const r = SVON.rakip, k = SVON.karar.k, kaz = k === 'kazandin';
+  try { Ses.muzik('menu'); Ses.cal(kaz ? 'zafer' : k === 'berabere' ? 'yukselis' : 'yenilgi', { ses: 0.6 }); } catch (e) { }
+  const yz = y => [0, 1, 2].map(i => i < y ? '★' : '☆').join('');
+  const sureYaz = ms => ms ? Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') : '–';
+  const ev = OD.rol === 'ev' && OD.rakip;
+  goster(`<div class="sv-sonuc">
+    <div class="go ${kaz ? 'zafer' : ''}" style="font-size:clamp(34px,10vw,52px)">${tt(kaz ? 'KAZANDIN!' : k === 'berabere' ? 'BERABERE' : 'KAYBETTİN')}</div>
+    <div class="sonuc-alt">⚔️ ${tt('KAHRAMAN SAVAŞI')}${SVON.karar.neden === 'ayrildi' ? ' · ' + tt('{ad} savaştan ayrıldı.', { ad: esc(r.ad) }) : ''}</div>
+    ${vsHtml(oyuncuHtml(benimAd(), { renk: '#ffc83d', kaz, alt: yz(b.y) }), oyuncuHtml(r.ad, { renk: '#ff7a96', kaz: k === 'kaybettin', alt: yz(r.y) }))}
+    <div class="kiyas-kutu">
+      ${kiyasSatir(tt('Yıldız'), b.y, r.y, yz(b.y), yz(r.y))}
+      ${kiyasSatir(tt('Hasar'), b.p, r.p, b.p + '%', r.p + '%')}
+      ${kiyasSatir(tt('Süre'), b.sure || 1, r.sure || 1, sureYaz(b.sure), sureYaz(r.sure), true)}
+    </div>
+    <div class="kh-jeton">+${jeton} 🪙 ${tt('jeton')}</div>
+    <div class="sonuc-alt kucuk">${tt('Online: {m} maç · {g} galibiyet', { m: kayit.istat.online || 0, g: kayit.istat.onlineGalibiyet || 0 })}</div>
+    ${ev ? `<button class="big" id="svo-tekrar">⚔️ ${tt('TEKRAR SAVAŞ')}</button>` : OD.rakip ? `<p class="aciklama" style="text-align:center">${tt('{ad} yeni savaş başlatırsa kendiliğinden açılır.', { ad: esc(OD.rakip.ad) })}</p>` : ''}
+    <div class="row"><button class="sec" id="svo-cik">${tt('ODADAN ÇIK')}</button></div></div>`, '', 'savasOnlineSonuc');
+  SV = null;
+  const t = $('#svo-tekrar'); if (t) t.onclick = () => { sesAc(); SVON = null; lobiAc(); };
+  $('#svo-cik').onclick = () => { svOnlineKapat(); odadanCik(); svHazirAc(); };
+}
+function svOnlineKapat() { if (SVON) { clearInterval(SVON.bitT); clearInterval(SVON.bekT); } SVON = null; }
+try {
+  Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), {
+    'Önce takımına en az bir kahraman seç.': 'First pick at least one hero for your team.', 'RAKİP BEKLENİYOR': 'WAITING FOR OPPONENT', 'Senin sonucun': 'Your result',
+    '{ad} hâlâ saldırıyor. Bitirince sonuç gelecek.': '{ad} is still attacking. The result comes when they finish.', 'BERABERE': 'DRAW', '{ad} savaştan ayrıldı.': '{ad} left the battle.',
+    'Yıldız': 'Stars', 'Hasar': 'Damage', 'TEKRAR SAVAŞ': 'BATTLE AGAIN', '{ad} yeni savaş başlatırsa kendiliğinden açılır.': 'If {ad} starts a new battle, it opens by itself.',
+    'ARKADAŞINLA CANLI SAVAŞ': 'LIVE BATTLE WITH A FRIEND', 'Aynı kaleye ikiniz aynı anda saldırırsınız. En çok yıldızı alan kazanır!': 'You both attack the same castle at the same time. Most stars wins!',
+    'ODA KUR': 'CREATE ROOM', 'Kod': 'Code', 'Stacking Sentences’ta benimle Kahraman Savaşı yap! Kahramanlarım → Savaş → Katıl → Oda kodu: {kod}': 'Hero Battle with me in Stacking Sentences! My Heroes → Battle → Join → Room code: {kod}', 'KATIL': 'JOIN', 'Hazır ol…': 'Get ready…', 'BAŞLA!': 'GO!', 'Kale': 'Castle', 'ikinizde aynı': 'same for both',
+    'Aynı kaleye aynı anda saldırın; en çok yıldız, sonra en çok hasar, sonra en kısa süre kazanır.': 'Attack the same castle at the same time; most stars, then most damage, then shortest time wins.',
   });
 } catch (e) { }
 
@@ -18466,6 +18644,7 @@ function panelGeri() {
   if (ekran === 'savas') { svCikSor(); return; }
   if (ekran === 'savasHazir') { const b = $('#svh-geri'); if (b) b.click(); else kahramanAc(); return; }
   if (ekran === 'savasSonuc') { svHazirAc(); return; }
+  if (ekran === 'savasBekle' || ekran === 'savasOnlineSonuc') { svOnlineKapat(); odadanCik(); svHazirAc(); return; }
   if (ekran === 'onlineBalik' || ekran === 'girisSecim' || ekran === 'gorev' || ekran === 'magaza') { acilisAc(); return; }
   if (ekran === 'harita' || ekran === 'profil' || ekran === 'onlineSecim' || ekran === 'ilk' || ekran === 'ilkHedef') { acilisAc(); return; }
   haritaAc();
