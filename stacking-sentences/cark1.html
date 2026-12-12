@@ -5,6 +5,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Stacking Sentences</title>
+<!-- Sürüm: her yayında değiştir (otomatik güncelleme bununla anlar). -->
+<meta name="oyun-surum" content="20261213a">
+<script>
+/* Otomatik güncelleme (13 Aralık 2026): tarayıcı eski kopyayı açtıysa sunucudaki sürümü kontrol eder, yeniyse sayfayı yeni adresle yeniler.
+   Açılışta ve uygulama 10 dakikadan uzun arka planda kaldıktan sonra (yalnız menüdeyken) bakar; aynı sürüm için bir kez dener. */
+(function () {
+  try {
+    var m = document.querySelector('meta[name="oyun-surum"]'), v = m && m.content;
+    if (!v || !window.fetch) return;
+    var kontrol = function () {
+      fetch(location.pathname + '?surum=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+        var k = /<meta name="oyun-surum" content="([^"]+)"/.exec(t);
+        if (!k || k[1] === v) return;
+        var a = 'surumYenile_' + k[1];
+        try { if (sessionStorage.getItem(a)) return; sessionStorage.setItem(a, '1'); } catch (e) { }
+        var q = new URLSearchParams(location.search); q.delete('surum'); q.set('v', k[1]);
+        location.replace(location.pathname + '?' + q.toString() + location.hash);
+      }).catch(function () { });
+    };
+    kontrol();
+    var gizlendi = 0;
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { gizlendi = Date.now(); return; }
+      if (gizlendi && Date.now() - gizlendi > 10 * 60e3 && !(window.oyundaMi && window.oyundaMi())) kontrol();
+    });
+  } catch (e) { }
+})();
+</script>
 <style>
   :root{--bh:60px;--pbh:44px}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -17090,6 +17118,8 @@ function svYetenek(x, kritik) {
   svMesaj('⚡ ' + tt(Y.ad) + '! ' + (kritik ? tt('KRİTİK!') : ''), 'iyi');
 }
 window.addEventListener('resize', () => { if (SV && ekran === 'savas') { svBoyutla(); } });
+// otomatik güncelleme için: oyun ya da savaş sürüyorsa sayfa yenilenmez
+window.oyundaMi = () => G.state !== 'menu' || !!SV || !!(typeof OD !== 'undefined' && OD.kod);
 try {
   Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), {
     'Bir kahramana dokun, görevini yap ve sahaya indir!': 'Tap a hero, do their task and drop them on the field!',
