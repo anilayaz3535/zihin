@@ -1,6 +1,6 @@
 # Saldır • Savun • Tuzak
 
-1v1, en fazla 3 turluk sıra tabanlı akıl ve strateji oyunu. Her tur Saldır, Savun ya da Tuzak seçilir; Özel Koz ve Hamle Yasaklama maçta birer kez kullanılır.
+1v1, en fazla 5 turluk sıra tabanlı akıl ve strateji oyunu. Her tur Saldır, Savun ya da Tuzak seçilir; Özel Koz ve Hamle Yasaklama maçta birer kez kullanılır.
 
 Aç: https://anilayaz3535.github.io/zihin/saldir-savun-tuzak/
 

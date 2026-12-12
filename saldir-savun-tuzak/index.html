@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Saldır • Savun • Tuzak</title>
-<meta name="claude:search" content="Saldır, Savun, Tuzak: 1v1, üç turluk sıra tabanlı akıl ve strateji oyunu. Oyuncu Kızıl Pençe, Demir Kabuk veya Gölge Tilki ile yapay zekaya karşı her tur Saldır, Savun ya da Tuzak seçer; Özel Koz ve Hamle Yasaklama ile rakibini alt etmeye çalışır. Arkadaşınla iki cihazda oda koduyla da oynanabilir. Gece ormanındaki rün çemberli bir arenada, can barları ve karakter kartlarıyla oynanır. Taş-kağıt-makas tarzı zihin oyunu.">
-<meta name="description" content="1v1, 3 turluk sıra tabanlı akıl ve strateji oyunu: Saldır, Savun, Tuzak.">
+<meta name="claude:search" content="Saldır, Savun, Tuzak: 1v1, beş turluk sıra tabanlı akıl ve strateji oyunu. Oyuncu Kızıl Pençe, Demir Kabuk veya Gölge Tilki ile yapay zekaya karşı her tur Saldır, Savun ya da Tuzak seçer; Özel Koz ve Hamle Yasaklama ile rakibini alt etmeye çalışır. Arkadaşınla iki cihazda oda koduyla da oynanabilir. Gece ormanındaki rün çemberli bir arenada, can barları ve karakter kartlarıyla oynanır. Taş-kağıt-makas tarzı zihin oyunu.">
+<meta name="description" content="1v1, 5 turluk sıra tabanlı akıl ve strateji oyunu: Saldır, Savun, Tuzak.">
 <meta name="theme-color" content="#0a0e13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="7.1 (figürlerle canlı dövüş)">
+<meta name="oyun-surum" content="8 (5 tur)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -562,7 +562,7 @@ img{display:block;max-width:100%}
   <div class="bgart"></div>
   <div class="corner"><button class="ib" data-act="sound" aria-label="Ses"></button></div>
   <h1 class="logo"><span class="a">Saldır</span><span><i class="dot"></i></span><span class="d">Savun</span><span><i class="dot"></i></span><span class="t">Tuzak</span></h1>
-  <p class="tagline">1v1, 3 tur. Rakibinin aklını oku, doğru hamleyi seç, kozunu doğru anda oyna.</p>
+  <p class="tagline">1v1, 5 tur. Rakibinin aklını oku, doğru hamleyi seç, kozunu doğru anda oyna.</p>
   <div class="trio">
     <img data-img="kp" alt="Kızıl Pençe">
     <img data-img="dk" alt="Demir Kabuk">
@@ -652,7 +652,7 @@ img{display:block;max-width:100%}
   <div class="card help">
     <button class="ib x" data-act="close" aria-label="Kapat"></button>
     <h2>Nasıl oynanır</h2>
-    <p style="text-align:center;margin:0">Maç 1v1 ve en fazla 3 tur. İkiniz de 100 canla başlarsınız. Her tur aynı anda bir hamle seçersiniz. Canı 0'a inen anında kaybeder; 3. turun sonunda canı yüksek olan kazanır.</p>
+    <p style="text-align:center;margin:0">Maç 1v1 ve en fazla 5 tur. İkiniz de 100 canla başlarsınız. Her tur aynı anda bir hamle seçersiniz. Canı 0'a inen anında kaybeder; 5. turun sonunda canı yüksek olan kazanır.</p>
     <svg class="cyc" id="cyc" viewBox="0 0 340 250" aria-label="Saldır Savun'u, Savun Tuzak'ı, Tuzak Saldır'ı yener"></svg>
     <h4>Hasar tablosu</h4>
     <div class="dt" id="dt"></div>
@@ -732,7 +732,7 @@ const DIFF={
   normal:{ad:'Normal',iq:.7,temp:9,mis:.06,read:.4},
   zor:{ad:'Zor',iq:1,temp:4,mis:0,read:.6}
 };
-const MAXHP=100,ROUNDS=3;
+const MAXHP=100,ROUNDS=5;
 
 const IC={
   sword:'<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/>',
@@ -924,13 +924,14 @@ function plan(pA,eA,k){
   const value=(1-conf)*val+conf*ev.reduce((a,v,i)=>a+v*strat[i],0);
   return {strat,value,ev,q};
 }
-const KOZ_RES={1:10,2:6,3:0},BAN_RES={1:14,2:7,3:0};
+// kalan tur sayısına göre gücü saklamanın değeri (erken turlarda daha değerli)
+const BAN_RES={0:0,1:7,2:12,3:15,4:17},left=()=>ROUNDS-S.round;
 function aiBanDecide(){
   if(!S.ban.e)return null;
   const pA=allowed('p');if(pA.length<2)return null;
   const D=DIFF[S.diff];
   if(S.diff==='kolay'){
-    if(S.round===ROUNDS||(S.round===2&&Math.random()<.2))return pickRand(pA);
+    if(S.round===ROUNDS||(left()<=2&&Math.random()<.2))return pickRand(pA);
     return null;
   }
   const eA=allowed('e'),base=plan(pA,eA,false).value;
@@ -939,7 +940,7 @@ function aiBanDecide(){
     const g=plan(pA.filter(x=>x!==b),eA,false).value-base+(Math.random()-.5)*D.mis*20;
     if(g>gain){gain=g;bestB=b}
   }
-  if(S.round===ROUNDS||gain>BAN_RES[S.round])return bestB;
+  if(S.round===ROUNDS||gain>BAN_RES[left()])return bestB;
   return null;
 }
 function aiPick(){
@@ -957,7 +958,7 @@ function aiPick(){
     if(S.round===ROUNDS)k=true;
     else{
       const q=predictP(pA),pWin=q[MV[m].beats]||0;
-      const need=S.diff==='kolay'?.7:S.round===1?.5:.42;
+      const need=S.diff==='kolay'?.7:left()>=3?.52:left()===2?.46:.42;
       k=pWin>need&&Math.random()<(S.diff==='kolay'?.4:.85);
     }
   }
@@ -1609,7 +1610,7 @@ function endMatch(){
   if(e<=0&&p>0)why='Rakibin canı tükendi.';
   else if(p<=0&&e>0)why='Canın tükendi.';
   else if(p<=0&&e<=0)why='İki taraf da aynı anda düştü.';
-  else why=res==='d'?'3 tur sonunda canlar eşit.':`3 tur sonunda ${res==='w'?'canın':'rakibin canı'} daha yüksek.`;
+  else why=res==='d'?`${ROUNDS} tur sonunda canlar eşit.`:`${ROUNDS} tur sonunda ${res==='w'?'canın':'rakibin canı'} daha yüksek.`;
   if(res==='w'){if(!NET.on){STATS.w++;STATS.seri++;STATS.enIyi=Math.max(STATS.enIyi,STATS.seri)}SFX.win();buzz([40,60,40])}
   else if(res==='l'){if(!NET.on){STATS.l++;STATS.seri=0}SFX.lose()}
   else if(!NET.on){STATS.d++}

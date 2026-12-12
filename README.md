@@ -32,7 +32,7 @@ Aç: https://anilayaz3535.github.io/zihin/topac/ (ayrıntılar: `topac/BENIOKU.m
 
 ## Oyun: Saldır • Savun • Tuzak
 
-1v1, 3 turluk sıra tabanlı akıl oyunu: her tur Saldır, Savun ya da Tuzak seç; Kızıl Pençe, Demir Kabuk veya Gölge Tilki ile oyna, Özel Koz ve Hamle Yasaklama'yı doğru anda kullan. Yapay zekaya karşı ya da oda koduyla (WhatsApp daveti) arkadaşınla iki cihazda oynanır.
+1v1, 5 turluk sıra tabanlı akıl oyunu: her tur Saldır, Savun ya da Tuzak seç; Kızıl Pençe, Demir Kabuk veya Gölge Tilki ile oyna, Özel Koz ve Hamle Yasaklama'yı doğru anda kullan. Yapay zekaya karşı ya da oda koduyla (WhatsApp daveti) arkadaşınla iki cihazda oynanır.
 
 Aç: https://anilayaz3535.github.io/zihin/saldir-savun-tuzak/ (ayrıntılar: `saldir-savun-tuzak/BENIOKU.md`)
 
