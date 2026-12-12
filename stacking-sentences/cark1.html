@@ -2107,6 +2107,14 @@
   .lig-liste{display:flex;flex-direction:column;gap:4px}.lig-liste div{display:grid;grid-template-columns:30px 1fr auto auto;align-items:center;gap:8px;padding:5px 10px;border-radius:10px;background:rgba(0,0,0,.18);font-size:13px;opacity:.7}
   .lig-liste div.su{opacity:1;border:2px solid var(--r)}.lig-liste div.alindi{opacity:1}.lig-liste i{font-style:normal;font-size:20px}.lig-liste b{color:var(--r)}.lig-liste small{font-size:11px}
   .lig-fark{font:900 34px Fredoka,sans-serif;text-align:center;margin:2px 0}
+  .sv-alan.saha{padding:2px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,rgba(110,170,80,.5),rgba(30,70,40,.6))}
+  .sv-alan.saha canvas{position:absolute;left:2px;top:2px;display:block;touch-action:none}
+  .sv-alan.saha .sv-gorev{inset:auto 4px 4px 4px;max-height:72%;background:rgba(8,20,40,.95)}
+  .sv-g-amac{display:inline-block;margin-right:4px;padding:1px 8px;border-radius:9px;background:#ffd23f;color:#3a2600;font-size:12px;vertical-align:middle}
+  .sv-kh .sv-kh-alt{font:800 11px Fredoka,sans-serif;padding:1px 6px;border-radius:8px;background:rgba(0,0,0,.3);white-space:nowrap}
+  .sv-kh.hazir .sv-kh-alt{background:#2f9e44}.sv-kh.hazir-yt{box-shadow:0 0 0 3px #ffd23f,0 0 16px #ffd23f}.sv-kh.hazir-yt .sv-kh-alt{background:#ffd23f;color:#3a2600}
+  .sv-kh.yer{animation:svNabiz .8s infinite alternate}@keyframes svNabiz{to{transform:translateY(-5px);box-shadow:0 0 0 3px #fff}}
+  .sv-kh.olu{filter:grayscale(1) brightness(.55)}
   .svh-oda b{font-size:15px;letter-spacing:.5px}.svh-oda small{opacity:.85;font-size:12px}.svh-oda .oda-katil{margin:2px 0 0}
   .sv-rakip{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 8px;padding:6px 10px;margin:0 0 6px;border-radius:12px;background:rgba(255,122,150,.16);border:1.5px solid rgba(255,122,150,.45);font-size:13px}
   .sv-rakip b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}.sv-r-tk{grid-column:2;font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden}
@@ -16574,7 +16582,6 @@ function svKale(no) {
     binalar: dizi.map((t, j) => { const B = SV_BINA[t]; const can = Math.round(B.can * kc / 5) * 5; return { j, t, ad: B.ad, i: B.i, can, max: can, vurus: B.vurus ? Math.round(B.vurus * kv) : 0 }; }),
   };
 }
-const svKaleCan = k => k.binalar.reduce((t, b) => t + b.max, 0);
 function svKayit() {
   const x = kh(); let s = x.sv;
   if (!s || typeof s !== 'object') s = x.sv = {};
@@ -16656,6 +16663,51 @@ function svGorevUret(tip) {
 
 /* ---------------- savaş durumu ---------------- */
 let SV = null;
+/* ---------------- GERÇEK ZAMANLI SAVAŞ MOTORU (13 Aralık 2026, kullanıcı isteği: "gerçek yapılar, hareket eden karakterler") ----------------
+   · Kale izometrik bir sahada: Merkez ortada, binalar çevresinde, duvarlar çember halinde (duvar yüzdeye sayılmaz).
+   · Kahramanı sahaya indirmek için görevini doğru yap (hızlı = öfkeli iner, ×1.5 hasar). Sonra sahaya dokunup yerini seç.
+     Sahadaki kahraman kendi yürür, en yakın binaya saldırır; duvara takılırsa duvarı kırar (Ejderha uçar).
+   · Okçu Kulesi ve Top Kulesi kahramanlara ateş eder. Kahramanın ⚡ YETENEĞİ için de bir görev: doğru = büyük vuruş.
+   · Yanlış cevap: kahraman kısa süre bekler. Yıldızlar: %50 · Merkez · %100. */
+const SV_N = 16, SV_MERKEZ = 8, SV_DUVAR_R = 5, SV_BINA_K = 3, SV_HASAR_K = 0.45;
+const SV_KH_OZ = {   // menzil (karo), hız (karo/sn), aralık (sn), mermi, alan
+  avci: { menzil: 3.2, hiz: 1.5, aralik: 0.9, mermi: 'ok' },
+  savasci: { menzil: 0.7, hiz: 1.3, aralik: 1.0 },
+  sovalye: { menzil: 0.7, hiz: 1.0, aralik: 1.2 },
+  ninja: { menzil: 0.7, hiz: 2.2, aralik: 0.55 },
+  kahin: { menzil: 2.8, hiz: 1.1, aralik: 1.3, mermi: 'buyu', alan: 1.2 },
+  ejderha: { menzil: 2.2, hiz: 1.2, aralik: 1.4, mermi: 'ates', alan: 1.0, ucan: true },
+};
+const SV_YETENEK = {
+  avci: { ad: 'Ok Yağmuru', c: 3, r: 1.6 }, savasci: { ad: 'Dev Balta', c: 4.5, r: 0 }, sovalye: { ad: 'Kalkan Duası', sifa: 1.6 },
+  ninja: { ad: 'Gölge Saldırısı', c: 3, r: 0, hiz: 1 }, kahin: { ad: 'Meteor', c: 2.6, r: 2.6 }, ejderha: { ad: 'Ateş Fırtınası', c: 3.2, r: 1.9 },
+};
+const SV_BOYUT = { merkez: 1.5, okcu: 0.9, top: 1, hazine: 1, kisla: 1.2 };
+const SV_RENK = { merkez: ['#c9c2b8', '#a39a8f', '#7d746a', '#d9534f'], okcu: ['#c8925a', '#a1703f', '#7a522b', '#3c8dde'], top: ['#8d939c', '#6b7079', '#4b4f57', '#333'],
+  hazine: ['#f2c94c', '#d4a72c', '#a8801a', '#8a5a00'], kisla: ['#a3b86c', '#7f9450', '#5d6e38', '#c0392b'], duvar: ['#bfb8ae', '#948c82', '#6e675e'] };
+function svSahaKur(k) {
+  const ents = [], digerleri = k.binalar.filter(b => b.t !== 'merkez' && b.t !== 'duvar'), merkez = k.binalar.find(b => b.t === 'merkez'), duvarlar = k.binalar.filter(b => b.t === 'duvar');
+  const ekle = (b, x, y) => { const max = Math.round(b.max * SV_BINA_K); ents.push({ t: b.t, ad: b.ad, i: b.i, sv: b.sv || 0, x, y, r: SV_BOYUT[b.t] || 1, can: max, max, vurus: b.vurus || 0, menzil: b.t === 'top' ? 4.4 : 5, aralik: b.t === 'top' ? 1.8 : 1, cd: 0.6 + ents.length * 0.15, flash: 0 }); };
+  if (merkez) ekle(merkez, SV_MERKEZ, SV_MERKEZ);
+  // savunmalar ile diğerleri sırayla karışık çember üzerinde
+  const sav = digerleri.filter(b => b.vurus), ob = digerleri.filter(b => !b.vurus), sira = [];
+  while (sav.length || ob.length) { if (sav.length) sira.push(sav.shift()); if (ob.length) sira.push(ob.shift()); }
+  sira.forEach((b, i) => { const a = -Math.PI / 2 + Math.PI / 4 + i * 2 * Math.PI / sira.length, R = sira.length > 4 ? 3.5 : 3.3; ekle(b, SV_MERKEZ + Math.cos(a) * R, SV_MERKEZ + Math.sin(a) * R); });
+  if (duvarlar.length) {
+    const d = duvarlar.reduce((m, b) => b.max > m.max ? b : m, duvarlar[0]), seg = Math.round(d.max * 0.55 * (1 + 0.2 * (duvarlar.length - 1)));
+    for (let a = -SV_DUVAR_R; a <= SV_DUVAR_R; a++) [[a, -SV_DUVAR_R], [a, SV_DUVAR_R], [-SV_DUVAR_R, a], [SV_DUVAR_R, a]].forEach(([dx, dy], j) => {
+      if ((j >= 2) && Math.abs(a) === SV_DUVAR_R) return;   // köşeler bir kez
+      ents.push({ t: 'duvar', duvar: true, ad: d.ad, i: d.i, sv: d.sv || 0, x: SV_MERKEZ + dx, y: SV_MERKEZ + dy, r: 0.5, can: seg, max: seg, vurus: 0, flash: 0 });
+    });
+  }
+  return { ents, hs: [], mermi: [], fx: [], yazi: [], t: 0, duvar: duvarlar.length > 0 };
+}
+const svYapilar = () => SV.f.ents.filter(e => !e.duvar);
+function svYuzde() { const y = svYapilar(), top = y.reduce((t, e) => t + e.max, 0) || 1, kalan = y.reduce((t, e) => t + Math.max(0, e.can), 0); return Math.round((1 - kalan / top) * 100); }
+function svYildiz() {
+  const p = svYuzde(), m = SV.f.ents.find(e => e.t === 'merkez');
+  return (p >= 50 ? 1 : 0) + (m && m.can <= 0 ? 1 : 0) + (p >= 100 ? 1 : 0);
+}
 function svBaslat(no, takim, lvl, opt) {
   takim = takim.filter(khSahip).slice(0, svTakimMax()); if (!takim.length) return;
   const k = (opt && opt.kale) || svKale(no), havuz = svHavuzSec(lvl);
@@ -16663,29 +16715,25 @@ function svBaslat(no, takim, lvl, opt) {
   const s = svKayit(); s.takim = takim; s.lvl = lvl; kaydet();
   svDur();
   const online = (opt && opt.online) || null;
-  SV = { no, k, lvl, havuz, online, lig: (opt && opt.lig) || null, top: svKaleCan(k), sure: SV_SURE, t0: performance.now() + (online ? SV_GERI_SAYIM : 0), bitti: false, gorev: null, hedef: k.binalar.findIndex(b => b.vurus) , son: [],
-    kh: takim.map(id => { const h = khBul(id), sv = khSeviye(id), c = Math.round(khCan(h, sv) * svKislaCarpan()); return { id, h, s: sv, can: c, max: c, yorgun: 0 }; }),
+  SV = { no, k, lvl, havuz, online, lig: (opt && opt.lig) || null, sure: SV_SURE, t0: performance.now() + (online ? SV_GERI_SAYIM : 0), bitti: false, gorev: null, son: [], yer: null,
+    kh: takim.map(id => { const h = khBul(id), sv = khSeviye(id), c = Math.round(khCan(h, sv) * svKislaCarpan()); return { id, h, s: sv, can: c, max: c, durum: 'hazir', bekle: 0, yt: 0, e: null }; }),
     istat: { dogru: 0, yanlis: 0, kritik: 0 } };
-  if (SV.hedef < 0) SV.hedef = 0;
+  SV.f = svSahaKur(k);
+  SV.k.binalar = SV.f.ents;   // eski kodla uyum (lig/online yalnız yüzde ve yıldız okur)
   try { sesAc(); Ses.muzik('duello'); } catch (e) { }
   svEkran();
   SV.saat = setInterval(svTik, 100);
+  SV.raf = requestAnimationFrame(svKare);
   try { Olcum.olay('savas_basladi', { kale: no, lvl, takim: takim.join(',') }); } catch (e) { }
 }
-function svDur() { if (SV) { clearInterval(SV.saat); SV.saat = null; } }
-function svKalan() { return SV ? Math.max(0, Math.min(SV.sure, SV.sure - (performance.now() - SV.t0) / 1000)) : 0; }
-function svYuzde() { const kalan = SV.k.binalar.reduce((t, b) => t + Math.max(0, b.can), 0); return Math.round((1 - kalan / SV.top) * 100); }
-function svYildiz() {
-  const p = svYuzde(), m = SV.k.binalar.find(b => b.t === 'merkez');
-  return (p >= 50 ? 1 : 0) + (m && m.can <= 0 ? 1 : 0) + (p >= 100 ? 1 : 0);
-}
+function svDur() { if (SV) { clearInterval(SV.saat); SV.saat = null; cancelAnimationFrame(SV.raf); SV.raf = 0; clearTimeout(SV.yerT); } }
 function svTik() {
   if (!SV || SV.bitti) return;
   if (ekran !== 'savas') { svDur(); return; }   // ekrandan çıkıldı
   if (SV.online) {   // arkadaşla savaş: geri sayım, durum gönderimi
     const once = SV.t0 - performance.now();
     if (once > 0) { svMesaj(tt('Hazır ol…') + ' ' + Math.ceil(once / 1000), ''); return; }
-    if (!SV.basladi) { SV.basladi = true; svMesaj(tt('BAŞLA!') + ' ' + tt('Hedef binaya dokun, sonra bir kahraman seç!'), 'iyi'); try { Ses.cal('gong', { ses: 0.5 }); } catch (e) { } svOnlineGonder(false); }
+    if (!SV.basladi) { SV.basladi = true; svMesaj(tt('BAŞLA!') + ' ' + tt('Bir kahramana dokun, görevini yap ve sahaya indir!'), 'iyi'); try { Ses.cal('gong', { ses: 0.5 }); } catch (e) { } svOnlineGonder(false); }
     if (performance.now() - (SV.online.gonderT || 0) > 3000) svOnlineGonder(false);
   }
   const kalan = svKalan(), e = $('#sv-saat');
@@ -16696,7 +16744,8 @@ function svTik() {
     if (b) { b.style.width = (gk / g.sn * 100) + '%'; b.classList.toggle('kritik', (performance.now() - g.t0) / 1000 <= g.sn * SV_KRITIK); }
     if (gk <= 0) svCevap(false, 'sure');
   }
-  if (kalan <= 0 && (!g || g.bitti)) svBitir('sure');
+  svKartlarGuncelle();
+  if (kalan <= 0) svBitir('sure');
 }
 
 /* ---------------- ekran ---------------- */
@@ -16707,47 +16756,355 @@ function svEkran() {
       <div class="sv-saat" id="sv-saat">3:00</div></div>
     <div class="sv-ilerleme"><div class="sv-yuzde"><i id="sv-yuzde-bar"></i><span id="sv-yuzde">0%</span></div><div class="sv-yildizlar" id="sv-yildiz">☆☆☆</div></div>
     ${SV.online ? svRakipHtml() : ''}
-    <div class="sv-alan" id="sv-alan"><div class="sv-binalar" id="sv-binalar"></div><div class="sv-gorev" id="sv-gorev"></div></div>
-    <div class="sv-mesaj" id="sv-mesaj">${tt('Hedef binaya dokun, sonra bir kahraman seç!')}</div>
-    <div class="sv-takim" id="sv-takim"></div></div>`, 'genis sv-kart', 'savas');
+    <div class="sv-alan saha" id="sv-alan"><canvas id="sv-saha"></canvas><div class="sv-gorev" id="sv-gorev"></div></div>
+    <div class="sv-mesaj" id="sv-mesaj">${tt('Bir kahramana dokun, görevini yap ve sahaya indir!')}</div>
+    <div class="sv-takim" id="sv-takim" style="grid-template-columns:repeat(${SV.kh.length},minmax(0,1fr))"></div></div>`, 'genis sv-kart', 'savas');
   $('#sv-geri').onclick = svCikSor;
+  const cv = $('#sv-saha');
+  cv.addEventListener('pointerdown', svSahaDokun);
+  svKartlarCiz(); svBoyutla();
   svCiz();
-  yonergeSoyle(tt('Hedef binaya dokun, sonra bir kahraman seç. Her vuruş için İngilizce görevi doğru yap!'));
+  yonergeSoyle(tt('Bir kahramana dokun, görevini doğru yap ve sahaya indir. Büyük vuruşlar için de görev yap!'));
+}
+function svBoyutla() {
+  const cv = $('#sv-saha'), al = $('#sv-alan'); if (!cv || !al || !SV) return;
+  const W = al.clientWidth - 4, Hav = Math.max(200, al.clientHeight - 4), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const tw = Math.min(W * 1.32 / SV_N, Hav / (SV_N * 0.78 + 2.6)), th = tw * 0.78, H = Math.round(Hav);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  SV.v = { W, H, dpr, tw, th, ox: W / 2, oy: Math.max(tw * 2.2, (H - SV_N * th - tw * 0.6) / 2 + tw * 0.8), zemin: null };
+}
+const svIso = (x, y) => [SV.v.ox + (x - y) * SV.v.tw / 2, SV.v.oy + (x + y) * SV.v.th / 2];
+function svIsoTers(sx, sy) { const a = (sx - SV.v.ox) / (SV.v.tw / 2), b = (sy - SV.v.oy) / (SV.v.th / 2); return [(a + b) / 2, (b - a) / 2]; }
+const svUzak = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const svInisYeri = (x, y) => { const c = Math.max(Math.abs(x - SV_MERKEZ), Math.abs(y - SV_MERKEZ)); return c >= SV_DUVAR_R + 0.7 && x > 0.3 && y > 0.3 && x < SV_N - 0.3 && y < SV_N - 0.3; };
+function svInisDuzelt(x, y) {   // üsse dokunduysa en yakın iniş noktasına kaydır
+  x = clamp(x, 0.5, SV_N - 0.5); y = clamp(y, 0.5, SV_N - 0.5);
+  if (svInisYeri(x, y)) return [x, y];
+  const dx = x - SV_MERKEZ, dy = y - SV_MERKEZ, c = Math.max(Math.abs(dx), Math.abs(dy)) || 1, k = (SV_DUVAR_R + 1.1) / c;
+  return [clamp(SV_MERKEZ + dx * k, 0.5, SV_N - 0.5), clamp(SV_MERKEZ + dy * k, 0.5, SV_N - 0.5)];
+}
+function svSahaDokun(ev) {
+  if (!SV || !SV.yer || SV.bitti) return;
+  const r = ev.currentTarget.getBoundingClientRect(), [x, y] = svIsoTers(ev.clientX - r.left, ev.clientY - r.top);
+  svIndir(SV.yer, ...svInisDuzelt(x, y));
+}
+// kahraman sahaya iner
+function svIndir(x0, x, y) {
+  if (!SV || x0.durum !== 'yer') return;
+  clearTimeout(SV.yerT); SV.yer = null;
+  const oz = SV_KH_OZ[x0.id] || SV_KH_OZ.savasci;
+  const e = { k: x0, x, y, oz, cd: 0.4, hedef: null, yon: 1, adim: 0, vur: 0, ofke: x0.ofke ? 22 : 0, hiz: 0 };
+  x0.e = e; x0.durum = 'saha'; x0.yt = 3; SV.f.hs.push(e);
+  for (let i = 0; i < 10; i++) SV.f.fx.push({ x, y, z: 0.2, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, vz: Math.random() * 2, t: 0.6, renk: '#e8dcc0', r: 2 + Math.random() * 2 });
+  try { Ses.cal('darbe', { ses: 0.4 }); Yerel.titret('hafif'); } catch (e2) { }
+  svMesaj(tt('{a} sahada!', { a: tt(x0.h.ad) }) + (x0.ofke ? ' 🔥 ' + tt('Öfkeli!') : ''), 'iyi');
+  x0.ofke = 0;
+  svKartlarCiz();
+}
+
+/* ---------------- benzetim ---------------- */
+function svKare(t) {
+  if (!SV || ekran !== 'savas') return;
+  const dt = Math.min(0.05, ((t - (SV.sonKare || t)) / 1000)); SV.sonKare = t;
+  if (!SV.bitti && performance.now() >= SV.t0) svGuncelle(dt);
+  svCiz();
+  SV.raf = requestAnimationFrame(svKare);
+}
+function svHedefBul(e) {
+  let en = null, ed = 1e9;
+  SV.f.ents.forEach(b => { if (b.can <= 0 || b.duvar) return; const d = svUzak(e, b) - b.r; if (d < ed) { ed = d; en = b; } });
+  return en;
+}
+function svHasar(b, d, renk) {
+  if (!b || b.can <= 0) return;
+  b.can = Math.max(0, b.can - d); b.flash = 0.15;
+  SV.f.yazi.push({ x: b.x, y: b.y, z: 1.2, m: '-' + Math.round(d), t: 0.9, renk: renk || '#fff' });
+  if (b.can <= 0) {
+    try { Ses.cal('patlama', { ses: b.duvar ? 0.25 : 0.5 }); } catch (e) { }
+    const n = b.duvar ? 6 : 22;
+    for (let i = 0; i < n; i++) SV.f.fx.push({ x: b.x, y: b.y, z: 0.5, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4, vz: 1 + Math.random() * 4, t: 0.9 + Math.random() * 0.5, renk: ['#8a7f73', '#5d554c', '#ffb347', '#d9d0c4'][i % 4], r: 2 + Math.random() * 3 });
+    if (!b.duvar) { SV.f.sarsinti = 0.25; svIlerlemeYaz(); if (SV.online) svOnlineGonder(false); }
+    SV.f.hs.forEach(h => { if (h.hedef === b) h.hedef = null; });
+  }
+}
+function svAlanHasar(x, y, r, d, renk) { SV.f.ents.forEach(b => { if (b.can > 0 && Math.hypot(b.x - x, b.y - y) <= r + b.r * 0.6) svHasar(b, d, renk); }); }
+function svGuncelle(dt) {
+  const F = SV.f; F.t += dt;
+  if (F.sarsinti > 0) F.sarsinti -= dt;
+  // kahramanlar
+  F.hs.forEach(e => {
+    const x = e.k; if (x.can <= 0) return;
+    if (e.ofke > 0) e.ofke -= dt; if (e.hiz > 0) e.hiz -= dt;
+    if (!e.hedef || e.hedef.can <= 0) e.hedef = svHedefBul(e);
+    const h = e.hedef; if (!h) return;
+    const d = svUzak(e, h) - h.r * 0.85;
+    e.cd -= dt; e.vur = Math.max(0, e.vur - dt);
+    if (d <= e.oz.menzil) {
+      e.adim = 0;
+      if (e.cd <= 0) {
+        e.cd = e.oz.aralik * (e.hiz > 0 ? 0.5 : 1); e.vur = 0.18; e.yon = h.x - h.y >= e.x - e.y ? 1 : -1;
+        const dmg = khDeger(x.h, x.s) * SV_HASAR_K * (x.id === 'sovalye' ? 0.7 : 1) * (e.ofke > 0 ? 1.5 : 1);
+        if (e.oz.mermi) F.mermi.push({ x: e.x, y: e.y, z: e.oz.ucan ? 1.4 : 0.6, h, tur: e.oz.mermi, hiz: e.oz.mermi === 'ok' ? 9 : 6, dmg, alan: e.oz.alan || 0, dost: true });
+        else { svHasar(h, dmg, e.ofke > 0 ? '#ff6b6b' : '#fff'); try { Ses.cal('kes', { ses: 0.18 }); } catch (er) { } }
+      }
+    } else {
+      const hz = e.oz.hiz * (e.hiz > 0 ? 2 : 1), ux = (h.x - e.x) / (d + h.r * 0.85), uy = (h.y - e.y) / (d + h.r * 0.85);
+      const nx = e.x + ux * hz * dt, ny = e.y + uy * hz * dt;
+      if (!e.oz.ucan) {   // duvara takıldı mı?
+        const w = F.ents.find(b => b.duvar && b.can > 0 && Math.hypot(b.x - nx, b.y - ny) < 0.62);
+        if (w) { e.hedef = w; return; }
+      }
+      e.x = nx; e.y = ny; e.adim += dt; e.yon = ux - uy >= 0 ? 1 : -1;
+    }
+  });
+  // kuleler
+  F.ents.forEach(b => {
+    if (b.can <= 0) return; if (b.flash > 0) b.flash -= dt;
+    if (!b.vurus) return;
+    b.cd -= dt; if (b.cd > 0) return;
+    let en = null, ed = b.menzil;
+    F.hs.forEach(e => { if (e.k.can <= 0 || (b.t === 'top' && e.oz.ucan)) return; const d = svUzak(e, b); if (d < ed) { ed = d; en = e; } });
+    if (!en) return;
+    b.cd = b.aralik; b.atis = 0.15;
+    F.mermi.push({ x: b.x, y: b.y, z: b.t === 'top' ? 1.0 : 2.0, h: en, tur: b.t === 'top' ? 'gulle' : 'kok', hiz: b.t === 'top' ? 5 : 10, dmg: b.vurus * (b.t === 'top' ? 1.3 : 0.75), d0: ed });
+  });
+  // mermiler
+  F.mermi = F.mermi.filter(m => {
+    const hx = m.h.x, hy = m.h.y, d = Math.hypot(hx - m.x, hy - m.y);
+    if (d < 0.25 || (m.dost ? m.h.can <= 0 : m.h.k.can <= 0)) {
+      if (m.dost) { if (m.alan) svAlanHasar(hx, hy, m.alan, m.dmg, '#ffd166'); else svHasar(m.h, m.dmg); }
+      else if (m.h.k.can > 0) svKahramanHasar(m.h, m.dmg);
+      if (m.tur === 'gulle' || m.tur === 'ates' || m.tur === 'buyu') for (let i = 0; i < 6; i++) F.fx.push({ x: hx, y: hy, z: 0.3, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, vz: Math.random() * 2, t: 0.4, renk: m.tur === 'buyu' ? '#c77dff' : m.tur === 'ates' ? '#ff8c42' : '#555', r: 2 + Math.random() * 2 });
+      return false;
+    }
+    const s = Math.min(d, m.hiz * dt); m.x += (hx - m.x) / d * s; m.y += (hy - m.y) / d * s;
+    if (m.tur === 'gulle') m.z = 0.4 + Math.sin(Math.min(1, 1 - d / (m.d0 || 4)) * Math.PI) * 1.6;
+    return true;
+  });
+  F.fx = F.fx.filter(p => { p.t -= dt; p.x += p.vx * dt * 0.3; p.y += p.vy * dt * 0.3; p.z = Math.max(0, p.z + p.vz * dt); p.vz -= 9 * dt; return p.t > 0; });
+  F.yazi = F.yazi.filter(y => { y.t -= dt; y.z += dt * 1.2; return y.t > 0; });
+  svSonKontrol();
+}
+function svKahramanHasar(e, d) {
+  const x = e.k; x.can = Math.max(0, Math.round(x.can - d));
+  SV.f.yazi.push({ x: e.x, y: e.y, z: 1, m: '-' + Math.round(d), t: 0.8, renk: '#ff8f8f' });
+  if (x.can <= 0) {
+    x.durum = 'olu'; svMesaj(tt('{a} yere düştü!', { a: tt(x.h.ad) }), 'kotu');
+    try { Ses.cal('yanlis', { ses: 0.3 }); } catch (er) { }
+    for (let i = 0; i < 12; i++) SV.f.fx.push({ x: e.x, y: e.y, z: 0.5, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, vz: 1 + Math.random() * 3, t: 0.7, renk: '#fff', r: 2 });
+    if (SV.gorev && !SV.gorev.bitti && SV.gorev.x === x) { SV.gorev.bitti = true; svGorevKapat(); }
+    svKartlarCiz();
+  }
+}
+function svSonKontrol() {
+  if (!SV || SV.bitti) return;
+  if (svYapilar().every(b => b.can <= 0)) { svBitir('yikildi'); return; }
+  if (SV.kh.every(k => k.durum === 'olu')) { svBitir('takim'); return; }
+  if (svKalan() <= 0) { svBitir('sure'); return; }
+}
+function svIlerlemeYaz() {
+  const p = svYuzde(), y = svYildiz(), e = $('#sv-yuzde'); if (!e) return;
+  e.textContent = p + '%'; $('#sv-yuzde-bar').style.width = p + '%';
+  const yz = $('#sv-yildiz'), once = SV.ySon || 0;
+  yz.innerHTML = [0, 1, 2].map(i => `<span class="${i < y ? 'dolu' : ''}">${i < y ? '★' : '☆'}</span>`).join('');
+  if (y > once) { SV.ySon = y; try { Ses.cal('yukselis', { ses: 0.5 }); } catch (er) { } svMesaj('★ ' + tt('Yıldız kazandın!'), 'iyi'); }
+}
+
+/* ---------------- çizim ---------------- */
+function svKutu(c, x, y, r, hgt, renk, cati) {   // izometrik kutu
+  const [ax, ay] = svIso(x - r, y - r), [bx, by] = svIso(x + r, y - r), [cx, cy] = svIso(x + r, y + r), [dx, dy] = svIso(x - r, y + r);
+  c.fillStyle = renk[1]; c.beginPath(); c.moveTo(dx, dy); c.lineTo(cx, cy); c.lineTo(cx, cy - hgt); c.lineTo(dx, dy - hgt); c.fill();
+  c.fillStyle = renk[2]; c.beginPath(); c.moveTo(cx, cy); c.lineTo(bx, by); c.lineTo(bx, by - hgt); c.lineTo(cx, cy - hgt); c.fill();
+  c.fillStyle = renk[0]; c.beginPath(); c.moveTo(ax, ay - hgt); c.lineTo(bx, by - hgt); c.lineTo(cx, cy - hgt); c.lineTo(dx, dy - hgt); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1; c.stroke();
+  if (cati) { const [tx, ty] = svIso(x, y); c.fillStyle = cati; c.beginPath(); c.moveTo(ax, ay - hgt); c.lineTo(bx, by - hgt); c.lineTo(tx, ty - hgt - SV.v.tw * r * 0.9); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.moveTo(bx, by - hgt); c.lineTo(cx, cy - hgt); c.lineTo(tx, ty - hgt - SV.v.tw * r * 0.9); c.closePath(); c.fill(); }
+}
+function svZemin() {
+  const v = SV.v, cv = document.createElement('canvas'); cv.width = v.W * v.dpr; cv.height = v.H * v.dpr;
+  const c = cv.getContext('2d'); c.scale(v.dpr, v.dpr);
+  for (let i = 0; i < SV_N; i++) for (let j = 0; j < SV_N; j++) {
+    const [ax, ay] = svIso(i, j), [bx, by] = svIso(i + 1, j), [cx, cy] = svIso(i + 1, j + 1), [dx, dy] = svIso(i, j + 1);
+    const ic = Math.max(Math.abs(i + 0.5 - SV_MERKEZ), Math.abs(j + 0.5 - SV_MERKEZ)) < SV_DUVAR_R + 0.5;
+    c.fillStyle = (i + j) % 2 ? (ic ? '#7cb85a' : '#6aa84f') : (ic ? '#86c064' : '#73b157');
+    c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(cx, cy); c.lineTo(dx, dy); c.closePath(); c.fill();
+  }
+  // kenar
+  const [ax, ay] = svIso(0, SV_N), [bx, by] = svIso(SV_N, SV_N), [cx, cy] = svIso(SV_N, 0), k = v.tw * 0.5;
+  c.fillStyle = '#6b4f2a'; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(bx, by + k); c.lineTo(ax, ay + k); c.fill();
+  c.fillStyle = '#4e3a1f'; c.beginPath(); c.moveTo(bx, by); c.lineTo(cx, cy); c.lineTo(cx, cy + k); c.lineTo(bx, by + k); c.fill();
+  // süs: çalılar
+  let tohum = 7; const rnd = () => (tohum = (tohum * 9301 + 49297) % 233280) / 233280;
+  for (let n = 0; n < 26; n++) { const x = rnd() * SV_N, y = rnd() * SV_N; if (Math.max(Math.abs(x - SV_MERKEZ), Math.abs(y - SV_MERKEZ)) < SV_DUVAR_R + 1) continue; const [sx, sy] = svIso(x, y); c.fillStyle = '#000'; c.font = `${v.tw * 0.8}px serif`; c.textAlign = 'center'; c.fillText(n % 3 ? '🌿' : n % 2 ? '🌳' : '🪨', sx, sy); }
+  v.zemin = cv;
 }
 function svCiz() {
-  if (!SV) return;
-  const bn = $('#sv-binalar'); if (!bn) return;
-  bn.innerHTML = SV.k.binalar.map((b, j) => `<button class="sv-bina ${b.t}${b.can <= 0 ? ' yikik' : ''}${j === SV.hedef && b.can > 0 ? ' hedef' : ''}" data-j="${j}">
-      <i>${b.can <= 0 ? '💥' : b.i}</i><b>${esc(tt(b.ad))}${b.sv ? ` <small class="sv-bsv">${b.sv}</small>` : ''}</b>${b.vurus && b.can > 0 ? `<em>🎯 ${b.vurus}</em>` : ''}
-      <span class="sv-can"><u style="width:${Math.max(0, b.can) / b.max * 100}%"></u><small>${Math.max(0, b.can)}</small></span></button>`).join('');
-  bn.querySelectorAll('.sv-bina').forEach(e => e.onclick = () => { const j = +e.dataset.j; if (SV.k.binalar[j].can <= 0 || (SV.gorev && !SV.gorev.bitti)) return; SV.hedef = j; Ses.cal('tik', { ses: 0.4 }); svCiz(); });
-  const tm = $('#sv-takim');
-  const aktif = SV.gorev && !SV.gorev.bitti ? SV.gorev.x : null;
-  tm.innerHTML = SV.kh.map((x, j) => `<button class="sv-kh${x.can <= 0 ? ' olu' : ''}${x.yorgun ? ' yorgun' : ''}${aktif === x ? ' aktif' : ''}" data-j="${j}" style="--r1:${x.h.r1};--r2:${x.h.r2};--n:${KH_NADIR[x.h.n].renk}">
-      <i>${x.can <= 0 ? '😵' : x.h.i}</i><b>${esc(tt(x.h.ad))}</b><small>${x.h.id === 'sovalye' ? '💚' : '⚔️'} ${khGucYaz(x.h, x.s)} · ${tt('Sv. {s}', { s: x.s })}</small>
-      <span class="sv-can"><u style="width:${Math.max(0, x.can) / x.max * 100}%"></u><small>${Math.max(0, x.can)}</small></span>${x.yorgun && x.can > 0 ? `<em>${tt('Yorgun')}</em>` : ''}</button>`).join('');
-  tm.querySelectorAll('.sv-kh').forEach(e => e.onclick = () => svKahramanSec(+e.dataset.j));
-  const p = svYuzde(), y = svYildiz();
-  $('#sv-yuzde').textContent = p + '%'; $('#sv-yuzde-bar').style.width = p + '%';
-  $('#sv-yildiz').innerHTML = [0, 1, 2].map(i => `<span class="${i < y ? 'dolu' : ''}">${i < y ? '★' : '☆'}</span>`).join('');
+  if (!SV || !SV.v) return;
+  const cv = $('#sv-saha'); if (!cv) return;
+  const c = cv.getContext('2d'), v = SV.v, F = SV.f, tw = v.tw;
+  if (!v.zemin) svZemin();
+  c.setTransform(v.dpr, 0, 0, v.dpr, 0, 0); c.clearRect(0, 0, v.W, v.H);
+  if (F.sarsinti > 0) c.translate((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 3);
+  c.drawImage(v.zemin, 0, 0, v.W, v.H);
+  // iniş bölgesi
+  if (SV.yer) {
+    c.fillStyle = `rgba(255,255,255,${0.16 + 0.08 * Math.sin(performance.now() / 200)})`;
+    const R = SV_DUVAR_R + 0.7, cc = SV_MERKEZ;
+    const p = [[0, 0], [SV_N, 0], [SV_N, SV_N], [0, SV_N]].map(([x, y]) => svIso(x, y)), q = [[cc - R, cc - R], [cc + R, cc - R], [cc + R, cc + R], [cc - R, cc + R]].map(([x, y]) => svIso(x, y));
+    c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); q.reverse().forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill('evenodd');
+    c.strokeStyle = 'rgba(255,80,80,.7)'; c.setLineDash([5, 4]); c.beginPath(); q.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.stroke(); c.setLineDash([]);
+  }
+  // derinliğe göre sırala
+  const liste = [];
+  F.ents.forEach(b => liste.push({ d: b.x + b.y + (b.duvar ? 0 : b.r), b }));
+  F.hs.forEach(e => { if (e.k.can > 0) liste.push({ d: e.x + e.y + 0.3 + (e.oz.ucan ? 3 : 0), e }); });
+  liste.sort((a, b) => a.d - b.d);
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  liste.forEach(o => o.b ? svBinaCiz(c, o.b) : svKahramanCiz(c, o.e));
+  // mermiler
+  F.mermi.forEach(m => {
+    const [sx, sy] = svIso(m.x, m.y), y = sy - m.z * tw;
+    if (m.tur === 'ok' || m.tur === 'kok') { const [hx, hy] = svIso(m.h.x, m.h.y), a = Math.atan2(hy - y, hx - sx); c.strokeStyle = m.tur === 'ok' ? '#5b3a1a' : '#3a2a10'; c.lineWidth = 2; c.beginPath(); c.moveTo(sx - Math.cos(a) * 7, y - Math.sin(a) * 7); c.lineTo(sx + Math.cos(a) * 3, y + Math.sin(a) * 3); c.stroke(); }
+    else { c.fillStyle = m.tur === 'gulle' ? '#222' : m.tur === 'buyu' ? '#c77dff' : '#ff8c42'; c.beginPath(); c.arc(sx, y, m.tur === 'gulle' ? 3.5 : 4.5, 0, 7); c.fill(); if (m.tur !== 'gulle') { c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(sx - 1, y - 1, 1.6, 0, 7); c.fill(); } }
+  });
+  F.fx.forEach(p => { const [sx, sy] = svIso(p.x, p.y); c.globalAlpha = Math.min(1, p.t * 2); c.fillStyle = p.renk; c.fillRect(sx - p.r / 2, sy - p.z * tw * 0.5 - p.r / 2, p.r, p.r); });
+  c.globalAlpha = 1;
+  c.font = `800 ${Math.max(11, tw * 0.62)}px Fredoka, sans-serif`; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)';
+  F.yazi.forEach(y => { const [sx, sy] = svIso(y.x, y.y); c.globalAlpha = Math.min(1, y.t * 2); c.strokeText(y.m, sx, sy - y.z * tw); c.fillStyle = y.renk; c.fillText(y.m, sx, sy - y.z * tw); });
+  c.globalAlpha = 1;
 }
-function svMesaj(m, cls) { const e = $('#sv-mesaj'); if (e) { e.textContent = m; e.className = 'sv-mesaj ' + (cls || ''); } }
+function svCan(c, sx, sy, w, oran, renk) {
+  c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(sx - w / 2 - 1, sy - 1, w + 2, 5);
+  c.fillStyle = renk || (oran > 0.5 ? '#5ee06b' : oran > 0.25 ? '#ffd23f' : '#ff5c5c'); c.fillRect(sx - w / 2, sy, w * oran, 3);
+}
+function svBinaCiz(c, b) {
+  const tw = SV.v.tw, [sx, sy] = svIso(b.x, b.y);
+  if (b.can <= 0) {   // enkaz
+    c.fillStyle = 'rgba(60,50,40,.55)'; const r = b.r * 0.9, [ax, ay] = svIso(b.x - r, b.y - r), [bx, by] = svIso(b.x + r, b.y - r), [cx, cy] = svIso(b.x + r, b.y + r), [dx, dy] = svIso(b.x - r, b.y + r);
+    c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(cx, cy); c.lineTo(dx, dy); c.closePath(); c.fill();
+    if (!b.duvar) { c.fillStyle = '#000'; c.font = `${tw * 0.9}px serif`; c.fillText('🪨', sx, sy - 2); }
+    return;
+  }
+  const renk = SV_RENK[b.t] || SV_RENK.duvar;
+  if (b.duvar) { svKutu(c, b.x, b.y, 0.42, tw * 0.45, renk); if (b.can < b.max) svCan(c, sx, sy - tw * 0.9, tw * 0.8, b.can / b.max); return; }
+  const hgt = { merkez: 0.5, okcu: 0.45, top: 0.35, hazine: 0.35, kisla: 0.4 }[b.t] * tw, fs = { merkez: 2.5, okcu: 2.1, top: 1.7, hazine: 1.7, kisla: 1.9 }[b.t] * tw;
+  svKutu(c, b.x, b.y, b.r * 0.85, hgt, renk);
+  const zipla = b.atis > 0 ? (b.atis -= 0.016, -3) : 0, ey = sy - hgt - fs * 0.38 + zipla;
+  c.save(); if (b.flash > 0) c.filter = 'brightness(1.9)';
+  c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(sx, sy - hgt, fs * 0.36, fs * 0.13, 0, 0, 7); c.fill();
+  c.fillStyle = '#000'; c.font = `${fs}px serif`; c.fillText(b.i, sx, ey);
+  c.restore();
+  const ust = ey - fs * 0.5;
+  if (b.sv) { c.font = `800 ${Math.max(9, tw * 0.42)}px Fredoka, sans-serif`; c.fillStyle = 'rgba(0,0,0,.6)'; c.beginPath(); c.arc(sx + fs * 0.36, ust + tw * 0.3, tw * 0.3, 0, 7); c.fill(); c.fillStyle = '#ffd23f'; c.fillText(b.sv, sx + fs * 0.36, ust + tw * 0.32); }
+  if (b.can < b.max) svCan(c, sx, ust - 4, tw * 1.6, b.can / b.max);
+}
+function svKahramanCiz(c, e) {
+  const tw = SV.v.tw, [sx, sy0] = svIso(e.x, e.y), ucan = e.oz.ucan, sy = sy0 - (ucan ? tw * 1.6 + Math.sin(SV.f.t * 4) * 3 : 0);
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(sx, sy0, tw * 0.45, tw * 0.22, 0, 0, 7); c.fill();
+  if (e.ofke > 0) { c.fillStyle = 'rgba(255,60,60,.35)'; c.beginPath(); c.arc(sx, sy - tw * 0.4, tw * 0.75, 0, 7); c.fill(); }
+  const zip = e.adim > 0 ? Math.abs(Math.sin(e.adim * 12)) * tw * 0.25 : 0, it = e.vur > 0 ? tw * 0.25 : 0;
+  c.save(); c.translate(sx + it * e.yon, sy - tw * 0.45 - zip); c.scale(-e.yon, 1);
+  c.fillStyle = '#000'; c.font = `${tw * 1.3}px serif`; c.fillText(e.k.h.i, 0, 0); c.restore();
+  svCan(c, sx, sy - tw * 1.35, tw * 1.1, e.k.can / e.k.max, '#5ec8ff');
+}
+
+/* ---------------- kahraman kartları ve görevler ---------------- */
+function svKartlarCiz() {
+  const tm = $('#sv-takim'); if (!tm || !SV) return;
+  const aktif = SV.gorev && !SV.gorev.bitti ? SV.gorev.x : null;
+  tm.innerHTML = SV.kh.map((x, j) => `<button class="sv-kh ${x.durum}${aktif === x ? ' aktif' : ''}${SV.yer === x ? ' aktif' : ''}" data-j="${j}" style="--r1:${x.h.r1};--r2:${x.h.r2};--n:${KH_NADIR[x.h.n].renk}">
+      <i>${x.durum === 'olu' ? '😵' : x.h.i}</i><b>${esc(tt(x.h.ad))}</b>
+      <small class="sv-kh-alt"></small>
+      <span class="sv-can"><u></u><small></small></span><em hidden></em></button>`).join('');
+  tm.querySelectorAll('.sv-kh').forEach(e => e.onclick = () => svKahramanSec(+e.dataset.j));
+  svKartlarGuncelle();
+}
+function svKartlarGuncelle() {
+  if (!SV) return; const tm = $('#sv-takim'); if (!tm) return;
+  const kart = tm.querySelectorAll('.sv-kh'); if (kart.length !== SV.kh.length) return;
+  SV.kh.forEach((x, j) => {
+    const e = kart[j]; if (x.bekle > 0) x.bekle = Math.max(0, x.bekle - 0.1); if (x.yt > 0) x.yt = Math.max(0, x.yt - 0.1);
+    const alt = x.durum === 'hazir' ? (x.bekle > 0 ? '⏳ ' + Math.ceil(x.bekle) : '⬇ ' + tt('İNDİR')) : x.durum === 'yer' ? '👆 ' + tt('Sahaya dokun') : x.durum === 'saha' ? (x.yt > 0 ? '⚡ ' + Math.ceil(x.yt) : '⚡ ' + tt('YETENEK')) : tt('Düştü');
+    const a = e.querySelector('.sv-kh-alt'); if (a.textContent !== alt) a.textContent = alt;
+    e.querySelector('.sv-can u').style.width = Math.max(0, x.can) / x.max * 100 + '%'; e.querySelector('.sv-can small').textContent = Math.max(0, x.can);
+    e.classList.toggle('yorgun', (x.durum === 'hazir' && x.bekle > 0) || (x.durum === 'saha' && x.yt > 0));
+    e.classList.toggle('hazir-yt', x.durum === 'saha' && x.yt <= 0);
+  });
+}
 function svKahramanSec(j) {
   if (!SV || SV.bitti || (SV.gorev && !SV.gorev.bitti) || performance.now() < SV.t0) return;
-  const x = SV.kh[j];
-  if (x.can <= 0) { svMesaj(tt('{a} savaşamaz durumda.', { a: tt(x.h.ad) }), 'kotu'); Ses.cal('geri', { ses: 0.4 }); return; }
-  if (x.yorgun) { svMesaj(tt('{a} yorgun: bu tur başka bir kahraman seç.', { a: tt(x.h.ad) }), 'kotu'); Ses.cal('geri', { ses: 0.4 }); return; }
-  if (SV.k.binalar[SV.hedef].can <= 0) SV.hedef = svYeniHedef();
+  const x = SV.kh[j]; if (!x) return;
+  if (x.durum === 'olu') { svMesaj(tt('{a} savaşamaz durumda.', { a: tt(x.h.ad) }), 'kotu'); Ses.cal('geri', { ses: 0.4 }); return; }
+  if (x.durum === 'yer') return;
+  if ((x.durum === 'hazir' && x.bekle > 0) || (x.durum === 'saha' && x.yt > 0)) { svMesaj(tt('{a} biraz dinlensin, birazdan hazır.', { a: tt(x.h.ad) }), 'kotu'); Ses.cal('geri', { ses: 0.4 }); return; }
+  if (SV.yer) { const y = SV.yer; svIndir(y, ...svInisDuzelt(SV_N - 1, SV_N - 1)); }   // bekleyen kahraman otomatik iner
   const tip = SV_GOREV[x.id] || 'anlam', g = svGorevUret(tip);
   if (!g) { svMesaj(tt('Bu seviyede soru bulunamadı.'), 'kotu'); return; }
   if (g.s) { SV.son.push(g.s); if (SV.son.length > 12) SV.son.shift(); }
-  Object.assign(g, { x, sn: SV_GOREV_SN[g.tip], t0: performance.now(), bitti: false });
+  Object.assign(g, { x, sn: SV_GOREV_SN[g.tip], t0: performance.now(), bitti: false, amac: x.durum === 'saha' ? 'yt' : 'indir' });
   SV.gorev = g;
   Ses.cal('tik', { ses: 0.5 });
   svGorevCiz();
-  svCiz();
+  const b = $('#sv-gorev .sv-g-ust b'); if (b) b.insertAdjacentHTML('afterbegin', `<span class="sv-g-amac">${g.amac === 'yt' ? '⚡ ' + esc(tt(SV_YETENEK[x.id].ad)) : '⬇ ' + tt('İndirmek için')}</span> `);
+  svKartlarCiz();
 }
-function svYeniHedef() { const b = SV.k.binalar; let j = b.findIndex(x => x.can > 0 && x.vurus); if (j < 0) j = b.findIndex(x => x.can > 0); return Math.max(0, j); }
+function svGorevKapat() { const el = $('#sv-gorev'); if (el) { el.classList.remove('acik'); el.innerHTML = ''; } const al = $('#sv-alan'); if (al) al.classList.remove('gorevde'); }
+function svCevap(ok, neden) {
+  const g = SV && SV.gorev; if (!g || g.bitti) return;
+  g.bitti = true;
+  const x = g.x, gecen = (performance.now() - g.t0) / 1000, kritik = ok && gecen <= g.sn * SV_KRITIK;
+  if (ok) { SV.istat.dogru++; if (kritik) SV.istat.kritik++; } else SV.istat.yanlis++;
+  setTimeout(() => {
+    if (!SV || SV.bitti) return;
+    svGorevKapat();
+    if (!ok) {
+      try { Ses.cal('yanlis', { ses: 0.5 }); Yerel.titret('hata'); } catch (e) { }
+      if (g.amac === 'indir') x.bekle = 4; else x.yt = 7;
+      svMesaj((neden === 'sure' ? tt('Süre doldu! Iska. Doğrusu: {d}', { d: svDogruYaz(g) }) : tt('Iska! Doğrusu: {d}', { d: svDogruYaz(g) })), 'kotu');
+      svKartlarCiz(); return;
+    }
+    try { Ses.cal(kritik ? 'super' : 'pop', { ses: 0.6 }); Yerel.titret(kritik ? 'basari' : 'orta'); } catch (e) { }
+    if (g.amac === 'indir') {
+      x.durum = 'yer'; x.ofke = kritik; SV.yer = x;
+      svMesaj((kritik ? tt('KRİTİK!') + ' 🔥 ' : tt('Doğru!') + ' ') + tt('Şimdi sahaya dokun: {a} nereye insin?', { a: tt(x.h.ad) }), 'iyi');
+      clearTimeout(SV.yerT); SV.yerT = setTimeout(() => { if (SV && SV.yer === x) svIndir(x, ...svInisDuzelt(SV_N - 1, SV_N - 1)); }, 6000);
+      svKartlarCiz(); return;
+    }
+    if (x.durum === 'saha' && x.can > 0) svYetenek(x, kritik);
+    svKartlarCiz();
+  }, ok ? 350 : 1400);
+}
+function svYetenek(x, kritik) {
+  const Y = SV_YETENEK[x.id], e = x.e, F = SV.f, k = kritik ? 1.5 : 1, deger = khDeger(x.h, x.s);
+  x.yt = 9;
+  if (Y.sifa) {
+    SV.kh.forEach(o => { if (o.durum === 'saha' && o.can > 0) { const art = Math.round(deger * Y.sifa * k); o.can = Math.min(o.max, o.can + art); F.yazi.push({ x: o.e.x, y: o.e.y, z: 1, m: '+' + art, t: 1, renk: '#7dff9a' }); } });
+    svMesaj('💚 ' + tt(Y.ad) + '! ' + tt('Takım iyileşti.'), 'iyi'); return;
+  }
+  const h = (e.hedef && e.hedef.can > 0) ? e.hedef : svHedefBul(e); if (!h) return;
+  if (Y.hiz) { e.hiz = 6; e.x = h.x + (e.x > h.x ? 1 : -1) * (h.r + 0.3); e.y = h.y; for (let i = 0; i < 10; i++) F.fx.push({ x: e.x, y: e.y, z: 0.5, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, vz: Math.random() * 2, t: 0.5, renk: '#333', r: 3 }); }
+  const d = deger * Y.c * k;
+  if (Y.r) svAlanHasar(h.x, h.y, Y.r, d, '#ffd166'); else svHasar(h, d, '#ffd166');
+  for (let i = 0; i < 24; i++) F.fx.push({ x: h.x, y: h.y, z: 2.5, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6, vz: -1 - Math.random() * 2, t: 0.7, renk: x.id === 'kahin' ? '#c77dff' : x.id === 'ejderha' ? '#ff6b2b' : '#ffd23f', r: 3 });
+  F.sarsinti = 0.3;
+  svMesaj('⚡ ' + tt(Y.ad) + '! ' + (kritik ? tt('KRİTİK!') : ''), 'iyi');
+}
+window.addEventListener('resize', () => { if (SV && ekran === 'savas') { svBoyutla(); } });
+try {
+  Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), {
+    'Bir kahramana dokun, görevini yap ve sahaya indir!': 'Tap a hero, do their task and drop them on the field!',
+    'Bir kahramana dokun, görevini doğru yap ve sahaya indir. Büyük vuruşlar için de görev yap!': 'Tap a hero, get their task right and drop them on the field. Do tasks for big hits too!',
+    '{a} sahada!': '{a} is on the field!', 'Öfkeli!': 'Enraged!', 'Yıldız kazandın!': 'You earned a star!', 'İNDİR': 'DROP', 'Sahaya dokun': 'Tap the field', 'YETENEK': 'POWER', 'Düştü': 'Down',
+    '{a} biraz dinlensin, birazdan hazır.': '{a} needs a short rest.', 'İndirmek için': 'To drop', 'Doğru!': 'Correct!', 'Şimdi sahaya dokun: {a} nereye insin?': 'Now tap the field: where should {a} land?', 'Takım iyileşti.': 'The team is healed.',
+    'Ok Yağmuru': 'Arrow Rain', 'Dev Balta': 'Giant Axe', 'Kalkan Duası': 'Shield Prayer', 'Gölge Saldırısı': 'Shadow Strike', 'Meteor': 'Meteor', 'Ateş Fırtınası': 'Fire Storm',
+    'Kahramana dokun, görevini doğru yap ve sahaya indir; sonra kendi yürür ve saldırır. ⚡ Büyük vuruşlar için de görev yap. Kuleler kahramanlarına ateş eder!': 'Tap a hero, get their task right and drop them; then they walk and attack on their own. ⚡ Do tasks for big hits too. Towers shoot your heroes!',
+  });
+} catch (e) { }
+
+function svKalan() { return SV ? Math.max(0, Math.min(SV.sure, SV.sure - (performance.now() - SV.t0) / 1000)) : 0; }
+
+/* ---------------- ekran ---------------- */
+function svMesaj(m, cls) { const e = $('#sv-mesaj'); if (e) { e.textContent = m; e.className = 'sv-mesaj ' + (cls || ''); } }
 const SV_GOREV_BAS = { anlam: 'Bu kelimenin Türkçesi ne?', diz: 'İngilizce cümleyi kur: kelimelere sırayla dokun', dinle: 'Dinle ve cümleyi kur: kelimelere sırayla dokun', bosluk: 'Boşluğa hangi kelime gelir?', cevir: 'Türkçesine uyan doğru İngilizce cümle hangisi?', hata: 'Cümledeki hatalı kelimeye dokun' };
 function svGorevCiz() {
   const g = SV.gorev, el = $('#sv-gorev'); if (!el) return;
@@ -16798,63 +17155,10 @@ function svSayi(el, m, cls) {
   if (!el) return; const s = document.createElement('span'); s.className = 'sv-sayi ' + (cls || ''); s.textContent = m; el.appendChild(s);
   setTimeout(() => s.remove(), 1100);
 }
-function svCevap(ok, neden) {
-  const g = SV && SV.gorev; if (!g || g.bitti) return;
-  g.bitti = true;
-  const x = g.x, h = x.h, gecen = (performance.now() - g.t0) / 1000, kritik = ok && gecen <= g.sn * SV_KRITIK;
-  const deger = Math.round(khDeger(h, x.s) * (kritik ? 1.5 : 1));
-  if (ok) { SV.istat.dogru++; if (kritik) SV.istat.kritik++; } else SV.istat.yanlis++;
-  SV.kh.forEach(k => { if (k !== x) k.yorgun = 0; });
-  x.yorgun = ok ? 0 : 1;
-  if (SV.kh.every(k => k.can <= 0 || k.yorgun)) SV.kh.forEach(k => { k.yorgun = 0; });
-  const vur = [];   // [bina index, hasar]
-  if (ok) {
-    if (h.id === 'sovalye') SV.kh.forEach(k => { if (k.can > 0) k.can = Math.min(k.max, k.can + deger); });
-    else if (h.id === 'kahin') SV.k.binalar.forEach((b, j) => { if (b.can > 0) vur.push([j, deger]); });
-    else { let j = SV.k.binalar[SV.hedef].can > 0 ? SV.hedef : svYeniHedef(); for (let n = 0; n < (h.x || 1); n++) vur.push([j, deger]); }
-  }
-  const kuleler = SV.k.binalar.filter(b => b.can > 0 && b.vurus);
-  setTimeout(() => {
-    if (!SV) return;
-    const el = $('#sv-gorev'); if (el) { el.classList.remove('acik'); el.innerHTML = ''; }
-    const al = $('#sv-alan'); if (al) al.classList.remove('gorevde');
-    svCiz();
-    const binaEl = j => $(`#sv-binalar .sv-bina[data-j="${j}"]`);
-    if (ok) {
-      try { Ses.cal(kritik ? 'super' : 'darbe', { ses: 0.6 }); Yerel.titret(kritik ? 'basari' : 'orta'); } catch (e) { }
-      if (h.id === 'sovalye') { svMesaj(tt('{a} takımını {n} can iyileştirdi!', { a: tt(h.ad), n: deger }) + (kritik ? ' ' + tt('KRİTİK!') : ''), 'iyi'); svTum('#sv-takim .sv-kh').forEach((e, j) => { if (SV.kh[j].can > 0) svSayi(e, '+' + deger, 'iyi'); }); }
-      else {
-        vur.forEach(([j, d], n) => setTimeout(() => { if (!SV) return; const b = SV.k.binalar[j]; if (b.can <= 0) return; b.can = Math.max(0, b.can - d); const be = binaEl(j); svSayi(be, '-' + d, kritik ? 'kritik' : ''); if (be) { be.classList.remove('vuruldu'); void be.offsetWidth; be.classList.add('vuruldu'); } if (b.can <= 0) { try { Ses.cal('patlama', { ses: 0.5 }); } catch (e) { } } svCizSonra(); }, n * 280));
-        svMesaj((kritik ? tt('KRİTİK VURUŞ!') + ' ' : tt('Vuruş!') + ' ') + tt('{a}: {n} hasar', { a: tt(h.ad), n: deger * vur.length }), 'iyi');
-      }
-    } else {
-      try { Ses.cal('yanlis', { ses: 0.5 }); Yerel.titret('hata'); } catch (e) { }
-      svMesaj(neden === 'sure' ? tt('Süre doldu! Iska. Doğrusu: {d}', { d: svDogruYaz(g) }) : tt('Iska! Doğrusu: {d}', { d: svDogruYaz(g) }), 'kotu');
-    }
-    // kuleler saldıran kahramana ateş eder (ıskada daha sert)
-    const atis = kuleler.reduce((t, b) => t + b.vurus, 0), hasar = Math.round(atis * (ok ? 1 : 1.5));
-    if (hasar > 0 && x.can > 0) setTimeout(() => {
-      if (!SV) return; x.can = Math.max(0, x.can - hasar);
-      const ke = svTum('#sv-takim .sv-kh')[SV.kh.indexOf(x)]; svSayi(ke, '-' + hasar, 'kotu'); if (ke) { ke.classList.remove('vuruldu'); void ke.offsetWidth; ke.classList.add('vuruldu'); }
-      try { Ses.cal('kes', { ses: 0.35 }); } catch (e) { }
-      if (x.can <= 0) svMesaj(tt('{a} yere düştü!', { a: tt(h.ad) }), 'kotu');
-      svCizSonra();
-    }, ok && vur.length ? vur.length * 280 + 350 : 500);
-    setTimeout(() => { if (SV && !SV.bitti) svSonKontrol(); }, (ok && vur.length ? vur.length * 280 : 0) + 1000);
-  }, ok ? 450 : 1500);
-}
 function svDogruYaz(g) { return g.tip === 'anlam' ? g.dogru : g.tip === 'diz' || g.tip === 'dinle' ? svCumleYaz(g.s, g.ws) : g.tip === 'hata' ? g.dogru : g.dogru; }
 const svTum = s => Array.from(document.querySelectorAll(s));
 let svCizT = 0;
 function svCizSonra() { clearTimeout(svCizT); svCizT = setTimeout(() => { if (SV && ekran === 'savas' && !(SV.gorev && !SV.gorev.bitti)) svCiz(); else if (SV && ekran === 'savas') { const p = svYuzde(), y = svYildiz(); const e = $('#sv-yuzde'); if (e) { e.textContent = p + '%'; $('#sv-yuzde-bar').style.width = p + '%'; } } }, 380); }
-function svSonKontrol() {
-  if (!SV || SV.bitti) return;
-  if (SV.k.binalar.every(b => b.can <= 0)) { svBitir('yikildi'); return; }
-  if (SV.kh.every(k => k.can <= 0)) { svBitir('takim'); return; }
-  if (svKalan() <= 0) { svBitir('sure'); return; }
-  if (SV.k.binalar[SV.hedef].can <= 0) { SV.hedef = svYeniHedef(); svCiz(); }
-  if (SV.online) svOnlineGonder(false);
-}
 function svCikSor() {
   if (!SV || SV.bitti) { if (SVON) { svOnlineKapat(); odadanCik(); } svHazirAc(); return; }
   if (SV.gorev && !SV.gorev.bitti) return;
@@ -16929,7 +17233,7 @@ function svHazirAc(no, donus) {
     <div class="bolum">${tt('Soruların seviyesi')}</div>
     <div class="lvl-karolar" id="svh-lvl">${SEVIYELER.map(l => `<button data-l="${l}" class="${l === lvl ? 'secili' : ''}${seviyeHak(l) ? '' : ' kilitli'}" style="--r:${LVL_RENK[l]}">${seviyeHak(l) ? l : '🔒'}</button>`).join('')}</div>
     <button class="big" id="svh-basla"${svSeciliTakim.length ? '' : ' disabled'}>⚔️ ${tt('SALDIR!')}</button>
-    <p class="aciklama kucuk" style="text-align:center">${tt('Kuleler saldıran kahramana ateş eder. Yanlış cevapta daha sert vurur ve kahramanın bir tur yorulur.')}</p>
+    <p class="aciklama kucuk" style="text-align:center">${tt('Kahramana dokun, görevini doğru yap ve sahaya indir; sonra kendi yürür ve saldırır. ⚡ Büyük vuruşlar için de görev yap. Kuleler kahramanlarına ateş eder!')}</p>
     <div class="svh-oda"><b>👥 ${tt('ARKADAŞINLA CANLI SAVAŞ')}</b><small>${tt('İkiniz aynı anda birbirinizin kalesine saldırırsınız. Kaleni geliştir, savunman güçlensin!')}</small>
       <button class="sec" id="svh-oda-kur">🔑 ${tt('ODA KUR')}</button>
       <div class="oda-katil"><input id="svh-kod" inputmode="numeric" maxlength="4" placeholder="${tt('Kod')}" autocomplete="off"><button class="sec" id="svh-katil">${tt('KATIL')}</button></div></div>`, '', 'savasHazir');
