@@ -9,7 +9,8 @@
 <meta name="theme-color" content="#0a0e13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="oyun-surum" content="7 (figürlerle canlı dövüş)">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="oyun-surum" content="7.1 (figürlerle canlı dövüş)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -310,6 +311,7 @@ img{display:block;max-width:100%}
 .sub b{color:var(--ink)}
 
 
+.ver{margin:6px 0 0;font-size:11px;color:var(--dim);opacity:.7;text-align:center}
 /* koreografi */
 .ghost{position:absolute;pointer-events:none;z-index:3;border-radius:18px;background:center/cover no-repeat;opacity:.5;mix-blend-mode:screen;filter:drop-shadow(0 0 10px var(--gc)) saturate(1.4);box-shadow:0 0 0 3px var(--gc);animation:gho .42s forwards ease-out}
 @keyframes gho{to{opacity:0;transform:scale(.96)}}
@@ -572,6 +574,7 @@ img{display:block;max-width:100%}
     <button class="btn sec" data-act="help">Nasıl oynanır</button>
   </div>
   <p class="stats" id="menuStats"></p>
+  <p class="ver" id="verTxt"></p>
 </section>
 
 <!-- karakter seçimi -->
@@ -1899,11 +1902,21 @@ paintIcons();renderMenuStats();buildHelp();
 // gömülü görseller: arena arka planı ve menü kartları
 document.documentElement.style.setProperty('--arena',`url(${IMG.arena})`);
 document.querySelectorAll('img[data-img]').forEach(i=>i.src=IMG[i.dataset.img]);
-// yayın sürümü değişince menüdeyken kendini yenile (yalnızca GitHub Pages'te)
+$('#verTxt').textContent='Sürüm '+document.querySelector('meta[name="oyun-surum"]').content;
+// yayın sürümü: açılışta ve sekmeye dönünce kontrol et; eskiyse önbelleği atlayan adrese geç (yalnızca GitHub Pages'te)
 if(/github\.io$/.test(location.hostname)){
   const cur=document.querySelector('meta[name="oyun-surum"]').content;
-  const check=()=>{if(!$('#menu').classList.contains('on'))return;
-    fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/name="oyun-surum" content="([^"]*)"/);if(m&&m[1]!==cur)location.reload()}).catch(()=>{})};
+  const check=(force)=>{if(!force&&!$('#menu').classList.contains('on'))return;
+    fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
+      const m=t.match(/name="oyun-surum" content="([^"]*)"/);
+      if(!m||m[1]===cur)return;
+      let tried='';try{tried=sessionStorage.getItem('sst-yenile')||''}catch(e){}
+      if(tried===m[1])return;
+      try{sessionStorage.setItem('sst-yenile',m[1])}catch(e){}
+      const q=new URLSearchParams(location.search);q.set('s',Date.now().toString(36));
+      location.replace(location.pathname+'?'+q.toString()+location.hash);
+    }).catch(()=>{})};
+  if(!new URLSearchParams(location.search).has('room'))check(true);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 }
 // test kancası (yalnızca ?kt ile): koreografiyi tek tek denemek için
