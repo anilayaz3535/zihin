@@ -1,6 +1,6 @@
 # Bulut Fabrikası
 
-Birleştirme ve boşta kazanma (merge + idle) oyunu. Bulutların üstünde sevimli hayvanlar yaşar. Aynı iki hayvanı sürükleyip üst üste bırakınca yeni bir hayvan çıkar (Civciv → Fare → Hamster → … → Ejderha, 20 hayvan). Hayvanlar saniyede altın yağdırır, altınla yeni hayvan alınır, her yeni hayvan kasabayı büyütür. Oyun kapalıyken de kazanç birikir (en çok 3 saat).
+Birleştirme ve boşta kazanma (merge + idle) oyunu. Aynı iki hayvanı sürükleyip üst üste bırakınca yeni bir hayvan çıkar (Civciv → Fare → Hamster → … → Ejderha, 20 hayvan). Hayvanlar saniyede altın yağdırır, altınla yeni hayvan alınır, her yeni hayvan kasabayı büyütür. Oyun kapalıyken de kazanç birikir (en çok 3 saat).
 
 Aç: https://anilayaz3535.github.io/zihin/bulut-fabrikasi/
 
