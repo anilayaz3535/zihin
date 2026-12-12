@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0a0e13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="oyun-surum" content="5 (yeni arena arayüzü)">
+<meta name="oyun-surum" content="6 (savaş koreografisi)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -309,6 +309,34 @@ img{display:block;max-width:100%}
 .pw.one{grid-template-columns:minmax(0,1fr)}
 .sub b{color:var(--ink)}
 
+
+/* koreografi */
+.ghost{position:absolute;pointer-events:none;z-index:3;border-radius:18px;background:center/cover no-repeat;opacity:.5;mix-blend-mode:screen;filter:drop-shadow(0 0 10px var(--gc)) saturate(1.4);box-shadow:0 0 0 3px var(--gc);animation:gho .42s forwards ease-out}
+@keyframes gho{to{opacity:0;transform:scale(.96)}}
+.cflash{position:absolute;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 45%,#fff,rgba(255,244,214,.85) 35%,rgba(255,210,110,.25) 70%,transparent)}
+.cflash.go{animation:cfl .55s ease-out}
+@keyframes cfl{8%{opacity:1}100%{opacity:0}}
+.slines{width:calc(var(--fw)*2.6);aspect-ratio:1;z-index:5}
+.slines svg{width:100%;height:100%;overflow:visible}
+.slines line{stroke:#fff;stroke-width:2.6;stroke-linecap:round;filter:drop-shadow(0 0 4px #ffd36b);animation:lnz .5s forwards ease-out}
+@keyframes lnz{0%{opacity:1;stroke-dasharray:0 200}30%{opacity:1;stroke-dasharray:60 200}100%{opacity:0;stroke-dasharray:60 200;stroke-dashoffset:-50}}
+.crit{position:absolute;transform:translate(-50%,-50%);z-index:7;pointer-events:none;text-align:center;font:700 clamp(28px,7vw,64px)/.95 var(--fh,var(--fd));letter-spacing:.03em;color:#ffe066;-webkit-text-stroke:2px rgba(40,16,0,.85);text-shadow:0 0 22px #ffb02e,0 4px 0 rgba(0,0,0,.6);animation:crt 1.25s forwards}
+.crit small{display:block;font:700 clamp(11px,2.2vw,18px)/1.2 var(--fh,var(--fd));letter-spacing:.06em;color:#fff;-webkit-text-stroke:0;text-transform:uppercase}
+@keyframes crt{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4) rotate(-8deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(.92) rotate(-4deg)}24%{transform:translate(-50%,-50%) scale(1.05) rotate(-4deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(1) rotate(-4deg)}}
+.ptag{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);z-index:6;white-space:nowrap;pointer-events:none;font:700 clamp(10px,1.6vw,14px)/1 var(--fh,var(--fd));letter-spacing:.06em;text-transform:uppercase;padding:5px 10px;border-radius:6px;color:var(--tc);background:rgba(8,10,14,.88);border:1.5px solid var(--tc);box-shadow:0 0 14px color-mix(in srgb,var(--tc) 50%,transparent);animation:ptg 1.7s forwards}
+@keyframes ptg{0%{opacity:0;transform:translate(-50%,-60%) scale(.5)}12%{opacity:1;transform:translate(-50%,-100%) scale(1.08)}20%{transform:translate(-50%,-100%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-150%)}}
+.slash.x path{stroke:#fff;stroke-width:7;filter:drop-shadow(0 0 6px var(--sl,#ff3b3b)) drop-shadow(0 0 16px var(--sl,#ff3b3b));animation:sl .18s .12s forwards ease-out,slf .4s .55s forwards}
+.slash.x path:nth-child(2){animation-delay:.2s,.55s}
+.chains{width:calc(var(--fw)*1.15);aspect-ratio:1;z-index:5}
+.chains svg{width:100%;height:100%;overflow:visible}
+.chains path{fill:none;stroke:#c9a8ff;stroke-width:5;stroke-dasharray:6 4;stroke-linecap:round;filter:drop-shadow(0 0 6px #8a5cff) drop-shadow(0 0 12px #5a2fd1);opacity:0;animation:chn 1.45s forwards}
+.chains path:nth-child(2){animation-delay:.06s}.chains path:nth-child(3){animation-delay:.12s}.chains path:nth-child(4){animation-delay:.18s}
+@keyframes chn{0%{opacity:0;transform:scale(1.5)}18%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+.chains path{transform-origin:50% 50%}
+.smoke{width:calc(var(--fw)*1.1);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--bc) 80%,#000),color-mix(in srgb,var(--bc) 40%,transparent) 45%,transparent 70%);animation:smk .65s forwards ease-out;z-index:5}
+@keyframes smk{0%{opacity:.95;transform:translate(-50%,-50%) scale(.4)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
+.fighter.shell .port{animation:shl .9s ease-out}
+@keyframes shl{30%{box-shadow:0 0 0 3px #ffe08a,0 0 40px #ffc24a,0 0 80px rgba(255,194,74,.6)}}
 /* savaş efektleri */
 .fx{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:none;z-index:4}
 .slash{width:calc(var(--fw)*1.1);aspect-ratio:1}
@@ -582,7 +610,7 @@ img{display:block;max-width:100%}
     <div class="fighter e" id="fE"></div>
     <div class="center" id="center"><div class="vs">VS</div></div>
     <div class="call"><div class="word" id="word"></div><div class="verdict" id="verdict"></div></div>
-    <div class="flash" id="flash"></div>
+    <div class="flash" id="flash"></div><div class="cflash" id="cflash"></div>
   </div>
   <div class="dock">
     <div class="caprow">
@@ -1186,8 +1214,144 @@ async function play(){
   S.mode='res';showRoundResult(r,pm,em,pk,ek,before,realHeal);
   S.busy=false;
 }
+/* ================= koreografi ================= */
+// Hamle koreografisi: hazırlanma → taşarak oturan atılma → darbe donması → yaylı geri çekilme
+const EZ={
+  out:'cubic-bezier(.22,1,.36,1)',in:'cubic-bezier(.55,0,1,.45)',inOut:'cubic-bezier(.65,0,.35,1)',
+  back:'cubic-bezier(.34,1.56,.64,1)',snap:'cubic-bezier(.5,0,.75,0)'
+};
+const portOf=s=>$(s==='p'?'#fP':'#fE').querySelector('.port');
+const dirOf=s=>s==='p'?1:-1;
+function gapPx(){
+  const a=portOf('p').getBoundingClientRect(),b=portOf('e').getBoundingClientRect();
+  return Math.max(0,(b.left+b.width/2)-(a.left+a.width/2));
+}
+function wa(el,kf,o){
+  if(!el||!el.animate)return Promise.resolve();
+  const a=el.animate(kf,Object.assign({fill:'forwards'},o));
+  (el._anims||(el._anims=[])).push(a);
+  return a.finished.catch(()=>{});
+}
+function clearChoreo(){
+  ['p','e'].forEach(s=>{
+    const p=portOf(s),f=p&&p.parentElement;
+    if(p&&p._anims){p._anims.forEach(a=>{try{a.cancel()}catch(e){}});p._anims=[]}
+    if(f)f.style.zIndex='';
+  });
+  const st=$('#stage');if(st._zoom){try{st._zoom.cancel()}catch(e){}st._zoom=null}
+}
+const curT=s=>{const p=portOf(s);return p._t||'none'};
+function setT(s,t){portOf(s)._t=t}
+// gölge izleri: atılma sırasında karakterin solan kopyaları
+function ghostTrail(s,ms,col){
+  if(REDUCED)return;
+  const st=$('#stage'),sr=st.getBoundingClientRect(),p=portOf(s),img=p.querySelector('img');
+  const t0=performance.now();
+  (function tick(){
+    const r=p.getBoundingClientRect();
+    const g=document.createElement('div');g.className='ghost';
+    g.style.cssText=`left:${r.left-sr.left}px;top:${r.top-sr.top}px;width:${r.width}px;height:${r.height}px;--gc:${col}`;
+    g.style.backgroundImage=`url("${img.src}")`;
+    st.appendChild(g);setTimeout(()=>g.remove(),420);
+    if(performance.now()-t0<ms)setTimeout(tick,45);
+  })();
+}
+// ileri atılma: hedefin önüne kadar
+async function lunge(s,dist,o={}){
+  const d=dirOf(s),p=portOf(s),f=p.parentElement;
+  f.style.zIndex=4;
+  const D=d*dist;
+  const prep=o.prep??0.1;
+  await wa(p,[
+    {transform:'none',offset:0},
+    {transform:`translateX(${-d*p.offsetWidth*prep}px) scale(1.07,.93) rotate(${-d*4}deg)`,offset:.38,easing:EZ.in},
+    {transform:`translateX(${D*1.05}px) translateY(${-p.offsetWidth*(o.hop??.06)}px) scale(.93,1.07) rotate(${d*7}deg)`,offset:.82,easing:EZ.out},
+    {transform:`translateX(${D}px) scale(1.03,.97) rotate(${d*3}deg)`,offset:1}
+  ],{duration:o.ms??420});
+  setT(s,`translateX(${D}px) scale(1.03,.97) rotate(${d*3}deg)`);
+}
+// geri çekilme: yay çizerek eski yerine, inişte esneme
+async function retreat(s,o={}){
+  const d=dirOf(s),p=portOf(s),f=p.parentElement,from=curT(s);
+  const m=/translateX\((-?[\d.]+)px\)/.exec(from),x=m?+m[1]:0,h=p.offsetWidth*(o.hop??.16);
+  await wa(p,[
+    {transform:from,offset:0},
+    {transform:`translateX(${x*.55}px) translateY(${-h}px) rotate(${-d*6}deg)`,offset:.5,easing:EZ.inOut},
+    {transform:`translateX(${x*.04}px) translateY(0) scale(1.08,.9)`,offset:.84,easing:EZ.in},
+    {transform:'none',offset:1,easing:EZ.back}
+  ],{duration:o.ms??520,easing:'linear'});
+  setT(s,'none');f.style.zIndex='';
+}
+// darbe alan: parlama + geri itilme + yaylanarak toparlanma
+function knock(s,power=1){
+  const d=-dirOf(s),p=portOf(s),w=p.offsetWidth,from=curT(s);
+  const k=w*.16*power;
+  wa(p,[
+    {transform:from,filter:'brightness(1)'},
+    {transform:`translateX(${d*k}px) rotate(${d*7*power}deg) scale(.94,1.04)`,filter:'brightness(3.2) saturate(.2)',offset:.12,easing:EZ.out},
+    {transform:`translateX(${d*k*.85}px) rotate(${d*5*power}deg)`,filter:'brightness(1.6) sepia(1) hue-rotate(-50deg) saturate(4)',offset:.3},
+    {transform:`translateX(${-d*k*.18}px) rotate(${-d*2}deg)`,filter:'brightness(1)',offset:.62,easing:EZ.inOut},
+    {transform:'none',filter:'brightness(1)',offset:1,easing:EZ.back}
+  ],{duration:620});
+  setT(s,'none');
+}
+// vuruş donması: tüm hareketler bir an durur
+async function hitStop(ms){
+  if(REDUCED)return;
+  const all=[...portOf('p')._anims||[],...portOf('e')._anims||[]].filter(a=>a.playState==='running');
+  all.forEach(a=>a.pause());
+  await new Promise(r=>setTimeout(r,ms));
+  all.forEach(a=>{try{a.play()}catch(e){}});
+}
+function zoomPunch(s,z=1.06){
+  if(REDUCED)return;
+  const st=$('#stage'),sr=st.getBoundingClientRect(),r=portOf(s).getBoundingClientRect();
+  st.style.transformOrigin=`${r.left-sr.left+r.width/2}px ${r.top-sr.top+r.height/2}px`;
+  if(st._zoom)try{st._zoom.cancel()}catch(e){}
+  st._zoom=st.animate([{scale:String(z)},{scale:'1'}],{duration:520,easing:EZ.out});
+}
+function critFx(s,txt,sub){
+  const st=$('#stage');
+  const fl=$('#cflash');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');
+  const ln=fxAt('slines',s,'<svg viewBox="-100 -100 200 200">'+Array.from({length:22},(_,i)=>{const a=i/22*Math.PI*2+(i%2)*.12,r0=34+(i%3)*6,r1=96;return `<line x1="${(Math.cos(a)*r0).toFixed(1)}" y1="${(Math.sin(a)*r0).toFixed(1)}" x2="${(Math.cos(a)*r1).toFixed(1)}" y2="${(Math.sin(a)*r1).toFixed(1)}"/>`}).join('')+'</svg>',520);
+  void ln;
+  const c=document.createElement('div');c.className='crit';c.innerHTML=`${txt}<small>${sub}</small>`;
+  const r=portOf(s).getBoundingClientRect(),sr=st.getBoundingClientRect();
+  c.style.left=(r.left-sr.left+r.width/2)+'px';c.style.top=(r.top-sr.top+r.height*.2)+'px';
+  st.appendChild(c);setTimeout(()=>c.remove(),1300);
+  zoomPunch(s,1.08);
+}
+function tag(s,txt,col){
+  const p=portOf(s),el=document.createElement('div');
+  el.className='ptag';el.style.setProperty('--tc',col);el.textContent=txt;
+  p.appendChild(el);setTimeout(()=>el.remove(),1700);
+}
+function sparksAt(s,c,n,yf=.5){
+  const st=$('#stage'),rc=portOf(s).getBoundingClientRect(),sr=st.getBoundingClientRect();
+  sparks(rc.left-sr.left+rc.width/2,rc.top-sr.top+rc.height*yf,c,n);
+}
+function fxChains(s){
+  return fxAt('chains',s,'<svg viewBox="0 0 100 100"><path d="M-6 30Q50 46 106 22"/><path d="M-6 74Q50 56 106 80"/><path d="M20 -6Q34 50 16 106"/><path d="M80 -6Q66 50 84 106"/></svg>',1500);
+}
+function fxSmoke(s,col){
+  const el=fxAt('smoke',s,'',700);el.style.setProperty('--bc',col);return el;
+}
+function fxX(s,col){
+  return fxAt('slash x',s,'<svg viewBox="0 0 100 100"><path d="M12 14Q50 44 88 88"/><path d="M88 12Q52 46 14 90"/></svg>',900).style.setProperty('--sl',col);
+}
+async function teleport(s,toX){
+  const p=portOf(s);
+  fxSmoke(s,'#5a3d99');
+  await wa(p,[{opacity:1,transform:curT(s)},{opacity:0,transform:curT(s)+' scale(.85)'}],{duration:110,easing:EZ.in});
+  const t=`translateX(${toX}px)`;
+  setT(s,t);
+  await wa(p,[{opacity:0,transform:t+' scale(.85)'},{opacity:1,transform:t}],{duration:130,easing:EZ.out});
+  fxSmoke(s,'#9b6dff');
+}
+
 async function impact(r,pm,em){
-  const st=$('#stage'),fP=$('#fP'),fE=$('#fE'),v=$('#verdict'),F={p:fP,e:fE},M={p:pm,e:em};
+  const st=$('#stage'),fP=$('#fP'),fE=$('#fE'),v=$('#verdict'),F={p:fP,e:fE},M={p:pm,e:em},C={p:S.pc,e:S.ec};
+  clearChoreo();
   let txt='',col='#f3b649';
   if(r.win==='tie'){
     if(pm==='A'){txt='Kılıçlar çarpıştı!';col=MV.A.c}
@@ -1198,48 +1362,131 @@ async function impact(r,pm,em){
     txt=wm==='A'?'Savunma kırıldı!':wm==='D'?'Tuzak bozuldu!':'Tuzak tuttu!';
     col=MV[wm].c;
   }
-  v.textContent=txt;v.style.setProperty('--wc',col);v.classList.add('on');
-  if(r.koz){$('#flash').classList.remove('go');void $('#flash').offsetWidth;$('#flash').classList.add('go');SFX.koz();fxShock(r.koz);await sleep(320)}
+  const showVerdict=()=>{v.textContent=txt;v.style.setProperty('--wc',col);v.classList.add('on')};
+  const gap=gapPx(),pw=portOf('p').offsetWidth;
+
   if(r.win==='tie'){
+    showVerdict();
     if(pm==='A'){
-      fP.classList.add('lunge-p');fE.classList.add('lunge-e');
-      await sleep(200);SFX.clang();SFX.hit();shake();buzz(40);
-      sparks(st.clientWidth/2,st.clientHeight*.45,'#ffd36b',18);
+      // iki taraf ortada çarpışır, birbirini iter
+      const meet=Math.max(0,gap/2-pw*.42);
+      ghostTrail('p',300,CH[S.pc].c);ghostTrail('e',300,CH[S.ec].c);
+      await Promise.all([lunge('p',meet,{ms:380}),lunge('e',meet,{ms:380})]);
+      SFX.clang();SFX.hit();shake();buzz(40);
+      sparks(st.clientWidth/2,portOf('p').getBoundingClientRect().top-st.getBoundingClientRect().top+pw*.45,'#ffd36b',24);
       fxSlash('p');fxSlash('e');
+      await hitStop(90);
+      knock('p',.8);knock('e',.8);
       hitFx('p',20);hitFx('e',20);
+      await sleep(560);
     }else if(pm==='D'){
+      ['p','e'].forEach(s=>wa(portOf(s),[{transform:'none'},{transform:`translateX(${dirOf(s)*pw*.08}px) scale(1.04)`,offset:.4,easing:EZ.out},{transform:'none',easing:EZ.back}],{duration:600}));
       fxShield('p');fxShield('e');SFX.clang();
-      await sleep(300);setPick('p',pm,false,'lose');setPick('e',em,false,'lose');
+      await sleep(420);setPick('p',pm,false,'lose');setPick('e',em,false,'lose');
     }else{
       fxRune('p',true);fxRune('e',true);SFX.whiff();
-      await sleep(300);setPick('p',pm,false,'lose');setPick('e',em,false,'lose');
+      ['p','e'].forEach(s=>wa(portOf(s),[{transform:'none'},{transform:`translateX(${-dirOf(s)*pw*.05}px) rotate(${-dirOf(s)*3}deg)`,offset:.5},{transform:'none'}],{duration:700,easing:EZ.inOut}));
+      await sleep(420);setPick('p',pm,false,'lose');setPick('e',em,false,'lose');
     }
-  }else{
-    const w=r.win,l=w==='p'?'e':'p',wm=M[w];
-    setPick(l,M[l],false,'lose');
-    if(wm==='A'){
-      // saldırı: atılma ve pençe darbesi
-      F[w].classList.add(w==='p'?'lunge-p':'lunge-e');
-      await sleep(200);SFX.hit();fxSlash(l);fxBurst(l,MV.A.c);
-    }else if(wm==='D'){
-      // savunma: enerji kalkanı, sonra tuzağı bozan dalga
-      fxShield(w);SFX.clang();
-      await sleep(280);fxOrb(w,l,MV.D.c);await sleep(330);
-      SFX.hit();fxWave(l,'#8fdcff');fxBurst(l,MV.D.c);
-    }else{
-      // tuzak: saldıran rakip kaideye atılır, yerden rün kapanı parlar ve geri teper
-      F[l].classList.add(l==='p'?'lunge-p':'lunge-e');
-      await sleep(170);fxRune(l);SFX.snap();await sleep(170);
-      SFX.hit();fxBurst(l,'#ffb347');fxWave(l,'#c08bff');
-    }
-    shake();buzz(r.koz?[60,40,80]:50);
-    const rc=F[l].getBoundingClientRect(),sr=st.getBoundingClientRect();
-    sparks(rc.left-sr.left+rc.width/2,rc.top-sr.top+rc.height*.5,r.koz?'#ffd36b':MV[wm].c,r.koz?26:16);
-    hitFx(l,w==='p'?r.dE:r.dP,r.koz);
+    await sleep(120);
+    clearChoreo();
+    return;
   }
-  await sleep(450);
-  fP.classList.remove('lunge-p','hit');fE.classList.remove('lunge-e','hit');
+
+  const w=r.win,l=w==='p'?'e':'p',wm=M[w],dw=dirOf(w),dmg=w==='p'?r.dE:r.dP;
+  const kozHit=!!r.koz;
+  setPick(l,M[l],false,'lose');
+  if(kozHit){SFX.koz();fxShock(w);tag(w,'Özel Koz',  '#ffd36b');await sleep(380)}
+
+  if(wm==='A'){
+    // SALDIR: hazırlan → atıl → pençe → geri çekil
+    const kp=r.bonus==='kp';
+    ghostTrail(w,330,kp?'#ff4a2a':CH[C[w]].c);
+    await lunge(w,gap-pw*.78,{ms:kp?440:400,prep:kp?.14:.1});
+    SFX.hit();
+    fxSlash(l);if(kp)fxX(l,'#ff3b3b');
+    fxBurst(l,MV.A.c);
+    showVerdict();
+    if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');else if(kp)zoomPunch(l,1.035);
+    shake();buzz(kozHit?[60,40,80]:50);
+    sparksAt(l,kozHit?'#ffd36b':MV.A.c,kozHit?28:18);
+    await hitStop(kozHit?170:kp?110:70);
+    knock(l,kozHit?1.35:kp?1.15:1);
+    hitFx(l,dmg,kozHit);
+    if(kp)tag(w,'Yırtıcı Pençe +10','#ff6a4d');
+    await sleep(260);
+    await retreat(w);
+  }else if(wm==='D'){
+    // SAVUN: kalkan açılır, tuzağa basan rakip sekip geri savrulur, enerji dalgası vurur
+    const dk=r.bonus==='dk';
+    // tuzakçı önce kapanını kurmak için öne sokulur
+    const lp=lunge(l,gap*.18,{ms:360,prep:.06,hop:.02});
+    fxShield(w);SFX.clang();
+    wa(portOf(w),[{transform:'none'},{transform:`scale(1.06,.95) translateY(${pw*.02}px)`,offset:.35,easing:EZ.out},{transform:'none',easing:EZ.back}],{duration:520});
+    if(dk){F[w].classList.remove('shell');void F[w].offsetWidth;F[w].classList.add('shell');tag(w,'Kaya Kabuk','#8fd18a')}
+    await lp;
+    await sleep(120);
+    fxOrb(w,l,MV.D.c);
+    await sleep(330);
+    SFX.hit();fxWave(l,'#8fdcff');fxBurst(l,MV.D.c);
+    showVerdict();
+    if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');
+    shake();buzz(kozHit?[60,40,80]:50);
+    sparksAt(l,kozHit?'#ffd36b':MV.D.c,kozHit?26:16);
+    await hitStop(kozHit?170:80);
+    // savrulma: tuzakçı kendi kaidesine geri fırlar
+    const from=curT(l),d=dirOf(l);
+    wa(portOf(l),[
+      {transform:from,filter:'brightness(1)'},
+      {transform:`translateX(${-d*pw*.22}px) translateY(${-pw*.1}px) rotate(${-d*10}deg)`,filter:'brightness(3) saturate(.3)',offset:.3,easing:EZ.out},
+      {transform:`translateX(${-d*pw*.05}px) translateY(0) scale(1.06,.92)`,filter:'brightness(1)',offset:.7,easing:EZ.in},
+      {transform:'none',filter:'brightness(1)',offset:1,easing:EZ.back}
+    ],{duration:680});
+    setT(l,'none');
+    hitFx(l,dmg,kozHit);
+    await sleep(700);
+    F[w].classList.remove('shell');
+  }else{
+    // TUZAK: saldıran rakip atılır, rün kapanı yerden fışkırır, zincirlenip geri fırlatılır
+    const gt=r.bonus==='gt';
+    ghostTrail(l,260,CH[C[l]].c);
+    await lunge(l,gap-pw*.92,{ms:380});
+    fxRune(l);SFX.snap();
+    if(gt){fxChains(l);tag(w,'Gölge Zinciri','#b48cff')}
+    await hitStop(gt?160:110);
+    if(gt){
+      // tilki gölgeden belirip son darbeyi vurur
+      await teleport(w,dw*pw*.14);
+      fxX(l,'#b48cff');
+    }
+    SFX.hit();fxBurst(l,'#ffb347');fxWave(l,'#c08bff');
+    showVerdict();
+    if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');else zoomPunch(l,1.04);
+    shake();buzz(kozHit?[60,40,80]:50);
+    sparksAt(l,kozHit?'#ffd36b':MV.T.c,kozHit?28:18);
+    await hitStop(kozHit?160:70);
+    // geri fırlama: kendi kaidesine savrulur
+    const from=curT(l),d=dirOf(l);
+    wa(portOf(l),[
+      {transform:from,filter:'brightness(1)'},
+      {transform:`translateX(${(/-?[\d.]+(?=px)/.exec(from)||[0])[0]*.6}px) translateY(${-pw*.22}px) rotate(${-d*16}deg)`,filter:'brightness(3) saturate(.3)',offset:.35,easing:EZ.out},
+      {transform:`translateX(${-d*pw*.06}px) translateY(0) scale(1.08,.9) rotate(${-d*4}deg)`,filter:'brightness(1.3) sepia(1) hue-rotate(-50deg) saturate(3)',offset:.72,easing:EZ.in},
+      {transform:'none',filter:'brightness(1)',offset:1,easing:EZ.back}
+    ],{duration:760});
+    setT(l,'none');
+    hitFx(l,dmg,kozHit);
+    if(gt){
+      await sleep(160);
+      await teleport(w,0);
+      setT(w,'none');
+      tag(l,'Saldır kilitlendi','#b48cff');
+    }
+    await sleep(gt?520:760);
+  }
+  await sleep(120);
+  clearChoreo();
 }
+
 function fxAt(cls,side,html,ms,feet){
   const st=$('#stage'),sr=st.getBoundingClientRect(),pr=$(side==='p'?'#fP':'#fE').querySelector('.port').getBoundingClientRect();
   const el=document.createElement('div');el.className='fx '+cls;
@@ -1263,8 +1510,7 @@ function fxOrb(a,b,c){
 function shake(){const st=$('#stage');st.classList.remove('shake');void st.offsetWidth;st.classList.add('shake')}
 function hitFx(side,dmg,koz){
   const f=$(side==='p'?'#fP':'#fE');
-  f.classList.remove('hit');void f.offsetWidth;f.classList.add('hit');
-  floatTxt(f,'−'+dmg,koz?'#f3b649':'#ff4d5e');
+  floatTxt(f,'−'+dmg,koz?'#f3b649':'#ff4d5e',koz?'Kritik':'');
 }
 function healFx(side,h){
   const f=$(side==='p'?'#fP':'#fE');
@@ -1273,9 +1519,9 @@ function healFx(side,h){
 }
 function floatTxt(f,t,c,sub){
   const port=f.querySelector('.port'),el=document.createElement('div');
-  el.className='float';el.textContent=t;el.style.setProperty('--fc',c);
+  el.className='float';el.style.top=(port.offsetTop+port.offsetHeight*.3)+'px';el.textContent=t;el.style.setProperty('--fc',c);
   if(sub){const sm=document.createElement('small');sm.textContent=sub;el.appendChild(sm)}
-  port.appendChild(el);setTimeout(()=>el.remove(),1400);
+  f.appendChild(el);setTimeout(()=>el.remove(),1400);
 }
 function sparks(x,y,c,n){
   if(REDUCED)return;
@@ -1635,6 +1881,8 @@ if(/github\.io$/.test(location.hostname)){
     fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/name="oyun-surum" content="([^"]*)"/);if(m&&m[1]!==cur)location.reload()}).catch(()=>{})};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 }
+// test kancası (yalnızca ?kt ile): koreografiyi tek tek denemek için
+if(new URLSearchParams(location.search).has('kt'))window.__kt={impact,resolve,setPick,getS:()=>S};
 }
 </script>
 </body>
