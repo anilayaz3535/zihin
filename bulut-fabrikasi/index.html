@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#7ec8f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Bulut Fabrikası</title>
+<meta name="claude:search" content="Gökyüzünde aynı bulutları sürükleyip birleştirdiğin bir boşta kazanma oyunu. Büyük bulutlar altın yağdırır, altınla yeni bulutlar alınır, oyun kapalıyken de kazanç birikir. Pastel mavi-pembe gökyüzü, numaralı bulutlar ve aşağıda büyüyen küçük bir kasaba. Merge ve idle türünde bir oyun.">
+<meta name="description" content="Bulutları birleştir, altın yağmuru yağdır. Oyun kapalıyken bile kazan.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="simge.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;touch-action:none}
+body{font-family:"Baloo 2",system-ui,sans-serif;color:#1b2a4a;background:linear-gradient(#6fbff3 0%,#a9dcff 45%,#ffd6e0 100%);display:flex;justify-content:center}
+#oyun{width:100%;max-width:480px;height:100%;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));gap:10px;position:relative}
+#ust{text-align:center;line-height:1}
+#para{font-size:46px;font-weight:800;display:inline-flex;align-items:center;gap:8px}
+#para i,.alt i{display:inline-block;width:.62em;height:.62em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6b0,#ffcf3f 45%,#e09a12);box-shadow:0 2px 0 #b9780a}
+#hiz{font-size:17px;font-weight:700;opacity:.75}
+#hiz.boost{color:#d6336c;opacity:1}
+#tahta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:rgba(255,255,255,.22);border-radius:22px;padding:8px;flex:none}
+.hucre{aspect-ratio:1;border-radius:16px;background:rgba(255,255,255,.28);position:relative;display:flex;align-items:center;justify-content:center}
+.hucre.hedef{background:rgba(255,255,255,.6)}
+.bulut{width:96%;animation:suz 3s ease-in-out infinite;pointer-events:none;filter:drop-shadow(0 4px 0 rgba(27,42,74,.12))}
+.hucre:nth-child(odd) .bulut{animation-delay:-1.4s}
+@keyframes suz{50%{transform:translateY(-4px)}}
+.bulut.yeni{animation:dog .35s ease-out}
+@keyframes dog{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.damla{position:absolute;width:5px;height:9px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#4aa8e8;left:50%;top:70%;animation:yag .7s linear forwards;pointer-events:none}
+@keyframes yag{to{transform:translateY(40px);opacity:0}}
+.ucan{position:fixed;font-weight:800;font-size:18px;color:#fff;text-shadow:0 2px 0 #b9780a,0 0 6px rgba(0,0,0,.2);pointer-events:none;animation:uc .9s ease-out forwards;z-index:20}
+@keyframes uc{to{transform:translateY(-46px);opacity:0}}
+#hayalet{position:fixed;width:84px;pointer-events:none;z-index:30;transform:translate(-50%,-50%) scale(1.1);display:none}
+#kasaba{flex:1;min-height:60px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+#kasaba svg{width:100%;height:100%;max-height:120px}
+#altlar{display:flex;flex-direction:column;gap:8px}
+button{font:inherit;border:0;border-radius:18px;font-weight:800;color:#1b2a4a;cursor:pointer;transition:transform .08s}
+button:active{transform:translateY(3px)}
+#al{background:#ffcf3f;box-shadow:0 5px 0 #c8920f;font-size:22px;padding:12px;display:flex;justify-content:center;align-items:center;gap:10px}
+#al.pahali{filter:saturate(.3);opacity:.75}
+#al small{font-size:15px;opacity:.7;font-weight:700}
+.sira{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sira button{background:#fff;box-shadow:0 5px 0 #c9d6ea;font-size:15px;padding:10px 4px;line-height:1.15}
+.sira button b{display:block;font-size:12px;font-weight:700;opacity:.65}
+#hediye.hazir{background:#ff8fab;box-shadow:0 5px 0 #c9577a;color:#fff;animation:zipla 1s infinite}
+#hediye.hazir b{opacity:.9}
+#boost.aktif{background:#d6336c;color:#fff;box-shadow:0 5px 0 #8f1d47}
+@keyframes zipla{50%{transform:translateY(-3px)}}
+.perde{position:fixed;inset:0;background:rgba(27,42,74,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:40}
+.perde.acik{display:flex}
+.kutu{background:#fff;border-radius:26px;padding:22px 20px;width:100%;max-width:360px;text-align:center;display:flex;flex-direction:column;gap:10px;animation:dog .3s ease-out}
+.kutu h2{font-size:28px;line-height:1.05}
+.kutu p{font-size:16px;opacity:.8}
+.kutu .buyuk{font-size:40px;font-weight:800;line-height:1}
+.kutu button{padding:13px;font-size:18px;background:#eef3fb;box-shadow:0 4px 0 #c9d6ea}
+.kutu button.reklam{background:#d6336c;color:#fff;box-shadow:0 4px 0 #8f1d47}
+.kutu svg{width:130px;margin:0 auto}
+.koleksiyon{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-height:50vh;overflow:auto}
+.koleksiyon div{font-size:12px;font-weight:700;line-height:1.1}
+.koleksiyon svg{width:100%}
+#reklam{background:#000;color:#fff;flex-direction:column;gap:10px;z-index:60;text-align:center}
+#reklam b{font-size:64px}
+#toast{position:fixed;left:50%;top:40%;transform:translateX(-50%);background:#1b2a4a;color:#fff;padding:10px 18px;border-radius:14px;font-weight:700;opacity:0;transition:opacity .2s;z-index:50;pointer-events:none;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="oyun">
+  <div id="ust">
+    <div id="para"><i></i><span id="paraS">0</span></div>
+    <div id="hiz">0 / sn</div>
+  </div>
+  <div id="tahta"></div>
+  <div id="kasaba"></div>
+  <div id="altlar">
+    <button id="al"><span>BULUT AL</span><small id="alFiyat"></small></button>
+    <div class="sira">
+      <button id="boost">2x KAZANÇ<b id="boostB">reklam · 3 dk</b></button>
+      <button id="hediye">HEDİYE<b id="hediyeB">3:00</b></button>
+      <button id="kolBtn">BULUTLAR<b id="kolB">1/20</b></button>
+    </div>
+  </div>
+</div>
+<div id="hayalet"></div>
+<div class="perde" id="perde"><div class="kutu" id="kutu"></div></div>
+<div class="perde" id="reklam"><span style="opacity:.6">REKLAM ALANI (demo)</span><b id="rSay">3</b><span style="opacity:.6;max-width:280px">Yayında burada Poki, CrazyGames ya da AdMob ödüllü reklamı oynar.</span></div>
+<div id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const ADLAR=['Pamuk','Tüy','Kuzu','Yastık','Sis','Çisenti','Sağanak','Gökgürültüsü','Şimşek','Gökkuşağı','Kar','Dolu','Kasırga','Kutup Işığı','Yıldız','Ay','Güneş','Kuyruklu Yıldız','Bulutsu','Galaksi'];
+const MAX=ADLAR.length;
+const gelir=L=>Math.pow(2.6,L-1);           // saniyede altın
+const renk=L=>`hsl(${(205+L*41)%360},${55+L*2}%,${88-L*1.6}%)`;
+const bulutSVG=L=>`<svg class="bulut" viewBox="0 0 100 70"><path d="M25 62h52a18 18 0 0 0 2-36 24 24 0 0 0-45-6 16 16 0 0 0-9 42z" fill="${renk(L)}" stroke="#fff" stroke-width="3"/>${L>=10?`<circle cx="50" cy="40" r="26" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="3 5"/>`:''}<text x="52" y="50" text-anchor="middle" font-family="Baloo 2,system-ui" font-size="24" font-weight="800" fill="#1b2a4a">${L}</text></svg>`;
+function fmt(n){if(n<1000)return n<10?(Math.floor(n*10)/10).toString().replace('.',','):Math.floor(n).toString();const u=['B','M','Mr','T','Ka','Ki','Sx','Sp','Ok','No','Ds'];let i=-1;while(n>=1000&&i<u.length-1){n/=1000;i++;}return(n<10?n.toFixed(2):n<100?n.toFixed(1):Math.floor(n).toString()).replace('.',',')+u[i];}
+const sure=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+
+/* ---------- kayıt ---------- */
+const KEY='bulutfab1';
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY));}catch(e){}
+if(!S||!Array.isArray(S.h))S={para:10,h:[1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],alim:0,enY:1,son:Date.now(),toplam:0,boost:0,hediye:Date.now()+90000};
+const kaydet=()=>{if(!document.hidden)S.son=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+
+/* ---------- reklam adaptörü ---------- */
+const Reklam={
+  tur:null,
+  async baslat(){try{if(window.PokiSDK){await PokiSDK.init();this.tur='poki';PokiSDK.gameplayStart();}else if(window.CrazyGames&&CrazyGames.SDK){await CrazyGames.SDK.init();this.tur='crazy';CrazyGames.SDK.game.gameplayStart();}}catch(e){}},
+  crazy(){return new Promise(r=>{try{CrazyGames.SDK.ad.requestAd('rewarded',{adFinished:()=>r(true),adError:()=>r(false)});}catch(e){r(false);}});},
+  demo(){return new Promise(r=>{const p=$('#reklam');p.classList.add('acik');let n=3;$('#rSay').textContent=n;const iv=setInterval(()=>{n--;$('#rSay').textContent=n;if(n<=0){clearInterval(iv);p.classList.remove('acik');r(true);}},1000);});},
+  async odullu(){
+    let ok;
+    if(this.tur==='poki')ok=await PokiSDK.rewardedBreak().catch(()=>false);
+    else if(this.tur==='crazy')ok=await this.crazy();
+    else ok=await this.demo();
+    if(!ok)toast('Reklam şu an yok, sonra dene');
+    return ok;
+  }
+};
+Reklam.baslat();
+
+/* ---------- ses ---------- */
+let AC;
+function bip(f,d=.08,v=.1,g=0,tip='sine'){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+g,o=AC.createOscillator(),k=AC.createGain();o.type=tip;o.frequency.value=f;k.gain.setValueAtTime(v,t);k.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(k).connect(AC.destination);o.start(t);o.stop(t+d+.02);}catch(e){}}
+const titre=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+
+/* ---------- hesap ---------- */
+const boostVar=()=>S.boost>Date.now();
+const tabanHiz=()=>S.h.reduce((s,L)=>s+(L?gelir(L):0),0);
+const hiz=()=>tabanHiz()*(boostVar()?2:1);
+const alSeviye=()=>Math.max(1,S.enY-4);
+const fiyat=()=>Math.ceil(5*gelir(alSeviye())*Math.pow(1.09,S.alim));
+
+/* ---------- çizim ---------- */
+const tahta=$('#tahta');
+tahta.innerHTML=S.h.map((_,i)=>`<div class="hucre" data-i="${i}"></div>`).join('');
+const hucreler=[...tahta.children];
+function hucreCiz(i,yeni){const L=S.h[i];hucreler[i].innerHTML=L?bulutSVG(L):'';if(yeni&&L)hucreler[i].firstChild.classList.add('yeni');}
+S.h.forEach((_,i)=>hucreCiz(i));
+
+function kasabaCiz(){
+  const n=Math.min(4+S.enY*2,40),ev=[];
+  for(let k=0;k<n;k++){
+    const x=k*(400/n)+ (k%2)*3, w=400/n*.8, h=22+((k*37)%5)*9+(S.enY>8?(k%3)*8:0);
+    const c=['#ff8fab','#ffcf3f','#7fd1ae','#9db8ff','#ffb38a'][k%5];
+    ev.push(`<rect x="${x}" y="${120-h}" width="${w}" height="${h}" rx="2" fill="${c}"/><polygon points="${x-2},${120-h} ${x+w/2},${108-h} ${x+w+2},${120-h}" fill="#1b2a4a" opacity=".75"/><rect x="${x+w*.3}" y="${126-h}" width="${w*.4}" height="${Math.min(8,h/4)}" fill="#fff8c9"/>`);
+  }
+  $('#kasaba').innerHTML=`<svg viewBox="0 0 400 130" preserveAspectRatio="xMidYMax meet"><rect x="-10" y="118" width="420" height="20" fill="#7fd1ae"/>${ev.join('')}</svg>`;
+}
+kasabaCiz();
+
+function arayuz(){
+  $('#paraS').textContent=fmt(S.para);
+  const h=$('#hiz');h.textContent=fmt(hiz())+' / sn'+(boostVar()?'  · 2x':'');h.classList.toggle('boost',boostVar());
+  const f=fiyat();$('#alFiyat').textContent=`sv.${alSeviye()} · ${fmt(f)} altın`;
+  $('#al').classList.toggle('pahali',S.para<f);
+  const now=Date.now();
+  const b=$('#boost');b.classList.toggle('aktif',boostVar());$('#boostB').textContent=boostVar()?sure(S.boost-now)+' · +3 dk':'reklam · 3 dk';
+  const hz=now>=S.hediye;$('#hediye').classList.toggle('hazir',hz);$('#hediyeB').textContent=hz?'aç!':sure(S.hediye-now);
+  $('#kolB').textContent=`${S.enY}/${MAX}`;
+}
+
+/* ---------- efekt ---------- */
+function ucur(t,x,y){const e=document.createElement('div');e.className='ucan';e.textContent=t;e.style.left=x+'px';e.style.top=y+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),900);}
+function damla(i){const e=document.createElement('div');e.className='damla';e.style.left=(30+Math.random()*40)+'%';hucreler[i].appendChild(e);setTimeout(()=>e.remove(),700);}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.z);toast.z=setTimeout(()=>e.style.opacity=0,1500);}
+const merkez=i=>{const r=hucreler[i].getBoundingClientRect();return[r.left+r.width/2-14,r.top+r.height*.25];};
+
+/* ---------- pencere ---------- */
+function pencere(html,baglar){$('#kutu').innerHTML=html;$('#perde').classList.add('acik');for(const id in baglar){const el=document.getElementById(id);if(el)el.onclick=baglar[id];}}
+const kapat=()=>$('#perde').classList.remove('acik');
+$('#perde').addEventListener('click',e=>{if(e.target.id==='perde')kapat();});
+
+/* ---------- oyun eylemleri ---------- */
+function bosHucre(){const b=S.h.map((L,i)=>L?-1:i).filter(i=>i>=0);return b.length?b[Math.floor(Math.random()*b.length)]:-1;}
+function koy(L){const i=bosHucre();if(i<0)return false;S.h[i]=L;hucreCiz(i,true);return true;}
+
+$('#al').onclick=()=>{
+  const f=fiyat();
+  if(bosHucre()<0){toast('Yer yok! Aynı bulutları birleştir');titre(30);return;}
+  if(S.para<f){toast(`${fmt(f-S.para)} altın daha lazım`);return;}
+  S.para-=f;S.alim++;koy(alSeviye());bip(520,.07);arayuz();
+};
+
+function birlestir(i,j){
+  const L=S.h[i]+1;S.h[j]=L;S.h[i]=0;hucreCiz(i);hucreCiz(j,true);
+  bip(440+L*40,.1,.12);bip(660+L*40,.12,.1,.06);titre(12);
+  const[x,y]=merkez(j);ucur('+'+fmt(gelir(L))+'/sn',x-20,y);
+  if(L>S.enY){S.enY=L;kasabaCiz();kesif(L);}
+  kaydet();
+}
+function kesif(L){
+  const odul=fiyat()*3;S.para+=odul;
+  bip(784,.15,.12);bip(988,.15,.12,.12);bip(1175,.25,.12,.24);
+  pencere(`<p>Yeni bulut keşfettin!</p>${bulutSVG(L).replace('class="bulut"','')}<h2>${ADLAR[L-1]}</h2><p>Saniyede ${fmt(gelir(L))} altın yağdırır.<br>Keşif ödülü: <b>${fmt(odul)}</b> altın</p>${L<MAX?'':'<p><b>Son bulutu buldun. Efsanesin!</b></p>'}<button id="pTamam">HARİKA</button>`,{pTamam:kapat});
+}
+
+/* ---------- sürükle-bırak ---------- */
+const hayalet=$('#hayalet');let sur=null;
+tahta.addEventListener('pointerdown',e=>{
+  const c=e.target.closest('.hucre');if(!c)return;const i=+c.dataset.i;if(!S.h[i])return;
+  sur={i,x:e.clientX,y:e.clientY,oynadi:false,hedef:null};
+});
+addEventListener('pointermove',e=>{
+  if(!sur)return;
+  if(!sur.oynadi&&Math.hypot(e.clientX-sur.x,e.clientY-sur.y)>8){sur.oynadi=true;hayalet.innerHTML=bulutSVG(S.h[sur.i]);hayalet.style.display='block';hucreler[sur.i].style.opacity=.3;}
+  if(sur.oynadi){
+    hayalet.style.left=e.clientX+'px';hayalet.style.top=e.clientY+'px';
+    const el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest('.hucre');
+    if(sur.hedef)sur.hedef.classList.remove('hedef');sur.hedef=c&&+c.dataset.i!==sur.i?c:null;if(sur.hedef)sur.hedef.classList.add('hedef');
+  }
+});
+addEventListener('pointerup',e=>{
+  if(!sur)return;const s=sur;sur=null;
+  hayalet.style.display='none';hucreler[s.i].style.opacity='';if(s.hedef)s.hedef.classList.remove('hedef');
+  if(!s.oynadi){ // dokunma: anlık altın
+    const L=S.h[s.i],k=gelir(L)*(boostVar()?2:1);S.para+=k;S.toplam+=k;const[x,y]=merkez(s.i);ucur('+'+fmt(k),x,y);damla(s.i);bip(880+L*30,.04,.05);arayuz();return;
+  }
+  if(!s.hedef)return;const j=+s.hedef.dataset.i,a=S.h[s.i],b=S.h[j];
+  if(b===a&&a<MAX)birlestir(s.i,j);
+  else{S.h[j]=a;S.h[s.i]=b;hucreCiz(s.i);hucreCiz(j);if(b===a)toast('En büyük bulut bu!');kaydet();}
+});
+addEventListener('pointercancel',()=>{if(sur){hayalet.style.display='none';hucreler[sur.i].style.opacity='';sur=null;}});
+
+/* ---------- ödüllü reklam düğmeleri ---------- */
+$('#boost').onclick=async()=>{
+  if(S.boost-Date.now()>27*60000){toast('En fazla 30 dk biriktirebilirsin');return;}
+  if(!(await Reklam.odullu()))return;
+  S.boost=Math.max(S.boost,Date.now())+180000;kaydet();toast('2x kazanç açık!');bip(660,.1);bip(990,.15,.1,.08);arayuz();
+};
+$('#hediye').onclick=()=>{
+  const now=Date.now();
+  if(now<S.hediye){toast('Hediye '+sure(S.hediye-now)+' sonra');return;}
+  const L=Math.min(MAX,alSeviye()+1);
+  pencere(`<p>Hediye kutusu</p>${bulutSVG(L).replace('class="bulut"','')}<h2>${ADLAR[L-1]} bulutu</h2><button class="reklam" id="pUc">▶ Reklam izle, 3 tane al</button><button id="pBir">1 tane al</button>`,{
+    pBir:()=>{if(!koy(L))return toast('Yer yok! Önce birleştir');S.hediye=Date.now()+180000;kaydet();kapat();arayuz();},
+    pUc:async()=>{if(bosHucre()<0)return toast('Yer yok! Önce birleştir');if(!(await Reklam.odullu()))return;let n=0;for(let k=0;k<3;k++)if(koy(L))n++;if(n<3)S.para+=fiyat()*(3-n);S.hediye=Date.now()+180000;kaydet();kapat();arayuz();}
+  });
+};
+$('#kolBtn').onclick=()=>{
+  pencere(`<h2>Bulutlar ${S.enY}/${MAX}</h2><div class="koleksiyon">${ADLAR.map((a,k)=>k<S.enY?`<div>${bulutSVG(k+1).replace('class="bulut"','')}${a}</div>`:`<div style="opacity:.35">${bulutSVG(k+1).replace('class="bulut"','').replace(/fill="hsl[^"]*"/,'fill="#c9d6ea"').replace(/>\d+</,'>?<')}???</div>`).join('')}</div><p>Aynı iki bulutu birleştirince bir üst bulut çıkar.</p><button id="pTamam">KAPAT</button>`,{pTamam:kapat});
+};
+
+/* ---------- çevrimdışı kazanç ---------- */
+function cevrimdisi(){
+  const sn=Math.min(Date.now()-S.son,3*3600e3)/1000;
+  if(sn<60)return;
+  const kaz=tabanHiz()*sn*.5;if(kaz<1)return;
+  pencere(`<p>Sen yokken bulutların yağdı</p><div class="buyuk">+${fmt(kaz)}</div><p>${Math.floor(sn/60)} dakikalık kazanç (en çok 3 saat birikir)</p><button class="reklam" id="pUc">▶ Reklam izle, 3 katını al</button><button id="pAl">Topla</button>`,{
+    pAl:()=>{S.para+=kaz;S.toplam+=kaz;kaydet();kapat();arayuz();},
+    pUc:async()=>{if(!(await Reklam.odullu()))return;S.para+=kaz*3;S.toplam+=kaz*3;kaydet();kapat();arayuz();toast('3 kat toplandı!');}
+  });
+  S.son=Date.now();
+}
+
+/* ---------- döngü ---------- */
+let son=performance.now(),saniye=0;
+setInterval(()=>{
+  if(document.hidden)return;
+  const now=performance.now(),dt=Math.min(1,(now-son)/1000);son=now;
+  const k=hiz()*dt;S.para+=k;S.toplam+=k;
+  saniye+=dt;
+  if(saniye>=1){saniye=0;const dolu=S.h.map((L,i)=>L?i:-1).filter(i=>i>=0);
+    for(let n=0;n<Math.min(3,dolu.length);n++){const i=dolu[Math.floor(Math.random()*dolu.length)];damla(i);}
+  }
+  arayuz();
+},100);
+setInterval(kaydet,5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){S.son=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}else{son=performance.now();cevrimdisi();}});
+addEventListener('pagehide',()=>{if(!document.hidden)kaydet();});
+
+arayuz();cevrimdisi();
+if(!localStorage.getItem(KEY+'i')){
+  try{localStorage.setItem(KEY+'i','1');}catch(e){}
+  pencere(`<h2>Bulut Fabrikası</h2>${bulutSVG(2).replace('class="bulut"','')}<p>Aynı iki bulutu <b>sürükleyip üst üste bırak</b>, birleşip büyüsünler.<br>Büyük bulut daha çok altın yağdırır.<br>Altınla yeni bulut al. Oyun kapalıyken de kazanırsın.</p><button id="pTamam">BAŞLA</button>`,{pTamam:kapat});
+}
+}
+</script>
+</body>
+</html>
