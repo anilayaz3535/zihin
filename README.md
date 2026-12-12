@@ -6,6 +6,12 @@ Aç: https://anilayaz3535.github.io/zihin/
 
 İlk açılışta ücretsiz Gemini API anahtarını gir (aistudio.google.com/apikey). Anahtar yalnızca senin cihazında saklanır.
 
+## Oyun: Kör Nokta
+
+Tek dokunuşluk zamanlama oyunu: top kaybolur, tam zamanında dokun.
+
+Aç: https://anilayaz3535.github.io/zihin/kor-nokta/ (ayrıntılar ve para kazanma: `kor-nokta/BENIOKU.md`)
+
 ## Oyun: Stacking Sentences · Kahramanlar
 
 İngilizce cümle ve kelime oyunu (A1–C2, sınavlar, Phrasal Verbs, Bağlaçlar).
