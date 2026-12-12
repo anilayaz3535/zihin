@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Stacking Sentences</title>
 <!-- Sürüm: her yayında değiştir (otomatik güncelleme bununla anlar). -->
-<meta name="oyun-surum" content="20261213f">
+<meta name="oyun-surum" content="20261213g">
 <script>
 /* Otomatik güncelleme (13 Aralık 2026): tarayıcı eski kopyayı açtıysa sunucudaki sürümü kontrol eder, yeniyse sayfayı yeni adresle yeniler.
    Açılışta ve uygulama 10 dakikadan uzun arka planda kaldıktan sonra (yalnız menüdeyken) bakar; aynı sürüm için bir kez dener. */
@@ -8744,7 +8744,7 @@ const PT_TAS_RESIM = [
 Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), { 'TÜRKÇEDEN KUR': 'BUILD FROM TURKISH', '✔ TÜRKÇEDEN KUR': '✔ BUILD FROM TURKISH',
   'Türkçe parçalara İngilizce sırayla dokun': 'Tap the Turkish pieces in English order', 'Önce ÖZNE → sonra Türkçenin SONUNDAN başa': 'First the SUBJECT → then from the END of the Turkish',
   'Önce ÖZNEYİ bul: kim?': 'Find the SUBJECT first: who?', 'Şimdi YÜKLEM: Türkçede genelde en sonda': 'Now the VERB: usually last in Turkish',
-  'Devam: Türkçede sondan başa doğru': 'Go on: from the end of the Turkish backwards', 'Sıradaki': 'Next', 'İNGİLİZCESİ': 'ENGLISH', 'DOĞRU!': 'CORRECT!', 'Devam için dokun': 'Tap to continue' });
+  'Devam: Türkçede sondan başa doğru': 'Go on: from the end of the Turkish backwards', 'KİM?': 'WHO?', 'YÜKLEM': 'VERB', 'SONDAN': 'FROM END', 'Sıradaki': 'Next', 'İNGİLİZCESİ': 'ENGLISH', 'DOĞRU!': 'CORRECT!', 'Devam için dokun': 'Tap to continue' });
 const TK = { acik: false };
 const TK_KURAL = new Set(['S', 'V', 'O', 'P', 'T', 'nasil', 'ek']);
 function tkVeri(s) {
@@ -8790,18 +8790,38 @@ function tkCss() {
   @keyframes tkPar{from{transform:scale(.3)}70%{transform:scale(1.12)}to{transform:none}}
   #tk.bitti .tk-en{border-color:#3dff7a;background:rgba(61,255,122,.14)}
   #tk .tk-tamam{font-size:24px;font-weight:700;color:#3dff7a;margin-top:10px;display:none}
-  #tk.bitti .tk-tamam{display:block}`;
+  #tk.bitti .tk-tamam{display:block}
+  #tk .tk-cark{position:relative;width:min(100%,360px,46vh);aspect-ratio:1;margin:4px auto 0;border-radius:50%;touch-action:none;
+    background:radial-gradient(circle,rgba(255,231,163,.06) 0 27%,rgba(255,210,61,.13) 28% 68%,rgba(255,231,163,.05) 69%);border:3px dashed rgba(255,210,61,.6);box-shadow:inset 0 0 30px rgba(0,0,0,.35)}
+  #tk .tk-cark.cekiyor{border-style:solid}
+  #tk .tk-iz{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+  #tk .tk-iz polyline,#tk .tk-iz line{fill:none;stroke:#19c0ff;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px #19c0ff);opacity:.85}
+  #tk .tk-iz line{opacity:.6}
+  #tk .tk-hub{position:absolute;left:50%;top:50%;width:30%;height:30%;transform:translate(-50%,-50%);border-radius:50%;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 35% 30%,#d9f7ff,#19c0ff 60%,#0a6fa8);border:3px solid #04223f;box-shadow:0 0 0 3px rgba(255,255,255,.4),0 5px 14px rgba(0,0,0,.45);color:#04223f}
+  #tk .tk-hub span{font-size:clamp(18px,5.5vw,26px);line-height:1}#tk .tk-hub b{font-size:clamp(13px,4vw,18px);font-weight:800;line-height:1.05}
+  #tk.bitti .tk-hub{background:radial-gradient(circle at 35% 30%,#d6ffe2,#3dff7a 60%,#1d9b48)}#tk.bitti .tk-hub b{font-size:34px}
+  #tk .tk-cs{position:absolute;transform:translate(-50%,-50%);z-index:3;display:flex;justify-content:center;width:40%}
+  #tk .tk-cark.n2 .tk-cs,#tk .tk-cark.n3 .tk-cs{width:46%}#tk .tk-cark.n6 .tk-cs,#tk .tk-cark.n7 .tk-cs{width:34%}
+  #tk .tk-cark .tk-tr{max-width:100%;font-size:clamp(16px,4.8vw,21px);padding:10px 12px;line-height:1.1;touch-action:none}
+  #tk .tk-cark .tk-tr:active{transform:none}
+  #tk .tk-cark .tk-tr.kul{background:linear-gradient(#bdf0ff,#19c0ff);color:#04223f;box-shadow:0 3px 0 #0a6fa8;opacity:.75}
+  #tk .tk-ipucu{margin:8px 0 6px}
+  #tk.acik{align-items:flex-start;padding-top:max(3vh,calc(8px + env(safe-area-inset-top,0px)))}   /* çark yerinden oynamasın */
+  #tk .tk-kart{max-height:calc(100% - 3vh - 10px)}
+  #tk .tk-en{min-height:112px;align-content:flex-start}
+  @media (max-height:700px){#tk .tk-kart{padding:10px 10px 10px}#tk .tk-kural{margin:2px 0 6px}#tk .tk-cumle{font-size:15px;margin-bottom:4px}#tk .tk-en{min-height:52px;padding:6px 4px}#tk .tk-p{font-size:17px}}`;
   document.head.appendChild(st);
 }
 /* Etap başı sesli anlatım: zorlanan etaplarda ne yapılacağı, oyun açılışı başına BİR KEZ okunur
    (11 Aralık 2026, kullanıcı isteği: "etapta ne yapması gerektiğini söyleyen seslendirme, 1 seferlik etap başında") */
 const ETAP_ANLATIM = {
-  tk: 'Türkçeden kur! Türkçe parçalara, İngilizce sırasıyla dokun. Önce özneye dokun: kim? Sonra Türkçe cümlenin sonundan başa doğru git.',
+  tk: 'Türkçeden kur! Türkçe parçalar çarkın çevresinde. Parmağını İngilizce sırayla kaydır ya da tek tek dokun. Önce özne: kim? Sonra Türkçe cümlenin sonundan başa doğru git.',
   final: 'Final! Şimdi cümleni büyüteceksin. Çarkın ortasındaki soruya bak. Doğru cevaba parmağını kaydır ya da dokun; cümlede yerine kendisi oturur.',
   kasa: 'Şifreli kasa! Üstteki Türkçe cümleyi oku. Çarkın ortasında aranan kutu yazar. Onun İngilizcesine parmağını kaydır ya da dokun. Bütün kilitler açılınca kasa açılır.'
 };
 Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), {
-  [ETAP_ANLATIM.tk]: 'Build from Turkish! Tap the Turkish pieces in English order. First tap the subject: who? Then go from the end of the Turkish sentence to the start.',
+  [ETAP_ANLATIM.tk]: 'Build from Turkish! The Turkish pieces are around the wheel. Slide your finger over them in English order or tap them one by one. First the subject: who? Then go from the end of the Turkish sentence to the start.',
   [ETAP_ANLATIM.final]: 'Final! Now you will make your sentence longer. Look at the question in the middle of the wheel. Slide your finger to the right answer or tap it; it goes into its place by itself.',
   [ETAP_ANLATIM.kasa]: 'Code vault! Read the Turkish sentence at the top. The middle of the wheel shows the box you are looking for. Slide your finger to its English or tap it. When all the locks open, the vault opens.'
 });
@@ -8818,12 +8838,14 @@ function tkAc(R, v, bitti) {
   let el = document.getElementById('tk');
   if (!el) { el = document.createElement('div'); el.id = 'tk'; document.body.appendChild(el); }
   Object.assign(TK, { acik: true, mod: 'tk', jeton: 0, R, v, bitti, k: 0, hata: 0, hataK: new Set(), el, son: -1, bitT: null });
-  el.className = 'acik';
+  el.className = 'acik'; el.innerHTML = '';
   if (typeof rehberEl !== 'undefined' && rehberEl) { rehberEl.classList.remove('show'); rehberT = 0; }
   Ses.cal('yukselis', { ses: 0.5 });
   tkYaz();
   etapAnlat('tk');
 }
+// ÇARK (13 Aralık 2026, kullanıcı isteği: "Türkçeden Kur etabını da çark şeklinde yapalım"): Türkçe parçalar çarkın çevresinde
+// (Türkçe sırasıyla, saat yönünde); parmağı İngilizce sırayla parçaların üstünden kaydır ya da tek tek dokun. Seçilenler çizgiyle bağlanır.
 function tkYaz() {
   const v = TK.v, el = TK.el, bitti = TK.k >= v.ps.length;
   const sonraki = bitti ? v.P.length : v.P.indexOf(v.ps[TK.k]);
@@ -8831,17 +8853,60 @@ function tkYaz() {
   const ipucu = bitti ? '' : TK.k === 0 ? tt('Önce ÖZNEYİ bul: kim?') : TK.k === 1 ? tt('Şimdi YÜKLEM: Türkçede genelde en sonda') : tt('Devam: Türkçede sondan başa doğru');
   const renk = p => (DZ_ROL[p.rol] || DZ_ROL.ek)[2];
   el.classList.toggle('bitti', bitti);
-  el.innerHTML = `<div class="tk-kart"><div class="tk-bas">🔁 ${esc(tt('TÜRKÇEDEN KUR'))}</div>
-    <div class="tk-kural">${esc(tt('Önce ÖZNE → sonra Türkçenin SONUNDAN başa'))}</div>
-    <div class="tk-cumle">🇹🇷 ${esc(v.s.tr)}</div>
-    <div class="tk-trler"><span class="bayrak">🇹🇷 TÜRKÇE</span>${v.trSira.map(p => { const j = v.ps.indexOf(p), kul = j < TK.k;
-      return `<button class="tk-tr${kul ? ' kul' : ''}" data-j="${j}">${esc(p.tr)}${kul ? `<span class="no">${j + 1}</span>` : ''}</button>`; }).join('')}</div>
-    <div class="tk-ipucu" id="tk-ip">${ipucu ? '👉 ' + esc(ipucu) : ''}</div>
-    <div class="tk-en"><span class="bayrak">🇬🇧 ${esc(tt('İNGİLİZCESİ'))}</span>${enler.map((p, i) => `<span class="tk-p${p.etiket ? ' yrd' : ''}${i < TK.son ? ' eski' : ''}" lang="en" style="background:${renk(p)}">${esc(p.en)}${p.etiket ? '' : `<small>${esc(p.tr)}</small>`}</span>`).join('')}</div>
-    <div class="tk-tamam">✔ ${esc(tt('DOĞRU!'))}</div></div>`;
+  if (!el.querySelector('.tk-cark')) {
+    const n = v.trSira.length, R = n <= 3 ? 30 : n <= 5 ? 34 : 36;
+    el.innerHTML = `<div class="tk-kart"><div class="tk-bas">🔁 ${esc(tt('TÜRKÇEDEN KUR'))}</div>
+      <div class="tk-kural">${esc(tt('Önce ÖZNE → sonra Türkçenin SONUNDAN başa'))}</div>
+      <div class="tk-cumle">🇹🇷 ${esc(v.s.tr)}</div>
+      <div class="tk-cark n${n}"><svg class="tk-iz"><polyline points=""/><line x1="0" y1="0" x2="0" y2="0"/></svg>
+        <div class="tk-hub"></div>
+        ${v.trSira.map((p, i) => { const j = v.ps.indexOf(p), a = (-90 + i * 360 / n) * Math.PI / 180;
+          return `<div class="tk-cs" style="left:${(50 + Math.cos(a) * R).toFixed(1)}%;top:${(50 + Math.sin(a) * R).toFixed(1)}%"><button class="tk-tr" data-j="${j}">${esc(p.tr)}</button></div>`; }).join('')}</div>
+      <div class="tk-ipucu" id="tk-ip"></div>
+      <div class="tk-en"></div>
+      <div class="tk-tamam">✔ ${esc(tt('DOĞRU!'))}</div></div>`;
+    tkCarkOlay(el.querySelector('.tk-cark'));
+    TK.son = -1;
+  }
+  el.querySelectorAll('.tk-tr').forEach(b => { const j = +b.dataset.j, kul = j < TK.k;
+    b.classList.toggle('kul', kul); const no = b.querySelector('.no');
+    if (kul && !no) b.insertAdjacentHTML('beforeend', `<span class="no">${j + 1}</span>`); });
+  const hub = el.querySelector('.tk-hub');
+  hub.innerHTML = bitti ? '<b>✔</b>' : TK.k === 0 ? `<span>👤</span><b>${esc(tt('KİM?'))}</b>` : TK.k === 1 ? `<span>⚡</span><b>${esc(tt('YÜKLEM'))}</b>` : `<span>◀</span><b>${esc(tt('SONDAN'))}</b>`;
+  const ip = el.querySelector('#tk-ip'); if (ip) ip.innerHTML = ipucu ? '👉 ' + esc(ipucu) : '';
+  el.querySelector('.tk-en').innerHTML = `<span class="bayrak">🇬🇧 ${esc(tt('İNGİLİZCESİ'))}</span>${enler.map((p, i) => `<span class="tk-p${p.etiket ? ' yrd' : ''}${i < TK.son ? ' eski' : ''}" lang="en" style="background:${renk(p)}">${esc(p.en)}${p.etiket ? '' : `<small>${esc(p.tr)}</small>`}</span>`).join('')}`;
   TK.son = enler.length;
-  el.querySelectorAll('.tk-tr').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); sesAc(); tkDokun(+b.dataset.j, b); }));
+  tkIzCiz();
   el.onclick = null; if (bitti) setTimeout(() => { if (TK.acik && TK.el === el) el.onclick = () => tkKapat(); }, 500);   // son dokunuşun click'i kartı hemen kapatmasın
+}
+// seçilen parçaları çizgiyle bağlar (ortadan başlar); parmak basılıyken son noktadan parmağa uzar
+function tkIzCiz(x, y) {
+  const cark = TK.el && TK.el.querySelector('.tk-cark'); if (!cark) return;
+  const c = cark.getBoundingClientRect(), mer = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2 - c.left, r.top + r.height / 2 - c.top]; };
+  const nok = [mer(cark.querySelector('.tk-hub'))];
+  for (let j = 0; j < TK.k; j++) { const b = cark.querySelector(`.tk-tr[data-j="${j}"]`); if (b) nok.push(mer(b)); }
+  cark.querySelector('.tk-iz polyline').setAttribute('points', nok.map(p => p.map(n => n.toFixed(1)).join(',')).join(' '));
+  const l = cark.querySelector('.tk-iz line'), son = nok[nok.length - 1];
+  if (x === undefined) { l.setAttribute('x1', 0); l.setAttribute('y1', 0); l.setAttribute('x2', 0); l.setAttribute('y2', 0); return; }
+  l.setAttribute('x1', son[0]); l.setAttribute('y1', son[1]); l.setAttribute('x2', x - c.left); l.setAttribute('y2', y - c.top);
+}
+function tkCarkOlay(cark) {
+  let aktif = false, son = null;
+  const altindaki = (x, y) => { const e = document.elementFromPoint(x, y), b = e && e.closest && e.closest('.tk-tr'); return b && cark.contains(b) && !b.classList.contains('kul') ? b : null; };
+  const gir = b => { if (!b || b === son) return; son = b; const k0 = TK.k; tkDokun(+b.dataset.j, b); if (TK.k === k0) { aktif = false; cark.classList.remove('cekiyor'); tkIzCiz(); } };
+  cark.addEventListener('pointerdown', e => {
+    e.preventDefault(); sesAc(); if (!TK.acik || TK.mod !== 'tk' || TK.k >= TK.v.ps.length) return;
+    aktif = true; son = null; cark.classList.add('cekiyor');
+    try { cark.setPointerCapture(e.pointerId); } catch (er) { }
+    gir(altindaki(e.clientX, e.clientY)); if (aktif) tkIzCiz(e.clientX, e.clientY);
+  });
+  cark.addEventListener('pointermove', e => {
+    if (!aktif) return;
+    gir(altindaki(e.clientX, e.clientY));
+    if (aktif && TK.k < TK.v.ps.length) tkIzCiz(e.clientX, e.clientY); else { aktif = false; cark.classList.remove('cekiyor'); tkIzCiz(); }
+  });
+  const birak = () => { if (!aktif) return; aktif = false; cark.classList.remove('cekiyor'); tkIzCiz(); };
+  cark.addEventListener('pointerup', birak); cark.addEventListener('pointercancel', birak);
 }
 function tkDokun(j, b) {
   if (!TK.acik || TK.mod !== 'tk' || TK.k >= TK.v.ps.length || G.state !== 'playing') return;
