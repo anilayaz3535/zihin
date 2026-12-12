@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Stacking Sentences</title>
 <!-- Sürüm: her yayında değiştir (otomatik güncelleme bununla anlar). -->
-<meta name="oyun-surum" content="20261213d">
+<meta name="oyun-surum" content="20261213e">
 <script>
 /* Otomatik güncelleme (13 Aralık 2026): tarayıcı eski kopyayı açtıysa sunucudaki sürümü kontrol eder, yeniyse sayfayı yeni adresle yeniler.
    Açılışta ve uygulama 10 dakikadan uzun arka planda kaldıktan sonra (yalnız menüdeyken) bakar; aynı sürüm için bir kez dener. */
@@ -8797,12 +8797,12 @@ function tkCss() {
    (11 Aralık 2026, kullanıcı isteği: "etapta ne yapması gerektiğini söyleyen seslendirme, 1 seferlik etap başında") */
 const ETAP_ANLATIM = {
   tk: 'Türkçeden kur! Türkçe parçalara, İngilizce sırasıyla dokun. Önce özneye dokun: kim? Sonra Türkçe cümlenin sonundan başa doğru git.',
-  final: 'Final! Şimdi cümleni büyüteceksin. Ortadaki soruya bak. Aşağıdaki baloncuklardan doğru cevabı seç ve cümleye sürükle.',
+  final: 'Final! Şimdi cümleni büyüteceksin. Çarkın ortasındaki soruya bak. Doğru cevaba parmağını kaydır ya da dokun; cümlede yerine kendisi oturur.',
   kasa: 'Şifreli kasa! Üstteki Türkçe cümleyi oku. Aşağıdaki İngilizce parçalardan doğru olanı bul ve kilitteki boş kutuya taşı. Bütün kilitler açılınca kasa açılır.'
 };
 Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), {
   [ETAP_ANLATIM.tk]: 'Build from Turkish! Tap the Turkish pieces in English order. First tap the subject: who? Then go from the end of the Turkish sentence to the start.',
-  [ETAP_ANLATIM.final]: 'Final! Now you will make your sentence longer. Look at the question in the middle. Pick the right answer from the bubbles below and drag it into the sentence.',
+  [ETAP_ANLATIM.final]: 'Final! Now you will make your sentence longer. Look at the question in the middle of the wheel. Slide your finger to the right answer or tap it; it goes into its place by itself.',
   [ETAP_ANLATIM.kasa]: 'Code vault! Read the Turkish sentence at the top. Find the right English piece below and move it into the empty box of the lock. When all locks open, the vault opens.'
 });
 const ETAP_ANLATILDI = new Set();
@@ -8948,7 +8948,7 @@ function cmBot() { if (TK.mod === 'final') cmFinalBot(); }
    Türkçe cümle üstte büyür (Türkçe sıra: özne, amaç, zaman, yer, nasıl, nesne, fiil, sebep). ---------- */
 Object.assign(DIL_SOZLUK.en || (DIL_SOZLUK.en = {}), { 'FİNAL': 'FINAL', 'TÜRKÇE CÜMLEN': 'YOUR TURKISH SENTENCE', 'İNGİLİZCESİ': 'ENGLISH',
   'NE ZAMAN?': 'WHEN?', 'NEREDE?': 'WHERE?', 'NASIL?': 'HOW?', 'NEDEN?': 'WHY?', 'BİR DETAY DAHA': 'ONE MORE DETAIL',
-  'Cevabı baloncuktan seç, cümleye sürükle!': 'Pick the answer bubble, drag it into the sentence!', 'Şimdi parlayan yere dokun': 'Now tap the glowing spot',
+  'Cevabı baloncuktan seç, cümleye sürükle!': 'Pick the answer bubble, drag it into the sentence!', 'Şimdi parlayan yere dokun': 'Now tap the glowing spot', 'Doğru cevaba parmağını kaydır ya da dokun!': 'Slide your finger to the right answer or tap it!',
   'Bu parça hatalı': 'This piece is wrong', 'Yeri yanlış': 'Wrong place', 'Bu sıra da doğru!': 'This order is fine too!',
   'MÜKEMMEL!': 'PERFECT!', 'HARİKA!': 'GREAT!', 'İYİ!': 'GOOD!', 'DEVAM ▶': 'CONTINUE ▶', 'SERİ': 'STREAK', 'Nasıl büyüdü': 'How it grew', '✔ FİNAL': '✔ FINAL' });
 const FN_ROL = {
@@ -9123,7 +9123,7 @@ function fnRayYaz() {
   let h = `<small class="bayrak">🇬🇧 ${esc(tt('İNGİLİZCESİ'))}</small>`;
   TK.parca.forEach((p, i) => { h += `<span class="fn-yuva" data-i="${i}">+</span><span class="fn-p${p === TK.yeni ? ' yeni' : ''}${p.cek ? ' cek' : ''}" lang="en" style="--c:${FN_ROL[p.rol].r}">${esc(p.m)}<small>${esc(p.tr)}</small></span>`; });
   h += `<span class="fn-yuva" data-i="${TK.parca.length}">+</span>`;
-  ray.innerHTML = h;
+  ray.innerHTML = h; ray.classList.toggle('uzun', TK.parca.length >= 4); ray.classList.toggle('cokuzun', TK.parca.length >= 6);
   ray.querySelectorAll('.fn-yuva').forEach(y => y.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (TK.secili) cmFinalKoy(+y.dataset.i, y); }));
   el.querySelectorAll('.fn-yildiz i').forEach((s, i) => s.classList.toggle('dolu', i < TK.adim));
 }
@@ -9135,7 +9135,7 @@ function fnSoruYaz() {
 }
 function fnIpucu(m) {
   const ip = TK.el.querySelector('.fn-ip'); if (!ip) return;
-  ip.innerHTML = m || (TK.adim >= fnHedef() ? '' : TK.secili ? '👉 ' + esc(tt('Şimdi parlayan yere dokun')) : '🫧 ' + esc(tt('Cevabı baloncuktan seç, cümleye sürükle!')));
+  ip.innerHTML = m || (TK.adim >= fnHedef() ? '' : '🎡 ' + esc(tt('Doğru cevaba parmağını kaydır ya da dokun!')));
   TK.el.classList.toggle('yerlestir', !!(TK.secili || TK.surukle));
 }
 function fnBalon(baslik, metin, iyi) {
@@ -9178,15 +9178,49 @@ function fnBaloncukOlay(b) {
     b.addEventListener('pointermove', hareket); b.addEventListener('pointerup', birak); b.addEventListener('pointercancel', birak);
   });
 }
-// o anki sorunun baloncukları (doğrular + tuzaklar, karışık)
+// o anki sorunun cevapları ÇARKTA (13 Aralık 2026, kullanıcı isteği: "küçücük alana yerleştirmek zor, çark gibi olsun"):
+// cevaplar çarkın çevresinde; parmağı doğru cevaba kaydırmak ya da dokunmak yeter, cümlede doğru yerine kendisi oturur.
 function fnDenizYaz() {
   const deniz = TK.el.querySelector('.fn-deniz'); if (TK.adim >= fnHedef()) { deniz.innerHTML = ''; return; }
   const [rol, sec] = TK.fs.adim[TK.adim], r = FN_ROL[rol];
   const liste = karistir(sec.map((x, si) => si).filter(si => !TK.kirik.has(TK.adim + ':' + si)));
-  deniz.innerHTML = liste.map((si, i) => { const [m, , tr] = sec[si];
-    return `<button class="fn-b gelen" data-g="${TK.adim}" data-s="${si}" lang="en" style="--c:${r.r};--g:${(-i * 0.6).toFixed(2)}s;animation-delay:${(i * 0.09).toFixed(2)}s,${(0.5 - i * 0.6).toFixed(2)}s">${esc(m)}<small>${esc(tr)}</small></button>`; }).join('');
-  deniz.querySelectorAll('.fn-b').forEach(b => fnBaloncukOlay(b));
+  const n = liste.length, R = n <= 2 ? 31 : 33;
+  deniz.innerHTML = `<div class="fn-cark n${n}" style="--c:${r.r}"><svg class="fn-iz"><line x1="0" y1="0" x2="0" y2="0"/></svg>
+    <div class="fn-hub"><span>${r.soru}</span><b>${esc(tt(r.ad))}</b><i lang="en">${esc(r.en)}</i></div>
+    ${liste.map((si, i) => { const [m, , tr] = sec[si], a = (-90 + i * 360 / n) * Math.PI / 180;
+      return `<div class="fn-cs" style="left:${(50 + Math.cos(a) * R).toFixed(1)}%;top:${(50 + Math.sin(a) * R).toFixed(1)}%"><button class="fn-b gelen" data-g="${TK.adim}" data-s="${si}" lang="en" style="--c:${r.r};--g:${(-i * 0.6).toFixed(2)}s;animation-delay:${(i * 0.09).toFixed(2)}s,${(0.5 - i * 0.6).toFixed(2)}s">${esc(m)}<small>${esc(tr)}</small></button></div>`; }).join('')}</div>`;
+  fnCarkOlay(deniz.querySelector('.fn-cark'));
   fnSecimYaz();
+}
+function fnCarkOlay(cark) {
+  const cizgi = cark.querySelector('.fn-iz line'), hub = cark.querySelector('.fn-hub');
+  let aktif = false, bitti = false, ilk = null;
+  const altindaki = (x, y) => { const e = document.elementFromPoint(x, y), b = e && e.closest && e.closest('.fn-b'); return b && cark.contains(b) && !b.classList.contains('kirik') && !b.classList.contains('pat') ? b : null; };
+  const ciz = (x, y) => { const c = cark.getBoundingClientRect(), [hx, hy] = fnMerkez(hub);
+    cizgi.setAttribute('x1', hx - c.left); cizgi.setAttribute('y1', hy - c.top); cizgi.setAttribute('x2', x - c.left); cizgi.setAttribute('y2', y - c.top); };
+  const sec = b => {
+    if (bitti) return; bitti = true; aktif = false; cark.classList.remove('cekiyor');
+    const gi = +b.dataset.g, si = +b.dataset.s;
+    if (cmFinalSec(gi, si, true) && TK.secili) cmFinalKoy(fnUygunYuva(TK.secili.rol));
+    else setTimeout(() => { bitti = false; }, 250);   // yanlış: baloncuk kırıldı, yeniden dene
+  };
+  cark.addEventListener('pointerdown', e => {
+    e.preventDefault(); sesAc(); if (!TK.acik || TK.mod !== 'final' || bitti) return;
+    aktif = true; ilk = altindaki(e.clientX, e.clientY); cark.classList.add('cekiyor'); ciz(e.clientX, e.clientY);
+    try { cark.setPointerCapture(e.pointerId); } catch (er) { }
+  });
+  cark.addEventListener('pointermove', e => {
+    if (!aktif) return; ciz(e.clientX, e.clientY);
+    const b = altindaki(e.clientX, e.clientY);
+    cark.querySelectorAll('.fn-b.yakin').forEach(o => o !== b && o.classList.remove('yakin'));
+    if (b && b !== ilk) sec(b);   // kaydırarak bir cevaba ulaştı
+    else if (b) b.classList.add('yakin');
+  });
+  const birak = e => {
+    if (!aktif) return; aktif = false; cark.classList.remove('cekiyor'); cark.querySelectorAll('.fn-b.yakin').forEach(o => o.classList.remove('yakin'));
+    const b = altindaki(e.clientX, e.clientY); if (b && e.type === 'pointerup') sec(b);   // dokunma ya da üstünde bırakma
+  };
+  cark.addEventListener('pointerup', birak); cark.addEventListener('pointercancel', birak);
 }
 function fnSecimYaz() { TK.el.querySelectorAll('.fn-b').forEach(b => b.classList.toggle('secili', !!TK.secili && TK.secili.gi === +b.dataset.g && TK.secili.si === +b.dataset.s)); }
 function cmFinalYaz() { fnRayYaz(); fnSecimYaz(); fnIpucu(); }
@@ -9277,6 +9311,28 @@ function fnCss2() {
   @keyframes fnSoruGir{from{transform:scale(.3) rotate(-8deg);opacity:0}}
   #fn .fn-p.cek{box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 -3px 0 rgba(0,0,0,.15),0 0 0 2px rgba(255,255,255,.6)}
   #fn .fn-b{font-size:18px;padding:14px 20px 12px;min-width:120px}
+  #fn .fn-soru{display:none}   /* soru çarkın ortasında */
+  #fn .fn-deniz{flex:1 0 auto;min-height:min(86vw,44vh)}
+  #fn .fn-ray{flex:0 1 auto;min-height:0}
+  #fn .fn-ray.uzun{row-gap:6px;padding:10px 4px 8px}#fn .fn-ray.uzun .fn-p{font-size:16px;padding:6px 9px 5px;margin:0 2px}#fn .fn-ray.uzun .fn-p small{font-size:10px}
+  #fn .fn-ray.cokuzun .fn-p{font-size:14.5px;padding:5px 8px 4px}
+  @media (max-height:700px){#fn .fn-tabela{margin-top:8px;padding:6px 10px 8px}#fn .fn-trc{font-size:17px}#fn .fn-ray{margin-top:10px}#fn .fn-ip{margin-top:6px;font-size:14px}}
+  #fn .fn-deniz{container-type:size;padding:4px 0 8px;display:flex;align-items:center;justify-content:center}
+  #fn .fn-cark{position:relative;width:min(100cqw,100cqh);height:min(100cqw,100cqh);border-radius:50%;touch-action:none;flex:none;
+    background:radial-gradient(circle,rgba(255,255,255,.04) 0 30%,color-mix(in srgb,var(--c) 18%,rgba(10,30,60,.55)) 31% 68%,rgba(255,255,255,.04) 69%);
+    border:3px dashed color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 0 30px color-mix(in srgb,var(--c) 30%,transparent),inset 0 0 40px rgba(0,0,0,.35)}
+  #fn .fn-cark.cekiyor{border-style:solid}
+  #fn .fn-iz{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+  #fn .fn-iz line{stroke:var(--c);stroke-width:10;stroke-linecap:round;opacity:0;filter:drop-shadow(0 0 6px var(--c))}
+  #fn .fn-cark.cekiyor .fn-iz line{opacity:.85}
+  #fn .fn-hub{position:absolute;left:50%;top:50%;width:34%;height:34%;transform:translate(-50%,-50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;z-index:2;
+    background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),transparent 55%),var(--c);color:#08223f;box-shadow:0 0 0 4px rgba(255,255,255,.35),0 6px 18px rgba(0,0,0,.4);text-align:center;pointer-events:none}
+  #fn .fn-hub span{font-size:clamp(22px,7cqmin,34px);line-height:1}#fn .fn-hub b{font-size:clamp(12px,4.2cqmin,18px);font-weight:900;line-height:1.05;padding:0 4px}#fn .fn-hub i{font-style:normal;font-size:clamp(11px,3.4cqmin,15px);font-weight:800;opacity:.7}
+  #fn .fn-cs{position:absolute;transform:translate(-50%,-50%);z-index:3;display:flex;justify-content:center;width:44%}
+  #fn .fn-cark.n2 .fn-cs{width:72%}#fn .fn-cark.n4 .fn-cs{width:40%}
+  #fn .fn-cs .fn-b{min-width:0;max-width:100%;font-size:clamp(16px,5.4cqmin,22px);padding:12px 14px 10px;cursor:pointer}
+  #fn .fn-cs .fn-b small{font-size:clamp(11px,3.4cqmin,14px)}
+  #fn .fn-b.yakin{transform:scale(1.12)!important;box-shadow:0 0 0 4px #ffe066,0 0 26px #ffe066}
   #fn .fn-balon.iyi{background:linear-gradient(#5fe08a,#21a352);border-color:#c8ffd8}
   #fn .fn-son .fn-gecmis{margin:10px 0 0;padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.25);text-align:left;font-size:13.5px;line-height:1.35;max-height:150px;overflow-y:auto}
   #fn .fn-son .fn-gecmis b{display:block;color:#9fe6ff;font-size:12px;letter-spacing:.08em;margin-bottom:3px}
