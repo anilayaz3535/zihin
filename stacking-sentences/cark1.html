@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Stacking Sentences</title>
 <!-- Sürüm: her yayında değiştir (otomatik güncelleme bununla anlar). -->
-<meta name="oyun-surum" content="20261213j">
+<meta name="oyun-surum" content="20261213k">
 <script>
 /* Otomatik güncelleme (13 Aralık 2026): tarayıcı eski kopyayı açtıysa sunucudaki sürümü kontrol eder, yeniyse sayfayı yeni adresle yeniler.
    Açılışta ve uygulama 10 dakikadan uzun arka planda kaldıktan sonra (yalnız menüdeyken) bakar; aynı sürüm için bir kez dener. */
@@ -634,6 +634,22 @@
   body.land #bIlY{white-space:normal;font-size:10.5px;line-height:1.15}
   @media (max-height:700px){body.port #pow .pw-ad{font-size:11.5px}body.port #pow .bomba{width:76px}}
   body.menude #pow,body.menude #sys{visibility:hidden}
+  /* BİTİŞE KAÇ KALDI tabelası (12 Aralık 2026, kullanıcı isteği: "çok görünür yere, çok görünür şekilde"): HUD ile tahta arasında tam genişlik */
+  #bitis{position:fixed;z-index:4;display:none;pointer-events:none;align-items:center;justify-content:center;gap:10px;overflow:hidden;box-sizing:border-box;
+    height:var(--bth,36px);border-radius:999px;border:3px solid #ffd23d;background:linear-gradient(#1e4a8c,#0c2550);
+    box-shadow:0 4px 0 #9a6400,0 8px 18px rgba(0,0,0,.42),inset 0 2px 0 rgba(255,255,255,.25);font-family:Fredoka,Poppins,sans-serif;color:#fff}
+  body:not(.menude) #bitis.acik{display:flex}
+  #bitis u{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(#7dffa4,#2fd164 55%,#1a9a46);box-shadow:inset -3px 0 0 rgba(255,255,255,.55);transition:width .5s ease-out}
+  #bitis .bt-y{position:relative;font-weight:800;font-size:calc(var(--bth,36px) * .5);line-height:1;letter-spacing:.4px;white-space:nowrap;
+    --o:#0a1f45;text-shadow:2px 0 var(--o),-2px 0 var(--o),0 2px var(--o),0 -2px var(--o),1.5px 1.5px var(--o),-1.5px 1.5px var(--o),1.5px -1.5px var(--o),-1.5px -1.5px var(--o),0 3px 2px rgba(0,0,0,.5)}
+  #bitis .bt-y em{font-style:normal;color:#ffe066;font-size:1.25em}
+  #bitis .bt-s{position:relative;flex:none;font-weight:800;font-size:calc(var(--bth,36px) * .4);line-height:1;padding:4px 10px;border-radius:999px;background:#ffd23d;color:#4a2a00;box-shadow:0 2px 0 #9a6400}
+  #bitis.son{border-color:#ff8a3c;animation:bitisSon 1s ease-in-out infinite}
+  #bitis.bitti{border-color:#7dffa4}
+  #bitis.pat{animation:bitisPat .5s ease-out}
+  @keyframes bitisSon{0%,100%{box-shadow:0 4px 0 #9a3a00,0 0 0 rgba(255,138,60,0)}50%{box-shadow:0 4px 0 #9a3a00,0 0 26px rgba(255,170,60,1)}}
+  @keyframes bitisPat{0%{transform:scale(1)}35%{transform:scale(1.06)}100%{transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){#bitis.son,#bitis.pat{animation:none}}
   body.oyunda #musicBtn,body.oyunda #setBtn{display:none}   /* oyun sırasında ekran sade: müzik ve ayarlar Duraklat menüsünde */
   body.port:not(.menude) #not{bottom:calc(var(--bh,100px) + 12px)}   /* oyunda açıklama kutusu alt panelin üstünde */
   /* İngilizceyi göster / gizle: haritada sekmelerin altındaki düğme ve seçim penceresi */
@@ -2325,6 +2341,7 @@
   </div>
   <div class="yeni-yetenek" id="yeniYetenek" aria-hidden="true"><span data-t>YENİ YETENEK AÇILDI!</span></div>
 </div></div>
+<div id="bitis" role="status" aria-live="polite"><u></u><span class="bt-y"></span><b class="bt-s"></b></div>
 <div id="sys">
   <button id="pauseBtn" aria-label="Duraklat" data-ta>❚❚</button>
   <button id="musicBtn" aria-label="Müzik" data-ta>🎵</button>
@@ -3032,6 +3049,9 @@ DIL_SOZLUK.en = {
 /* karo tahtası oynanışı */
 "HATA": "MISTAKES",
 "HEDEF": "GOAL",
+"BİTİŞE {k} KALDI": "{k} TO GO", "BİTTİ!": "DONE!",
+"BİTİŞE {n} CÜMLE KALDI": "{n} SENTENCES TO GO", "BİTİŞE {n} KELİME KALDI": "{n} WORDS TO GO", "BİTİŞE {n} SORU KALDI": "{n} QUESTIONS TO GO", "BİTİŞE {n} TEKRAR KALDI": "{n} REVIEWS TO GO",
+"SON CÜMLE!": "LAST SENTENCE!", "SON KELİME!": "LAST WORD!", "SON SORU!": "LAST QUESTION!", "SON TEKRAR!": "LAST REVIEW!",
 "Cümleler": "Sentences",
 "Kelimeler": "Words",
 "Sorular": "Questions",
@@ -4169,7 +4189,9 @@ function layout() {
     const pad = 10, pL = pad + E.l, pR = pad + E.r, pT = pad + E.t, pB = pad + E.b;
     const pw = Math.round(clamp(Math.min((W - E.l - E.r) * .19, (H - E.t - E.b) * .46), 116, 200));
     const ix = pL + pw + 24, ixR = pR + pw + 24, top = pT + 2;
-    o.in = { x: ix, y: top, w: W - ix - ixR, h: H - top - pB };
+    const bth = Math.round(clamp(H * .065, 32, 46));   // bitiş tabelası: tahtanın üstünde
+    o.bitis = { x: ix, y: top, w: W - ix - ixR, h: bth };
+    o.in = { x: ix, y: top + bth + 24, w: W - ix - ixR, h: H - top - bth - 24 - pB };   // +24: konu sekmesi tabelaya değmesin
     const I = o.in;
     o.gauge = { x: ix - 17, y: I.y + I.h * .2, w: 10, h: I.h * .8 - 4 };
     o.skor = { x: pL, y: top, w: pw, h: Math.round(clamp(pw * .36, 44, 62)) };
@@ -4182,7 +4204,9 @@ function layout() {
   } else {
     const pad = 8, pT = pad + E.t, pL = pad + E.l, pR = pad + E.r;
     const hudH = Math.round(clamp(H * .072, 50, 64)), botH = document.body.classList.contains('sade') ? 6 : Math.round(clamp(Math.min(W * 0.3462, H * (H < 700 ? .165 : .25)), 96, 240));   // sade başlangıçta alt panel yok (diz.js)   // alt panel: videodaki görsel (oranı korunur)
-    const inY = pT + hudH + 16, inX = pL + 18, inB = H - botH - E.b - 6;   // +16: Türkçe şeridin üstündeki konu sekmesi düzey etiketine değmesin
+    const bth = Math.round(clamp(H * .056, 34, 46));   // bitiş tabelası: HUD ile tahta arasında, tam genişlik
+    o.bitis = { x: pL + 2, y: pT + hudH + 6, w: W - pL - pR - 4, h: bth };
+    const inY = pT + hudH + 16 + bth + 8, inX = pL + 18, inB = H - botH - E.b - 6;   // +16: Türkçe şeridin üstündeki konu sekmesi düzey etiketine değmesin
     o.in = { x: inX, y: inY, w: W - inX - pR, h: inB - inY };
     o.gauge = { x: pL + 1, y: inY + o.in.h * .2, w: 9, h: o.in.h * .8 - 4 };
     const rd = hudH + 6;
@@ -4196,6 +4220,7 @@ function layout() {
     rs.setProperty('--sx', Math.round((o.skor.x + o.skor.w + o.hedefP.x) / 2) + 'px');
     rs.setProperty('--sy', Math.round(pT + (hudH - 36) / 2) + 'px');
   }
+  { const bt = document.getElementById('bitis'), B = o.bitis; if (bt && B) { Object.assign(bt.style, { left: B.x + 'px', top: B.y + 'px', width: B.w + 'px' }); rs.setProperty('--bth', B.h + 'px'); } }
   const I = o.in;
   // yazı ölçüleri (açılır yazılar, Türkçe şeridi, uyarılar bunlara göre büyür / küçülür)
   o.stripH = Math.round(clamp(I.h * .07, 26, 44));
@@ -12777,7 +12802,40 @@ function bolumOrani() {
   }
   return clamp((+m[1] - 1 + k) / top, 0, 1);
 }
+let bitisSon = '';
+function bitisGuncelle() {
+  const bt = document.getElementById('bitis'); if (!bt) return;
+  let yazi = '', sag = '', cls = '', o = 0;
+  if (D && G.state !== 'menu' && !D.ilkCumle) {
+    o = bolumOrani();
+    if (D.gunluk) {
+      const kal = GOREV_SN() - gorevSure().sn;
+      if (kal > 0) yazi = '⏱ ' + tt('BİTİŞE {k} KALDI', { k: '<em>' + esc(gorevKalanYaz(kal)) + '</em>' }); else { yazi = '🏁 ' + tt('BİTTİ!'); cls = 'bitti'; }
+    } else {
+      const m = /^(\d+)\/(\d+)$/.exec(D.turYazi || '');
+      if (m) {
+        const n = +m[1], top = +m[2], bitti = (D.kazandi && G.state === 'over') || (n >= top && G.R && G.R.bitti);
+        const kalan = Math.max(0, top - n + 1 - (G.R && G.R.bitti ? 1 : 0));
+        const b = D.kelime ? 'KELİME' : D.st ? 'SORU' : D.antrenman ? 'TEKRAR' : (D.online && D.online.tur === 'kelime') ? 'KELİME' : 'CÜMLE';
+        sag = n + '/' + top;
+        if (bitti || kalan <= 0) { yazi = '🏁 ' + tt('BİTTİ!'); cls = 'bitti'; }
+        else if (kalan === 1) { yazi = '🏁 ' + tt('SON ' + b + '!'); cls = 'son'; }
+        else yazi = '🏁 ' + tt('BİTİŞE {n} ' + b + ' KALDI', { n: '<em>' + kalan + '</em>' });
+      }
+    }
+  }
+  const anahtar = yazi + '|' + sag + '|' + cls + '|' + Math.round(o * 200);
+  if (anahtar === bitisSon) return;
+  const ilk = bitisSon.split('|')[0] !== yazi && bitisSon !== '';
+  bitisSon = anahtar;
+  bt.classList.toggle('acik', !!yazi); if (!yazi) return;
+  bt.querySelector('.bt-y').innerHTML = yazi; const s2 = bt.querySelector('.bt-s'); s2.textContent = sag; s2.style.display = sag ? '' : 'none';
+  bt.querySelector('u').style.width = Math.round(o * 1000) / 10 + '%';
+  bt.classList.toggle('son', cls === 'son'); bt.classList.toggle('bitti', cls === 'bitti');
+  if (ilk && !/⏱/.test(yazi)) { bt.classList.remove('pat'); void bt.offsetWidth; bt.classList.add('pat'); }
+}
 function altCubukGuncelle() {
+  bitisGuncelle();
   const u = document.getElementById('bIl'), y = document.getElementById('bIlY'); if (!u || !y) return;
   const o = G.state === 'menu' || !D ? 0 : bolumOrani(), v = Math.round(o * 200) / 2;
   if (D && D.gunluk && G.state !== 'menu') { const kal = GOREV_SN() - gorevSure().sn, yz = tt('GÖREV SÜRESİ') + ' · ' + (kal > 0 ? tt('{k} kaldı', { k: gorevKalanYaz(kal) }) : tt('tamam ✓')); if (y.textContent !== yz) { u.style.width = Math.round(bolumOrani() * 100) + '%'; y.textContent = yz; } altCubukSon = -1; return; }
