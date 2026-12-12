@@ -36,6 +36,12 @@ Aç: https://anilayaz3535.github.io/zihin/topac/ (ayrıntılar: `topac/BENIOKU.m
 
 Aç: https://anilayaz3535.github.io/zihin/saldir-savun-tuzak/ (ayrıntılar: `saldir-savun-tuzak/BENIOKU.md`)
 
+## Oyun: Savaş Sanatı (profesyonel)
+
+Saldır • Savun • Tuzak'ın profesyonel arena sürümü (7.2): tam boy savaşçılar, rün platformları, HUD can barları, hamle koreografisi; 3 tur. Yapay zekaya karşı ya da oda koduyla arkadaşınla.
+
+Aç: https://anilayaz3535.github.io/zihin/savas-sanati/ (ayrıntılar: `savas-sanati/BENIOKU.md`)
+
 ## Oyun: Stacking Sentences · Kahramanlar
 
 İngilizce cümle ve kelime oyunu (A1–C2, sınavlar, Phrasal Verbs, Bağlaçlar).
