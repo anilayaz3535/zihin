@@ -63,8 +63,8 @@
   const BAG_CELDIRICI = { because: 'so', so: 'because', when: 'so', if: 'so', to: 'so' };   // anlamca açıkça uymayan
   const BAG_TANIM = { because: 'because = çünkü, -dığı için (neden)', so: 'so = bu yüzden (sonuç)', when: 'when = -dığında, -ince (zaman)', if: 'if = -sa, -se (koşul)', to: 'to = -mak için (amaç)' };
   const BAG_YUVA = { because: 'NEDEN?', so: 'SONUÇ NE?', when: 'NE ZAMAN?', if: 'HANGİ KOŞULDA?', to: 'NE İÇİN?' };
-  const TUR_PLANI = ['kasa', 'kasa', 'kasa'];   // son tur: Çevir Bul Kasası (ödül: Kahraman Sandığı)
-  // Kasa ödülü (12 Aralık 2026: olta yerine): seviyeye göre Kahraman Sandığı (cark1.html kahraman bölümü). Günde en çok OLTA_GUN_SINIR sandık.
+  const TUR_PLANI = ['kasa', 'kasa', 'kasa'];   // son tur: Çevir Bul Kasası (ödül: Macera Sandığı)
+  // Kasa ödülü (12 Aralık 2026: olta yerine): seviyeye göre Macera Sandığı (cark1.html kahraman bölümü). Günde en çok OLTA_GUN_SINIR sandık.
   const OLTA_BOY = { A1: 'tahta', A2: 'tahta', B1: 'gumus', B2: 'gumus', C1: 'altin', C2: 'altin' };
   const OLTA_AD = { tahta: 'Tahta Sandık', gumus: 'Gümüş Sandık', altin: 'Altın Sandık' };
   const OLTA_GUN_SINIR = 3;
@@ -682,7 +682,7 @@
     return out;
   }
 
-  /* ---------------- Kahraman Sandığı (kasa ödülü; 12 Aralık 2026'ya kadar olta) ---------------- */
+  /* ---------------- Macera Sandığı (kasa ödülü; 12 Aralık 2026'ya kadar olta) ---------------- */
   function oltaSayisi(tur) { try { return (kh().b[tur]) || 0; } catch (e) { return 0; } }
   // dönen: 'verildi' | 'gunluk' (bugünkü sandık hakkı doldu) | 'dolu' (bu türden çok birikti) | 'yok'
   function oltaVer(tur) {
@@ -720,7 +720,7 @@
     card.querySelectorAll('.ck2-sec button[data-l]').forEach(b => b.onclick = () => { tik(); OT = oturumKur(b.dataset.l); if (OT) turAc(); });
   }
   /* ---------------- KARİYER: sandık açmadan önce son tur = Şifreli Kasa ----------------
-     Açık ekran (kartın içi, olayları ile) kenara alınır; kasa açılınca geri konur ve Kahraman Sandığı açılır. */
+     Açık ekran (kartın içi, olayları ile) kenara alınır; kasa açılınca geri konur ve Macera Sandığı açılır. */
   let BALIK = null;
   function balikOncesi(lvl, sonra) {
     if (BALIK) return;
@@ -1231,7 +1231,7 @@
       if (!OT || OT.turlar[OT.i] !== t) return;
       card.querySelectorAll('.ck2 .havuz-bas,.ck2 .havuz-k,.ck2 .ks-alt').forEach(e => e.remove());
       const orta = card.querySelector('.ck2 .orta'); if (!orta) return;
-      const not = durum === 'verildi' ? tt('İçinden kahraman kartları çıkar. Elindeki: ×{n}', { n: oltaSayisi(boy) })
+      const not = durum === 'verildi' ? tt('İçinden kavanoz ve şeker çıkar. Elindeki: ×{n}', { n: oltaSayisi(boy) })
         : durum === 'gunluk' ? tt('Bugünkü sandık hakkın doldu ({n}/{n}). Yarın yine kazanabilirsin!', { n: OLTA_GUN_SINIR })
         : durum === 'dolu' ? tt('Bu türden çok sandığın birikti; önce onları aç.') : '';
       orta.innerHTML = `<div class="ck2-odul"><div class="ol boy-${boy}">${oltaSvg(boy)}</div>
@@ -1240,7 +1240,7 @@
       const od = orta.querySelector('.ck2-odul');
       virgulGoster(od, k.bag);
       if (durum === 'balik') {   // kariyer: kasa açıldı, sıra sandıkta
-        od.querySelector('h3').textContent = tt('KASA AÇILDI!'); od.querySelector('p').textContent = tt('Şimdi Kahraman Sandığı’nı açma zamanı!');
+        od.querySelector('h3').textContent = tt('KASA AÇILDI!'); od.querySelector('p').textContent = tt('Şimdi Macera Sandığı’nı açma zamanı!');
         const rb = document.createElement('div'); rb.className = 'row';
         rb.innerHTML = `<button class="big" id="ck2-balik">🎁 ${tt('SANDIĞI AÇ')}</button>`;
         od.appendChild(rb); kasaSigdir(); enOku(k.en);
