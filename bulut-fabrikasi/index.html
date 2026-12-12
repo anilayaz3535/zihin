@@ -105,6 +105,9 @@ const sure=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+'
 
 /* ---------- kayıt ---------- */
 const KEY='bulutfab1';
+// ŞİMDİLİK: her açılışta oyun baştan başlar. Kaydı geri açmak için false yap.
+const HER_ACILISTA_SIFIRLA=true;
+if(HER_ACILISTA_SIFIRLA){try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+'i');}catch(e){}}
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY));}catch(e){}
 if(!S||!Array.isArray(S.h))S={para:10,h:[1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],alim:0,enY:1,son:Date.now(),toplam:0,boost:0,hediye:Date.now()+90000};
