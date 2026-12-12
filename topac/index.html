@@ -9,6 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <title>Topaç Arenası</title>
+<meta name="oyun-surum" content="3 (ip + dokunuş)">
 <meta name="claude:search" content="Topaç savaşı oyunu: oyuncu topacını ipi parmağıyla hızla aşağı çekerek fırlatır, savaşta da halkada dönen işaret yeşil bölgeden geçerken dokunarak hızlandırır. Karanlık, yuvarlak bir arenada rakip topaçla çarpışır; duran, devrilen ya da arenadan fırlayan topaç kaybeder. Dönen topaç dövüşü, zamanlama ve refleks oyunu.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -44,6 +45,7 @@ ol li{margin-bottom:6px}
   <button class="btn" id="basla">SAVAŞA BAŞLA</button>
   <button class="btn ikincil" id="nasil">Nasıl oynanır?</button>
   <p class="kucuk" id="rekor"></p>
+  <p class="kucuk" id="surum"></p>
 </div>
 
 <div class="panel" id="yardim">
@@ -512,6 +514,18 @@ function kare(n){
   requestAnimationFrame(kare);
 }
 requestAnimationFrame(kare);
+// ---------- güncelleme ----------
+// Telefon eski sayfayı saklasa bile: sunucudaki sürüm farklıysa menüdeyken kendini yeniler.
+{
+  const surum=document.querySelector('meta[name="oyun-surum"]').content;
+  $('surum').textContent='Sürüm '+surum;
+  const kontrol=()=>fetch(location.pathname+'?k='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(h=>{
+    const yeni=(h.match(/name="oyun-surum" content="([^"]+)"/)||[])[1];
+    if(yeni&&yeni!==surum&&durum==='menu')location.replace(location.pathname+'?v='+encodeURIComponent(yeni));
+  }).catch(()=>{});
+  kontrol();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)kontrol();});
+}
 window.__oyun={P,A,V,IP,L,get fT(){return fT},get durum(){return durum},get mesaj(){return mesaj}};
 })();
 </script>

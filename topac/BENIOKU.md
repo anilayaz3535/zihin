@@ -13,3 +13,5 @@ Aç: https://anilayaz3535.github.io/zihin/topac/
 
 ## Zorluk
 Kolay / Orta / Zor: yeşil bölgenin genişliği, işaretin hızı ve rakibin gücü değişir.
+
+Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">` değerini değiştir; açık olan eski kopyalar menüdeyken bunu görüp kendini yeniler.
