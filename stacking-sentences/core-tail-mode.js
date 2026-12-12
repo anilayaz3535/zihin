@@ -1279,61 +1279,86 @@
       if (window.innerWidth > 900) card.querySelector('.ck2 .ks-govde').appendChild(card.querySelector('.ck2 .ks-alt'));   // geniş ekranda çark kilitlerin yanında
       const hv = card.querySelector('.ck2 .ks-hv');
       const kap = document.createElement('div'); kap.className = 'kc-cark'; hv.appendChild(kap);
+      // İLK OYUN ÇARKI (12 Aralık 2026, kullanıcı isteği: "bütün etaplar ilk başlangıçta açılan oyun gibi"):
+      // kilidin bütün öbekleri (ve birkaç çeldirici) çarkta durur; parmağını kaldırmadan sırayla kaydırırsın (dokunmak da olur).
+      // Doğru öbek kilide oturur, yanlışta zincir durur. Bir kilidi tek kaydırışta bitirirsen TEK HAMLE!
+      kap.classList.add('ilkcark');
       const yerde = b => { const e = blokEl(b.i); return !!(e && e.classList.contains('ok')); };
-      let mesgul = false;
+      let mesgul = false, elGoster = true, zincir = [], tek = true, sonDokunulan = null, aktif = false;
       let ciz = function () {
         const bos = bitti ? [] : bosYuvalar();
         if (!bos.length) { kap.innerHTML = ''; kap.classList.add('bos'); return; }
         kap.classList.remove('bos');
-        const h = bos[0], kalan = bl.filter(b => b.i !== h.i && !yerde(b));
-        const sec = karistir([h].concat(karistir(kalan).slice(0, 3))), n = sec.length, R = 33;
-        kap.className = 'kc-cark n' + n;
-        kap.innerHTML = `<svg class="kc-iz"><line x1="0" y1="0" x2="0" y2="0"/></svg>
-          <div class="kc-hub r-${h.rol}${h.tr.length > 22 ? ' cokuzun' : h.tr.length > 12 ? ' uzun' : ''}"><b>${esc(tt(soruYaz(h.soru)))}</b><span>${esc(h.tr)}</span></div>
-          ${sec.map((b, i) => { const a = ((n === 4 || n === 2 ? -45 : -90) + i * 360 / n) * Math.PI / 180;
-            return `<div class="kc-s" style="left:${(50 + Math.cos(a) * R).toFixed(1)}%;top:${(50 + Math.sin(a) * R).toFixed(1)}%"><button class="blk kasa-blk r-${b.rol} kc-b" data-b="${b.i}" style="animation-delay:${(i * 0.05).toFixed(2)}s">${esc(b.en)}</button></div>`; }).join('')}`;
+        const a = acikAsama(), cel = karistir(bl.filter(b => !yerde(b) && !bos.some(x => x.i === b.i) && (b.celdirici ? b.asama === a : true)))
+          .sort((x, y) => (y.asama === a) - (x.asama === a));
+        const nCel = bos.length >= 3 ? 1 : 2, sec = karistir(bos.concat(cel.slice(0, nCel))), n = sec.length, R = 34, bas = n === 4 || n === 2 ? -45 : -90;
+        kap.className = 'kc-cark ilkcark n' + n;
+        kap.innerHTML = `<svg class="kc-iz ic-iz"><polyline points=""/></svg>
+          <div class="kc-hub ic-hub"><b></b><span></span></div>
+          ${sec.map((b, i) => { const an = (bas + i * 360 / n) * Math.PI / 180;
+            return `<div class="kc-s" style="left:${(50 + Math.cos(an) * R).toFixed(1)}%;top:${(50 + Math.sin(an) * R).toFixed(1)}%"><button class="blk kasa-blk kc-b ic-b" data-b="${b.i}" data-c="${i % 5}" style="animation-delay:${(i * 0.05).toFixed(2)}s">${esc(b.en)}</button></div>`; }).join('')}
+          <div class="ic-yazi">${esc(tt('Parmağını kaldırmadan sırayla kaydır 👆'))}</div>`;
+        zincir = []; tek = true; hubYaz();
+      };
+      function hubYaz() {
+        const h = bosYuvalar()[0], hub = kap.querySelector('.kc-hub'); if (!hub) return;
+        if (!h) { hub.innerHTML = '<span>✔</span>'; return; }
+        hub.className = 'kc-hub ic-hub' + (h.tr.length > 22 ? ' cokuzun' : h.tr.length > 12 ? ' uzun' : '');
+        hub.innerHTML = `<b>${esc(tt(soruYaz(h.soru)))}</b><span>${esc(h.tr)}</span>`;
+        const el = kap.querySelector('.ic-el'); if (el) el.remove();
+        if (elGoster) { const btn = kap.querySelector(`.kc-b[data-b="${h.i}"]`); if (btn) { const s2 = btn.parentElement; const e = document.createElement('div'); e.className = 'ic-el'; e.textContent = '👆'; e.style.left = s2.style.left; e.style.top = s2.style.top; kap.appendChild(e); } }
       }
       function sigdir() { if (window.carkSigdir && kap.isConnected) { carkSigdir(kap, '.kc-b'); requestAnimationFrame(() => carkSigdir(kap, '.kc-b')); setTimeout(() => carkSigdir(kap, '.kc-b'), 420); } }
       const ciz0 = ciz; ciz = function () { ciz0(); sigdir(); };
-      function sec(btn) {
-        if (mesgul || bitti) return;
-        const b = bl[+btn.dataset.b], h = bosYuvalar()[0]; if (!b || !h) return;
+      const merkez = btn => { const c = kap.getBoundingClientRect(), r = btn.parentElement.getBoundingClientRect(); return [r.left + r.width / 2 - c.left, r.top + r.height / 2 - c.top]; };
+      function izCiz(x, y) {
+        const pl = kap.querySelector('.kc-iz polyline'); if (!pl) return;
+        const c = kap.getBoundingClientRect(), pts = zincir.map(merkez);
+        if (aktif && pts.length && x != null) pts.push([x - c.left, y - c.top]);
+        pl.setAttribute('points', pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' '));
+      }
+      // true: doğru öbek yerleşti
+      function dene2(btn) {
+        if (mesgul || bitti || !btn || btn.classList.contains('ic-kul')) return false;
+        const b = bl[+btn.dataset.b], h = bosYuvalar()[0]; if (!b || !h) return false;
         dene(b);
         if (yuvaEl(h.i).firstChild) {   // doğru: öbek kilide oturdu
-          mesgul = true; btn.classList.add('kc-dogru');
-          setTimeout(() => {
-            mesgul = false;
-            if (!bosYuvalar().length && !bitti) { kontrolBtn.onclick(); setTimeout(() => { ciz(); kasaSigdir(); }, 450); }
-            else ciz();
-          }, 380);
-        } else { btn.classList.remove('kc-yanlis'); void btn.offsetWidth; btn.classList.add('kc-yanlis'); }
+          btn.classList.add('ic-kul'); zincir.push(btn); izCiz();
+          try { Yerel.titret('hafif'); } catch (er) { }
+          if (!bosYuvalar().length && !bitti) {   // kilit tamam
+            mesgul = true; aktif = false; kap.classList.remove('cekiyor');
+            if (tek && zincir.length > 1) { const t2 = document.createElement('div'); t2.className = 'ic-tek'; t2.textContent = tt('TEK HAMLE!'); kap.appendChild(t2); }
+            setTimeout(() => { mesgul = false; kontrolBtn.onclick(); setTimeout(() => { ciz(); kasaSigdir(); }, 450); }, 600);
+          } else hubYaz();
+          return true;
+        }
+        btn.classList.remove('ic-yanlis'); void btn.offsetWidth; btn.classList.add('ic-yanlis');
+        return false;
       }
-      const cizgi = () => kap.querySelector('.kc-iz line');
       const altindaki = (x, y) => { const e = document.elementFromPoint(x, y), b = e && e.closest && e.closest('.kc-b'); return b && kap.contains(b) ? b : null; };
-      const iz = (x, y) => { const l = cizgi(), hub = kap.querySelector('.kc-hub'); if (!l || !hub) return; const c = kap.getBoundingClientRect(), hr = hub.getBoundingClientRect();
-        l.setAttribute('x1', hr.left + hr.width / 2 - c.left); l.setAttribute('y1', hr.top + hr.height / 2 - c.top); l.setAttribute('x2', x - c.left); l.setAttribute('y2', y - c.top); };
-      let aktif = false, ilk = null, secildi = false;
       kap.addEventListener('pointerdown', e => {
         if (bitti || mesgul) return; e.preventDefault();
-        aktif = true; secildi = false; ilk = altindaki(e.clientX, e.clientY); kap.classList.add('cekiyor'); iz(e.clientX, e.clientY);
+        if (elGoster) { elGoster = false; const el = kap.querySelector('.ic-el'); if (el) el.remove(); }
+        aktif = true; sonDokunulan = null; kap.classList.add('cekiyor');
+        if (zincir.length) tek = false;   // kilidin ortasında yeniden başladı
         try { kap.setPointerCapture(e.pointerId); } catch (er) { }
+        const b = altindaki(e.clientX, e.clientY);
+        if (b) { sonDokunulan = b; if (!dene2(b)) { aktif = false; tek = false; } }
+        izCiz(e.clientX, e.clientY);
       });
       kap.addEventListener('pointermove', e => {
-        if (!aktif || secildi) return; iz(e.clientX, e.clientY);
+        if (!aktif) return;
+        const n = 6;   // hızlı kaydırmada aradaki noktaları da yokla
         const b = altindaki(e.clientX, e.clientY);
-        kap.querySelectorAll('.kc-b.yakin').forEach(o => o !== b && o.classList.remove('yakin'));
-        if (b && b !== ilk) { secildi = true; aktif = false; kap.classList.remove('cekiyor'); sec(b); }
-        else if (b) b.classList.add('yakin');
+        if (b && b !== sonDokunulan && !b.classList.contains('ic-kul')) { sonDokunulan = b; if (!dene2(b)) { aktif = false; tek = false; kap.classList.remove('cekiyor'); } }
+        izCiz(e.clientX, e.clientY);
       });
-      const birak = e => {
-        if (!aktif) return; aktif = false; kap.classList.remove('cekiyor'); kap.querySelectorAll('.kc-b.yakin').forEach(o => o.classList.remove('yakin'));
-        const b = altindaki(e.clientX, e.clientY); if (b && e.type === 'pointerup' && !secildi) sec(b);
-      };
+      const birak = () => { if (!aktif) return; aktif = false; kap.classList.remove('cekiyor'); izCiz(); };
       kap.addEventListener('pointerup', birak); kap.addEventListener('pointercancel', birak);
       const ipal = $('#ck2-ipal'), eskiIp = ipal.onclick;
       ipal.onclick = e => { eskiIp(e); const bos = bosYuvalar(); if (bos.length) parlat(kap.querySelector(`.kc-b[data-b="${bos[0].i}"]`)); };
       ciz();
-      ipucu(tt('Çarkın ortasındaki kutunun İngilizcesini bul: parmağını kaydır ya da dokun!'));
+      ipucu(tt('Çarkın ortasındaki Türkçenin İngilizcesinden başla: parmağını kaldırmadan sırayla kaydır!'));
       window.addEventListener('resize', sigdir);
       kasaSigdir(); setTimeout(kasaSigdir, 300);
     }
@@ -1667,7 +1692,7 @@
       'Önce ana çekirdeği çevir bul ({c}) → Sonra ayrıntıları tak → En son bağlacı yerleştir!': 'Find the core first ({c}) → then attach the details → put the connector last!', 'Ödül': 'Reward', 'Küçük Olta': 'Small Rod', 'Orta Boy Olta': 'Medium Rod', 'Büyük Olta': 'Big Rod',
       'Küçük Akvaryum': 'Small Aquarium', 'Orta Akvaryum': 'Medium Aquarium', 'Büyük Akvaryum': 'Big Aquarium',
       'ÇEVİR BUL KASASI': 'TRANSLATE & FIND SAFE', 'KİLİT': 'LOCK', 'KİLİTLER': 'LOCKS', 'KİLİTLİ': 'LOCKED', 'ARANIYOR': 'SEARCHING', 'AÇILDI': 'OPEN', 'Bağlaç': 'Connector',
-      'KİLİTLERİ AÇ, OLTAYI AL!': 'OPEN THE LOCKS, GET THE ROD!', 'Çarkları kaydır: Türkçesine uyan İngilizceyi ortadaki çizgiye getir. Hepsi ayarlanınca KONTROL ET!': 'Spin the wheels: bring the English that matches the Turkish to the middle line. When all are set, CHECK!', 'Şifre hazır görünüyor: KONTROL ET!': 'The code looks ready: CHECK!', 'Çarkın ortasındaki kutunun İngilizcesini bul: parmağını kaydır ya da dokun!': 'Find the English for the box in the middle of the wheel: slide your finger or tap!', '{s} çarkı çevrildi. Sen de diğerlerini bul!': 'The {s} wheel was turned. Find the others!', 'KİLİTLERİ AÇ, BALIK TUT!': 'OPEN THE LOCKS, GO FISHING!', 'Balık tutma hakkı': 'A fishing turn', 'ÇEKİRDEK KİLİDİ': 'CORE LOCK', 'KUYRUK KİLİDİ': 'TAIL LOCK', 'BAĞLAÇ KİLİDİ': 'CONNECTOR LOCK',
+      'KİLİTLERİ AÇ, OLTAYI AL!': 'OPEN THE LOCKS, GET THE ROD!', 'Çarkları kaydır: Türkçesine uyan İngilizceyi ortadaki çizgiye getir. Hepsi ayarlanınca KONTROL ET!': 'Spin the wheels: bring the English that matches the Turkish to the middle line. When all are set, CHECK!', 'Şifre hazır görünüyor: KONTROL ET!': 'The code looks ready: CHECK!', 'Çarkın ortasındaki kutunun İngilizcesini bul: parmağını kaydır ya da dokun!': 'Find the English for the box in the middle of the wheel: slide your finger or tap!', 'Çarkın ortasındaki Türkçenin İngilizcesinden başla: parmağını kaldırmadan sırayla kaydır!': 'Start with the English for the Turkish in the middle: slide in order without lifting your finger!', 'Parmağını kaldırmadan sırayla kaydır 👆': 'Slide in order without lifting your finger 👆', 'TEK HAMLE!': 'ONE STROKE!', '{s} çarkı çevrildi. Sen de diğerlerini bul!': 'The {s} wheel was turned. Find the others!', 'KİLİTLERİ AÇ, BALIK TUT!': 'OPEN THE LOCKS, GO FISHING!', 'Balık tutma hakkı': 'A fishing turn', 'ÇEKİRDEK KİLİDİ': 'CORE LOCK', 'KUYRUK KİLİDİ': 'TAIL LOCK', 'BAĞLAÇ KİLİDİ': 'CONNECTOR LOCK',
       'ŞİFREYİ KONTROL ET': 'CHECK THE CODE', 'ÇEVİR & BUL SEÇENEKLERİ': 'TRANSLATE & FIND OPTIONS',
       'Türkçesini düşün, doğru İngilizce öbeği ÇEVİR BUL ve kilide yerleştir!': 'Think of the Turkish, find the right English phrase and put it in the lock!',
       'Kasa şifresi: önce çekirdeği çevir bul, sonra ayrıntıları tak, en son bağlacı yerleştir.': 'Safe code: find the core first, then attach the details, and the connector last.',

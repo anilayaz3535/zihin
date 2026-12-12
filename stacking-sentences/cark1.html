@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Stacking Sentences</title>
 <!-- Sürüm: her yayında değiştir (otomatik güncelleme bununla anlar). -->
-<meta name="oyun-surum" content="20261213n">
+<meta name="oyun-surum" content="20261213p">
 <script>
 /* Otomatik güncelleme (13 Aralık 2026): tarayıcı eski kopyayı açtıysa sunucudaki sürümü kontrol eder, yeniyse sayfayı yeni adresle yeniler.
    Açılışta ve uygulama 10 dakikadan uzun arka planda kaldıktan sonra (yalnız menüdeyken) bakar; aynı sürüm için bir kez dener. */
@@ -636,9 +636,41 @@
   body.land #bIlY{white-space:normal;font-size:10.5px;line-height:1.15}
   @media (max-height:700px){body.port #pow .pw-ad{font-size:11.5px}body.port #pow .bomba{width:76px}}
   body.menude #pow,body.menude #sys{visibility:hidden}
+  /* İLK OYUN ÇARKI görünümü (12 Aralık 2026, kullanıcı isteği: bütün etaplar ilk açılıştaki kelime çarkı gibi):
+     Şifreli Kasa, Final ve Türkçeden Kur çarkları aynı mavi su dairesi, renkli parlak baloncuklar, ortada parlayan Türkçe */
+  .ilkcark{background:radial-gradient(circle at 50% 36%,#2f78bd 0%,#17508f 46%,#0b2b58 100%)!important;border:3px solid rgba(190,235,255,.6)!important;
+    box-shadow:0 0 0 4px rgba(8,36,74,.65),0 10px 26px rgba(0,0,0,.45),inset 0 0 44px rgba(0,18,48,.65)!important;overflow:visible!important}
+  .ilkcark:before{content:''!important;position:absolute!important;inset:6%!important;border-radius:50%!important;border:2px solid rgba(220,245,255,.3)!important;
+    background:repeating-linear-gradient(100deg,rgba(255,255,255,.055) 0 6%,transparent 6% 15%)!important;pointer-events:none;animation:none!important}
+  .ilkcark:after{display:none!important}
+  .ilkcark.ilkcark .ic-b{position:relative;overflow:hidden;color:#fff!important;border:2.5px solid rgba(255,255,255,.85)!important;border-radius:999px!important;font-family:Fredoka,Poppins,sans-serif!important;font-weight:800!important;
+    letter-spacing:.2px;--o:#0a2550;text-shadow:1.6px 0 var(--o),-1.6px 0 var(--o),0 1.6px var(--o),0 -1.6px var(--o),1.2px 1.2px var(--o),-1.2px 1.2px var(--o),1.2px -1.2px var(--o),-1.2px -1.2px var(--o),0 2.5px 2px rgba(0,0,0,.45)!important;
+    background:linear-gradient(var(--ic1),var(--ic2))!important;box-shadow:0 4px 0 var(--ic3),0 7px 14px rgba(0,0,0,.38)!important;transition:transform .15s,opacity .3s}
+  .ilkcark.ilkcark .ic-b:before{content:'';position:absolute;left:10%;top:7%;width:48%;height:40%;border-radius:999px;background:linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,.08));pointer-events:none}
+  .ilkcark.ilkcark .ic-b small,.ilkcark.ilkcark .ic-b i{color:#eaf8ff!important;opacity:.9}
+  .ilkcark.ilkcark .ic-b[data-c="0"]{--ic1:#6ee98a;--ic2:#22a447;--ic3:#13672b}
+  .ilkcark.ilkcark .ic-b[data-c="1"]{--ic1:#68d0ff;--ic2:#1f8fd8;--ic3:#125a8e}
+  .ilkcark.ilkcark .ic-b[data-c="2"]{--ic1:#ffd950;--ic2:#f09f17;--ic3:#9c5a06}
+  .ilkcark.ilkcark .ic-b[data-c="3"]{--ic1:#ff7a7a;--ic2:#d93b3b;--ic3:#8a1e1e}
+  .ilkcark.ilkcark .ic-b[data-c="4"]{--ic1:#be86ff;--ic2:#7b3fd8;--ic3:#4a218e}
+  .ilkcark.ilkcark .ic-b.yakin,.ilkcark.ilkcark .ic-b:active{transform:scale(1.08)}
+  .ilkcark.ilkcark .ic-b.ic-kul{transform:scale(.35)!important;opacity:0!important;pointer-events:none}
+  .ilkcark.ilkcark .ic-b.ic-yanlis{animation:icSars .45s!important;--ic1:#ff9a9a;--ic2:#c92e2e}
+  @keyframes icSars{0%,100%{translate:0}20%{translate:-7px}40%{translate:7px}60%{translate:-5px}80%{translate:5px}}
+  .ilkcark.ilkcark .ic-hub{background:radial-gradient(circle,rgba(70,225,255,.2),rgba(70,225,255,0) 70%)!important;border:0!important;box-shadow:none!important;color:#fff!important;animation:none}
+  .ilkcark.ilkcark .ic-hub>*{color:#6ff4ff!important;--o:#06325c;text-shadow:0 0 12px #19d8ff,1.5px 0 var(--o),-1.5px 0 var(--o),0 1.5px var(--o),0 -1.5px var(--o)!important}
+  .ilkcark.ilkcark .ic-hub>b:first-child,.ilkcark.ilkcark .ic-hub>span:first-child:not(:only-child){color:#fff!important;opacity:.85;text-shadow:0 1px 2px rgba(0,0,0,.6)!important}
+  .ilkcark.ilkcark .ic-yazi{position:absolute;left:8%;right:8%;bottom:4.5%;z-index:4;pointer-events:none;text-align:center;font:800 clamp(10px,3.6cqmin,15px)/1.1 Fredoka,Poppins,sans-serif;color:#fff;
+    --o:#0a2550;text-shadow:1.4px 0 var(--o),-1.4px 0 var(--o),0 1.4px var(--o),0 -1.4px var(--o)}
+  .ilkcark.ilkcark .ic-el{position:absolute;z-index:6;pointer-events:none;font-size:clamp(28px,10cqmin,44px);line-height:1;transform:translate(-20%,-10%);animation:icEl 1.1s ease-in-out infinite;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+  @keyframes icEl{0%,100%{translate:0 0}50%{translate:6px 8px}}
+  .ilkcark.ilkcark .ic-iz polyline,.ilkcark.ilkcark .ic-iz line{stroke:#7ff3ff!important;stroke-width:9!important;stroke-linecap:round;stroke-linejoin:round;fill:none;filter:drop-shadow(0 0 7px #19d8ff)!important}
+  .ilkcark.ilkcark .ic-tek{position:absolute;left:50%;top:50%;z-index:7;pointer-events:none;transform:translate(-50%,-50%);font:900 clamp(22px,9cqmin,40px)/1 Fredoka,Poppins,sans-serif;color:#ffe066;white-space:nowrap;
+    --o:#5a2a00;text-shadow:2px 0 var(--o),-2px 0 var(--o),0 2px var(--o),0 -2px var(--o),0 0 18px rgba(255,210,60,.9);animation:icTek 1.1s ease-out forwards}
+  @keyframes icTek{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}25%{transform:translate(-50%,-50%) scale(1.15);opacity:1}75%{opacity:1}100%{transform:translate(-50%,-80%) scale(1);opacity:0}}
   #surumEt{position:fixed;right:calc(8px + env(safe-area-inset-right,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:25;pointer-events:none;display:none;
     font:700 11px/1 Fredoka,Poppins,sans-serif;color:rgba(255,255,255,.85);background:rgba(0,0,0,.35);padding:4px 7px;border-radius:8px}
-  body.menude #surumEt{display:block}
+  body.menude.anaMenu #surumEt{display:block}
   /* BİTİŞE KAÇ KALDI tabelası (12 Aralık 2026, kullanıcı isteği: "çok görünür yere, çok görünür şekilde"): HUD ile tahta arasında tam genişlik */
   #bitis{position:fixed;z-index:4;display:none;pointer-events:none;align-items:center;justify-content:center;gap:10px;overflow:hidden;box-sizing:border-box;
     height:var(--bth,36px);border-radius:999px;border:3px solid #ffd23d;background:linear-gradient(#1e4a8c,#0c2550);
@@ -3054,7 +3086,7 @@ DIL_SOZLUK.en = {
 "Hatalı cümleler ve kelimeler <b>aralıklı tekrar</b> ile (10 dakika, 1, 3, 7, 21 gün) geri gelir; <b>🔁 Antrenman</b> zamanı gelenleri sorar. Her bölümün <b>📖 dersi</b> var; sonuç ekranında hatalarının kuralını ve cümlenin <b>Türkçe mantığıyla</b> dizilişini görürsün. <b>Seviye testi</b> ile seviyeni bulabilirsin.": "Wrong sentences and words come back with <b>spaced review</b> (10 minutes, 1, 3, 7, 21 days); <b>🔁 Practice</b> asks the ones that are due. Every chapter has a <b>📖 lesson</b>; on the result screen you see the rule behind your mistakes and the sentence in <b>Turkish word order</b>. Use the <b>Level test</b> to find your level.",
 /* karo tahtası oynanışı */
 "HATA": "MISTAKES",
-"HEDEF": "GOAL",
+"HEDEF": "GOAL", "Parmağını kaldırmadan sırayla kaydır 👆": "Slide in order without lifting your finger 👆", "Doğru cevaba parmağını kaydır 👆": "Slide your finger to the right answer 👆",
 "BİTİŞE {k} KALDI": "{k} TO GO", "BİTTİ!": "DONE!",
 "BİTİŞE {n} CÜMLE KALDI": "{n} SENTENCES TO GO", "BİTİŞE {n} KELİME KALDI": "{n} WORDS TO GO", "BİTİŞE {n} SORU KALDI": "{n} QUESTIONS TO GO", "BİTİŞE {n} TEKRAR KALDI": "{n} REVIEWS TO GO",
 "SON CÜMLE!": "LAST SENTENCE!", "SON KELİME!": "LAST WORD!", "SON SORU!": "LAST QUESTION!", "SON TEKRAR!": "LAST REVIEW!",
@@ -8939,10 +8971,10 @@ function tkYaz() {
     el.innerHTML = `<div class="tk-kart"><div class="tk-bas">🔁 ${esc(tt('TÜRKÇEDEN KUR'))}</div>
       <div class="tk-kural">${esc(tt('Önce ÖZNE → sonra Türkçenin SONUNDAN başa'))}</div>
       <div class="tk-cumle">🇹🇷 ${esc(v.s.tr)}</div>
-      <div class="tk-cark n${n}"><svg class="tk-iz"><polyline points=""/><line x1="0" y1="0" x2="0" y2="0"/></svg>
-        <div class="tk-hub"></div>
+      <div class="tk-cark ilkcark n${n}"><svg class="tk-iz ic-iz"><polyline points=""/><line x1="0" y1="0" x2="0" y2="0"/></svg>
+        <div class="tk-hub ic-hub"></div>
         ${v.trSira.map((p, i) => { const j = v.ps.indexOf(p), a = (-90 + i * 360 / n) * Math.PI / 180;
-          return `<div class="tk-cs" style="left:${(50 + Math.cos(a) * R).toFixed(1)}%;top:${(50 + Math.sin(a) * R).toFixed(1)}%"><button class="tk-tr" data-j="${j}">${esc(p.tr)}</button></div>`; }).join('')}</div>
+          return `<div class="tk-cs" style="left:${(50 + Math.cos(a) * R).toFixed(1)}%;top:${(50 + Math.sin(a) * R).toFixed(1)}%"><button class="tk-tr ic-b" data-j="${j}" data-c="${i % 5}">${esc(p.tr)}</button></div>`; }).join('')}<div class="ic-yazi">${esc(tt('Parmağını kaldırmadan sırayla kaydır 👆'))}</div></div>
       <div class="tk-ipucu" id="tk-ip"></div>
       <div class="tk-en"></div>
       <div class="tk-tamam">✔ ${esc(tt('DOĞRU!'))}</div></div>`;
@@ -9332,10 +9364,10 @@ function fnDenizYaz() {
   const [rol, sec] = TK.fs.adim[TK.adim], r = FN_ROL[rol];
   const liste = karistir(sec.map((x, si) => si).filter(si => !TK.kirik.has(TK.adim + ':' + si)));
   const n = liste.length, R = n <= 2 ? 31 : 33;
-  deniz.innerHTML = `<div class="fn-cark n${n}" style="--c:${r.r}"><svg class="fn-iz"><line x1="0" y1="0" x2="0" y2="0"/></svg>
-    <div class="fn-hub"><span>${r.soru}</span><b>${esc(tt(r.ad))}</b><i lang="en">${esc(r.en)}</i></div>
+  deniz.innerHTML = `<div class="fn-cark ilkcark n${n}" style="--c:${r.r}"><svg class="fn-iz ic-iz"><line x1="0" y1="0" x2="0" y2="0"/></svg>
+    <div class="fn-hub ic-hub"><span>${r.soru}</span><b>${esc(tt(r.ad))}</b><i lang="en">${esc(r.en)}</i></div>
     ${liste.map((si, i) => { const [m, , tr] = sec[si], a = (-90 + i * 360 / n) * Math.PI / 180;
-      return `<div class="fn-cs" style="left:${(50 + Math.cos(a) * R).toFixed(1)}%;top:${(50 + Math.sin(a) * R).toFixed(1)}%"><button class="fn-b gelen" data-g="${TK.adim}" data-s="${si}" lang="en" style="--c:${r.r};--g:${(-i * 0.6).toFixed(2)}s;animation-delay:${(i * 0.09).toFixed(2)}s,${(0.5 - i * 0.6).toFixed(2)}s">${esc(m)}<small>${esc(tr)}</small></button></div>`; }).join('')}</div>`;
+      return `<div class="fn-cs" style="left:${(50 + Math.cos(a) * R).toFixed(1)}%;top:${(50 + Math.sin(a) * R).toFixed(1)}%"><button class="fn-b gelen ic-b" data-c="${(i + TK.adim) % 5}" data-g="${TK.adim}" data-s="${si}" lang="en" style="--c:${r.r};--g:${(-i * 0.6).toFixed(2)}s;animation-delay:${(i * 0.09).toFixed(2)}s,${(0.5 - i * 0.6).toFixed(2)}s">${esc(m)}<small>${esc(tr)}</small></button></div>`; }).join('')}<div class="ic-yazi">${esc(tt('Doğru cevaba parmağını kaydır 👆'))}</div></div>`;
   fnCarkOlay(deniz.querySelector('.fn-cark'));
   fnSecimYaz();
   const kp = deniz.querySelector('.fn-cark'); carkSigdir(kp, '.fn-b'); requestAnimationFrame(() => carkSigdir(kp, '.fn-b')); setTimeout(() => carkSigdir(kp, '.fn-b'), 600);   // giriş animasyonundan sonra yeniden ölç
@@ -19339,6 +19371,7 @@ const dinleBtn = en => `<button class="dinle" data-en="${esc(en)}" aria-label="$
 
 function goster(html, sinif, ad) {
   ekran = ad || null; tutOpen = ad === 'tut';
+  document.body.classList.toggle('anaMenu', ad === 'acilis');   // sürüm etiketi yalnız ana menüde
   if (typeof olcumEkranAcildi === 'function') olcumEkranAcildi(ad);   // ölçüm: ekran (olcum.js)
   card.className = 'card ' + (sinif || '');
   card.innerHTML = html;
@@ -20131,6 +20164,6 @@ function girisGosterAc(hedef, yol) {
 </script>
 <!-- Çekirdek & Kuyruk modu (İngilizce düşünme sırası): isteğe bağlı elle kayıtlar + modül -->
 <script src="veri/cekirdek.js?v=20261212a"></script>
-<script src="core-tail-mode.js?v=20261213j"></script>
+<script src="core-tail-mode.js?v=20261213p"></script>
 </body>
 </html>
