@@ -1,16 +1,15 @@
 # Topaç Arenası
 
-Topaç savaşı. Topaç kendi kendine dönmez: alttaki çarkı parmağınla (ya da fareyle) saat yönünde çevirerek onu sen döndürürsün. Duran, devrilen ya da arenadan fırlayan topaç kaybeder. 3 rauntun 2'sini alan kazanır.
+Topaç savaşı. Topaç kendi kendine dönmez: ipi çekerek fırlatırsın, savaşta da doğru anda dokunarak hızlandırırsın. Duran, devrilen ya da arenadan fırlayan topaç kaybeder. 3 rauntun 2'sini alan kazanır.
 
 Aç: https://anilayaz3535.github.io/zihin/topac/
 
 ## Beceri nerede?
-- **Fırlatma:** geri sayımda ne kadar düzgün çevirirsen topaç o kadar hızlı başlar (%30–%100).
-- **Yeşil bölge:** çarkın üstündeki hız çubuğunda sürekli kayan bir yeşil bölge var. Çevirme hızın bu bölgedeyse topaç hızlanır; ortasına ne kadar yakınsa o kadar çok güç.
-- **Çok hızlı:** bölgenin üstüne çıkarsan güç gelmez, topaç sallanır (denge çubuğu dolar, sonunda devrilir).
-- **Kesik kesik çevirmek:** hızın sürekli değişiyorsa güç azalır. Düzgün, ritmik daire çizmek gerekir.
-- **Ters yön:** frenler ve sallar.
-- **⚡ Saldır / Boşluk:** rakibe atılırsın, 6 dönüş harcar. Çok dönen topaç çarpışmada daha az savrulur, rakibe daha çok zarar verir.
+- **Fırlatma (ip çekme):** geri sayımda tutamacı tut, **ÇEK!** yazınca hızla ve dümdüz aşağı çek. Hız, düzlük ve tepki süresi fırlatma gücünü belirler (%40–%100). Erken çekmek sayılmaz. Bilgisayarda Boşluk tuşuyla da fırlatılır ama en çok %70 güç verir.
+- **Vuruş halkası:** halkada beyaz bir işaret döner. Yeşil bölgedeyken dokun: açık yeşil orta MÜKEMMEL (+4.5 ve kombo bonusu), kenarlar İYİ (+2.5). Her isabetten sonra bölge başka yere kayar.
+- **Hızlı topaç = zor zamanlama:** işaretin hızı topacın dönüşüyle artar.
+- **Erken/geç dokunmak** topacı sallar (denge). Denge biterse topaç devrilir.
+- **⚡ Saldır** (bilgisayarda E): rakibe atılırsın, 6 dönüş harcar. Çok dönen topaç çarpışmada daha az savrulur, rakibe daha çok zarar verir.
 
 ## Zorluk
-Kolay / Orta / Zor: yeşil bölgenin genişliği, bölgenin ne kadar hızlı kaydığı ve rakibin gücü değişir.
+Kolay / Orta / Zor: yeşil bölgenin genişliği, işaretin hızı ve rakibin gücü değişir.
