@@ -8,7 +8,7 @@ Aç: https://anilayaz3535.github.io/zihin/
 
 ## Oyun: Bulut Fabrikası
 
-Bulutları birleştir, altın yağmuru yağdır; oyun kapalıyken de kazanırsın.
+Aynı iki sevimli hayvanı birleştir, yeni hayvan çıksın; oyun kapalıyken de kazanırsın.
 
 Aç: https://anilayaz3535.github.io/zihin/bulut-fabrikasi/ (ayrıntılar: `bulut-fabrikasi/BENIOKU.md`)
 
