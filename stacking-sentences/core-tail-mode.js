@@ -625,14 +625,16 @@
   .kc-iz{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
   .kc-iz line{stroke:#f2c14e;stroke-width:9;stroke-linecap:round;opacity:0;filter:drop-shadow(0 0 6px #f2c14e)}
   .kc-cark.cekiyor .kc-iz line{opacity:.9}
-  .kc-hub{position:absolute;left:50%;top:50%;width:36%;height:36%;transform:translate(-50%,-50%);border-radius:50%;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:6px;
+  .kc-hub{position:absolute;left:50%;top:50%;width:31%;height:31%;transform:translate(-50%,-50%);border-radius:50%;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:6px;
     background:radial-gradient(circle at 35% 30%,#fff4c2,#e3b650 45%,#a7761c);border:3px solid #5c3f0e;box-shadow:0 0 0 3px #f5d888,0 6px 14px rgba(0,0,0,.5);color:#2a1d05;animation:kcHub .35s ease-out}
-  .kc-hub b{font:800 clamp(12px,3.6vw,16px)/1.05 Fredoka,sans-serif;letter-spacing:.3px}
-  .kc-hub span{font:800 clamp(15px,4.6vw,21px)/1.1 Fredoka,sans-serif;color:#3a2600}
+  .kc-hub b{font:800 clamp(10px,4.4cqmin,16px)/1.05 Fredoka,sans-serif;letter-spacing:.3px}
+  .kc-hub span{font:800 clamp(11px,5.4cqmin,21px)/1.1 Fredoka,sans-serif;color:#3a2600;overflow-wrap:normal;hyphens:none}
+  .kc-hub.uzun span{font-size:clamp(10px,4.2cqmin,17px)}.kc-hub.cokuzun span{font-size:clamp(9px,3.5cqmin,15px)}.kc-hub.uzun b,.kc-hub.cokuzun b{font-size:clamp(9px,3.6cqmin,14px)}
   @keyframes kcHub{from{transform:translate(-50%,-50%) scale(.5) rotate(-30deg);opacity:0}}
-  .kc-s{position:absolute;transform:translate(-50%,-50%);z-index:3;display:flex;justify-content:center;width:36%}
+  .kc-s{position:absolute;transform:translate(-50%,-50%);z-index:3;display:flex;justify-content:center;width:42%}
   .kc-cark.n2 .kc-s,.kc-cark.n3 .kc-s{width:44%}
-  .kasa-tema .kc-cark .kc-b{max-width:100%;white-space:normal;line-height:1.1;font-size:clamp(15px,4.6vw,21px)!important;padding:9px 10px!important;cursor:pointer;animation:kcGel .35s ease-out backwards}
+  .kc-cark{container-type:size}
+  .kasa-tema .kc-cark .kc-b{max-width:100%;white-space:normal;line-height:1.1;font-size:clamp(12px,6.2cqmin,22px)!important;padding:2.2cqmin 2.6cqmin!important;cursor:pointer;animation:kcGel .35s ease-out backwards}
   @keyframes kcGel{from{transform:scale(.3);opacity:0}}
   .kasa-tema .kc-cark .kc-b.yakin{transform:scale(1.1);box-shadow:0 0 0 3px #fff,0 0 18px #f2c14e!important}
   .kasa-tema .kc-cark .kc-b.kc-dogru{transform:scale(1.15);opacity:0;transition:all .35s;box-shadow:0 0 0 3px #7dffb0,0 0 20px #4fd27a!important}
@@ -646,12 +648,39 @@
   }
   @media (max-width:900px){   /* çark kalan yüksekliğe sığar */
     .kasa-kart .ck2.kasa-tema.carkli{height:100%;min-height:0;flex:1 1 auto;justify-content:flex-start}
-    .kasa-kart .kasa-tema.carkli .ks-alt{flex:1 1 0;min-height:190px;margin:6px 6px 0;padding-top:6px}
+    .kasa-kart .kasa-tema.carkli .ks-alt{flex:1 1 0;min-height:220px;margin:6px 6px 0;padding-top:6px}
     .kasa-tema.carkli .ks-havuz{flex:1 1 0;min-height:0;padding:4px 2px;border:none;background:none;box-shadow:none;display:flex}
     .kasa-tema.carkli .ks-hv{container-type:size;height:100%;align-items:center}
     .kasa-tema.carkli .kc-cark{width:min(100cqw,100cqh);height:min(100cqw,100cqh);flex:none}
     .kasa-tema.carkli .dug button{padding:11px 8px}
     .kasa-tema.carkli .ipucu{flex:0 0 auto}
+  }
+  @media (max-width:900px){   /* kilitler sıkışık: yer çarka kalsın */
+    .kasa-tema.carkli .ks-tr{font-size:17px;padding:6px 8px;margin:6px 6px 0}
+    .kasa-tema.carkli .ks-govde{padding:6px 6px 0}
+    .kasa-tema.carkli .ks-kilitler{gap:5px}
+    .kasa-tema.carkli .asama{padding:6px 8px;gap:6px}
+    .kasa-tema.carkli .ks-disli{display:none}
+    .kasa-tema.carkli .asama .ab{font-size:13px;padding-bottom:3px}.kasa-tema.carkli .asama .ab .dr{display:none}
+    .kasa-tema.carkli .asama .yuvalar{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:3px}
+    .kasa-tema.carkli .yuva-k{flex:1 1 0;min-width:0}
+    .kasa-tema.carkli .asama .yuva{min-width:0;width:100%;min-height:36px}
+    .kasa-tema.carkli .yuva:empty:before{font-size:18px}
+    .kasa-tema.carkli .yuva-k .et{font-size:9.5px;max-width:none}.kasa-tema.carkli .yuva-k .et em{font-size:12.5px;line-height:1.1}
+    .kasa-tema.carkli .arti{font-size:14px;margin-top:10px}
+    .kasa-tema.carkli .yuva .blk{font-size:13px!important;padding:4px 5px!important;white-space:normal;line-height:1.05;max-width:100%}
+    .kasa-tema.carkli .ipucu:not(.kotu){display:none}
+    .kasa-tema.carkli .asama.kapali .yuvalar{display:none!important}
+    .kasa-tema.carkli .ks-alt{position:relative;min-height:220px}
+    .kasa-tema.carkli .dug{position:absolute;right:0;top:4px;z-index:5;margin:0}
+    .kasa-tema.carkli .dug .ipal{flex:none;width:auto;padding:7px 11px!important;font-size:13px!important;border-radius:999px}
+    .kasa-tema.carkli .asama.kapali,.kasa-tema.carkli .asama.acildi{flex:0 0 auto;padding:4px 8px}
+    .kasa-tema.carkli .asama.kapali .ab{padding:0;font-size:12.5px}
+    .kasa-tema.carkli .asama.acildi .yuva-k .et,.kasa-tema.carkli .asama.acildi .bulundu{display:none}
+    .kasa-tema.carkli .asama.acildi .yuva{min-height:0}
+    .kasa-tema.carkli .ks-tr{font-size:16px;line-height:1.25}
+    .kasa-tema.carkli .ipucu{margin:4px 6px 0;font-size:14px;padding:5px 8px}
+    .kasa-tema.carkli .dug button{padding:9px 8px;font-size:16px}
   }
   @media (max-width:900px) and (max-height:700px){
     .kasa-tema.carkli .ks-tr{font-size:18px;padding:6px 8px;margin-top:6px}
@@ -1252,18 +1281,20 @@
       const kap = document.createElement('div'); kap.className = 'kc-cark'; hv.appendChild(kap);
       const yerde = b => { const e = blokEl(b.i); return !!(e && e.classList.contains('ok')); };
       let mesgul = false;
-      function ciz() {
+      let ciz = function () {
         const bos = bitti ? [] : bosYuvalar();
         if (!bos.length) { kap.innerHTML = ''; kap.classList.add('bos'); return; }
         kap.classList.remove('bos');
         const h = bos[0], kalan = bl.filter(b => b.i !== h.i && !yerde(b));
-        const sec = karistir([h].concat(karistir(kalan).slice(0, 5))), n = sec.length, R = n <= 3 ? 31 : 34;
+        const sec = karistir([h].concat(karistir(kalan).slice(0, 3))), n = sec.length, R = 33;
         kap.className = 'kc-cark n' + n;
         kap.innerHTML = `<svg class="kc-iz"><line x1="0" y1="0" x2="0" y2="0"/></svg>
-          <div class="kc-hub r-${h.rol}"><b>${esc(tt(soruYaz(h.soru)))}</b><span>${esc(h.tr)}</span></div>
-          ${sec.map((b, i) => { const a = (-90 + i * 360 / n) * Math.PI / 180;
+          <div class="kc-hub r-${h.rol}${h.tr.length > 22 ? ' cokuzun' : h.tr.length > 12 ? ' uzun' : ''}"><b>${esc(tt(soruYaz(h.soru)))}</b><span>${esc(h.tr)}</span></div>
+          ${sec.map((b, i) => { const a = ((n === 4 || n === 2 ? -45 : -90) + i * 360 / n) * Math.PI / 180;
             return `<div class="kc-s" style="left:${(50 + Math.cos(a) * R).toFixed(1)}%;top:${(50 + Math.sin(a) * R).toFixed(1)}%"><button class="blk kasa-blk r-${b.rol} kc-b" data-b="${b.i}" style="animation-delay:${(i * 0.05).toFixed(2)}s">${esc(b.en)}</button></div>`; }).join('')}`;
       }
+      function sigdir() { if (window.carkSigdir && kap.isConnected) { carkSigdir(kap, '.kc-b'); requestAnimationFrame(() => carkSigdir(kap, '.kc-b')); setTimeout(() => carkSigdir(kap, '.kc-b'), 420); } }
+      const ciz0 = ciz; ciz = function () { ciz0(); sigdir(); };
       function sec(btn) {
         if (mesgul || bitti) return;
         const b = bl[+btn.dataset.b], h = bosYuvalar()[0]; if (!b || !h) return;
@@ -1303,6 +1334,7 @@
       ipal.onclick = e => { eskiIp(e); const bos = bosYuvalar(); if (bos.length) parlat(kap.querySelector(`.kc-b[data-b="${bos[0].i}"]`)); };
       ciz();
       ipucu(tt('Çarkın ortasındaki kutunun İngilizcesini bul: parmağını kaydır ya da dokun!'));
+      window.addEventListener('resize', sigdir);
       kasaSigdir(); setTimeout(kasaSigdir, 300);
     }
     if (kasa && typeof etapAnlat === 'function') etapAnlat('kasa', () => trOku(k.tr));   // kasa: ne yapılacağı bir kez anlatılır, sonra cümle okunur
