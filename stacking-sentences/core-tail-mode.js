@@ -63,11 +63,10 @@
   const BAG_CELDIRICI = { because: 'so', so: 'because', when: 'so', if: 'so', to: 'so' };   // anlamca açıkça uymayan
   const BAG_TANIM = { because: 'because = çünkü, -dığı için (neden)', so: 'so = bu yüzden (sonuç)', when: 'when = -dığında, -ince (zaman)', if: 'if = -sa, -se (koşul)', to: 'to = -mak için (amaç)' };
   const BAG_YUVA = { because: 'NEDEN?', so: 'SONUÇ NE?', when: 'NE ZAMAN?', if: 'HANGİ KOŞULDA?', to: 'NE İÇİN?' };
-  const TUR_PLANI = ['kasa', 'kasa', 'kasa'];   // son tur: Çevir Bul Kasası (ödül: olta)
-  // Kasa ödülü: seviyeye göre boyutlu olta (Küçük / Orta / Büyük akvaryum balığı tutar). Günde en çok OLTA_GUN_SINIR olta.
-  const OLTA_BOY = { A1: 'k', A2: 'k', B1: 'o', B2: 'o', C1: 'b', C2: 'b' };
-  const OLTA_AD = { k: 'Küçük Olta', o: 'Orta Boy Olta', b: 'Büyük Olta' };
-  const OLTA_AKV = { k: 'Küçük Akvaryum', o: 'Orta Akvaryum', b: 'Büyük Akvaryum' };
+  const TUR_PLANI = ['kasa', 'kasa', 'kasa'];   // son tur: Çevir Bul Kasası (ödül: Kahraman Sandığı)
+  // Kasa ödülü (12 Aralık 2026: olta yerine): seviyeye göre Kahraman Sandığı (cark1.html kahraman bölümü). Günde en çok OLTA_GUN_SINIR sandık.
+  const OLTA_BOY = { A1: 'tahta', A2: 'tahta', B1: 'gumus', B2: 'gumus', C1: 'altin', C2: 'altin' };
+  const OLTA_AD = { tahta: 'Tahta Sandık', gumus: 'Gümüş Sandık', altin: 'Altın Sandık' };
   const OLTA_GUN_SINIR = 3;
   const KILIT_AD = { cek: 'Çekirdek', kuy: 'Kuyruk', bag: 'Bağlaç' };
   const CARK = [   // Düşünce Çarkı dilimleri (tasarımdaki sıra ve renkler)
@@ -683,30 +682,28 @@
     return out;
   }
 
-  /* ---------------- olta (kasa ödülü) ---------------- */
-  function oltaSayisi(boy) { try { return ((akv().olta || {})[boy]) || 0; } catch (e) { return 0; } }
-  // dönen: 'verildi' | 'gunluk' (bugünkü olta hakkı doldu) | 'dolu' (bu boydan çok birikti) | 'yok' (akvaryum yok)
-  function oltaVer(boy) {
+  /* ---------------- Kahraman Sandığı (kasa ödülü; 12 Aralık 2026'ya kadar olta) ---------------- */
+  function oltaSayisi(tur) { try { return (kh().b[tur]) || 0; } catch (e) { return 0; } }
+  // dönen: 'verildi' | 'gunluk' (bugünkü sandık hakkı doldu) | 'dolu' (bu türden çok birikti) | 'yok'
+  function oltaVer(tur) {
     try {
-      if (typeof akv !== 'function') return 'yok';
-      const a = akv(), g = bugunAnahtar();
-      if (!a.oltaGun || a.oltaGun.g !== g) a.oltaGun = { g, n: 0 };
-      if (a.oltaGun.n >= OLTA_GUN_SINIR) return 'gunluk';
-      a.olta = a.olta || {};
-      if ((a.olta[boy] || 0) >= BALIK_BIRIKIM) return 'dolu';
-      a.olta[boy] = (a.olta[boy] || 0) + 1; a.oltaGun.n++;
-      kaydet(); return 'verildi';
+      if (typeof kh !== 'function') return 'yok';
+      const x = kh(), g = bugunAnahtar();
+      if (!x.gun || x.gun.g !== g) x.gun = { g, n: 0 };
+      if (x.gun.n >= OLTA_GUN_SINIR) return 'gunluk';
+      if (khSandikVer(tur) !== 'verildi') return 'dolu';
+      x.gun.n++; kaydet(); return 'verildi';
     } catch (e) { return 'yok'; }
   }
-  function oltaDugmeleri() {   // biriken oltalar: dokununca balık tutma ekranı (cark1.html balikTutAc) o boyla açılır
-    return ['k', 'o', 'b'].filter(b => oltaSayisi(b) > 0).map(b => `<button class="sec ck2-oltabtn" data-olta="${b}">🎣 ${tt(OLTA_AD[b])} ×${oltaSayisi(b)}</button>`).join('');
+  function oltaDugmeleri() {   // biriken sandıklar: dokununca sandık açma ekranı (cark1.html sandikAc)
+    return ['altin', 'gumus', 'tahta'].filter(b => oltaSayisi(b) > 0).map(b => `<button class="sec ck2-oltabtn" data-olta="${b}">🎁 ${tt(OLTA_AD[b])} ×${oltaSayisi(b)}</button>`).join('');
   }
   document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('[data-olta]'); if (!b || typeof balikTutAc !== 'function') return;
-    e.preventDefault(); tik(); balikTutAc(b.dataset.olta);
+    const b = e.target.closest && e.target.closest('[data-olta]'); if (!b || typeof sandikAc !== 'function') return;
+    e.preventDefault(); tik(); sandikAc(b.dataset.olta);
   });
-  document.addEventListener('oltaBitti', () => {   // balık tutulup ekran kapanınca olta sayıları yenilenir
-    document.querySelectorAll('[data-olta]').forEach(b => { const n = oltaSayisi(b.dataset.olta); if (!n) b.remove(); else b.innerHTML = `🎣 ${tt(OLTA_AD[b.dataset.olta])} ×${n}`; });
+  document.addEventListener('oltaBitti', () => {   // sandık açılıp ekran kapanınca sayılar yenilenir
+    document.querySelectorAll('[data-olta]').forEach(b => { const n = oltaSayisi(b.dataset.olta); if (!n) b.remove(); else b.innerHTML = `🎁 ${tt(OLTA_AD[b.dataset.olta])} ×${n}`; });
   });
 
   function ac() {
@@ -722,8 +719,8 @@
     $('#ck2-geri').onclick = geri;
     card.querySelectorAll('.ck2-sec button[data-l]').forEach(b => b.onclick = () => { tik(); OT = oturumKur(b.dataset.l); if (OT) turAc(); });
   }
-  /* ---------------- KARİYER: balık tutmadan önce son tur = Şifreli Kasa ----------------
-     Açık ekran (kartın içi, olayları ile) kenara alınır; kasa açılınca geri konur ve balık tutma başlar. */
+  /* ---------------- KARİYER: sandık açmadan önce son tur = Şifreli Kasa ----------------
+     Açık ekran (kartın içi, olayları ile) kenara alınır; kasa açılınca geri konur ve Kahraman Sandığı açılır. */
   let BALIK = null;
   function balikOncesi(lvl, sonra) {
     if (BALIK) return;
@@ -772,8 +769,9 @@
       <circle cx="100" cy="100" r="13" fill="url(#${id}c)" stroke="#5c3f0e" stroke-width="1.5"/>
       <ellipse cx="92" cy="92" rx="7" ry="4" fill="#fff" opacity=".45"/></svg>`;
   }
-  // parlayan olta (kasanın içindeki ödül)
-  function oltaSvg() {
+  // parlayan sandık (kasanın içindeki ödül; cark1.html sandikSvg)
+  function oltaSvg(tur) {
+    if (typeof sandikSvg === 'function') return sandikSvg(OLTA_AD[tur] ? tur : 'tahta', 'olta-svg');
     const id = 'kso' + (++SVG_NO);
     return `<svg class="olta-svg" viewBox="0 0 120 150" aria-hidden="true"><defs>
       <radialGradient id="${id}g"><stop offset="0" stop-color="#fff8d6"/><stop offset=".35" stop-color="#ffd76a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb800" stop-opacity="0"/></radialGradient>
@@ -821,7 +819,7 @@
     goster(`<div class="ck2 kasa-tema">
       <div class="ks-ust"><button class="geri" id="ck2-geri" aria-label="${esc(tt('← Geri'))}">←</button>
         <div class="ks-marka">${disliSvg('aranan')}<div><b>${tt('CÜMLE ÇARKI')}</b><small>${tt('İNGİLİZCE DÜŞÜNME AKADEMİSİ')}</small></div></div>
-        <div class="ks-bolum"><b><span>${tt('BÖLÜM')} ${OT.i + 1}:</span> ${tt('Çevir Bul Kasa Şifresi')} <small>(${tt('Ödül')}: ${OT && OT.balik ? tt('Balık tutma hakkı') : tt(OLTA_AD[o.boy])} 🎣)</small></b>
+        <div class="ks-bolum"><b><span>${tt('BÖLÜM')} ${OT.i + 1}:</span> ${tt('Çevir Bul Kasa Şifresi')} <small>(${tt('Ödül')}: ${tt(OLTA_AD[o.boy])} 🎁)</small></b>
           <div class="ks-bar">${o.kilitler.map(() => '<i>🔒</i>').join('')}</div></div>
         <div class="ks-ist"><small>${tt('PUAN')}:</small><b id="ck2-puan">${OT.puan}</b></div>
         <div class="ks-ist"><small>${tt('KİLİTLER')}:</small><b><span id="ck2-kilitsay">0/${n}</span> ${tt('Açıldı')}</b></div>
@@ -832,8 +830,8 @@
         <div class="ck2-kasa"><div class="ks-kb">${tt('ÇEVİR BUL KASASI')}</div>
           <div class="ks-kg"><div class="ks-kl">${o.kilitler.map((a, i) => `<div class="ks-kk${i ? '' : ' aranan'}" data-kk="${a}"><b>${tt('KİLİT')} ${i + 1}</b><span>${i ? '🔒 ' + tt('KİLİTLİ') : '🔍 ' + tt('ARANIYOR')}</span><small>${tt(KILIT_AD[a])}</small></div>`).join('')}</div>
             <div class="ks-kc">${carkKasaSvg()}</div>
-            <div class="ks-kp"><div class="ks-kp-ic">${oltaSvg()}<span>${tt(OLTA_AD[o.boy])}</span></div>
-              <div class="ks-kp-kapi"><i class="ks-kol"></i><span>${OT && OT.balik ? tt('KİLİTLERİ AÇ, BALIK TUT!') : tt('KİLİTLERİ AÇ, OLTAYI AL!')}</span></div></div></div></div>
+            <div class="ks-kp"><div class="ks-kp-ic">${oltaSvg(o.boy)}<span>${tt(OLTA_AD[o.boy])}</span></div>
+              <div class="ks-kp-kapi"><i class="ks-kol"></i><span>${tt('KİLİTLERİ AÇ, SANDIĞI AL!')}</span></div></div></div></div>
         <div class="orta">${orta}</div></div>
       <div class="ks-alt"><div class="ks-havuz"><div class="ks-sifre">${sifreSvg()}</div><div class="ks-hv">
           <div class="havuz-bas"><b>${tt('ÇEVİR & BUL SEÇENEKLERİ')}</b> <small>(${tt('Doğru öbeği seçip kilide yerleştir')})</small></div>
@@ -1002,11 +1000,11 @@
     </div>`;
     const havuzHtml = karistir(bl.slice()).map(b => `<button class="blk r-${b.rol}${kasa ? ' kasa-blk' : ''}" data-b="${b.i}">${esc(b.en)}</button>`).join('');
     const asamalar = ['cek', 'kuy', 'bag'].filter(a => asamaYuva(a).length);
-    const oltaBoy = OLTA_BOY[OT.lvl] || 'k';
+    const oltaBoy = OLTA_BOY[OT.lvl] || 'tahta';
     if (kasa) kasaSahne(k, kasaKilitHtml(asamalar, yuvaHtml), { kilitler: asamalar, boy: oltaBoy, havuz: havuzHtml,
       ipucu: tt('Önce ana çekirdeği çevir bul ({c}) → Sonra ayrıntıları tak → En son bağlacı yerleştir!', { c: asamaYuva('cek').map(b => b.tr).join(' + ') }) });
     else sahne(k, kasa ? tt('Türkçesini düşün, doğru İngilizce öbeği ÇEVİR BUL ve kilide yerleştir!') : bag ? tt('Önce çekirdeği kilitle, sonra kuyruğu ve bağlacı tak!') : tt('Önce çekirdeği kilitle, sonra kuyruğu tak!'), orta,
-      { baslik: kasa ? tt('Çevir Bul Kasa Şifresi') + ' (' + tt('Ödül') + ': ' + (OT && OT.balik ? tt('Balık tutma hakkı') : tt(OLTA_AD[oltaBoy])) + ')' : bag ? tt('Bağlaçlı Uzun Cümle') : tt('Çekirdek & Kuyruk'),
+      { baslik: kasa ? tt('Çevir Bul Kasa Şifresi') + ' (' + tt('Ödül') + ': ' + tt(OLTA_AD[oltaBoy]) + ')' : bag ? tt('Bağlaçlı Uzun Cümle') : tt('Çekirdek & Kuyruk'),
         kamera: !kasa, havuz: havuzHtml, kontrol: true, kasa: kasa ? { kilitler: asamalar, boy: oltaBoy } : null,
         ipucu: kasa ? 'Kasa şifresi: önce çekirdeği çevir bul, sonra ayrıntıları tak, en son bağlacı yerleştir.' : 'İngilizcede önce büyük resmi söyle, sonra ayrıntıları ekle.' });
     let ai = 0, bitti = false;
@@ -1220,7 +1218,7 @@
     return api;
   }
 
-  // Şifre çözüldü: kadran döner, kapı açılır, olta çıkar (seviyeye göre boy; günde en çok OLTA_GUN_SINIR)
+  // Şifre çözüldü: kadran döner, kapı açılır, sandık çıkar (seviyeye göre tür; günde en çok OLTA_GUN_SINIR)
   function kasaAcildi(t, boy) {
     const k = t.k, kasaEl = card.querySelector('.ck2 .ck2-kasa');
     if (kasaEl) kasaEl.classList.add('acildi');
@@ -1233,24 +1231,24 @@
       if (!OT || OT.turlar[OT.i] !== t) return;
       card.querySelectorAll('.ck2 .havuz-bas,.ck2 .havuz-k,.ck2 .ks-alt').forEach(e => e.remove());
       const orta = card.querySelector('.ck2 .orta'); if (!orta) return;
-      const not = durum === 'verildi' ? tt('{a} balıkları için. Elindeki: ×{n}', { a: tt(OLTA_AKV[boy]), n: oltaSayisi(boy) })
-        : durum === 'gunluk' ? tt('Bugünkü olta hakkın doldu ({n}/{n}). Yarın yine kazanabilirsin!', { n: OLTA_GUN_SINIR })
-        : durum === 'dolu' ? tt('Bu boydan çok oltan birikti; önce onları kullan.') : '';
-      orta.innerHTML = `<div class="ck2-odul"><div class="ol boy-${boy}">${oltaSvg()}</div>
+      const not = durum === 'verildi' ? tt('İçinden kahraman kartları çıkar. Elindeki: ×{n}', { n: oltaSayisi(boy) })
+        : durum === 'gunluk' ? tt('Bugünkü sandık hakkın doldu ({n}/{n}). Yarın yine kazanabilirsin!', { n: OLTA_GUN_SINIR })
+        : durum === 'dolu' ? tt('Bu türden çok sandığın birikti; önce onları aç.') : '';
+      orta.innerHTML = `<div class="ck2-odul"><div class="ol boy-${boy}">${oltaSvg(boy)}</div>
         <h3>${durum === 'verildi' ? tt('{o} kazandın!', { o: tt(OLTA_AD[boy]) }) : tt('KASA AÇILDI!')}</h3><p>${esc(not)}</p>
         <div class="cumle-en">“${esc(k.en)}”</div><div class="cumle-tr">“${esc(trBuyuk(k.tr))}”</div></div>`;
       const od = orta.querySelector('.ck2-odul');
       virgulGoster(od, k.bag);
-      if (durum === 'balik') {   // kariyer: kasa açıldı, sıra balık tutmada
-        od.querySelector('h3').textContent = tt('KASA AÇILDI!'); od.querySelector('p').textContent = tt('Şimdi balık tutma zamanı!');
+      if (durum === 'balik') {   // kariyer: kasa açıldı, sıra sandıkta
+        od.querySelector('h3').textContent = tt('KASA AÇILDI!'); od.querySelector('p').textContent = tt('Şimdi Kahraman Sandığı’nı açma zamanı!');
         const rb = document.createElement('div'); rb.className = 'row';
-        rb.innerHTML = `<button class="big" id="ck2-balik">🎣 ${tt('BALIK TUT!')}</button>`;
+        rb.innerHTML = `<button class="big" id="ck2-balik">🎁 ${tt('SANDIĞI AÇ')}</button>`;
         od.appendChild(rb); kasaSigdir(); enOku(k.en);
         $('#ck2-balik').onclick = () => { tik(); const b = balikDon(); if (b) b.sonra(); };
         return;
       }
       const row = document.createElement('div'); row.className = 'row';
-      row.innerHTML = `${oltaSayisi(boy) ? `<button class="big" data-olta="${boy}">🎣 ${tt('OLTAYI AT')}</button>` : ''}<button class="sec" id="ck2-devam">${tt('DEVAM ▶')}</button>`;
+      row.innerHTML = `${oltaSayisi(boy) ? `<button class="big" data-olta="${boy}">🎁 ${tt('SANDIĞI AÇ')}</button>` : ''}<button class="sec" id="ck2-devam">${tt('DEVAM ▶')}</button>`;
       od.appendChild(row);
       kasaSigdir();
       enOku(k.en);

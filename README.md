@@ -6,7 +6,7 @@ Aç: https://anilayaz3535.github.io/zihin/
 
 İlk açılışta ücretsiz Gemini API anahtarını gir (aistudio.google.com/apikey). Anahtar yalnızca senin cihazında saklanır.
 
-## Oyun: Stacking Sentences · Akvaryum
+## Oyun: Stacking Sentences · Kahramanlar
 
 İngilizce cümle ve kelime oyunu (A1–C2, sınavlar, Phrasal Verbs, Bağlaçlar).
 
