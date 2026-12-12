@@ -1055,7 +1055,7 @@
       }
       t.hata++; kotu(); geriYayla(el, kaynak); ipucu(yanlisIpucu(b, yb), 'kotu');
     }
-    if (kasa) { kasaTamburlar(); return; }
+    // (13 Aralık 2026, kullanıcı isteği) Şifreli Kasa eski oynanışına döndü: öbekleri sürükleyip kilide yerleştir. Şifre çarkları (kasaTamburlar) kapalı.
     // ŞİFRE ÇARKLARI (kasa): her kutu dikey dönen bir çark; her çarkta aynı seçenekler (oyundaki havuz),
     // oyuncu hangisini hangi kutuya koyacağını kendisi seçer; KONTROL ET ile doğrular kilitlenir.
     // (11 Aralık 2026, kullanıcı isteği: "kelimeleri kaydırıp doğru kelimede durarak ilerlemek, gerçek kasa şifresi hissi")
