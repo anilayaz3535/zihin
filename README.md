@@ -6,6 +6,12 @@ Aç: https://anilayaz3535.github.io/zihin/
 
 İlk açılışta ücretsiz Gemini API anahtarını gir (aistudio.google.com/apikey). Anahtar yalnızca senin cihazında saklanır.
 
+## Oyun: Bulut Fabrikası
+
+Bulutları birleştir, altın yağmuru yağdır; oyun kapalıyken de kazanırsın.
+
+Aç: https://anilayaz3535.github.io/zihin/bulut-fabrikasi/ (ayrıntılar: `bulut-fabrikasi/BENIOKU.md`)
+
 ## Oyun: Kör Nokta
 
 Tek dokunuşluk zamanlama oyunu: top kaybolur, tam zamanında dokun.
