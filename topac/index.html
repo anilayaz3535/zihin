@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0a0c16">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="Topaç savaşı: alttaki şekilleri parmağınla hızlı çiz, topacın o kadar hızlı dönsün. Duran topaç kaybeder.">
+<meta name="description" content="Topaç savaşı: topacının etrafında parmağınla hızlı daire çiz, fiskeyle saldır. Duran topaç kaybeder.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <title>Topaç Arenası</title>
-<meta name="oyun-surum" content="4 (şekil çizme)">
-<meta name="claude:search" content="Topaç savaşı oyunu: oyuncu ekranın altında sürekli değişen geometrik şekilleri (daire, kare, üçgen, yıldız, sarmal) parmağıyla takip ederek çizer; parmağı çizgi üzerinde ne kadar hızlı giderse topacı o kadar hızlı döner. Karanlık, yuvarlak bir arenada rakip topaçla çarpışır; duran, devrilen ya da arenadan fırlayan topaç kaybeder. Dönen topaç dövüşü, çizim ve beceri oyunu.">
+<meta name="oyun-surum" content="5 (arenada tek parmak)">
+<meta name="claude:search" content="Topaç savaşı oyunu: oyuncu arenadaki kendi topacının etrafında parmağıyla daire çizerek onu döndürür; parmağı ne kadar hızlıysa topaç o kadar hızlı döner. Topacından rakibe hızlı bir fiske atarak saldırır. Karanlık, yuvarlak bir arenada duran, devrilen ya da arenadan fırlayan topaç kaybeder. Dönen topaç dövüşü, tek parmakla beceri oyunu.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{height:100%;background:#0a0c16;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
@@ -38,7 +38,7 @@ ol li{margin-bottom:6px}
 
 <div class="panel on" id="menu">
   <h1>TOPAÇ <span>ARENASI</span></h1>
-  <p class="alt">Topacın kendi kendine dönmez. Altta sürekli <b>geometrik şekiller</b> çıkar: çizgiyi parmağınla takip et. <b>Parmağın ne kadar hızlıysa topaç o kadar hızlı döner.</b> Duran ya da arenadan fırlayan topaç kaybeder.</p>
+  <p class="alt">Topacın kendi kendine dönmez. <b>Arenada kendi topacının etrafında parmağınla daire çiz:</b> parmağın ne kadar hızlıysa topaç o kadar hızlı döner. <b>Topacından rakibe hızlı bir fiske at:</b> saldırır. Duran ya da arenadan fırlayan topaç kaybeder.</p>
   <div class="zor" id="zorluk">
     <button data-z="0" class="sec">Kolay</button><button data-z="1">Orta</button><button data-z="2">Zor</button>
   </div>
@@ -51,13 +51,12 @@ ol li{margin-bottom:6px}
 <div class="panel" id="yardim">
   <h2>Nasıl oynanır?</h2>
   <ol>
-    <li><b>Fırlatma:</b> geri sayımda alttaki daireyi yeşil noktadan başlayıp ok yönünde çiz. Ne kadar hızlı ve düzgün çizersen topaç o kadar güçlü fırlar.</li>
-    <li><b>Savaş:</b> altta sürekli yeni şekiller çıkar (kare, üçgen, dalga, yıldız, sarmal...). Yeşil noktadan başla, kesikli çizgiyi ok yönünde takip et.</li>
-    <li><b>Parmak hızın = dönüş hızı.</b> Çizgi üzerinde ne kadar hızlı gidersen topaç o kadar hızlanır. Soldaki çubuk parmak hızını gösterir.</li>
-    <li>Çizgiden çıkarsan güç gelmez ve topaç sallanır (denge çubuğu). Denge biterse topaç devrilir.</li>
-    <li>Şekli bitirince bonus alırsın; hiç çizgiden çıkmadan bitirirsen <b>kombo</b> artar.</li>
-    <li>Topacın hızlandıkça çizgi şeridi daralır.</li>
-    <li><b>⚡ SALDIR</b> (bilgisayarda E veya Boşluk): rakibe atılırsın, 6 dönüş harcar.</li>
+    <li>Her şey arenanın içinde, tek parmakla. Gözün hep maçta kalır.</li>
+    <li><b>Döndür:</b> mavi topacının etrafında parmağınla <b>saat yönünde</b> daire çiz. Parmağın ne kadar hızlı dönerse topaç o kadar hızlanır. Topaç hareket ettikçe parmağınla onu takip et.</li>
+    <li><b>Saldır:</b> topacının yanından rakibe doğru <b>hızlı ve düz bir fiske</b> at. Topaç o yöne fırlar; nişanı sen alırsın. Saldırı 5 dönüş harcar ve 1.6 saniyede bir yapılabilir.</li>
+    <li><b>Fırlatma:</b> geri sayımda topacının etrafında hızlı daire çiz; ne kadar hızlıysan o kadar güçlü başlar.</li>
+    <li>Ters yöne çizmek topacı frenler ve sallar. Denge biterse topaç devrilir.</li>
+    <li>Hızlı dönen topaç çarpışmada daha az savrulur, rakibe daha çok zarar verir.</li>
     <li>3 rauntun 2'sini alan kazanır.</li>
   </ol>
   <button class="btn" id="yardimKapat">Anladım</button>
@@ -79,9 +78,9 @@ const kayit={al(k){try{return localStorage.getItem(k)}catch(_){return null}},yaz
 
 // ---------- ayarlar ----------
 const ZORLUK=[
-  {ad:'Kolay',sev:0,tol:0.30,guc:1.10,aiGain:3.8,aiStart:62,aiDash:0.15},
-  {ad:'Orta', sev:1,tol:0.22,guc:0.95,aiGain:4.6,aiStart:76,aiDash:0.28},
-  {ad:'Zor',  sev:2,tol:0.16,guc:0.80,aiGain:5.4,aiStart:90,aiDash:0.45},
+  {ad:'Kolay',guc:2.6,aiGain:3.8,aiStart:62,aiDash:0.15},
+  {ad:'Orta', guc:2.2,aiGain:4.6,aiStart:76,aiDash:0.28},
+  {ad:'Zor',  guc:1.9,aiGain:5.4,aiStart:90,aiDash:0.45},
 ];
 let zi=+(kayit.al('topac_z2')??0);if(!(zi>=0&&zi<=2))zi=0;
 const R_TOP=0.12; // arena yarıçapı = 1
@@ -94,75 +93,38 @@ function topacSifirla(o,x,renk,renk2){
   Object.assign(o,{x,y:0,vx:0,vy:0,S:0,D:0,rot:Math.random()*6,dashCd:0,renk,renk2,prec:Math.random()*6,dustu:false,neden:''});
 }
 
-// ---------- şekil çizme ----------
-// Altta sürekli değişen geometrik şekiller çıkar. Parmağınla çizgiyi başlangıç noktasından ok yönünde takip et.
-// Çizgi üzerinde parmağın ne kadar hızlı giderse topaç o kadar hızlanır. Çizgiden çıkarsan güç gelmez, topaç sallanır.
-const kapali=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n));
-const cokgen=(k,r0=1,don=0)=>kapali(k,u=>{const a=-Math.PI/2+don+u*Math.PI*2;return[Math.cos(a)*r0,Math.sin(a)*r0];});
-const SEKILLER=[
-  {ad:'Daire',sev:0,p:()=>kapali(72,u=>{const a=-Math.PI/2+u*Math.PI*2;return[Math.cos(a),Math.sin(a)];})},
-  {ad:'Kare',sev:0,p:()=>[[-.8,-.8],[.8,-.8],[.8,.8],[-.8,.8],[-.8,-.8]]},
-  {ad:'Üçgen',sev:0,p:()=>cokgen(3,1)},
-  {ad:'Dalga',sev:0,p:()=>Array.from({length:61},(_,i)=>{const u=i/60;return[-1+2*u,Math.sin(u*Math.PI*3)*0.55];})},
-  {ad:'Altıgen',sev:1,p:()=>cokgen(6,1)},
-  {ad:'Sonsuzluk',sev:1,p:()=>kapali(90,u=>{const t=u*Math.PI*2,d=1+Math.sin(t)**2;return[Math.cos(t)/d,Math.sin(t)*Math.cos(t)/d*1.6];})},
-  {ad:'Zikzak',sev:1,p:()=>[[-1,.5],[-.6,-.5],[-.2,.5],[.2,-.5],[.6,.5],[1,-.5]]},
-  {ad:'Elmas',sev:1,p:()=>[[0,-1],[.65,0],[0,1],[-.65,0],[0,-1]]},
-  {ad:'Yıldız',sev:2,p:()=>kapali(10,u=>{const i=Math.round(u*10),a=-Math.PI/2+i*Math.PI/5,r=i%2?0.42:1;return[Math.cos(a)*r,Math.sin(a)*r];})},
-  {ad:'Sarmal',sev:2,p:()=>Array.from({length:120},(_,i)=>{const u=i/119,a=u*Math.PI*4,r=0.15+0.85*u;return[Math.cos(a)*r,Math.sin(a)*r];})},
-  {ad:'Kalp',sev:2,p:()=>kapali(90,u=>{const t=u*Math.PI*2;return[Math.sin(t)**3*0.95,-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/17+0.15];})},
-];
-// noktaları eşit aralıklarla yeniden örnekle, her noktanın yol üzerindeki uzaklığını tut
-function ornekle(pts){
-  const out=[[...pts[0],0]];let top=0;
-  for(let i=1;i<pts.length;i++){
-    const [x0,y0]=pts[i-1],[x1,y1]=pts[i],d=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(d/0.03));
-    for(let k=1;k<=n;k++){out.push([x0+(x1-x0)*k/n,y0+(y1-y0)*k/n,top+d*k/n]);}
-    top+=d;
-  }
-  return {n:out,T:top};
-}
-const C={sekil:null,ad:'',n:[],T:1,p:0,dogruluk:0,id:null,fx:0,fy:0,disari:0,temiz:true,kombo:0,enIyi:0,t0:0,hiz:0,iz:[],pop:0,flash:0,flashRenk:'#5cf08f',sonAd:''};
-function yeniSekil(ad){
-  const z=ZORLUK[zi];
-  const havuz=SEKILLER.filter(s=>s.sev<=z.sev&&s.ad!==C.sonAd);
-  const s=ad?SEKILLER.find(x=>x.ad===ad):havuz[Math.floor(Math.random()*havuz.length)];
-  const o=ornekle(s.p());
-  Object.assign(C,{sekil:s,ad:s.ad,n:o.n,T:o.T,p:0,dogruluk:0,temiz:true,t0:0,pop:1,sonAd:s.ad});
-}
-const birim=()=>L.pr*0.8; // şekil ölçeği (piksel)
-const tolerans=()=>{const z=ZORLUK[zi];return Math.max(16,birim()*z.tol*(durum==='savas'?1.15-0.3*Math.max(0,P.S)/100:1.15))/birim();};
-function cizIlerle(x,y){
-  const S=birim(),fx=(x-L.px)/S,fy=(y-L.py)/S,tol=tolerans();
-  // ileriye doğru sınırlı bir pencerede en yakın noktayı ara (kestirme yapılamasın)
-  let enD=1e9,enS=C.p;
-  for(const [nx,ny,s] of C.n){
-    if(s<C.p-0.15||s>C.p+0.4)continue;
-    const d=Math.hypot(fx-nx,fy-ny);if(d<enD){enD=d;enS=s;}
-  }
-  if(enD<=tol){
-    C.disari=0;
-    if(enS>C.p){
-      const ds=enS-C.p,kal=1-enD/tol*0.6;
-      if(C.p===0)C.t0=performance.now();
-      C.p=enS;C.dogruluk+=ds*kal;C.yol+=ds*kal;
-      if(C.T-C.p<0.04)sekilBitti();
-    }
-  }else if(enD>tol*1.3){C.disari=1;C.temiz=false;}
-}
-function sekilBitti(){
-  const dog=C.dogruluk/C.T,sure=(performance.now()-C.t0)/1000;
-  if(durum==='firlat'){firlat(Math.min(1,dog*Math.min(1,0.55+0.45*(C.T/3.5)/Math.max(0.2,sure))));return;}
-  if(C.temiz)C.kombo++;else C.kombo=0;
-  C.enIyi=Math.max(C.enIyi,C.kombo);
-  const bonus=0.8*dog+Math.min(C.kombo,5)*0.15;
-  P.S+=bonus;P.D-=6*dog;
-  geriBildirim((dog>0.8?'MÜKEMMEL ':dog>0.6?'İYİ ':'')+C.ad,bonus,dog>0.8?'#5cf08f':'#c5f5d4');
-  ses.bip(700+Math.min(C.kombo,8)*60,0.1);
-  yeniSekil();
-}
+// ---------- parmak ----------
+// Her şey arenada, tek parmakla:
+//  - Kendi topacının etrafında saat yönünde daire çiz: parmağın ne kadar hızlı dönerse topaç o kadar hızlanır.
+//  - Topacının yanından hızlı ve düz bir fiske at: topaç o yöne saldırır.
+const G={id:null,ang:0,acc:0,w:0,iz:[],x0:0,y0:0,t0:0,yol:0,basUzak:9,fT:0,fTop:0};
 let yazilar=[];
-function geriBildirim(y,k,renk){yazilar=[{y:y+(k>0?' +'+(Math.round(k*10)/10):''),renk,o:1,dy:0}];C.flash=1;C.flashRenk=renk;}
+const topEkran=()=>({x:L.ax+P.x*L.sc,y:L.ay+P.y*L.sc,r:R_TOP*L.sc});
+function gBasla(e){
+  const tp=topEkran(),n=performance.now();
+  Object.assign(G,{id:e.pointerId,ang:Math.atan2(e.clientY-tp.y,e.clientX-tp.x),iz:[{x:e.clientX,y:e.clientY,t:n}],x0:e.clientX,y0:e.clientY,t0:n,yol:0,
+    basUzak:Math.hypot(e.clientX-tp.x,e.clientY-tp.y)/tp.r});
+  try{cv.setPointerCapture(e.pointerId);}catch(_){}
+}
+function gHareket(x,y){
+  const tp=topEkran(),dx=x-tp.x,dy=y-tp.y,d=Math.hypot(dx,dy)/tp.r,a=Math.atan2(dy,dx);
+  let da=a-G.ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;G.ang=a;
+  if(d>0.3&&d<7)G.acc+=da; // topaçtan çok uzakta çizilen daire sayılmaz
+  const s=G.iz[G.iz.length-1];G.yol+=Math.hypot(x-s.x,y-s.y);
+  G.iz.push({x,y,t:performance.now()});if(G.iz.length>70)G.iz.splice(0,G.iz.length-70);
+}
+function gBirak(){
+  if(G.id===null)return;
+  const n=performance.now(),son=G.iz[G.iz.length-1],tp=topEkran();
+  // fiske: son 0.3 sn içindeki düz ve hızlı hareket
+  const bas=G.iz.find(p=>p.t>=n-300)||G.iz[0];
+  const dx=son.x-bas.x,dy=son.y-bas.y,mes=Math.hypot(dx,dy),sure=Math.max(0.03,(son.t-bas.t)/1000);
+  let yol=0;for(let i=G.iz.indexOf(bas)+1;i<G.iz.length;i++)yol+=Math.hypot(G.iz[i].x-G.iz[i-1].x,G.iz[i].y-G.iz[i-1].y);
+  const basUzak=Math.hypot(bas.x-tp.x,bas.y-tp.y)/tp.r;
+  if(mes>tp.r*2.2&&mes/Math.max(1,yol)>0.85&&mes/sure>tp.r*12&&basUzak<5)saldir(P,dx,dy,true,Math.min(1.3,0.7+mes/sure/(tp.r*60)));
+  G.id=null;
+}
+function geriBildirim(y,renk){yazilar=[{y,renk,o:1,dy:0}];}
 
 // ---------- düzen ----------
 function boyut(){
@@ -171,44 +133,25 @@ function boyut(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   const hud=64;
   if(H>W*1.15){ // dikey
-    const a=Math.min(W*0.94,(H-hud)*0.56);
-    L.ax=W/2;L.ay=hud+a/2+4;L.as=a/2;
-    const kalan=H-(L.ay+a/2)-10;
-    L.pr=Math.min(W*0.31,kalan*0.40);L.dr=Math.max(28,L.pr*0.36);
-    L.px=Math.max(L.pr+10,Math.min(W/2,W-12-2*L.dr-10-L.pr));L.py=L.ay+a/2+kalan*0.5;
-    L.dx=W-12-L.dr;L.dy=L.py+L.pr*0.55;
+    const a=Math.min(W*0.96,H-hud-110);
+    L.ax=W/2;L.ay=Math.max(hud+a/2+6,hud+(H-hud-70)/2);L.as=a/2;L.ipY=L.ay+a/2+18;
   }else{ // yatay
-    const a=Math.min(H-hud-10,W*0.58);
-    L.ax=10+a/2+Math.max(0,(W*0.58-a)/2);L.ay=hud+(H-hud)/2;L.as=a/2;
-    const sx=L.ax+a/2,sw=W-sx;
-    L.pr=Math.min(sw*0.3,H*0.25);L.dr=Math.max(30,L.pr*0.42);
-    L.px=sx+sw*0.4;L.py=hud+(H-hud)*0.5;
-    L.dx=Math.min(W-L.dr-12,L.px+L.pr*1.75);L.dy=Math.min(H-L.dr-10,L.py+L.pr*0.85);
+    const a=Math.min(H-hud-40,W*0.75);
+    L.ax=W/2;L.ay=hud+(H-hud-30)/2;L.as=a/2;L.ipY=L.ay+a/2+14;
   }
   L.sc=L.as*0.93;
 }
 addEventListener('resize',boyut);boyut();
 
 // ---------- giriş ----------
-cv.addEventListener('pointerdown',e=>{
-  ses.ac();
-  if(durum==='savas'&&Math.hypot(e.clientX-L.dx,e.clientY-L.dy)<L.dr*1.2){saldir(P,A,true);return;}
-  if((durum==='savas'||durum==='firlat')&&C.id===null){
-    C.id=e.pointerId;C.fx=e.clientX;C.fy=e.clientY;C.iz=[];
-    try{cv.setPointerCapture(e.pointerId);}catch(_){}
-    cizIlerle(e.clientX,e.clientY);
-  }
-});
+cv.addEventListener('pointerdown',e=>{ses.ac();if((durum==='savas'||durum==='firlat')&&G.id===null){gBasla(e);gHareket(e.clientX,e.clientY);}});
 cv.addEventListener('pointermove',e=>{
-  if(e.pointerId!==C.id)return;
+  if(e.pointerId!==G.id)return;
   const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];
-  for(const k of (ev.length?ev:[e])){cizIlerle(k.clientX,k.clientY);C.iz.push({x:k.clientX,y:k.clientY,t:performance.now()});}
-  if(C.iz.length>50)C.iz.splice(0,C.iz.length-50);
-  C.fx=e.clientX;C.fy=e.clientY;
+  for(const k of (ev.length?ev:[e]))gHareket(k.clientX,k.clientY);
 });
-const birak=e=>{if(e.pointerId===C.id){C.id=null;C.disari=0;}};
-cv.addEventListener('pointerup',birak);cv.addEventListener('pointercancel',birak);
-addEventListener('keydown',e=>{if(!e.repeat&&(e.code==='KeyE'||e.code==='Space')){e.preventDefault();saldir(P,A,true);}});
+const birak=e=>{if(e.pointerId===G.id)gBirak();};
+cv.addEventListener('pointerup',birak);cv.addEventListener('pointercancel',()=>{G.id=null;});
 
 // ---------- ses ----------
 const ses={c:null,o:null,g:null,ac(){
@@ -227,11 +170,11 @@ bip(f,s=0.1){if(!this.c)return;const o=this.c.createOscillator(),g=this.c.create
   g.gain.exponentialRampToValueAtTime(0.0001,this.c.currentTime+s);o.connect(g);g.connect(this.c.destination);o.start();o.stop(this.c.currentTime+s);}};
 
 // ---------- oyun akışı ----------
-function maciBaslat(){skor=[0,0];raunt=1;C.enIyi=0;rauntBaslat();}
+function maciBaslat(){skor=[0,0];raunt=1;rauntBaslat();}
 function rauntBaslat(){
   topacSifirla(P,-0.55,'#4fc3ff','#1a6fa8');topacSifirla(A,0.55,'#ff5a6a','#a8202f');
-  durum='firlat';fT=6;fireS=0;parcaciklar=[];yazilar=[];zaman=Math.random()*20;mesajT=0;
-  C.kombo=0;C.id=null;C.yol=0;C.hiz=0;yeniSekil('Daire');
+  durum='firlat';fT=4;fireS=0;parcaciklar=[];yazilar=[];zaman=Math.random()*20;mesajT=0;
+  Object.assign(G,{id:null,acc:0,w:0,iz:[],fT:0,fTop:0});
   goster(null);
 }
 function firlat(guc){
@@ -239,17 +182,17 @@ function firlat(guc){
   P.S=Math.round(40+60*guc);
   A.S=Math.min(100,z.aiStart+(Math.random()*10-5));
   P.vx=0.5;P.vy=-0.9;A.vx=-0.5;A.vy=0.9;
-  durum='savas';C.id=null;C.yol=0;yeniSekil();
+  durum='savas';
   ses.bip(300+guc*600,0.25);
   yaz((guc>0.8?'Mükemmel fırlatış!':guc>0.5?'İyi fırlatış':guc>0.2?'Zayıf fırlatış':'Fırlatış kaçtı!')+' %'+P.S,1.8);
 }
 function yaz(m,s=1.2){mesaj=m;mesajT=s;}
-function saldir(o,hedef,oyuncu){
-  if(durum!=='savas'||o.dashCd>0||o.S<12)return;
-  const dx=hedef.x-o.x,dy=hedef.y-o.y,d=Math.hypot(dx,dy)||1;
-  const g=1.6+o.S/100*1.1;
-  o.vx+=dx/d*g;o.vy+=dy/d*g;o.S-=6;o.dashCd=2.4;
-  if(oyuncu)ses.bip(520,0.08);
+function saldir(o,dx,dy,oyuncu,kuvvet=1){
+  if(durum!=='savas')return;
+  if(o.dashCd>0||o.S<10){if(oyuncu)geriBildirim(o.S<10?'Saldırmak için dönüş az':'Saldırı dolmadı','#ffb74d');return;}
+  const d=Math.hypot(dx,dy)||1,g=(1.6+o.S/100*1.1)*kuvvet;
+  o.vx+=dx/d*g;o.vy+=dy/d*g;o.S-=5;o.dashCd=1.6;
+  if(oyuncu){ses.bip(520,0.08);geriBildirim('SALDIRI!','#ffcf3f');}
 }
 function rauntBitti(kaybeden,neden){
   if(durum!=='savas')return;
@@ -265,7 +208,7 @@ function sonucGoster(){
   if(macBitti){
     const kazandi=skor[0]>skor[1];
     $('sonucBaslik').textContent=kazandi?'🏆 KAZANDIN!':'Kaybettin';
-    $('sonucMetin').textContent=`Skor ${skor[0]} - ${skor[1]} (${ZORLUK[zi].ad}). En iyi kombo: ${C.enIyi}. `+(kazandi?'Hızlı ve temiz çizgilerin rakibi geçti.':'Çizgiden çıkmadan daha hızlı çiz: parmağın ne kadar hızlıysa topaç o kadar hızlı döner.');
+    $('sonucMetin').textContent=`Skor ${skor[0]} - ${skor[1]} (${ZORLUK[zi].ad}). `+(kazandi?'Parmağın rakibinden hızlıydı.':'Topacının etrafında daha hızlı daire çiz; dönüşün yüksekken fiskeyle saldır.');
     if(kazandi){const k='topac_w'+zi;kayit.yaz(k,(+(kayit.al(k)||0))+1);}
     $('devam').textContent='Tekrar oyna';$('devam').onclick=()=>maciBaslat();
   }else{
@@ -292,22 +235,23 @@ function guncelle(dt){
   t+=dt;zaman+=dt;if(mesajT>0)mesajT-=dt;
   for(const y of yazilar){y.o-=dt*1.3;y.dy+=dt*45;}yazilar=yazilar.filter(y=>y.o>0);
   const z=ZORLUK[zi];
-  C.flash=Math.max(0,C.flash-dt*3);C.pop=Math.max(0,C.pop-dt*4);
-  // parmak hızı: bu karede çizgi üzerinde ilerlenen yol (birim/sn), yumuşatılmış
-  const anlik=C.yol/dt;C.yol=0;C.hiz+=(anlik-C.hiz)*(1-Math.exp(-dt/0.25));
+  // parmak hızı: topacın etrafında dönüş (tur/sn), yumuşatılmış
+  const anlik=G.id===null?0:G.acc/(2*Math.PI)/dt;G.acc=0;
+  G.w+=(anlik-G.w)*(1-Math.exp(-dt/0.25));
   if(durum==='firlat'){
     fT-=dt;
     const s=Math.ceil(fT);if(s!==fireS&&s<=3&&s>0){fireS=s;ses.bip(440,0.1);}
-    if(fT<=0){const dog=C.dogruluk/C.T;firlat(Math.min(1,dog*0.7));yaz('Süre bitti! Daireyi bitiremedin',1.8);}
-    ses.vin(0,false);
+    if(fT<3.2){G.fT+=dt;G.fTop+=Math.max(0,G.w)*dt;}
+    if(fT<=0){firlat(Math.min(1,(G.fTop/Math.max(0.1,G.fT))/3));}
+    ses.vin(Math.max(0,G.w)*30,G.w>0.2);
     return;
   }
   if(durum==='bitti'){bekleme-=dt;fizik(dt*0.4,false);if(bekleme<=0)sonucGoster();ses.vin(0,false);return;}
   if(durum!=='savas'){ses.vin(0,false);return;}
 
-  // çizim: hız = parmağın çizgi üzerindeki hızı × doğruluk
-  P.S+=anlik*z.guc*dt;
-  if(C.disari&&C.id!==null){P.D+=12*dt;}
+  // parmak: topacın etrafında saat yönünde dönüş = hız; ters yön = fren ve sallanma
+  if(G.w>0)P.S+=G.w*z.guc*dt;
+  else if(G.w<-0.3){P.S-=2*dt;P.D+=15*dt;}
   // dönüş kaybı
   // hızlı dönen topaç daha çabuk yavaşlar: her parmak hızının bir denge dönüşü vardır
   P.S-=(0.8+P.S*0.06)*dt;
@@ -321,7 +265,7 @@ function guncelle(dt){
     o.S=Math.min(100,o.S);o.D=Math.max(0,Math.min(100,o.D));
     o.dashCd=Math.max(0,o.dashCd-dt);
   }
-  if(A.dashCd<=0&&Math.random()<z.aiDash*dt*(A.S>P.S?1.6:0.7))saldir(A,P,false);
+  if(A.dashCd<=0&&Math.random()<z.aiDash*dt*(A.S>P.S?1.6:0.7))saldir(A,P.x-A.x,P.y-A.y,false);
 
   fizik(dt,true);
   if(P.S<=0)rauntBitti(P,'durdu');else if(A.S<=0)rauntBitti(A,'durdu');
@@ -385,7 +329,7 @@ function ciz(){
   ctx.fillStyle='#0a0c16';ctx.fillRect(0,0,W,H);
   arenaCiz();
   if(durum!=='menu')hudCiz();
-  kontrolCiz(durum==='menu');
+  if(durum==='firlat'||durum==='savas')parmakCiz();
 }
 const wx=x=>L.ax+x*L.sc, wy=y=>L.ay+y*L.sc;
 function arenaCiz(){
@@ -401,13 +345,13 @@ function arenaCiz(){
   if(durum==='firlat'){
     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
     const s=Math.max(0,Math.ceil(fT));
-    ctx.font=`900 ${as*0.35}px system-ui`;ctx.globalAlpha=0.9;
-    ctx.fillText(s,ax,ay-as*0.1);
-    ctx.font=`700 ${Math.max(14,as*0.07)}px system-ui`;ctx.globalAlpha=0.85;
-    ctx.fillText('FIRLAT: daireyi hızlıca çiz!',ax,ay+as*0.25);
-    ctx.fillText('Hızlı ve düzgün çizersen güçlü fırlar · %'+Math.round(C.p/C.T*100),ax,ay+as*0.36);
+    ctx.font=`900 ${as*0.28}px system-ui`;ctx.globalAlpha=0.9;
+    ctx.fillText(s,ax,ay-as*0.5);
+    ctx.font=`700 ${Math.max(14,as*0.07)}px system-ui`;ctx.globalAlpha=0.9;
+    ctx.fillText('FIRLAT: mavi topacının etrafında',ax,ay+as*0.42);
+    ctx.fillText('saat yönünde hızlı daire çiz!',ax,ay+as*0.53);
     ctx.globalAlpha=1;
-    topacCiz(P,0.6);topacCiz(A,0.6);
+    topacCiz(P,0.75);topacCiz(A,0.6);
     return;
   }
   for(const p of parcaciklar){ctx.globalAlpha=p.o;ctx.fillStyle=p.c;ctx.fillRect(wx(p.x)-2,wy(p.y)-2,4,4);}
@@ -469,56 +413,32 @@ function hudCiz(){
   ctx.fillText(`${skor[0]} - ${skor[1]}`,W/2,22);
   ctx.font='600 11px system-ui';ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillText(`Raunt ${raunt} · ${ZORLUK[zi].ad}`,W/2,42);
 }
-function kontrolCiz(demo){
-  const {px,py,pr}=L,S=birim();
-  ctx.fillStyle='#141832';ctx.beginPath();ctx.arc(px,py,pr*1.05,0,7);ctx.fill();
-  if(C.flash>0){ctx.globalAlpha=C.flash;ctx.lineWidth=4;ctx.strokeStyle=C.flashRenk;ctx.beginPath();ctx.arc(px,py,pr*1.05+3,0,7);ctx.stroke();ctx.globalAlpha=1;}
-  if(demo||!C.n.length){
-    // menüde dönen bir yıldız çizimi
-    ctx.strokeStyle='rgba(79,195,255,0.5)';ctx.lineWidth=6;ctx.lineJoin='round';ctx.beginPath();
-    for(let i=0;i<=10;i++){const a=-Math.PI/2+i*Math.PI/5+t*0.5,r=(i%2?0.42:1)*S;ctx.lineTo(px+Math.cos(a)*r,py+Math.sin(a)*r);}ctx.stroke();return;
-  }
-  const sc=S*(1+C.pop*0.15),X=n=>px+n[0]*sc,Y=n=>py+n[1]*sc,tol=tolerans()*S;
-  ctx.lineCap='round';ctx.lineJoin='round';
-  // tolerans şeridi
-  ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=tol*2;ctx.beginPath();C.n.forEach((n,i)=>i?ctx.lineTo(X(n),Y(n)):ctx.moveTo(X(n),Y(n)));ctx.stroke();
-  // çizilecek yol (kesikli)
-  ctx.setLineDash([8,8]);ctx.strokeStyle='rgba(255,255,255,0.45)';ctx.lineWidth=4;ctx.beginPath();C.n.forEach((n,i)=>i?ctx.lineTo(X(n),Y(n)):ctx.moveTo(X(n),Y(n)));ctx.stroke();ctx.setLineDash([]);
-  // çizilen kısım
-  ctx.shadowColor='#4fc3ff';ctx.shadowBlur=12;ctx.strokeStyle='#4fc3ff';ctx.lineWidth=7;ctx.beginPath();
-  let son=C.n[0];for(const n of C.n){if(n[2]>C.p)break;ctx.lineTo(X(n),Y(n));son=n;}ctx.stroke();ctx.shadowBlur=0;
-  // sıradaki nokta ve yön oku
-  const i=C.n.indexOf(son),ileri=C.n[Math.min(C.n.length-1,i+4)];
-  const ax=X(ileri)-X(son),ay=Y(ileri)-Y(son),al=Math.hypot(ax,ay)||1,ux=ax/al,uy=ay/al;
-  const bx=X(son),by=Y(son),nab=1+0.15*Math.sin(t*8);
-  ctx.fillStyle=C.disari&&C.id!==null?'#ff5a6a':'#5cf08f';ctx.beginPath();ctx.arc(bx,by,10*nab,0,7);ctx.fill();
-  ctx.fillStyle='#fff';ctx.beginPath();const ox=bx+ux*24,oy=by+uy*24;
-  ctx.moveTo(ox+ux*10,oy+uy*10);ctx.lineTo(ox-uy*8,oy+ux*8);ctx.lineTo(ox+uy*8,oy-ux*8);ctx.fill();
-  if(C.p===0&&C.id===null){ctx.font='800 12px system-ui';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('BAŞLA',bx,by-14);}
+function parmakCiz(){
+  const tp=topEkran(),w=Math.max(0,G.w),guc=Math.min(1,w/3);
+  // topacın etrafında dönüş halkası: ne kadar hızlı çizersen o kadar parlar
+  const hr=tp.r*2.6;
+  ctx.lineWidth=3;ctx.strokeStyle=`rgba(79,195,255,${0.25+guc*0.6})`;
+  ctx.shadowColor='#4fc3ff';ctx.shadowBlur=guc*18;
+  ctx.setLineDash([6,8]);ctx.lineDashOffset=-t*40*(0.3+w);ctx.beginPath();ctx.arc(tp.x,tp.y,hr,0,7);ctx.stroke();ctx.setLineDash([]);ctx.shadowBlur=0;
+  // saat yönü oku (parmak dönmüyorken yol gösterir)
+  if(G.w<0.5){const a0=t*2%(Math.PI*2),a1=a0+1.3;ctx.strokeStyle='rgba(255,255,255,0.75)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(tp.x,tp.y,hr,a0,a1);ctx.stroke();
+    const ux=tp.x+Math.cos(a1)*hr,uy=tp.y+Math.sin(a1)*hr,tx=-Math.sin(a1),ty=Math.cos(a1);
+    ctx.fillStyle='rgba(255,255,255,0.75)';ctx.beginPath();ctx.moveTo(ux+tx*9,uy+ty*9);ctx.lineTo(ux-ty*6,uy+tx*6);ctx.lineTo(ux+ty*6,uy-tx*6);ctx.fill();}
+  // saldırı hazır göstergesi
+  if(durum==='savas'&&P.dashCd>0){ctx.strokeStyle='#ffcf3f';ctx.lineWidth=3;ctx.beginPath();ctx.arc(tp.x,tp.y,tp.r*1.35,-1.57,-1.57+6.283*(1-P.dashCd/1.6));ctx.stroke();}
   // parmak izi
   const now=performance.now();
-  for(let k=1;k<C.iz.length;k++){const a=C.iz[k-1],b=C.iz[k],yas=(now-b.t)/350;if(yas>1)continue;
-    ctx.strokeStyle=`rgba(255,255,255,${(1-yas)*0.5})`;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
-  // yazılar
+  for(let k=1;k<G.iz.length;k++){const a=G.iz[k-1],b=G.iz[k],yas=(now-b.t)/350;if(yas>1)continue;
+    ctx.strokeStyle=`rgba(255,255,255,${(1-yas)*0.6})`;ctx.lineWidth=4*(1-yas)+1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+  // parmak hızı yazısı ve geri bildirim
   ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillStyle='rgba(255,255,255,.6)';ctx.font=`700 ${Math.max(12,pr*0.11)}px system-ui`;
-  ctx.fillText(C.ad+(C.kombo>1?'  ·  kombo x'+C.kombo:''),px,py-pr*1.05-12);
-  for(const y of yazilar){ctx.globalAlpha=Math.max(0,y.o);ctx.fillStyle=y.renk;ctx.font=`900 ${Math.max(16,pr*0.15)}px system-ui`;ctx.fillText(y.y,px,py-pr*1.05-34-y.dy);}
+  if(w>0.2){ctx.fillStyle='#bfe9ff';ctx.font='800 13px system-ui';ctx.fillText(w.toFixed(1)+' tur/sn',tp.x,tp.y-hr-12);}
+  for(const y of yazilar){ctx.globalAlpha=Math.max(0,y.o);ctx.fillStyle=y.renk;ctx.font='900 18px system-ui';ctx.fillText(y.y,tp.x,tp.y-hr-32-y.dy);}
   ctx.globalAlpha=1;
-  if(C.disari&&C.id!==null){ctx.fillStyle='#ff7a7a';ctx.font='800 15px system-ui';ctx.fillText('Çizgiye dön!',px,py+pr*1.05+16);}
-  else if(py+pr*1.05+20<H){ctx.fillStyle='rgba(255,255,255,.5)';ctx.font='600 12px system-ui';ctx.fillText('Çizgiyi ok yönünde hızlı çiz',px,py+pr*1.05+16);}
-  // parmak hızı göstergesi (sol)
-  const gx=px-pr*1.05-14,gh=pr*1.6,gy=py+gh/2,v=Math.min(1,C.hiz/10);
-  if(gx>8){ctx.fillStyle='#1b1f3a';rr(gx-5,gy-gh,10,gh,5);ctx.fill();
-    ctx.fillStyle=v>0.6?'#5cf08f':v>0.3?'#ffcf3f':'#4fc3ff';rr(gx-5,gy-gh*v,10,Math.max(4,gh*v),5);ctx.fill();
-    ctx.save();ctx.translate(gx,gy+12);ctx.fillStyle='rgba(255,255,255,.5)';ctx.font='600 10px system-ui';ctx.fillText('hız',0,0);ctx.restore();}
-  if(durum!=='savas')return;
-  // saldır düğmesi
-  const {dx,dy,dr}=L,hazir=P.dashCd<=0&&P.S>=12;
-  ctx.fillStyle=hazir?'#ffcf3f':'#3a3f63';ctx.beginPath();ctx.arc(dx,dy,dr,0,7);ctx.fill();
-  if(P.dashCd>0){ctx.strokeStyle='#ffcf3f';ctx.lineWidth=4;ctx.beginPath();ctx.arc(dx,dy,dr+3,-1.57,-1.57+6.283*(1-P.dashCd/2.4));ctx.stroke();}
-  ctx.fillStyle=hazir?'#1a1300':'#9aa';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font=`900 ${dr*0.55}px system-ui`;ctx.fillText('⚡',dx,dy-dr*0.18);ctx.font=`800 ${dr*0.26}px system-ui`;ctx.fillText('SALDIR',dx,dy+dr*0.38);
+  // ipucu
+  ctx.fillStyle='rgba(255,255,255,.6)';ctx.font=`600 ${W<420?12:14}px system-ui`;
+  if(L.ipY+30<H){ctx.fillText('↻ Topacının etrafında daire çiz = hızlan',W/2,L.ipY+4);ctx.fillText('➚ Topacından rakibe hızlı fiske = saldır',W/2,L.ipY+24);}
+  else ctx.fillText('↻ etrafında daire çiz = hızlan   ·   ➚ hızlı fiske = saldır',W/2,H-12);
 }
 
 // ---------- döngü ----------
@@ -544,7 +464,7 @@ requestAnimationFrame(kare);
   kontrol();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)kontrol();});
 }
-window.__oyun={P,A,C,L,get fT(){return fT},get durum(){return durum},get mesaj(){return mesaj}};
+window.__oyun={P,A,G,L,topEkran,get fT(){return fT},get durum(){return durum},get mesaj(){return mesaj}};
 })();
 </script>
 </body>
