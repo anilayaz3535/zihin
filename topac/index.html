@@ -72,6 +72,7 @@ ol li{margin-bottom:6px}
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W,H,DPR,L={};
 const $=id=>document.getElementById(id);
+const kayit={al(k){try{return localStorage.getItem(k)}catch(_){return null}},yaz(k,v){try{localStorage.setItem(k,v)}catch(_){}}};
 
 // ---------- ayarlar ----------
 const ZORLUK=[
@@ -79,7 +80,7 @@ const ZORLUK=[
   {ad:'Orta', tol:0.36,aiGain:2.4,aiStart:82,aiDash:0.32,hedefAralik:0.70,hedefHiz:0.45},
   {ad:'Zor',  tol:0.25,aiGain:3.3,aiStart:93,aiDash:0.50,hedefAralik:0.95,hedefHiz:0.65},
 ];
-let zi=+(localStorage.getItem('topac_z')??1);
+let zi=+(kayit.al('topac_z')??1);if(!(zi>=0&&zi<=2))zi=1;
 const MAXW=4; // çubuktaki en yüksek hız (tur/sn)
 const R_TOP=0.12; // arena yarıçapı = 1
 
@@ -211,7 +212,7 @@ function sonucGoster(){
     const kazandi=skor[0]>skor[1];
     $('sonucBaslik').textContent=kazandi?'🏆 KAZANDIN!':'Kaybettin';
     $('sonucMetin').textContent=`Skor ${skor[0]} - ${skor[1]} (${ZORLUK[zi].ad}). `+(kazandi?'Çevirme becerin rakibi geçti.':'Yeşil bölgeye ayak uydurmaya çalış, kesik kesik çevirme.');
-    if(kazandi){const k='topac_w'+zi;localStorage.setItem(k,(+(localStorage.getItem(k)||0))+1);}
+    if(kazandi){const k='topac_w'+zi;kayit.yaz(k,(+(kayit.al(k)||0))+1);}
     $('devam').textContent='Tekrar oyna';$('devam').onclick=()=>maciBaslat();
   }else{
     $('sonucBaslik').textContent=kaybeden===A?'Raundu aldın!':'Raundu kaybettin';
@@ -222,10 +223,10 @@ function sonucGoster(){
 }
 function goster(id){for(const p of ['menu','yardim','sonuc'])$(p).classList.toggle('on',p===id);}
 function rekorYaz(){
-  $('rekor').textContent='Galibiyetler: '+ZORLUK.map((z,i)=>`${z.ad} ${localStorage.getItem('topac_w'+i)||0}`).join(' · ');
+  $('rekor').textContent='Galibiyetler: '+ZORLUK.map((z,i)=>`${z.ad} ${kayit.al('topac_w'+i)||0}`).join(' · ');
   document.querySelectorAll('#zorluk button').forEach(b=>b.classList.toggle('sec',+b.dataset.z===zi));
 }
-document.querySelectorAll('#zorluk button').forEach(b=>b.onclick=()=>{zi=+b.dataset.z;localStorage.setItem('topac_z',zi);rekorYaz();});
+document.querySelectorAll('#zorluk button').forEach(b=>b.onclick=()=>{zi=+b.dataset.z;kayit.yaz('topac_z',zi);rekorYaz();});
 $('basla').onclick=()=>{ses.ac();maciBaslat();};
 $('nasil').onclick=()=>goster('yardim');
 $('yardimKapat').onclick=()=>goster(durum==='menu'?'menu':null);
@@ -418,7 +419,7 @@ function cubuk(x,y,w,h,v,renk,etiket){
   ctx.fillStyle=renk;rr(x,y,Math.max(h,w*Math.max(0,Math.min(1,v))),h,h/2);ctx.fill();
   if(etiket){ctx.fillStyle='#fff';ctx.font=`700 ${h*0.8}px system-ui`;ctx.textBaseline='middle';ctx.fillText(etiket,x+6,y+h/2+1);}
 }
-function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);}
+function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,Math.min(r,h/2,w/2));else ctx.rect(x,y,w,h);}
 function hudCiz(){
   const m=12,w=Math.min(W*0.38,260),h=16;
   ctx.textAlign='left';
