@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Stacking Sentences</title>
 <!-- Sürüm: her yayında değiştir (otomatik güncelleme bununla anlar). -->
-<meta name="oyun-surum" content="20261213k">
+<meta name="oyun-surum" content="20261213m">
 <script>
 /* Otomatik güncelleme (13 Aralık 2026): tarayıcı eski kopyayı açtıysa sunucudaki sürümü kontrol eder, yeniyse sayfayı yeni adresle yeniler.
    Açılışta ve uygulama 10 dakikadan uzun arka planda kaldıktan sonra (yalnız menüdeyken) bakar; aynı sürüm için bir kez dener. */
@@ -2881,7 +2881,7 @@ DIL_SOZLUK.en = {
 "Yanlış yazılmış kelimeyi işaretle": "Mark the misspelled word",
 "Yanlış kelimeyi işaretle": "Mark the wrong word",
 "HATAYI BUL · ": "FIND THE MISTAKE · ",
-"HATAYI BUL!": "FIND THE MISTAKE!", "HATAYI DÜZELT · Doğrusunu kur": "FIX THE MISTAKE · Build it correctly", "HATAYI DÜZELT!": "FIX THE MISTAKE!", "{l} seviyesinden başlamak ister misin?": "Do you want to start from {l}?", "Önceki seviyeler de açılır.": "Earlier levels unlock too.", "VAZGEÇ": "CANCEL", "Akvaryumda değil": "Not in aquarium", "AKVARYUMA EKLE": "ADD TO AQUARIUM", "AKVARYUMDAN ÇIKAR": "REMOVE FROM AQUARIUM", "{a} akvaryumdan çıkarıldı": "{a} removed from the aquarium", "{a} akvaryuma eklendi": "{a} added to the aquarium", "✔ PATLATMA ZAMANI": "✔ TIME TO POP", "BÖLÜM TAMAM": "LEVEL DONE", "{k} harfi doğru koydun": "You placed {k} letters correctly", "{k} kelimeyi doğru bildin": "You got {k} words right", "{n} HAMLE KAZANDIN!": "YOU EARNED {n} MOVES!", "PATLATMAYA BAŞLA": "START POPPING", "Doğru koyduğun her 2 harf 1 hamle": "Every 2 letters you place = 1 move", "İpucu göster": "Show hint", "İpucu gizle": "Hide hint", "Cümlenin doğrusunu kur": "Build the correct sentence", "HATA DÜZELTİLDİ!": "MISTAKE FIXED!",
+"HATAYI BUL!": "FIND THE MISTAKE!", "HATAYI DÜZELT · Doğrusunu kur": "FIX THE MISTAKE · Build it correctly", "HATAYI DÜZELT!": "FIX THE MISTAKE!", "HATAYI DÜZELT · Doğru yazılışını diz": "FIX THE MISTAKE · Build the correct spelling", "HATAYI DÜZELT · Doğru anlamını diz": "FIX THE MISTAKE · Build the correct meaning", "Yanlış yazılmış kelimeyi bul. Doğru yazılışını çarkta diz.": "Find the misspelled word. Build the correct spelling on the wheel.", "Yanlış eşleşmeyi bul. Doğru anlamını çarkta diz.": "Find the wrong match. Build the correct meaning on the wheel.", "{l} seviyesinden başlamak ister misin?": "Do you want to start from {l}?", "Önceki seviyeler de açılır.": "Earlier levels unlock too.", "VAZGEÇ": "CANCEL", "Akvaryumda değil": "Not in aquarium", "AKVARYUMA EKLE": "ADD TO AQUARIUM", "AKVARYUMDAN ÇIKAR": "REMOVE FROM AQUARIUM", "{a} akvaryumdan çıkarıldı": "{a} removed from the aquarium", "{a} akvaryuma eklendi": "{a} added to the aquarium", "✔ PATLATMA ZAMANI": "✔ TIME TO POP", "BÖLÜM TAMAM": "LEVEL DONE", "{k} harfi doğru koydun": "You placed {k} letters correctly", "{k} kelimeyi doğru bildin": "You got {k} words right", "{n} HAMLE KAZANDIN!": "YOU EARNED {n} MOVES!", "PATLATMAYA BAŞLA": "START POPPING", "Doğru koyduğun her 2 harf 1 hamle": "Every 2 letters you place = 1 move", "İpucu göster": "Show hint", "İpucu gizle": "Hide hint", "Cümlenin doğrusunu kur": "Build the correct sentence", "HATA DÜZELTİLDİ!": "MISTAKE FIXED!",
 "Bir eşleşme yanlış": "One match is wrong",
 "Bir kelime yanlış yazılmış": "One word is misspelled",
 "Tekrar: daha önce kaçırdığın hata": "Review: a mistake you missed before",
@@ -6852,6 +6852,9 @@ function tekrarDinle() {
 function birKez(f) { let ok = false; return () => { if (ok) return; ok = true; f(); }; }
 // tur planı: cümle kurma (kur) ve hatayı bul (sav). Kolaydan zora bölümlerde başta yalnız cümle kurma (5 tur), "hatayı bul"
 // seviye ilerledikçe gelir; seviye sınavı ve eski bölümler eskisi gibi
+// 12 Aralık 2026 (kullanıcı isteği): "bu oyunun tamamını tüm etaplarla ilk başlangıçta açılan oyun gibi yap ...
+// öğretiş şekli aynı kalsın sadece oynanışı istiyorum" → etaplar ve öğretim aynı; oynanış her yerde ilk oyundaki KELİME ÇARKI.
+var YALNIZ_CARK = true;
 function planYap(r) {
   if (r.cark) { const k = bolumKalan(r); return Array.from({ length: k || (C.sentences[r.id] || []).length }, () => 'kur'); }   // Phrasal Verbs / Bağlaçlar: bölümün bütün cümleleri, yalnız çark
   if (r.adim == null || r.usta === 2) {
@@ -7177,7 +7180,22 @@ function turSavCark(m) {
   R.ilkBekle = 1.0;
   return R;
 }
+// kelime paketlerindeki HATAYI BUL (yazım / eşleşme) da çarkta: yanlış hali üstte durur, doğrusu harf harf çarkta dizilir
+// (12 Aralık 2026, kullanıcı: "öğretiş şekli aynı kalsın sadece oynanışı istiyorum")
+function turSavTest(m) {
+  const w = m.kelime, yazim = m.tip === 'yazim';
+  const R = turTest({ w, tip: yazim ? 'anlam' : 'ters', tekrar: m.tekrar || null });
+  if (yazim) { const y = m.tokens[m.idx]; if (y) R.celHarf.push(...harfParcalari(y, 'en').flatMap(p => p.dizi)); }
+  const yanlis = m.tokens.join('   ·   ');   // hangisinin yanlış olduğu işaretlenmez: oyuncu kendisi bulur
+  R.prompt = { ust: (m.tekrar ? tt('TEKRAR · ') : '') + tt(yazim ? 'HATAYI DÜZELT · Doğru yazılışını diz' : 'HATAYI DÜZELT · Doğru anlamını diz'), ana: yanlis, alt: '', tr: false, ilerleme: true,
+    ses: (b, bs) => yonergeSoyle(tt(yazim ? 'Yanlış yazılmış kelimeyi bul. Doğru yazılışını çarkta diz.' : 'Yanlış eşleşmeyi bul. Doğru anlamını çarkta diz.'), { ham: true, zorla: true, bitti: b, basladi: bs }) };
+  R.otoIcerik = false;
+  R.giris = () => { Ses.cal('yukle', { ses: 0.7 }); otoOku(R); banner(tt('HATAYI BUL!'), tt(yazim ? 'Bir kelime yanlış yazılmış' : 'Bir eşleşme yanlış'), '#ff6b7d', 1.3); };
+  R.ilkBekle = 1.0;
+  return R;
+}
 function turSav(m) {
+  if (YALNIZ_CARK && m && m.kelime && (m.tip === 'yazim' || m.tip === 'eslesme') && D && !D.ilkCumle) return turSavTest(m);
   if (savCarkUygun(m)) return turSavCark(m);
   const R = { tip: 'sav', m, satir: !!m.satir };
   // düzeltme karosu: tahtada bir yerde durur, oyuncu onu yanlış kelimenin üstüne kaydırır.
@@ -10267,7 +10285,7 @@ function bsBirak(it, dx, dy, sn) {
    ===================================================================== */
 const YL = { R: null, x: 0, y: 0, aci: 0, iz: [], hedef: null, basili: false, items: [], koruma: 0, agiz: 0, kirmizi: 0 };
 // dizme tarzı: Ayarlar'daki anahtarların sırası (besle > yılan > balık avı > klasik)
-function dizTarz() { if (D && D.r && D.r.cark) return 'cark'; const a = (kayit && kayit.ayar) || {}; return a.cark !== false ? 'cark' : a.kolay !== false ? 'kolay' : a.ebe !== false ? 'ebe' : a.kovala !== false ? 'kovala' : a.kule !== false ? 'kule' : a.kacis !== false ? 'kacis' : a.ahtapot !== false ? 'ahtapot' : a.yilan !== false ? 'yilan' : a.besle !== false ? 'besle' : a.balikAvi !== false ? 'balik' : 'klasik'; }
+function dizTarz() { if (YALNIZ_CARK || (D && D.r && D.r.cark)) return 'cark'; const a = (kayit && kayit.ayar) || {}; return a.cark !== false ? 'cark' : a.kolay !== false ? 'kolay' : a.ebe !== false ? 'ebe' : a.kovala !== false ? 'kovala' : a.kule !== false ? 'kule' : a.kacis !== false ? 'kacis' : a.ahtapot !== false ? 'ahtapot' : a.yilan !== false ? 'yilan' : a.besle !== false ? 'besle' : a.balikAvi !== false ? 'balik' : 'klasik'; }
 function yilanTur(R) { return !!(R && R.diz && D && kayit && (D.ilkCumle ? dizTarz() === 'cark' : ['yilan', 'ahtapot', 'kacis', 'kule', 'kovala', 'ebe', 'kolay', 'cark'].indexOf(dizTarz()) >= 0)); }
 function yilanAcik(R) { return yilanTur(R) && R.diz.faz === 'diz' && R.tahtaHazir && !R.bitti; }
 // tur yokken (bölüm sonu ekranı, turlar arası, menü) son tur çark/yılan türündeyse eski karo tahtası değil su görünür
@@ -19839,6 +19857,7 @@ let ayarDonus = null;
 function ayarAc(oyunda, donus) {
   ayarDonus = oyunda ? showPause : (donus || ayarDonus || acilisAc);
   const A = [['cark', '🎡 Kelime çarkı', 'Çemberdeki parçaların üstünden parmağını kaldırmadan sırayla kaydırırsın. Kapalıysa aşağıdakiler'], ['kolay', '🫧 Sakin diz', 'Az seçenek, büyük baloncuklar, acele yok: sırayla dokunursun. Kapalıysa aşağıdakiler'], ['ebe', '⚔️ Rakiple ebelemece', 'Rakip balıkla sıradaki harfe yarışırsın; rakip kaparsa kovalayıp ebeleyerek geri alırsın. Kapalıysa aşağıdakiler'], ['kovala', '🏃 Kovala yakala', 'Harfler kaçar, sen balığınla kovalar, sıradakini yakalarsın. Kapalıysa aşağıdakiler'], ['kule', '🏗️ Kule kur', 'Vinçteki harf bloklarını doğru sırayla, tam ortalayarak kuleye bırakırsın. Kapalıysa aşağıdakiler'], ['kacis', '🦈 Köpekbalığından kaç', 'Balığını parmağınla yönetip sıradaki harfi (kelimeyi) yersin; peşindeki köpekbalığına yakalanma. Kapalıysa aşağıdakiler'], ['ahtapot', '🐙 Ahtapot kolu', 'Ahtapotun lastik gibi uzayan koluyla sıradaki harfi (kelimeyi) kaparsın; yanlışa değersen çarpılır. Kapalıysa aşağıdakiler'], ['yilan', '🐠 Balığınla yüz', 'Balığı parmağınla yüzdürüp sıradaki harfi (kelimeyi) yersin; yediklerin kuyruğunda dizilir. Kapalıysa aşağıdakiler'], ['besle', '🐟 Balığını besle', 'Harfleri sırayla balığına yedirirsin (dokun: batar, kaydır: fırlar). Kapalıysa balık avı ya da klasik'], ['balikAvi', '🐟 Balık avı', 'Harf ve kelimeler balık olup yüzer; sıradakini yakala. Kapalıysa klasik tahta'], ['muzik', 'Müzik', 'Oyun ve menü müziği'], ['efekt', 'Efektler', 'Yerleştirme, kombo ve patlama sesleri'], ['titresim', 'Titreşim', 'Doğru ve yanlış hamlede telefon hafifçe titrer'], ['ses', 'İngilizce sesli okuma', 'Cümleler ve kelimeler okunur'], ['trSes', 'Türkçe sesli okuma', 'Kurulacak cümlenin Türkçesi okunur'], ['dizilis', 'İngilizce dizilişi', 'Her cümle tamamlanınca İngilizce sırası ve altında Türkçesi gösterilir'], ['yonergeSes', 'Yönergeleri sesli oku', 'Her turun başında ne yapacağını kısaca sesli söyler']];
+  if (YALNIZ_CARK) { const TARZ = ['cark', 'kolay', 'ebe', 'kovala', 'kule', 'kacis', 'ahtapot', 'yilan', 'besle', 'balikAvi']; for (let i = A.length - 1; i >= 0; i--) if (TARZ.indexOf(A[i][0]) >= 0) A.splice(i, 1); }
   A.push(['olcum', 'Anonim kullanım verisi', 'Oyunu iyileştirmek için isimsiz oyun verisi gönderilir (isim ve yazı gönderilmez)']);
   if (Yerel.bildirimVar()) A.push(['hatirlat', 'Günlük hatırlatma', 'Hedefini tamamlamadığın günler akşam 19:00’da bir bildirim gelir']);
   let ic = '<div class="pen-ust"><h2>' + tt('Ayarlar') + '</h2></div>';
