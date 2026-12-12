@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#7ec8f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Bulut Fabrikası</title>
-<meta name="claude:search" content="Gökyüzünde aynı bulutları sürükleyip birleştirdiğin bir boşta kazanma oyunu. Büyük bulutlar altın yağdırır, altınla yeni bulutlar alınır, oyun kapalıyken de kazanç birikir. Pastel mavi-pembe gökyüzü, numaralı bulutlar ve aşağıda büyüyen küçük bir kasaba. Merge ve idle türünde bir oyun.">
+<meta name="claude:search" content="Sevimli hayvanları birleştirdiğin bir boşta kazanma oyunu. Aynı iki hayvan birleşince civcivden ejderhaya yeni bir hayvan çıkar, hayvanlar altın yağdırır, oyun kapalıyken de kazanç birikir. Pastel mavi-pembe gökyüzü, kutucuklarda hayvan simgeleri ve aşağıda büyüyen küçük bir kasaba. Merge ve idle türünde bir oyun.">
 <meta name="description" content="Bulutları birleştir, altın yağmuru yağdır. Oyun kapalıyken bile kazan.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
@@ -62,6 +62,7 @@ button:active{transform:translateY(3px)}
 .koleksiyon{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-height:50vh;overflow:auto}
 .koleksiyon div{font-size:12px;font-weight:700;line-height:1.1}
 .koleksiyon svg{width:100%}
+.gizli{opacity:.45}.gizli svg{filter:brightness(0) opacity(.3)}
 #reklam{background:#000;color:#fff;flex-direction:column;gap:10px;z-index:60;text-align:center}
 #reklam b{font-size:64px}
 #toast{position:fixed;left:50%;top:40%;transform:translateX(-50%);background:#1b2a4a;color:#fff;padding:10px 18px;border-radius:14px;font-weight:700;opacity:0;transition:opacity .2s;z-index:50;pointer-events:none;white-space:nowrap}
@@ -77,11 +78,11 @@ button:active{transform:translateY(3px)}
   <div id="tahta"></div>
   <div id="kasaba"></div>
   <div id="altlar">
-    <button id="al"><span>BULUT AL</span><small id="alFiyat"></small></button>
+    <button id="al"><span>HAYVAN AL</span><small id="alFiyat"></small></button>
     <div class="sira">
       <button id="boost">2x KAZANÇ<b id="boostB">reklam · 3 dk</b></button>
       <button id="hediye">HEDİYE<b id="hediyeB">3:00</b></button>
-      <button id="kolBtn">BULUTLAR<b id="kolB">1/20</b></button>
+      <button id="kolBtn">HAYVANLAR<b id="kolB">1/20</b></button>
     </div>
   </div>
 </div>
@@ -93,11 +94,12 @@ button:active{transform:translateY(3px)}
 <script>
 {
 const $=s=>document.querySelector(s);
-const ADLAR=['Pamuk','Tüy','Kuzu','Yastık','Sis','Çisenti','Sağanak','Gökgürültüsü','Şimşek','Gökkuşağı','Kar','Dolu','Kasırga','Kutup Işığı','Yıldız','Ay','Güneş','Kuyruklu Yıldız','Bulutsu','Galaksi'];
+const HAYVAN=[['Civciv','🐣'],['Fare','🐭'],['Hamster','🐹'],['Tavşan','🐰'],['Kedi','🐱'],['Köpek','🐶'],['Tilki','🦊'],['Koala','🐨'],['Panda','🐼'],['Penguen','🐧'],['Kurbağa','🐸'],['Kaplan','🐯'],['Aslan','🦁'],['Ayı','🐻'],['Zürafa','🦒'],['Fil','🐘'],['Yunus','🐬'],['Balina','🐳'],['Tek Boynuzlu At','🦄'],['Ejderha','🐲']];
+const ADLAR=HAYVAN.map(h=>h[0]);
 const MAX=ADLAR.length;
 const gelir=L=>Math.pow(2.6,L-1);           // saniyede altın
 const renk=L=>`hsl(${(205+L*41)%360},${55+L*2}%,${88-L*1.6}%)`;
-const bulutSVG=L=>`<svg class="bulut" viewBox="0 0 100 70"><path d="M25 62h52a18 18 0 0 0 2-36 24 24 0 0 0-45-6 16 16 0 0 0-9 42z" fill="${renk(L)}" stroke="#fff" stroke-width="3"/>${L>=10?`<circle cx="50" cy="40" r="26" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="3 5"/>`:''}<text x="52" y="50" text-anchor="middle" font-family="Baloo 2,system-ui" font-size="24" font-weight="800" fill="#1b2a4a">${L}</text></svg>`;
+const bulutSVG=L=>`<svg class="bulut" viewBox="0 0 100 100"><text x="50" y="54" text-anchor="middle" dominant-baseline="middle" font-size="74">${HAYVAN[L-1][1]}</text><circle cx="84" cy="84" r="12" fill="#1b2a4a" stroke="#fff" stroke-width="2"/><text x="84" y="85" text-anchor="middle" dominant-baseline="middle" font-family="Baloo 2,system-ui" font-size="14" font-weight="800" fill="#fff">${L}</text></svg>`;
 function fmt(n){if(n<1000)return n<10?(Math.floor(n*10)/10).toString().replace('.',','):Math.floor(n).toString();const u=['B','M','Mr','T','Ka','Ki','Sx','Sp','Ok','No','Ds'];let i=-1;while(n>=1000&&i<u.length-1){n/=1000;i++;}return(n<10?n.toFixed(2):n<100?n.toFixed(1):Math.floor(n).toString()).replace('.',',')+u[i];}
 const sure=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 
@@ -183,7 +185,7 @@ function koy(L){const i=bosHucre();if(i<0)return false;S.h[i]=L;hucreCiz(i,true)
 
 $('#al').onclick=()=>{
   const f=fiyat();
-  if(bosHucre()<0){toast('Yer yok! Aynı bulutları birleştir');titre(30);return;}
+  if(bosHucre()<0){toast('Yer yok! Aynı hayvanları birleştir');titre(30);return;}
   if(S.para<f){toast(`${fmt(f-S.para)} altın daha lazım`);return;}
   S.para-=f;S.alim++;koy(alSeviye());bip(520,.07);arayuz();
 };
@@ -198,7 +200,7 @@ function birlestir(i,j){
 function kesif(L){
   const odul=fiyat()*3;S.para+=odul;
   bip(784,.15,.12);bip(988,.15,.12,.12);bip(1175,.25,.12,.24);
-  pencere(`<p>Yeni bulut keşfettin!</p>${bulutSVG(L).replace('class="bulut"','')}<h2>${ADLAR[L-1]}</h2><p>Saniyede ${fmt(gelir(L))} altın yağdırır.<br>Keşif ödülü: <b>${fmt(odul)}</b> altın</p>${L<MAX?'':'<p><b>Son bulutu buldun. Efsanesin!</b></p>'}<button id="pTamam">HARİKA</button>`,{pTamam:kapat});
+  pencere(`<p>Yeni hayvan keşfettin!</p>${bulutSVG(L).replace('class="bulut"','')}<h2>${ADLAR[L-1]}</h2><p>Saniyede ${fmt(gelir(L))} altın yağdırır.<br>Keşif ödülü: <b>${fmt(odul)}</b> altın</p>${L<MAX?'':'<p><b>Son hayvanı buldun. Efsanesin!</b></p>'}<button id="pTamam">HARİKA</button>`,{pTamam:kapat});
 }
 
 /* ---------- sürükle-bırak ---------- */
@@ -224,7 +226,7 @@ addEventListener('pointerup',e=>{
   }
   if(!s.hedef)return;const j=+s.hedef.dataset.i,a=S.h[s.i],b=S.h[j];
   if(b===a&&a<MAX)birlestir(s.i,j);
-  else{S.h[j]=a;S.h[s.i]=b;hucreCiz(s.i);hucreCiz(j);if(b===a)toast('En büyük bulut bu!');kaydet();}
+  else{S.h[j]=a;S.h[s.i]=b;hucreCiz(s.i);hucreCiz(j);if(b===a)toast('En büyük hayvan bu!');kaydet();}
 });
 addEventListener('pointercancel',()=>{if(sur){hayalet.style.display='none';hucreler[sur.i].style.opacity='';sur=null;}});
 
@@ -238,13 +240,13 @@ $('#hediye').onclick=()=>{
   const now=Date.now();
   if(now<S.hediye){toast('Hediye '+sure(S.hediye-now)+' sonra');return;}
   const L=Math.min(MAX,alSeviye()+1);
-  pencere(`<p>Hediye kutusu</p>${bulutSVG(L).replace('class="bulut"','')}<h2>${ADLAR[L-1]} bulutu</h2><button class="reklam" id="pUc">▶ Reklam izle, 3 tane al</button><button id="pBir">1 tane al</button>`,{
+  pencere(`<p>Hediye kutusu</p>${bulutSVG(L).replace('class="bulut"','')}<h2>${ADLAR[L-1]}</h2><button class="reklam" id="pUc">▶ Reklam izle, 3 tane al</button><button id="pBir">1 tane al</button>`,{
     pBir:()=>{if(!koy(L))return toast('Yer yok! Önce birleştir');S.hediye=Date.now()+180000;kaydet();kapat();arayuz();},
     pUc:async()=>{if(bosHucre()<0)return toast('Yer yok! Önce birleştir');if(!(await Reklam.odullu()))return;let n=0;for(let k=0;k<3;k++)if(koy(L))n++;if(n<3)S.para+=fiyat()*(3-n);S.hediye=Date.now()+180000;kaydet();kapat();arayuz();}
   });
 };
 $('#kolBtn').onclick=()=>{
-  pencere(`<h2>Bulutlar ${S.enY}/${MAX}</h2><div class="koleksiyon">${ADLAR.map((a,k)=>k<S.enY?`<div>${bulutSVG(k+1).replace('class="bulut"','')}${a}</div>`:`<div style="opacity:.35">${bulutSVG(k+1).replace('class="bulut"','').replace(/fill="hsl[^"]*"/,'fill="#c9d6ea"').replace(/>\d+</,'>?<')}???</div>`).join('')}</div><p>Aynı iki bulutu birleştirince bir üst bulut çıkar.</p><button id="pTamam">KAPAT</button>`,{pTamam:kapat});
+  pencere(`<h2>Hayvanlar ${S.enY}/${MAX}</h2><div class="koleksiyon">${ADLAR.map((a,k)=>k<S.enY?`<div>${bulutSVG(k+1).replace('class="bulut"','')}${a}</div>`:`<div class="gizli">${bulutSVG(k+1).replace('class="bulut"','')}???</div>`).join('')}</div><p>Aynı iki hayvanı birleştirince yeni bir hayvan çıkar.</p><button id="pTamam">KAPAT</button>`,{pTamam:kapat});
 };
 
 /* ---------- çevrimdışı kazanç ---------- */
@@ -252,7 +254,7 @@ function cevrimdisi(){
   const sn=Math.min(Date.now()-S.son,3*3600e3)/1000;
   if(sn<60)return;
   const kaz=tabanHiz()*sn*.5;if(kaz<1)return;
-  pencere(`<p>Sen yokken bulutların yağdı</p><div class="buyuk">+${fmt(kaz)}</div><p>${Math.floor(sn/60)} dakikalık kazanç (en çok 3 saat birikir)</p><button class="reklam" id="pUc">▶ Reklam izle, 3 katını al</button><button id="pAl">Topla</button>`,{
+  pencere(`<p>Sen yokken hayvanların altın yağdırdı</p><div class="buyuk">+${fmt(kaz)}</div><p>${Math.floor(sn/60)} dakikalık kazanç (en çok 3 saat birikir)</p><button class="reklam" id="pUc">▶ Reklam izle, 3 katını al</button><button id="pAl">Topla</button>`,{
     pAl:()=>{S.para+=kaz;S.toplam+=kaz;kaydet();kapat();arayuz();},
     pUc:async()=>{if(!(await Reklam.odullu()))return;S.para+=kaz*3;S.toplam+=kaz*3;kaydet();kapat();arayuz();toast('3 kat toplandı!');}
   });
@@ -278,7 +280,7 @@ addEventListener('pagehide',()=>{if(!document.hidden)kaydet();});
 arayuz();cevrimdisi();
 if(!localStorage.getItem(KEY+'i')){
   try{localStorage.setItem(KEY+'i','1');}catch(e){}
-  pencere(`<h2>Bulut Fabrikası</h2>${bulutSVG(2).replace('class="bulut"','')}<p>Aynı iki bulutu <b>sürükleyip üst üste bırak</b>, birleşip büyüsünler.<br>Büyük bulut daha çok altın yağdırır.<br>Altınla yeni bulut al. Oyun kapalıyken de kazanırsın.</p><button id="pTamam">BAŞLA</button>`,{pTamam:kapat});
+  pencere(`<h2>Bulut Fabrikası</h2>${bulutSVG(2).replace('class="bulut"','')}<p>Gökyüzünde sevimli hayvanlar var. Aynı iki hayvanı <b>sürükleyip üst üste bırak</b>: yeni bir hayvan çıkar!<br>Büyük hayvan daha çok altın yağdırır.<br>Altınla yeni hayvan al. Oyun kapalıyken de kazanırsın.</p><button id="pTamam">BAŞLA</button>`,{pTamam:kapat});
 }
 }
 </script>
