@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0a0e13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="oyun-surum" content="2 (dengeli rakip)">
+<meta name="oyun-surum" content="3 (Tuzak 40)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -430,7 +430,7 @@ const beaterOf=m=>MS.find(x=>MV[x].beats===m);
 const CH={
   kp:{ad:'Kızıl Pençe',rol:'Avcı',img:IMG.kp,c:'#ff6a4d',fav:'A',pas:'Saldır savunmayı kırdığında +10 ekstra hasar verir (35 hasar).'},
   dk:{ad:'Demir Kabuk',rol:'Muhafız',img:IMG.dk,c:'#8fd18a',fav:'D',pas:'Savun ile tuzak bozduğunda 20 hasar verir ve kendi canını +15 yeniler.'},
-  gt:{ad:'Gölge Tilki',rol:'Kurnaz',img:IMG.gt,c:'#b48cff',fav:'T',pas:'Tuzak başarılı olunca 2x hasara ek olarak rakibin sonraki tur Saldır hamlesini kilitler.'}
+  gt:{ad:'Gölge Tilki',rol:'Kurnaz',img:IMG.gt,c:'#b48cff',fav:'T',pas:'Tuzak başarılı olunca 40 hasara ek olarak rakibin sonraki tur Saldır hamlesini kilitler.'}
 };
 const CK=Object.keys(CH);
 const DIFF={
@@ -533,7 +533,7 @@ function resolve(pm,em,pk,ek,pc,ec){
   let dmg=0;
   if(wm==='A'){dmg=25;if(wc==='kp'){dmg+=10;r.bonus='kp'}}
   else if(wm==='D'){dmg=20;if(wc==='dk')r.bonus='dk'}
-  else {dmg=50;if(wc==='gt')r.bonus='gt'}
+  else {dmg=40;if(wc==='gt')r.bonus='gt'}
   if(wk){dmg+=15;r.koz=w}
   r.win=w;
   if(w==='p'){r.dE=dmg;if(r.bonus==='dk')r.hP=15;if(r.bonus==='gt')r.lockE=true;r.kozBos.e=ek}
@@ -796,7 +796,7 @@ function moveSub(m){
   const c=S.pc;
   if(m==='A')return `Savun'u kırar · <em>${c==='kp'?35:25}</em>`;
   if(m==='D')return `Tuzak'ı bozar · <em>20</em>${c==='dk'?' +15 can':''}`;
-  return `Saldır'ı yakalar · <em>50</em>${c==='gt'?' +kilit':''}`;
+  return `Saldır'ı yakalar · <em>40</em>${c==='gt'?' +kilit':''}`;
 }
 function renderDock(){
   const d=$('#dock');
@@ -1073,9 +1073,9 @@ function buildHelp(){
   $('#cyc').innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f3b649"/></marker></defs>
     ${arrow(205,52,268,150,'kırar · 25',268,92,'#f3b649')}
     ${arrow(240,205,100,205,'bozar · 20',170,232,'#f3b649')}
-    ${arrow(72,150,135,52,'yakalar · 50',70,92,'#f3b649')}
+    ${arrow(72,150,135,52,'yakalar · 40',70,92,'#f3b649')}
     ${node(170,40,'A')}${node(290,190,'D')}${node(50,190,'T')}`;
-  const rows=[['Saldır, Savun\'u kırar','25'],['Savun, Tuzak\'ı bozar','20'],['Tuzak, Saldır\'ı yakalar (2x)','50'],['Saldır ile Saldır','ikisine 20'],['Savun ile Savun','0'],['Tuzak ile Tuzak','0'],['Özel Koz ile kazanılan tur','+15']];
+  const rows=[['Saldır, Savun\'u kırar','25'],['Savun, Tuzak\'ı bozar','20'],['Tuzak, Saldır\'ı yakalar','40'],['Saldır ile Saldır','ikisine 20'],['Savun ile Savun','0'],['Tuzak ile Tuzak','0'],['Özel Koz ile kazanılan tur','+15']];
   $('#dt').innerHTML=rows.map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
   $('#hcs').innerHTML=CK.map(k=>`<div class="hc" style="--cc:${CH[k].c}"><img src="${CH[k].img}" alt=""><p style="margin:0"><b>${CH[k].ad}</b> (${CH[k].rol}): ${CH[k].pas}</p></div>`).join('');
 }
