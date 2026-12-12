@@ -20,7 +20,7 @@ Aç: https://anilayaz3535.github.io/zihin/kor-nokta/ (ayrıntılar ve para kazan
 
 ## Oyun: Topaç Arenası
 
-Topaç savaşı: ipi çekip fırlatırsın, doğru anda dokunarak topacını hızlandırırsın; duran topaç kaybeder.
+Topaç savaşı: alttaki geometrik şekilleri parmağınla çizersin; ne kadar hızlı çizersen topaç o kadar hızlı döner, duran topaç kaybeder.
 
 Aç: https://anilayaz3535.github.io/zihin/topac/ (ayrıntılar: `topac/BENIOKU.md`)
 
