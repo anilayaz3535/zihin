@@ -13,4 +13,6 @@ Aç: https://anilayaz3535.github.io/zihin/
 Aç: https://anilayaz3535.github.io/zihin/stacking-sentences/cark1.html
 (https://anilayaz3535.github.io/zihin/stacking-sentences/ adresi de buraya yönlendirir.)
 
+Yayın notu: her güncellemede `cark1.html` içindeki `<meta name="oyun-surum">` değerini değiştir; açık olan eski kopyalar bunu görüp kendini yeniler.
+
 Eski sürümler (orjinal.html, kilit/resif/yaris/muhendis denemeleri) 10 Aralık 2026'da depodan kaldırıldı; git geçmişinde duruyorlar.
