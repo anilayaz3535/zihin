@@ -1,6 +1,6 @@
 # Savaş Sanatı: Saldır • Savun • Tuzak
 
-1v1, en fazla 3 turluk sıra tabanlı akıl ve strateji oyunu. Her tur Saldır, Savun ya da Tuzak seçilir; Özel Koz ve Hamle Yasaklama maçta birer kez kullanılır.
+1v1, en fazla 5 turluk sıra tabanlı akıl ve strateji oyunu. Her tur Saldır, Savun ya da Tuzak seçilir; Özel Koz ve Hamle Yasaklama maçta birer kez kullanılır.
 
 Aç: https://anilayaz3535.github.io/zihin/savas-sanati/
 
@@ -56,3 +56,4 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 8.4: Hafif yükleme: resimler img/ klasörüne ayrıldı (sayfa 1,4 MB → 0,29 MB), açılışta sayfayı ikinci kez indiren eski sürüm kontrolü kaldırıldı, servis çalışanına 6 sn zaman aşımı eklendi. Bağlantı testi: /zihin/t.html
 8.5: Yeni arka plan müziği "Serbest Düşüş": kullanıcının örnek şarkısının tempo/ton/doku analizine göre özgün beste — 118 bpm glitch-hop savaş teması (Fa minör, wobble bas, kayan lead, piyano arası, düşüş efekti), 100 bpm melodik menü.
 8.5.1: Maç başında karakterlerin üst üste görünüp kayması düzeltildi (yerleşip resimleri hazır olunca yerinde belirirler; resimler açılışta önceden yüklenir). Wobble bas distorsiyondan çıkarıldı, sentez bas yumuşatıldı, alt bas azaltıldı (cızırtı giderildi).
+8.6: Maç 5 tura çıktı (simülasyonla seçildi: beceri farkı 41→51 puan, nakavtla biten maç %9→%45). Eşitlik bozucu: canlar eşitse çok tur kazanan, o da eşitse son turu kazanan galip (beraberlik %3→%0,3). Yapay zekanın Yasakla/Koz zamanlaması 5 tura uyarlandı. Hamle tablosu 5 sütuna sığdırıldı, tur göstergeleri küçültüldü. Küçük ekranlarda (iPhone SE) tur sonu panelinin "sonraki tur" butonunu ekran dışına itmesi düzeltildi. Maç biterken çıkan yanlış "Dayan!" uyarısı kaldırıldı.

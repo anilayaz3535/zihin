@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Saldır • Savun • Tuzak</title>
-<meta name="claude:search" content="Saldır, Savun, Tuzak: 1v1, üç turluk sıra tabanlı akıl ve strateji oyunu. Oyuncu Kızıl Pençe, Demir Kabuk veya Gölge Tilki ile yapay zekaya karşı her tur Saldır, Savun ya da Tuzak seçer; Özel Koz ve Hamle Yasaklama ile rakibini alt etmeye çalışır. Arkadaşınla iki cihazda oda koduyla da oynanabilir. Gece ormanındaki rün çemberli bir arenada, can barları ve karakter kartlarıyla oynanır. Taş-kağıt-makas tarzı zihin oyunu.">
-<meta name="description" content="1v1, 3 turluk sıra tabanlı akıl ve strateji oyunu: Saldır, Savun, Tuzak.">
+<meta name="claude:search" content="Saldır, Savun, Tuzak: 1v1, beş turluk sıra tabanlı akıl ve strateji oyunu. Oyuncu Kızıl Pençe, Demir Kabuk veya Gölge Tilki ile yapay zekaya karşı her tur Saldır, Savun ya da Tuzak seçer; Özel Koz ve Hamle Yasaklama ile rakibini alt etmeye çalışır. Arkadaşınla iki cihazda oda koduyla da oynanabilir. Gece ormanındaki rün çemberli bir arenada, can barları ve karakter kartlarıyla oynanır. Taş-kağıt-makas tarzı zihin oyunu.">
+<meta name="description" content="1v1, 5 turluk sıra tabanlı akıl ve strateji oyunu: Saldır, Savun, Tuzak.">
 <meta name="theme-color" content="#0a0e13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="8.5.1 (temiz bas, düzgün giriş)">
+<meta name="oyun-surum" content="8.6 (5 tur)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -521,8 +521,8 @@ img{display:block;max-width:100%}
 .tbt b{font-weight:700}
 .tb .flame{transform-origin:60px 100px;animation:flk .18s infinite alternate ease-in-out}
 @keyframes flk{from{transform:scale(1,1)}to{transform:scale(.94,1.08) skewX(2deg)}}
-.tb .pips{margin-top:4px;gap:4px}
-.tb .pip{width:clamp(14px,2vw,24px);height:5px}
+.tb .pips{margin-top:4px;gap:3px}
+.tb .pip{width:clamp(9px,2.2vw,22px);height:5px}
 .fighter{--w:clamp(104px,min(28vw,30vh),300px);width:var(--w);padding-bottom:calc(var(--w)*.14);gap:0}
 .fighter .port{border-radius:18px}
 .fighter .rune{position:absolute;left:50%;bottom:0;width:calc(var(--w)*1.6);aspect-ratio:1;transform:translate(-50%,50%) scaleY(.32);z-index:-1;pointer-events:none}
@@ -576,6 +576,7 @@ img{display:block;max-width:100%}
 #game .banner{top:auto;bottom:10px;z-index:6;transform:translate(-50%,180%)}
 #game .banner.on{transform:translate(-50%,0)}
 #game .sheet{width:min(640px,100%);margin:0 auto;padding:14px;border-radius:14px;background:rgba(14,19,26,.92);border:2px solid #7a5a2e;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#game .sheet>.btn{position:sticky;bottom:0;z-index:1}
 .float{font:700 clamp(36px,8vw,72px)/1 var(--fh);color:var(--fc);-webkit-text-stroke:2px rgba(20,0,0,.75);text-shadow:0 0 18px var(--fc),0 4px 0 rgba(0,0,0,.6);transform:translate(-50%,0) rotate(-6deg)}
 .float small{display:block;font:700 clamp(12px,2.4vw,22px)/1 var(--fh);letter-spacing:.04em;-webkit-text-stroke:0;text-align:center;margin-top:2px}
 .shield{border:2px solid rgba(255,226,140,.95);background:radial-gradient(circle,rgba(255,211,107,0) 44%,rgba(255,200,90,.22) 66%,rgba(255,232,160,.5));box-shadow:0 0 30px #ffc24a,inset 0 0 34px rgba(255,196,74,.6)}
@@ -681,7 +682,7 @@ img{display:block;max-width:100%}
 .dtimer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold),#ffe29a);transform-origin:left;transition:transform .1s linear}
 .dtimer.warn i{background:var(--bad)}
 /* maç içi hamle geçmişi */
-.mlog{position:absolute;left:50%;top:var(--my,clamp(96px,17%,150px));transform:translateX(-50%);z-index:4;display:grid;grid-template-columns:auto repeat(var(--n,3),26px);gap:4px 5px;align-items:center;padding:6px 9px;border-radius:12px;background:rgba(8,11,16,.72);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);pointer-events:auto}
+.mlog{position:absolute;left:50%;width:max-content;max-width:calc(100vw - 16px);top:var(--my,clamp(96px,17%,150px));transform:translateX(-50%);z-index:4;display:grid;grid-template-columns:auto repeat(var(--n,3),26px);gap:4px 5px;align-items:center;padding:6px 9px;border-radius:12px;background:rgba(8,11,16,.72);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);pointer-events:auto}
 .mlog .h{font:800 9.5px/1 var(--fb);color:var(--dim);text-align:center;letter-spacing:.04em}
 .mlog .l{font:800 10px/1 var(--fb);color:var(--dim);letter-spacing:.05em;padding-right:3px}
 .mlog .l.p{color:var(--p)}.mlog .l.e{color:var(--e)}
@@ -796,7 +797,7 @@ img{display:block;max-width:100%}
   <div class="bgart"></div>
   <div class="corner"><button class="ib" data-act="sound" aria-label="Ses"></button></div>
   <h1 class="logo"><span class="a">Saldır</span><span><i class="dot"></i></span><span class="d">Savun</span><span><i class="dot"></i></span><span class="t">Tuzak</span></h1>
-  <p class="tagline">1v1, 3 tur. Rakibinin aklını oku, doğru hamleyi seç, kozunu doğru anda oyna.</p>
+  <p class="tagline">1v1, 5 tur. Rakibinin aklını oku, doğru hamleyi seç, kozunu doğru anda oyna.</p>
   <div class="trio">
     <img data-img="kp" alt="Kızıl Pençe">
     <img data-img="dk" alt="Demir Kabuk">
@@ -906,7 +907,7 @@ img{display:block;max-width:100%}
   <div class="card help">
     <button class="ib x" data-act="close" aria-label="Kapat"></button>
     <h2>Nasıl oynanır</h2>
-    <p style="text-align:center;margin:0">Maç 1v1 ve en fazla 3 tur. İkiniz de 100 canla başlarsınız. Her tur aynı anda bir hamle seçersiniz. Canı 0'a inen anında kaybeder; 3. turun sonunda canı yüksek olan kazanır.</p>
+    <p style="text-align:center;margin:0">Maç 1v1 ve en fazla 5 tur. İkiniz de 100 canla başlarsınız. Her tur aynı anda bir hamle seçersiniz. Canı 0'a inen anında kaybeder; 5. turun sonunda canı yüksek olan kazanır. Canlar eşitse daha çok tur kazanan, o da eşitse son turu kazanan galip sayılır.</p>
     <svg class="cyc" id="cyc" viewBox="0 0 340 250" aria-label="Saldır Savun'u, Savun Tuzak'ı, Tuzak Saldır'ı yener"></svg>
     <h4>Hasar tablosu</h4>
     <div class="dt" id="dt"></div>
@@ -1007,7 +1008,7 @@ const DIFF={
   normal:{ad:'Normal',iq:.7,temp:9,mis:.06,read:.4},
   zor:{ad:'Zor',iq:1,temp:4,mis:0,read:.6}
 };
-const MAXHP=100,ROUNDS=3;
+const MAXHP=100,ROUNDS=5;
 
 const IC={
   sword:'<path d="M14.5 17.7 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/>',
@@ -1199,13 +1200,14 @@ function plan(pA,eA,k){
   const value=(1-conf)*val+conf*ev.reduce((a,v,i)=>a+v*strat[i],0);
   return {strat,value,ev,q};
 }
-const KOZ_RES={1:10,2:6,3:0},BAN_RES={1:14,2:7,3:0};
+// yasaklamanın değeri kalan tura göre azalır (son turda mutlaka kullanılır)
+const BAN_RES=r=>14*(ROUNDS-r)/(ROUNDS-1);
 function aiBanDecide(){
   if(!S.ban.e)return null;
   const pA=allowed('p');if(pA.length<2)return null;
   const D=DIFF[S.diff];
   if(S.diff==='kolay'){
-    if(S.round===ROUNDS||(S.round===2&&Math.random()<.2))return pickRand(pA);
+    if(S.round===ROUNDS||(S.round>=2&&Math.random()<.12))return pickRand(pA);
     return null;
   }
   const eA=allowed('e'),base=plan(pA,eA,false).value;
@@ -1214,7 +1216,7 @@ function aiBanDecide(){
     const g=plan(pA.filter(x=>x!==b),eA,false).value-base+(Math.random()-.5)*D.mis*20;
     if(g>gain){gain=g;bestB=b}
   }
-  if(S.round===ROUNDS||gain>BAN_RES[S.round])return bestB;
+  if(S.round===ROUNDS||gain>BAN_RES(S.round))return bestB;
   return null;
 }
 function aiPick(){
@@ -1232,7 +1234,7 @@ function aiPick(){
     if(S.round===ROUNDS)k=true;
     else{
       const q=predictP(pA),pWin=q[MV[m].beats]||0;
-      const need=S.diff==='kolay'?.7:S.round===1?.5:.42;
+      const need=S.diff==='kolay'?.7:S.round<=2?.5:.42;
       k=pWin>need&&Math.random()<(S.diff==='kolay'?.4:.85);
     }
   }
@@ -1349,6 +1351,15 @@ function layout(){
 }
 addEventListener('resize',layout);
 const stageRO=new ResizeObserver(()=>layout());stageRO.observe($('#stage'));
+// alt panel ekrandan taşmasın: kalan gerçek yüksekliği ölç, sığmıyorsa panel kendi içinde kaysın (buton hep görünür kalır)
+function fitSheet(){
+  const sh=document.querySelector('#dock .sheet');if(!sh)return;
+  sh.style.maxHeight='';sh.style.overflowY='';
+  const avail=Math.floor((window.visualViewport?visualViewport.height:innerHeight)-sh.getBoundingClientRect().top-8);
+  if(sh.scrollHeight>avail){sh.style.maxHeight=Math.max(120,avail)+'px';sh.style.overflowY='auto'}
+}
+const dockMO=new MutationObserver(()=>{requestAnimationFrame(fitSheet);setTimeout(fitSheet,450)});dockMO.observe($('#dock'),{childList:true});
+addEventListener('resize',()=>requestAnimationFrame(fitSheet));
 
 function renderHUD(){
   $('#tbN').textContent=Math.min(S.round,ROUNDS);
@@ -1525,8 +1536,9 @@ async function play(){
   renderFighter('p',true);renderFighter('e',true);
   if(S.hp.p<=30&&before.p>30)tag('p','SON GÜÇ','#ff4d5e');
   if(S.hp.e<=30&&before.e>30)tag('e','SON GÜÇ','#ff4d5e');
-  if(!S.over&&Math.abs(S.hp.p-S.hp.e)<=15)banner(`<b>Son anlar!</b> Bir hamle daha her şeyi değiştirebilir.`);
-  else if(!S.over&&(S.hp.p<=20||S.hp.e<=20))banner(`<b>Dayan!</b> Bir el daha ve maç senin olabilir.`);
+  const willEnd=S.hp.p<=0||S.hp.e<=0||S.round>=ROUNDS;
+  if(!willEnd&&Math.abs(S.hp.p-S.hp.e)<=15)banner(`<b>Son anlar!</b> Bir hamle daha her şeyi değiştirebilir.`);
+  else if(!willEnd&&(S.hp.p<=20||S.hp.e<=20))banner(`<b>Dayan!</b> Bir el daha ve maç senin olabilir.`);
   if(realHeal.p){await sleep(250);healFx('p',realHeal.p)}
   if(realHeal.e){await sleep(250);healFx('e',realHeal.e)}
   if(!NET.on)learn(pm,em);
@@ -1938,14 +1950,27 @@ function next(){
   if(S.over){endMatch();return}
   S.round++;startRound();
 }
+// maç sonucu: önce can; canlar eşitse daha çok tur kazanan; o da eşitse son kazanılan turu alan
+function matchResult(){
+  const p=S.hp.p,e=S.hp.e;
+  if(p!==e)return {res:p>e?'w':'l',tb:null};
+  const wp=S.hist.filter(h=>h.win==='p').length,we=S.hist.filter(h=>h.win==='e').length;
+  if(wp!==we)return {res:wp>we?'w':'l',tb:'tur',wp,we};
+  const last=[...S.hist].reverse().find(h=>h.win!=='tie');
+  if(last)return {res:last.win==='p'?'w':'l',tb:'son'};
+  return {res:'d',tb:null};
+}
 function endMatch(){
   const p=S.hp.p,e=S.hp.e;
-  const res=p>e?'w':p<e?'l':'d';
+  const MR=matchResult(),res=MR.res;
   let why;
   if(e<=0&&p>0)why='Rakibin canı tükendi.';
   else if(p<=0&&e>0)why='Canın tükendi.';
   else if(p<=0&&e<=0)why='İki taraf da aynı anda düştü.';
-  else why=res==='d'?'3 tur sonunda canlar eşit.':`3 tur sonunda ${res==='w'?'canın':'rakibin canı'} daha yüksek.`;
+  else why=MR.tb?`${ROUNDS} tur sonunda canlar eşit.`:res==='d'?`${ROUNDS} tur sonunda canlar eşit.`:`${ROUNDS} tur sonunda ${res==='w'?'canın':'rakibin canı'} daha yüksek.`;
+  if(MR.tb==='tur')why+=` Eşitlik bozuldu: ${res==='w'?'sen':'rakip'} daha çok tur kazandı (${Math.max(MR.wp,MR.we)}–${Math.min(MR.wp,MR.we)}).`;
+  else if(MR.tb==='son')why+=` Eşitlik bozuldu: son kazanılan turu ${res==='w'?'sen':'rakip'} aldı.`;
+  else if(res==='d')why+=' Hiç tur kazanılmadı.';
   if(res==='w'){if(!NET.on){STATS.w++;STATS.seri++;STATS.enIyi=Math.max(STATS.enIyi,STATS.seri)}SFX.win();buzz([40,60,40])}
   else if(res==='l'){if(!NET.on){STATS.l++;STATS.seri=0}SFX.lose()}
   else if(!NET.on){STATS.d++}
