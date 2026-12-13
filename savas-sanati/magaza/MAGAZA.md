@@ -28,7 +28,7 @@ npm run android   # dosyaları kopyalar, Android projesini eşitler, Android Stu
 npm run ios       # aynısı iOS / Xcode için (Mac'te)
 ```
 
-Yalnızca kopyalamak için `npm run hazirla`, ardından `npx cap sync`.
+Yalnızca kopyalamak için `npm run hazirla`, ardından `npx cap sync`. (`npx cap sync ios`, iOS projesinin `node_modules` içindeki Capacitor paketine bağlantısını da kurar; bu yüzden Xcode'u açmadan önce `npm install` ve `npm run ios` çalıştırılmalı.)
 
 ## 3. Google Play
 
