@@ -1323,7 +1323,7 @@ function setupArena(){
   layout();
   const imgs=fs.map(f=>f.querySelector('.port.fig>img')).filter(Boolean);
   const ready=Promise.all(imgs.map(i=>i.decode?i.decode().catch(()=>{}):Promise.resolve()));
-  Promise.race([ready,new Promise(r=>setTimeout(r,1500))]).then(()=>requestAnimationFrame(()=>{layout();requestAnimationFrame(()=>fs.forEach(f=>f.classList.remove('arriving')))}));
+  Promise.race([ready,new Promise(r=>setTimeout(r,600))]).then(()=>requestAnimationFrame(()=>{layout();requestAnimationFrame(()=>fs.forEach(f=>f.classList.remove('arriving')))}));
 }
 // karakterleri arena görselindeki rün kaidelerinin üstüne yerleştir (arka plan tüm oyun ekranını kaplar)
 const IMG_W=1344,IMG_H=756,CIRC=[[290,415],[1052,415]];
