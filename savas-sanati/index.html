@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="8.1 (arka plan müziği)">
+<meta name="oyun-surum" content="8.2 (dövüş müziği)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2550,76 +2550,128 @@ if(new URLSearchParams(location.search).has('kt'))window.__kt={impact,resolve,se
 const MUS={timer:null,theme:null,want:'menu',bus:null,inp:null,step:0,next:0,bar:0,on:false};
 function acRaw(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){AC=null}return AC}
 const mf=m=>440*Math.pow(2,(m-69)/12);
-function musVol(){return Math.max(0,Math.min(1,(PREF.muzVol??55)/100))*.55}
+function musVol(){return Math.max(0,Math.min(1,(PREF.muzVol??55)/100))*.4}
 function musBuild(c){
   if(MUS.bus)return;
   const out=c.createGain();out.gain.value=0;
   const comp=c.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;
   const inp=c.createGain(),dry=c.createGain(),wet=c.createGain(),conv=c.createConvolver();
-  const len=Math.floor(c.sampleRate*2.6),ir=c.createBuffer(2,len,c.sampleRate);
-  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4)}
-  conv.buffer=ir;dry.gain.value=.85;wet.gain.value=.32;
+  const len=Math.floor(c.sampleRate*1.5),ir=c.createBuffer(2,len,c.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+  conv.buffer=ir;dry.gain.value=.9;wet.gain.value=.16;
   inp.connect(dry).connect(out);inp.connect(conv).connect(wet).connect(out);
-  out.connect(comp).connect(c.destination);
-  MUS.bus=out;MUS.inp=inp;
+  // reverbsüz kanal (kick, bas, hi-hat) ve distorsiyonlu gitar kanalı
+  const dr=c.createGain();dr.connect(out);
+  const gi=c.createGain(),sh=c.createWaveShaper(),hp=c.createBiquadFilter(),cab=c.createBiquadFilter(),mid=c.createBiquadFilter(),go=c.createGain();
+  const cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;cv[i]=Math.tanh(x*7)}sh.curve=cv;sh.oversample='2x';
+  gi.gain.value=2.2;hp.type='highpass';hp.frequency.value=90;cab.type='lowpass';cab.frequency.value=3400;cab.Q.value=.9;
+  mid.type='peaking';mid.frequency.value=800;mid.gain.value=-5;go.gain.value=.16;
+  gi.connect(sh).connect(hp).connect(mid).connect(cab).connect(go).connect(inp);
+  out.connect(comp).connect(c.destination);comp.threshold.value=-14;comp.ratio.value=4;
+  MUS.bus=out;MUS.inp=inp;MUS.dry=dr;MUS.gtr=gi;
 }
-// sesler
-function vPad(c,t,notes,dur,v){
-  const f=c.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(700,t);f.frequency.linearRampToValueAtTime(1100,t+dur*.5);f.frequency.linearRampToValueAtTime(650,t+dur);
-  const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.9,dur*.3));g.gain.setValueAtTime(v,t+dur*.75);g.gain.linearRampToValueAtTime(0,t+dur+.25);
-  f.connect(g).connect(MUS.inp);
-  notes.forEach(m=>[-6,6].forEach(dt=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=mf(m);o.detune.value=dt;o.connect(f);o.start(t);o.stop(t+dur+.3)}));
+// sesler: dövüş oyunu tarzı (davul seti, distorsiyonlu gitar, synth bas, arp, lead, brass vuruşu)
+function noiseBuf(c){if(!MUS.nb){const n=c.sampleRate*2|0,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;MUS.nb=b}return MUS.nb}
+function vNoise(c,t,dur,type,freq,q,v,dest){
+  const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=noiseBuf(c);
+  f.type=type;f.frequency.value=freq;f.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  s.connect(f).connect(g).connect(dest||MUS.inp);s.start(t,Math.random()*1.2);s.stop(t+dur+.02);
 }
-function vPluck(c,t,m,v){
-  const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.9);
-  const f=c.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(600,t+.5);
-  f.connect(g).connect(MUS.inp);
-  [['triangle',0,1],['sine',12,.5]].forEach(([ty,o,a])=>{const os=c.createOscillator(),og=c.createGain();os.type=ty;os.frequency.value=mf(m+o);og.gain.value=a;os.connect(og).connect(f);os.start(t);os.stop(t+1)});
+function vKick(c,t,v){
+  const o=c.createOscillator(),g=c.createGain();o.type='sine';
+  o.frequency.setValueAtTime(170,t);o.frequency.exponentialRampToValueAtTime(44,t+.11);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.36);o.connect(g).connect(MUS.dry);o.start(t);o.stop(t+.38);
+  vNoise(c,t,.018,'highpass',2500,.7,v*.35,MUS.dry);
 }
-function vBass(c,t,m,d,v){
-  const o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();
-  o.type='triangle';o2.type='sine';o.frequency.value=mf(m);o2.frequency.value=mf(m-12);f.type='lowpass';f.frequency.value=420;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
-  o.connect(f);o2.connect(f);f.connect(g).connect(MUS.inp);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05);
+function vSnare(c,t,v){
+  const o=c.createOscillator(),g=c.createGain();o.type='triangle';
+  o.frequency.setValueAtTime(240,t);o.frequency.exponentialRampToValueAtTime(160,t+.07);
+  g.gain.setValueAtTime(v*.7,t);g.gain.exponentialRampToValueAtTime(.0001,t+.11);o.connect(g).connect(MUS.inp);o.start(t);o.stop(t+.13);
+  vNoise(c,t,.19,'highpass',1300,.6,v,MUS.inp);
+}
+function vHat(c,t,v,open){vNoise(c,t,open?.26:.04,'highpass',7800,.8,v,MUS.dry)}
+function vCrash(c,t,v){vNoise(c,t,1.8,'highpass',4200,.4,v,MUS.inp)}
+function vTom(c,t,m,v){
+  const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(mf(m)*1.6,t);o.frequency.exponentialRampToValueAtTime(mf(m),t+.08);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g).connect(MUS.inp);o.start(t);o.stop(t+.32);
+}
+// power chord (kök + 5'li + oktav) -> ortak distorsiyon kanalı
+function vGtr(c,t,m,d,v,mute){
+  const g=c.createGain(),end=mute?Math.min(d,.12):d;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);
+  if(mute)g.gain.exponentialRampToValueAtTime(.0001,t+end);else{g.gain.setValueAtTime(v,t+d*.8);g.gain.exponentialRampToValueAtTime(.0001,t+d+.08)}
+  g.connect(MUS.gtr);
+  const ivs=mute?[[0,0],[7,0]]:[[0,-9],[0,9],[7,-6],[12,5]];
+  for(const [iv,dt] of ivs){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=mf(m+iv);o.detune.value=dt;o.connect(g);o.start(t);o.stop(t+end+.1)}
+}
+function vSBass(c,t,m,d,v){
+  const o=c.createOscillator(),o2=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();
+  o.type='sawtooth';o2.type='square';o.frequency.value=mf(m);o2.frequency.value=mf(m-12);
+  f.type='lowpass';f.Q.value=6;f.frequency.setValueAtTime(1900,t);f.frequency.exponentialRampToValueAtTime(260,t+Math.max(.08,d*.8));
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(f);o2.connect(f);f.connect(g).connect(MUS.dry);o.start(t);o2.start(t);o.stop(t+d+.03);o2.stop(t+d+.03);
+}
+function vArp(c,t,m,v){
+  const o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();o.type='square';o.frequency.value=mf(m);
+  f.type='lowpass';f.frequency.setValueAtTime(4200,t);f.frequency.exponentialRampToValueAtTime(900,t+.12);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.connect(f).connect(g).connect(MUS.inp);o.start(t);o.stop(t+.18);
 }
 function vLead(c,t,m,d,v){
-  const o=c.createOscillator(),lfo=c.createOscillator(),lg=c.createGain(),f=c.createBiquadFilter(),g=c.createGain();
-  o.type='sawtooth';o.frequency.value=mf(m);lfo.frequency.value=5.2;lg.gain.value=0;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(mf(m)*.012,t+d*.6);
-  lfo.connect(lg).connect(o.frequency);f.type='bandpass';f.frequency.value=1250;f.Q.value=1.4;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.06);g.gain.setValueAtTime(v,t+d*.8);g.gain.linearRampToValueAtTime(0,t+d+.12);
-  o.connect(f).connect(g).connect(MUS.inp);o.start(t);lfo.start(t);o.stop(t+d+.2);lfo.stop(t+d+.2);
+  const f=c.createBiquadFilter(),g=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();
+  f.type='lowpass';f.Q.value=2;f.frequency.setValueAtTime(1500,t);f.frequency.linearRampToValueAtTime(3600,t+.05);f.frequency.exponentialRampToValueAtTime(1800,t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.015);g.gain.setValueAtTime(v,t+d*.85);g.gain.linearRampToValueAtTime(0,t+d+.1);
+  lfo.frequency.value=6;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(mf(m)*.015,t+Math.max(.05,d*.7));
+  f.connect(g).connect(MUS.inp);lfo.connect(lg);
+  for(const dt of [-10,10]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=mf(m);o.detune.value=dt;lg.connect(o.frequency);o.connect(f);o.start(t);o.stop(t+d+.15)}
+  const sq=c.createOscillator(),sg=c.createGain();sq.type='square';sq.frequency.value=mf(m+12);sg.gain.value=.25;sq.connect(sg).connect(f);sq.start(t);sq.stop(t+d+.15);
+  lfo.start(t);lfo.stop(t+d+.15);
 }
-function vDrum(c,t,kind,v){
-  if(kind==='taiko'||kind==='frame'){
-    const lo=kind==='taiko',o=c.createOscillator(),g=c.createGain();
-    o.type='sine';o.frequency.setValueAtTime(lo?110:190,t);o.frequency.exponentialRampToValueAtTime(lo?42:90,t+(lo?.32:.16));
-    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+(lo?.5:.22));o.connect(g).connect(MUS.inp);o.start(t);o.stop(t+.55);
-  }
-  const n=Math.floor(c.sampleRate*(kind==='rim'?.05:.12)),b=c.createBuffer(1,n,c.sampleRate),ch=b.getChannelData(0);
-  for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
-  const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;
-  f.type=kind==='rim'?'bandpass':'lowpass';f.frequency.value=kind==='rim'?2600:kind==='taiko'?260:520;
-  g.gain.value=kind==='rim'?v:v*.45;s.connect(f).connect(g).connect(MUS.inp);s.start(t);
+function vStab(c,t,notes,v){
+  const f=c.createBiquadFilter(),g=c.createGain();f.type='lowpass';f.Q.value=3;
+  f.frequency.setValueAtTime(500,t);f.frequency.linearRampToValueAtTime(3000,t+.04);f.frequency.exponentialRampToValueAtTime(600,t+.45);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.6);f.connect(g).connect(MUS.inp);
+  notes.forEach(m=>[-12,12].forEach(dt=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=mf(m);o.detune.value=dt;o.connect(f);o.start(t);o.stop(t+.65)}));
 }
-// temalar: 16'lık adımlar, 4 ölçülük akor döngüsü, 8 ölçüde bir melodi
+function vPad(c,t,notes,dur,v){
+  const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=900;
+  const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.25);g.gain.setValueAtTime(v,t+dur*.8);g.gain.linearRampToValueAtTime(0,t+dur+.2);
+  f.connect(g).connect(MUS.inp);
+  notes.forEach(m=>[-7,7].forEach(dt=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=mf(m);o.detune.value=dt;o.connect(f);o.start(t);o.stop(t+dur+.25)}));
+}
+// temalar: 16'lık adımlar; 8 ölçülük döngünün son 4 ölçüsünde lead melodi
+// savaş riffi: [adım, E'ye göre aralık, süre(adım), palm-mute]
+const RIFF={
+  A:[[0,0,3,0],[3,0,1,1],[4,0,1,1],[5,3,2,0],[7,0,1,1],[8,0,1,1],[9,0,1,1],[10,6,2,0],[12,5,2,0],[14,0,1,1],[15,0,1,1]],
+  B:[[0,0,3,0],[3,0,1,1],[4,0,1,1],[5,1,2,0],[7,0,1,1],[8,0,1,1],[9,0,1,1],[10,3,1,0],[11,5,1,0],[12,7,2,0],[14,8,1,0],[15,7,1,0]],
+  C:[[0,8,3,0],[3,8,1,1],[4,8,1,1],[5,8,1,1],[6,10,3,0],[9,10,1,1],[10,1,2,0],[12,0,4,0]]
+};
 const THEMES={
-  menu:{bpm:74,chords:[[50,53,57],[46,50,53],[43,46,50],[45,49,52]],
-    mel:[[0,62,4],[4,69,6],[10,67,2],[12,65,4],[16,64,4],[20,65,4],[24,62,8],[32,60,4],[36,62,4],[40,65,4],[44,64,4],[48,61,6],[54,64,2],[56,62,8]],
+  // menü: hızlı, sürükleyici "karakter seçimi" havası (A minör)
+  menu:{bpm:132,leadV:.045,chords:[[45,48,52],[41,45,48],[48,52,55],[43,47,50]],
+    mel:[[0,69,4],[4,72,4],[8,76,6],[14,74,2],[16,72,4],[20,71,4],[24,67,8],[32,69,4],[36,72,4],[40,77,6],[46,76,2],[48,74,4],[52,72,2],[54,71,2],[56,67,8]],
     play(c,s,t,spb,bar,ch,intense){
-      if(s===0)vPad(c,t,ch.map(m=>m+12),spb*16,.022);
-      if(s===0)vBass(c,t,ch[0]-12,spb*14,.1);
-      if(s%2===0){const seq=[0,1,2,1,0,1,2,3],m=ch[seq[(s/2)%8]%3]+(seq[(s/2)%8]===3?12:0)+12;vPluck(c,t,m,.05)}
-      if(s===0)vDrum(c,t,'frame',.16);if(s===10)vDrum(c,t,'frame',.09);
+      const r=ch[0];
+      if(s===0){vPad(c,t,ch.map(m=>m+12),spb*16,.014);vGtr(c,t,r-12,spb*14,.16,0)}
+      if(s===0&&bar%8===0)vCrash(c,t,.09);
+      if(s%4===0)vKick(c,t,.5);
+      if(s===4||s===12)vSnare(c,t,.2);
+      vHat(c,t,s%4===2?.07:.025,s===14);
+      if(s%2===0)vSBass(c,t,r-24+(s%4===2?12:0),spb*1.7,.13);
+      const arp=[0,1,2,1,2,3,2,1],k=arp[s%8],m=(k===3?ch[0]+12:ch[k])+24;vArp(c,t,m,.022);
     }},
-  battle:{bpm:104,chords:[[50,57],[50,57],[46,53],[45,52]],
-    mel:[[0,69,4],[4,70,2],[6,69,2],[8,66,4],[12,67,2],[14,66,2],[16,63,4],[20,66,4],[24,62,8],[32,74,3],[35,72,1],[36,70,4],[40,69,2],[42,70,2],[44,66,4],[48,67,4],[52,66,2],[54,63,2],[56,62,8]],
+  // savaş: 150 bpm, ağır gitar riffi, rock davul, E frigyen
+  battle:{bpm:150,leadV:.06,chords:[[40],[40],[40],[40]],
+    mel:[[0,64,2],[2,67,2],[4,71,4],[8,72,2],[10,71,2],[12,69,2],[14,67,2],[16,65,6],[22,64,2],[24,62,2],[26,64,6],[32,64,2],[34,67,2],[36,71,2],[38,74,2],[40,76,4],[44,77,2],[46,76,2],[48,74,2],[50,72,2],[52,71,4],[56,76,8]],
     play(c,s,t,spb,bar,ch,intense){
-      if(s===0)vPad(c,t,ch.map(m=>m+12).concat([ch[0]+24]),spb*16,.018);
-      if(s%2===0)vBass(c,t,ch[0]-12+((s%8===6)?12:0),spb*1.8,.13);
-      const taiko=[0,3,6,8,11,14],rim=[4,12];
-      if(taiko.includes(s))vDrum(c,t,'taiko',s===0||s===8?.42:.26);
-      if(rim.includes(s))vDrum(c,t,'rim',.06);
-      if(intense){if(s%2===1)vDrum(c,t,'rim',.03);if(s===15||s===7)vDrum(c,t,'taiko',.22)}
+      const pat=RIFF[['A','B','A','C'][bar%4]];
+      for(const [p,iv,d,mu] of pat)if(p===s){vGtr(c,t,40+iv,d*spb,mu?.2:.24,mu);vSBass(c,t,28+iv,Math.max(1,d)*spb*.95,mu?.12:.16)}
+      if(s===0&&(bar%4===0||intense)){vCrash(c,t,.11);if(bar%8===0)vStab(c,t,[52,59,64],.05)}
+      const fill=bar%4===3&&s>=12;
+      if(fill){vSnare(c,t,.16+(s-12)*.04);if(s%2===0)vTom(c,t,s===12?50:45,.3)}
+      else{
+        if(s===4||s===12)vSnare(c,t,.28);
+        if(intense?true:[0,6,8,10].includes(s))vKick(c,t,intense&&![0,8].includes(s)?.32:.55);
+      }
+      if(s%2===0)vHat(c,t,s%4===0?.06:.035,s===14&&!fill);
     }}
 };
 function musStep(c,t,spb){
@@ -2628,7 +2680,7 @@ function musStep(c,t,spb){
   const T=THEMES[MUS.theme],s=MUS.step%16,bar=MUS.bar,ch=T.chords[bar%T.chords.length];
   const intense=MUS.theme==='battle'&&!!(S&&!S.over&&(S.hp.p<=30||S.hp.e<=30||($('#tmr')&&$('#tmr').classList.contains('warn'))));
   T.play(c,s,t,spb,bar,ch,intense);
-  if(bar%8>=4){const pos=(bar%8-4)*16+s;for(const [p,m,d] of T.mel)if(p===pos)vLead(c,t,m,d*spb,MUS.theme==='battle'?.05:.04)}
+  if(bar%8>=4){const pos=(bar%8-4)*16+s;for(const [p,m,d] of T.mel)if(p===pos)vLead(c,t,m,d*spb,T.leadV)}
   MUS.step++;if(MUS.step%16===0)MUS.bar++;
 }
 function musTick(){
