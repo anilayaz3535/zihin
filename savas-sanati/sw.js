@@ -1,5 +1,5 @@
 /* Savaş Sanatı — çevrimdışı önbellek. Sayfa her açılışta önce ağdan alınır (güncellemeler hemen gelir), ağ yoksa önbellekten açılır. */
-const CACHE='sst-8.4';
+const CACHE='sst-8.5';
 const CORE=['./','index.html','manifest.webmanifest','simge.svg','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','gizlilik.html','fonts/cinzel-latin-63551c.woff2','fonts/cinzel-latin-ext-53a6c3.woff2','fonts/fonts.css','fonts/onest-latin-cebbb5.woff2','fonts/onest-latin-ext-27cee5.woff2','fonts/oswald-latin-ed56cb.woff2','fonts/oswald-latin-ext-31399e.woff2','img/arena.jpg','img/kp.jpg','img/dk.jpg','img/gt.jpg','img/kpF.webp','img/dkF.webp','img/gtF.webp'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

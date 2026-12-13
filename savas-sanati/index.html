@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="8.4 (hafif yükleme)">
+<meta name="oyun-surum" content="8.5 (serbest düşüş müziği)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2555,7 +2555,7 @@ function musBuild(c){
   // sidechain pompası ve 3/16'lık yankı (hook için)
   const pm=c.createGain();pm.connect(inp);
   const dl=c.createGain(),de=c.createDelay(1),fb=c.createGain(),dlf=c.createBiquadFilter();
-  de.delayTime.value=60/140*.75;fb.gain.value=.32;dl.gain.value=.35;dlf.type='lowpass';dlf.frequency.value=3000;
+  de.delayTime.value=60/118*.75;fb.gain.value=.32;dl.gain.value=.35;dlf.type='lowpass';dlf.frequency.value=3000;
   dl.connect(de).connect(dlf).connect(fb).connect(de);dlf.connect(inp);
   MUS.bus=out;MUS.inp=inp;MUS.dry=dr;MUS.gtr=gi;MUS.pump=pm;MUS.dly=dl;
 }
@@ -2656,60 +2656,89 @@ function vBounce(c,t,m,d,v){ // sidechain'li zıplayan bas
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);
   o.connect(f);o2.connect(f);f.connect(g).connect(MUS.dry);o.start(t);o2.start(t);o.stop(t+d+.03);o2.stop(t+d+.03);
 }
-// hook: vi-IV-I-V (Am F C G), 4 ölçülük akılda kalan motif [adım, nota, süre]
+// ---- "serbest düşüş" teması: melodik dubstep (wobble bas, inen hook, piyano arası, düşüş efekti) ----
+function vWob(c,t,m,d,cyc,v,dive){ // wobble bas: LFO filtreyi açıp kapar, distorsiyon kanalından geçer
+  const o=c.createOscillator(),o2=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain(),l=c.createOscillator(),lg=c.createGain();
+  o.type='sawtooth';o2.type='square';o.frequency.value=mf(m);o2.frequency.value=mf(m);o2.detune.value=-14;
+  f.type='lowpass';f.Q.value=9;f.frequency.value=900;l.type='sine';l.frequency.value=1/cyc;lg.gain.value=800;l.connect(lg).connect(f.frequency);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v,t+d*.9);g.gain.linearRampToValueAtTime(0,t+d);
+  o.connect(f);o2.connect(f);f.connect(g);g.connect(MUS.gtr);
+  const sub=c.createOscillator(),sg=c.createGain();sub.type='sine';sub.frequency.value=mf(m-12);sg.gain.setValueAtTime(0,t);sg.gain.linearRampToValueAtTime(v*.9,t+.01);sg.gain.setValueAtTime(v*.9,t+d*.9);sg.gain.linearRampToValueAtTime(0,t+d);sub.connect(sg).connect(MUS.dry);
+  if(dive)for(const [x,mm] of [[o,m],[o2,m],[sub,m-12]]){x.frequency.setValueAtTime(mf(mm),t+d*.55);x.frequency.exponentialRampToValueAtTime(mf(mm-12),t+d)}
+  for(const x of [o,o2,l,sub]){x.start(t);x.stop(t+d+.02)}
+}
+// kayan lead: notaya yukarıdan süzülerek girer, uzun notalarda sonunda aşağı düşer
+function vSwoop(c,t,m,d,v){
+  const f=c.createBiquadFilter(),g=c.createGain();f.type='lowpass';f.Q.value=4;f.frequency.setValueAtTime(4800,t);f.frequency.exponentialRampToValueAtTime(1500,t+Math.max(.1,d));
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v*.85,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d+.1);
+  f.connect(g);g.connect(MUS.inp);g.connect(MUS.dly);
+  for(const [ty,dt,a] of [['sawtooth',-10,.5],['sawtooth',10,.5],['square',0,.3]]){
+    const o=c.createOscillator(),og=c.createGain();o.type=ty;o.detune.value=dt;og.gain.value=a;
+    o.frequency.setValueAtTime(mf(m+3),t);o.frequency.exponentialRampToValueAtTime(mf(m),t+.06);
+    if(d>.35){o.frequency.setValueAtTime(mf(m),t+d*.7);o.frequency.exponentialRampToValueAtTime(mf(m-7),t+d+.1)}
+    o.connect(og).connect(f);o.start(t);o.stop(t+d+.12)}
+}
+function vPiano(c,t,m,v){
+  const g=c.createGain(),f=c.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(3500,t);f.frequency.exponentialRampToValueAtTime(900,t+1.2);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(v*.3,t+.4);g.gain.exponentialRampToValueAtTime(.0001,t+2);
+  f.connect(g);g.connect(MUS.inp);g.connect(MUS.dly);
+  for(const [ty,iv,a] of [['triangle',0,1],['sine',12,.35],['sine',19,.12]]){const o=c.createOscillator(),og=c.createGain();o.type=ty;o.frequency.value=mf(m+iv);og.gain.value=a;o.connect(og).connect(f);o.start(t);o.stop(t+2.05)}
+}
+function vFall(c,t,dur,v){ // "serbest düşüş": aşağı kayan ses + gürültü
+  const o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(1800,t);o.frequency.exponentialRampToValueAtTime(60,t+dur);
+  const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=2500;
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(f).connect(g).connect(MUS.inp);o.start(t);o.stop(t+dur+.02);
+  const s=c.createBufferSource(),nf=c.createBiquadFilter(),ng=c.createGain();s.buffer=noiseBuf(c);nf.type='bandpass';nf.Q.value=3;
+  nf.frequency.setValueAtTime(8000,t);nf.frequency.exponentialRampToValueAtTime(200,t+dur);ng.gain.setValueAtTime(v*.8,t);ng.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  s.connect(nf).connect(ng).connect(MUS.inp);s.start(t);s.stop(t+dur+.02);
+}
+// Fa minör: Fm - Db - Ab - Eb
+const CH4=[[53,56,60],[49,53,56],[56,60,63],[51,55,58]],RT4=[41,37,44,39];
+// inen ("düşen") hook [adım, nota, süre]
 const HOOK=[
-  [[0,76,2],[3,76,1],[4,74,2],[6,72,2],[8,76,3],[11,79,2],[14,76,2]],
-  [[0,77,2],[3,76,1],[4,74,2],[6,72,2],[8,74,4],[12,72,2],[14,69,2]],
-  [[0,76,2],[3,76,1],[4,74,2],[6,72,2],[8,76,3],[11,79,2],[14,81,2]],
-  [[0,79,3],[3,76,1],[4,74,2],[6,72,2],[8,74,5],[13,72,1],[14,71,2]]
+  [[0,72,2],[2,75,2],[4,77,4],[8,75,2],[10,72,2],[12,70,2],[14,68,2]],
+  [[0,68,3],[3,70,1],[4,72,4],[8,70,2],[10,68,2],[12,65,4]],
+  [[0,72,2],[2,75,2],[4,80,4],[8,79,2],[10,77,2],[12,75,2],[14,72,2]],
+  [[0,70,3],[3,72,1],[4,74,2],[6,75,2],[8,70,8]]
 ];
-const HOOK2=[ // menü hook'u: daha yumuşak, aynı akorlar
-  [[0,69,3],[3,72,3],[6,76,2],[8,74,3],[11,72,3],[14,71,2]],
-  [[0,72,3],[3,69,3],[6,65,2],[8,69,6],[14,72,2]],
-  [[0,67,3],[3,72,3],[6,76,2],[8,79,3],[11,76,3],[14,74,2]],
-  [[0,74,3],[3,71,3],[6,67,2],[8,71,8]]
-];
-const CH4=[[57,60,64],[53,57,60],[55,60,64],[55,59,62]],RT4=[45,41,48,43];
+const ARP=[0,1,2,1,2,1,0,2];
 const THEMES={
-  // menü: 122 bpm groove; 16 ölçülük döngü, 8 ölçüde bir hook
-  menu:{bpm:122,chords:CH4,
+  // menü: 100 bpm melodik giriş: piyano arpeji, pad, yarım tempo ritim, 8 ölçüde bir hook
+  menu:{bpm:100,chords:CH4,
     play(c,s,t,spb,bar,ch,intense){
-      const i=bar%4,sec=bar%16,r=RT4[i];
-      if(s%4===0){vKick(c,t,.42);pump(c,t,spb)}
-      if((s===4||s===12)&&sec>=4)vClap(c,t,.16);
-      if(s%4===2)vHat(c,t,.06,true);else if(sec>=8)vHat(c,t,.018);
-      if(s%4===2)vBounce(c,t,r-12,spb*1.6,.13);
-      if(s===0||s===6||s===10)vChord(c,t,CH4[i],spb*(s===0?3:2),.018);
-      if(sec>=8)for(const [p,m,d] of HOOK2[i])if(p===s)vHook(c,t,m,d*spb,.03);
-      if(sec<8&&s%2===0){const a=CH4[i],k=[0,1,2,1,2,1,0,2][(s/2)%8];vArp(c,t,a[k]+12,.016)}
-      if(sec===0&&s===0)vCrash(c,t,.07);
+      const i=bar%4,sec=bar%16,a=CH4[i];
+      if(s===0)vPad(c,t,a,spb*16,.018);
+      if(s%2===0)vPiano(c,t,a[ARP[(s/2)%8]]+12,.06);
+      if(s===0)vSBass(c,t,RT4[i]-12,spb*7,.1);
+      if(sec>=4){if(s===0||s===10)vKick(c,t,.38);if(s===8)vClap(c,t,.14);if(s%4===2)vHat(c,t,.03)}
+      if(sec>=8)for(const [p,m,d] of HOOK[i])if(p===s)vHook(c,t,m,d*spb,.04);
     }},
-  // savaş: 140 bpm EDM/hype; DROP (8 ölçü) → ARA (4) → YÜKSELİŞ (4) → tekrar DROP
-  battle:{bpm:140,chords:CH4,
+  // savaş: 140 bpm; DROP (8 ölçü, wobble + hook) → piyano ARA (4) → YÜKSELİŞ (4, sonunda serbest düşüş) → DROP
+  battle:{bpm:118,chords:CH4,
     play(c,s,t,spb,bar,ch,intense){
-      const i=bar%4,sec=bar%16,r=RT4[i],drop=sec<8,brk=sec>=8&&sec<12,build=sec>=12;
-      if(drop||intense){
-        if(s%4===0){vKick(c,t,.55);pump(c,t,spb)}
-        if(s===4||s===12)vClap(c,t,.22);
-        if(s%4===2)vHat(c,t,.07,true);else vHat(c,t,intense?.04:.025);
-        if(s%4!==0)vBounce(c,t,r-12+(s%4===3?12:0),spb*.9,.14);
-        if(s===0||s===3||s===6||s===10)vChord(c,t,CH4[i].map(m=>m+12),spb*(s===10?4:2),.016);
-        for(const [p,m,d] of HOOK[i])if(p===s)vHook(c,t,m+(intense&&bar%8>=4?12:0),d*spb,.045);
-        if(sec===0&&s===0){vCrash(c,t,.12);vStab(c,t,[57,64,69],.05)}
+      const i=bar%4,sec=bar%16,a=CH4[i],r=RT4[i],drop=sec<8||intense,brk=!drop&&sec<12,build=!drop&&sec>=12;
+      if(drop){
+        if(s===0||s===7||s===10||(bar%2===1&&s===15)||(intense&&s===13))vKick(c,t,.62);
+        if(s===4||s===12){vSnare(c,t,.3);vClap(c,t,.18)}
+        vHat(c,t,[.05,.015,.03,.02][s%4]*(intense?1.4:1),s===6||s===14);
+        if(s%4===0){const cyc=[4,2,4,1][s/4],q=intense?Math.max(.5,cyc/2):cyc;vWob(c,t,r,spb*4,spb*q,.11,s===12&&bar%2===1)}
+        if(s===0)vPad(c,t,a.map(m=>m+12),spb*16,.01);
+        for(const [p,m,d] of HOOK[i])if(p===s)vSwoop(c,t,m,d*spb,.042);
+        if(sec===0&&s===0)vCrash(c,t,.12);
       }else if(brk){
-        if(s===0)vKick(c,t,.5);
-        if(s===0)vChord(c,t,CH4[i],spb*15,.012);
-        if(s%2===0){const a=CH4[i],k=[0,1,2,1,2,1,0,2][(s/2)%8];vArp(c,t,a[k]+24,.024)}
-        if(s%4===2)vHat(c,t,.03,false);
-        if(bar%2===1)for(const [p,m,d] of HOOK[i])if(p===s)vHook(c,t,m-12,d*spb,.025);
+        if(s===0)vPad(c,t,a,spb*16,.014);
+        if(s%2===0)vPiano(c,t,a[ARP[(s/2)%8]]+12,.04);
+        for(const [p,m,d] of HOOK[i])if(p===s)vPiano(c,t,m,.05);
+        if(s===0)vSBass(c,t,r-12,spb*12,.09);
       }else if(build){
         const n=sec-12;
-        if(s===0)vChord(c,t,CH4[i].map(m=>m+12),spb*15,.01+n*.004);
-        if(s%4===0)vKick(c,t,.4);
+        if(s===0)vPad(c,t,a.map(m=>m+12),spb*16,.012+n*.004);
+        if(s%4===0&&!(n===3&&s>=8))vKick(c,t,.42);
         const every=n<2?4:n<3?2:1;
-        if(s%every===0&&!(n===3&&s>=14))vSnare(c,t,.08+n*.04+s*.004);
-        if(n===0&&s===0)vRiser(c,t,spb*62,.12);
-        if(s%2===0)vArp(c,t,CH4[i][(s/2)%3]+24+(n>=2?12:0),.02);
+        if(s%every===0&&!(n===3&&s>=8))vSnare(c,t,.08+n*.04+s*.004);
+        if(s%2===0&&!(n===3&&s>=8))vPiano(c,t,a[ARP[(s/2)%8]]+24,.03);
+        if(n===0&&s===0)vRiser(c,t,spb*56,.12);
+        if(n===3&&s===8)vFall(c,t,spb*8,.06);
       }
     }}
 };
