@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="8.5 (serbest düşüş müziği)">
+<meta name="oyun-surum" content="8.5.1 (temiz bas, düzgün giriş)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -115,7 +115,8 @@ img{display:block;max-width:100%}
 .ff{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffd36b;box-shadow:0 0 8px 2px #ffb74088;opacity:0;animation:ff 7s infinite ease-in-out;pointer-events:none}
 @keyframes ff{0%,100%{opacity:0;transform:translate(0,0)}30%{opacity:.9}60%{opacity:.4;transform:translate(18px,-26px)}80%{opacity:.8;transform:translate(-8px,-40px)}}
 
-.fighter{--w:clamp(96px,min(27vw,27vh),220px);position:absolute;left:var(--x,25%);top:var(--y,80%);width:calc(var(--w) + 24px);transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2;transition:left .3s,top .3s}
+.fighter{--w:clamp(96px,min(27vw,27vh),220px);position:absolute;left:var(--x,25%);top:var(--y,80%);width:calc(var(--w) + 24px);transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2;transition:left .3s,top .3s,opacity .35s ease-out}
+.fighter.arriving{opacity:0;transition:none!important}
 .fighter .bar{position:relative;width:100%;height:22px;border-radius:8px;background:#05080c;border:1px solid rgba(255,255,255,.14);overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .bar i{position:absolute;top:0;right:auto;bottom:0;left:0;inset:0 auto 0 0;border-radius:7px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
 .bar .chip{background:#fff3c4;transition:width .9s .45s ease}
@@ -982,6 +983,8 @@ const IMG={
   dkF:'img/dkF.webp',
   gtF:'img/gtF.webp'
 };
+// resimleri açılışta önceden yükle: maç başlarken karakterler gecikmesin
+const IMG_PRE=Object.values(IMG).map(u=>{const i=new Image();i.src=u;return i});
 </script>
 <script>
 {
@@ -1315,7 +1318,12 @@ function setupArena(){
     f.style.animationDelay=(-Math.random()*7)+'s';f.style.animationDuration=(5+Math.random()*5)+'s';
     st.appendChild(f);
   }
+  // karakterler yerleşip resimleri hazır olana kadar gizli kalır, sonra yerinde belirir (kayma/üst üste binme olmasın)
+  const fs=[$('#fP'),$('#fE')];fs.forEach(f=>f.classList.add('arriving'));
   layout();
+  const imgs=fs.map(f=>f.querySelector('.port.fig>img')).filter(Boolean);
+  const ready=Promise.all(imgs.map(i=>i.decode?i.decode().catch(()=>{}):Promise.resolve()));
+  Promise.race([ready,new Promise(r=>setTimeout(r,1500))]).then(()=>requestAnimationFrame(()=>{layout();requestAnimationFrame(()=>fs.forEach(f=>f.classList.remove('arriving')))}));
 }
 // karakterleri arena görselindeki rün kaidelerinin üstüne yerleştir (arka plan tüm oyun ekranını kaplar)
 const IMG_W=1344,IMG_H=756,CIRC=[[290,415],[1052,415]];
@@ -2594,8 +2602,8 @@ function vGtr(c,t,m,d,v,mute){
 }
 function vSBass(c,t,m,d,v){
   const o=c.createOscillator(),o2=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();
-  o.type='sawtooth';o2.type='square';o.frequency.value=mf(m);o2.frequency.value=mf(m-12);
-  f.type='lowpass';f.Q.value=6;f.frequency.setValueAtTime(1900,t);f.frequency.exponentialRampToValueAtTime(260,t+Math.max(.08,d*.8));
+  o.type='sawtooth';o2.type='sine';o.frequency.value=mf(m);o2.frequency.value=mf(m-12);
+  f.type='lowpass';f.Q.value=1.5;f.frequency.setValueAtTime(1100,t);f.frequency.exponentialRampToValueAtTime(260,t+Math.max(.08,d*.8));
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+d);
   o.connect(f);o2.connect(f);f.connect(g).connect(MUS.dry);o.start(t);o2.start(t);o.stop(t+d+.03);o2.stop(t+d+.03);
 }
@@ -2659,11 +2667,12 @@ function vBounce(c,t,m,d,v){ // sidechain'li zıplayan bas
 // ---- "serbest düşüş" teması: melodik dubstep (wobble bas, inen hook, piyano arası, düşüş efekti) ----
 function vWob(c,t,m,d,cyc,v,dive){ // wobble bas: LFO filtreyi açıp kapar, distorsiyon kanalından geçer
   const o=c.createOscillator(),o2=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain(),l=c.createOscillator(),lg=c.createGain();
-  o.type='sawtooth';o2.type='square';o.frequency.value=mf(m);o2.frequency.value=mf(m);o2.detune.value=-14;
-  f.type='lowpass';f.Q.value=9;f.frequency.value=900;l.type='sine';l.frequency.value=1/cyc;lg.gain.value=800;l.connect(lg).connect(f.frequency);
+  o.type='sawtooth';o2.type='triangle';o.frequency.value=mf(m);o2.frequency.value=mf(m);o2.detune.value=-8;
+  f.type='lowpass';f.Q.value=4;f.frequency.value=700;l.type='sine';l.frequency.value=1/cyc;lg.gain.value=520;l.connect(lg).connect(f.frequency);
+  const f2=c.createBiquadFilter();f2.type='lowpass';f2.frequency.value=1400;f2.Q.value=.5;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v,t+d*.9);g.gain.linearRampToValueAtTime(0,t+d);
-  o.connect(f);o2.connect(f);f.connect(g);g.connect(MUS.gtr);
-  const sub=c.createOscillator(),sg=c.createGain();sub.type='sine';sub.frequency.value=mf(m-12);sg.gain.setValueAtTime(0,t);sg.gain.linearRampToValueAtTime(v*.9,t+.01);sg.gain.setValueAtTime(v*.9,t+d*.9);sg.gain.linearRampToValueAtTime(0,t+d);sub.connect(sg).connect(MUS.dry);
+  o.connect(f);o2.connect(f);f.connect(f2).connect(g);g.connect(MUS.dry);
+  const sub=c.createOscillator(),sg=c.createGain();sub.type='sine';sub.frequency.value=mf(m-12);sg.gain.setValueAtTime(0,t);sg.gain.linearRampToValueAtTime(v*.5,t+.01);sg.gain.setValueAtTime(v*.5,t+d*.9);sg.gain.linearRampToValueAtTime(0,t+d);sub.connect(sg).connect(MUS.dry);
   if(dive)for(const [x,mm] of [[o,m],[o2,m],[sub,m-12]]){x.frequency.setValueAtTime(mf(mm),t+d*.55);x.frequency.exponentialRampToValueAtTime(mf(mm-12),t+d)}
   for(const x of [o,o2,l,sub]){x.start(t);x.stop(t+d+.02)}
 }
@@ -2721,7 +2730,7 @@ const THEMES={
         if(s===0||s===7||s===10||(bar%2===1&&s===15)||(intense&&s===13))vKick(c,t,.62);
         if(s===4||s===12){vSnare(c,t,.3);vClap(c,t,.18)}
         vHat(c,t,[.05,.015,.03,.02][s%4]*(intense?1.4:1),s===6||s===14);
-        if(s%4===0){const cyc=[4,2,4,1][s/4],q=intense?Math.max(.5,cyc/2):cyc;vWob(c,t,r,spb*4,spb*q,.11,s===12&&bar%2===1)}
+        if(s%4===0){const cyc=[4,2,4,1][s/4],q=intense?Math.max(.5,cyc/2):cyc;vWob(c,t,r,spb*4,spb*q,.13,s===12&&bar%2===1)}
         if(s===0)vPad(c,t,a.map(m=>m+12),spb*16,.01);
         for(const [p,m,d] of HOOK[i])if(p===s)vSwoop(c,t,m,d*spb,.042);
         if(sec===0&&s===0)vCrash(c,t,.12);

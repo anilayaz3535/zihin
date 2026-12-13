@@ -55,3 +55,4 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 8.3.1: Eski iPhone (iOS 14 ve altı) için CSS yedekleri (inset, dvh/svh). Site köküne 404 yönlendirmesi: sonuna ** ya da ) karışmış linkler de oyunu açar.
 8.4: Hafif yükleme: resimler img/ klasörüne ayrıldı (sayfa 1,4 MB → 0,29 MB), açılışta sayfayı ikinci kez indiren eski sürüm kontrolü kaldırıldı, servis çalışanına 6 sn zaman aşımı eklendi. Bağlantı testi: /zihin/t.html
 8.5: Yeni arka plan müziği "Serbest Düşüş": kullanıcının örnek şarkısının tempo/ton/doku analizine göre özgün beste — 118 bpm glitch-hop savaş teması (Fa minör, wobble bas, kayan lead, piyano arası, düşüş efekti), 100 bpm melodik menü.
+8.5.1: Maç başında karakterlerin üst üste görünüp kayması düzeltildi (yerleşip resimleri hazır olunca yerinde belirirler; resimler açılışta önceden yüklenir). Wobble bas distorsiyondan çıkarıldı, sentez bas yumuşatıldı, alt bas azaltıldı (cızırtı giderildi).
