@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="8.8 (Kilitle + Tur Uzat)">
+<meta name="oyun-surum" content="8.8.1 (Kilitle + Tur Uzat)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -567,6 +567,16 @@ img{display:block;max-width:100%}
 .side svg{width:22px;height:22px;flex:none}
 .side small{display:block;font:500 11px/1.2 var(--fb);text-transform:none;letter-spacing:0;opacity:.85;margin-top:3px}
 .side.yas{grid-area:y;justify-self:start;background:linear-gradient(180deg,#60656d,#33363c);border:3px solid #8e939a;color:#eef0f2;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),0 8px 20px rgba(0,0,0,.5)}
+.yaswrap{grid-area:y;position:relative;display:flex;justify-self:start}
+.yaswrap>.side{flex:1}
+.banpop{position:absolute;left:0;bottom:calc(100% + 8px);z-index:8;width:min(330px,calc(100vw - 20px));padding:10px;border-radius:14px;background:rgba(14,18,26,.97);border:2px solid #ff7b8a;box-shadow:0 12px 34px rgba(0,0,0,.6);animation:bpIn .18s ease-out}
+.banpop::after{content:"";position:absolute;left:28px;bottom:-9px;width:14px;height:14px;background:rgba(14,18,26,.97);border-right:2px solid #ff7b8a;border-bottom:2px solid #ff7b8a;transform:rotate(45deg)}
+.banpop p{margin:0 0 8px;font-size:13px;font-weight:700;color:#ffd5da;text-align:center}
+.bp3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.bp3 button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:10px;background:#1a1f29;border:2px solid var(--mc);color:#fff;font-size:13px}
+.bp3 button svg{width:24px;height:24px;color:var(--mc)}
+.bp3 button:disabled{opacity:.3}
+@keyframes bpIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .side.yas[aria-pressed=true]{border-color:#ff7b8a;background:linear-gradient(180deg,#6b2a33,#3a1419);box-shadow:0 0 18px rgba(255,123,138,.45)}
 .side.koz{grid-area:k;justify-self:end;background:linear-gradient(180deg,#ffd876,#e09a22);border:3px solid #ffe9a8;color:#2a1a04;box-shadow:inset 0 0 0 2px rgba(120,70,0,.35),0 0 18px rgba(243,182,73,.45)}
 .side.koz svg{fill:#2a1a04;stroke:none}
@@ -580,7 +590,8 @@ img{display:block;max-width:100%}
 #game .sheet>.btn{position:sticky;bottom:0;z-index:1}
 /* özel güçler */
 .chp.guc{color:#ffcf7a;border-color:#b8862f}
-@media (max-width:480px){.hc .chp.guc .t{display:none}.hc .chp.guc{padding:2px 9px 2px 6px}}
+
+.btn.uzb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:8px 0 8px;font-size:20px;background:linear-gradient(#ffd98a,#e3a033);color:#2a1800}.btn.uzb svg{width:22px;height:22px}
 .banmoves.tk3{grid-template-columns:1fr 1fr 1fr}
 .tklock{margin:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;color:#ffcf7a;font-size:16px}.tklock svg{width:22px;height:22px}
 .mv.tkk{box-shadow:0 0 14px rgba(255,190,90,.35)}
@@ -609,6 +620,7 @@ img{display:block;max-width:100%}
   .bar3{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"m m" "y k";gap:8px}
   .bar3.noyas .side.koz{grid-column:1/-1}
   .side{justify-self:stretch!important;justify-content:center;min-height:48px;padding:6px 10px}
+  .yaswrap{justify-self:stretch}
   .side small{display:none}
   .hc{gap:6px;width:calc(50% - 44px)}
   .hc .chp{padding:2px 9px 2px 6px}
@@ -1288,6 +1300,17 @@ function aiTakip(role){
   return Math.random()<lean(m.atk.H,m.atk.L)?'D':'J';                  // oyuncu çok zıplayarak vuruyorsa eğil
 }
 // yapay zeka Kilitle'yi saklar: nakavt edecekse, son turdaysa ya da maç sonuna yaklaşınca kullanır
+// Tur Uzat: maç tur sınırında bitiyor ve oyuncu gerideyse 1 tur uzatmak isteyip istemediği sorulur
+const UZ={res:null,t:null};
+function uzatAsk(){
+  S.mode='uzat';
+  setCap(`<b>Maç bitiyor ve gerisin!</b> Tur Uzat ile 1 tur daha oynayabilirsin (maçta 1 kez).`);
+  $('#dock').innerHTML=`<div class="sheet" style="text-align:center"><div class="tkbar"><i style="animation-duration:12s"></i></div>
+    <button class="btn uzb" data-uz="1">${ic('redo')} 1 Tur Uzat</button>
+    <button class="btn sec" data-uz="0">Maçı bitir</button></div>`;
+  SFX.koz();buzz(30);
+  return new Promise(res=>{UZ.res=res;UZ.t=setTimeout(()=>{UZ.res=null;res(true)},12000)}).then(v=>{clearTimeout(UZ.t);UZ.res=null;$('#dock').innerHTML=`<div class="sheet" style="text-align:center"><p class="tklock">${ic(v?'redo':'x')}<b>${v?'Maç 1 tur uzatıldı':'Maç bitiyor'}</b></p></div>`;return v});
+}
 function aiKilit(){
   if(!S.kilit.e)return false;
   if(S.hp.p<=TK_DMG||S.round>=ROUNDS)return true;
@@ -1518,7 +1541,7 @@ function moveSub(m){
 // alt çubuk: solda YASAKLA, ortada üç hamle, sağda ÖZEL KOZ (dokunulan hamle hemen oynanır)
 function barHTML(locked){
   return `<div class="bar3${NET.on?' noyas':''}">
-    ${NET.on?'':`<button class="side yas" data-act="yasak" aria-pressed="${!!S.myBan}" ${S.ban.p&&!locked?'':'disabled'}>${ic('lock')}<span>${S.myBan?'Yasak: '+MV[S.myBan].ad:'Yasakla'}<small>${S.ban.p?(S.myBan?'Kaldırmak için dokun':'Maçta 1 kez'):'Kullanıldı'}</small></span></button>`}
+    ${NET.on?'':`<div class="yaswrap"><button class="side yas" data-act="yasak" aria-pressed="${!!S.myBan||S.mode==='ban'}" ${S.ban.p&&!locked?'':'disabled'}>${ic('lock')}<span>${S.myBan?'Yasak: '+MV[S.myBan].ad:'Yasakla'}<small>${S.ban.p?(S.myBan?'Kaldırmak için dokun':'Maçta 1 kez'):'Kullanıldı'}</small></span></button>${S.mode==='ban'?`<div class="banpop" role="dialog" aria-label="Yasaklanacak hamle"><p>Rakibin hangi hamlesi yasak?</p><div class="bp3">${MS.map(m=>`<button data-banmv="${m}" style="--mc:${MV[m].c}" ${S.bans.e.has(m)?'disabled':''}>${ic(MV[m].ic)}<b>${MV[m].ad}</b></button>`).join('')}</div></div>`:''}</div>`}
     <div class="moves3">${MS.map((m,i)=>{const off=S.bans.p.has(m),why=S.src.p[m]==='lock'?'Kilitli':'Yasaklı';return `
       <button class="mb${S.kozOn&&!off?' kz':''}${off?' blocked':''}" data-mb="${m}" style="--mc:${MV[m].c}" aria-pressed="${locked&&S.sel===m}" ${off||locked?'disabled':''}>
         <span class="key">${i+1}</span>${ic(MV[m].ic)}<b>${MV[m].ad}</b><small>${moveSub(m)}</small>
@@ -1535,19 +1558,12 @@ function renderDock(){
     if(S.src.p.A==='lock')lines.push(`<span class="warn">Tuzağa düştün, <b>Saldır</b> kilitli.</span>`);
     if(S.src.e.A==='lock')lines.push(`Rakibin <b>Saldır</b> hamlesi kilitli.`);
     if(S.myBan)lines.push(`Rakibin <b>${MV[S.myBan].ad}</b> hamlesini ${NET.on?'yasakladın':'yasaklıyorsun'}.`);
-    if(!lines.length)lines.push(S.round===ROUNDS?`Son tur! ${S.hp.p>S.hp.e?'Öndesin, avantajını koru.':S.hp.p<S.hp.e?'Gerideysen risk alma zamanı.':'Eşitsiniz, her şey bu turda.'}`:'Hamleni seç, rakip de aynı anda seçiyor.');
+    if(!lines.length)lines.push(S.round===ROUNDS?`Son tur! ${S.hp.p>S.hp.e?'Öndesin, avantajını koru.':S.hp.p<S.hp.e?(S.uzat.p?'Geride bitirirsen Tur Uzat hakkın var.':'Gerideysen risk alma zamanı.'):'Eşitsiniz, her şey bu turda.'}`:'Hamleni seç, rakip de aynı anda seçiyor.');
     setCap(T+lines.join(' '));
     d.innerHTML=barHTML(false);
   }else if(S.mode==='ban'){
-    setCap(T+'Rakibin hangi hamlesini yasaklıyorsun?');
-    d.innerHTML=`<div class="sheet">
-      <p class="sub" style="margin:0">Rakip bu tur seçtiğin hamleyi kullanamaz. Hakkın maçta bir kez.</p>
-      <div class="banmoves">${MS.map(m=>{const off=S.bans.e.has(m);return `
-        <button class="mv" data-banmv="${m}" style="--mc:${MV[m].c}" ${off?'disabled':''}>
-          <span class="ic">${ic(MV[m].ic)}</span><b>${MV[m].ad}</b><small>${banHint(m)}</small>
-          <span class="off"><span>${ic('chain')}Kilitli</span></span>
-        </button>`}).join('')}</div>
-      <button class="btn sec" data-act="banCancel">Vazgeç</button></div>`;
+    setCap(T+'Rakibin hangi hamlesini yasaklıyorsun? Bu tur o hamleyi kullanamaz.');
+    d.innerHTML=barHTML(false);
   }else if(S.mode==='busy'){
     setCap(T+`<b style="color:${MV[S.sel].c}">${MV[S.sel].ad}</b>${S.kozOn?' + Özel Koz':''}  kilitlendi · ${S.waitTxt||'Rakibin hamlesi açılıyor…'}`);
     d.innerHTML=barHTML(true);
@@ -1661,7 +1677,14 @@ async function play(){
   // Tur Uzat: tur sınırında geride olan (nakavt olmamış) oyuncunun gücü kendiliğinden devreye girer
   if(S.over&&S.hp.p>0&&S.hp.e>0){
     const mr=matchResult(),ls=mr.res==='l'?'p':mr.res==='w'?'e':null;
+    let use=false;
     if(ls&&S.uzat[ls]){
+      if(ls==='p'){use=await uzatAsk();if(NET.on)netSend({t:'uz',g:NET.g,r:S.round,c:use})}
+      else if(NET.on){const g=NET.g;use=await Promise.race([netWait('uz',S.round).then(o=>!!(o&&o.c)),sleep(20000).then(()=>true)]);if(!NET.on||g!==NET.g)return}
+      else use=true;
+      S.mode='busy';
+    }
+    if(use){
       S.uzat[ls]=false;ROUNDS+=1;S.over=false;hh.uz=ls;
       renderFighter(ls);renderHUD();renderLog();
       SFX.koz();buzz([30,40,30]);tag(ls,'+1 TUR','#ffb347');
@@ -2227,7 +2250,7 @@ function onNet(o){
   if(o.t==='welcome'&&NET.role==='guest'&&!NET.started){if(!CH[o.ch])return;NET.oppChar=o.ch;NET.oppName=cleanName(o.ad)||'Arkadaş';clearTimeout(NET.joinTimer);netStart();return}
   if(o.t==='bye'){netLost(true);return}
   if(o.t==='rematch'){NET.rematch.opp=true;netRematchCheck();return}
-  if(o.t!=='ban'&&o.t!=='move'&&o.t!=='tk')return;
+  if(o.t!=='ban'&&o.t!=='move'&&o.t!=='tk'&&o.t!=='uz')return;
   const key=o.t+':'+o.g+':'+o.r;
   if(NET.waiters[key]){const f=NET.waiters[key];delete NET.waiters[key];f(o)}else NET.inbox[key]=o;
 }
@@ -2343,8 +2366,10 @@ document.addEventListener('click',e=>{
   if(t.dataset.hf){HFILTER=t.dataset.hf;SFX.tap();renderHistory();return}
   if(t.dataset.sure!=null){PREF.sure=+t.dataset.sure;savePref();SFX.tap();renderSettings();return}
   if(t.dataset.mb&&S&&S.mode==='pick'&&!S.busy){if(S.bans.p.has(t.dataset.mb))return;S.sel=t.dataset.mb;SFX.sel();play();return}
+  if(t.dataset.uz&&UZ.res){const f=UZ.res;UZ.res=null;SFX.sel();f(t.dataset.uz==='1');return}
   if(t.dataset.tk&&TK.res){const f=TK.res;TK.res=null;SFX.sel();f(t.dataset.tk);return}
   if(t.dataset.netban){netBanChoose(t.dataset.netban==='none'?null:t.dataset.netban);return}
+  if(S&&S.mode==='ban'&&!t.dataset.banmv&&t.dataset.act!=='yasak'&&!t.closest('.banpop')){S.mode='pick';renderDock();return}
   if(t.dataset.banmv&&S&&S.mode==='ban'){
     const m=t.dataset.banmv;S.myBan=m;S.bans.e.add(m);S.src.e[m]='ban';S.mode='pick';SFX.ban();renderDock();return}
   switch(a){
@@ -2375,6 +2400,7 @@ document.addEventListener('click',e=>{
     case 'start':ac();SFX.sel();beginMatch();break;
     case 'koz':if(S.koz.p&&S.mode==='pick'){S.kozOn=!S.kozOn;S.kozOn?SFX.koz():SFX.tap();renderDock()}break;
     case 'yasak':
+      if(S.mode==='ban'){S.mode='pick';SFX.tap();renderDock();break}
       if(!S.ban.p||S.mode!=='pick')break;
       if(S.myBan){S.bans.e.delete(S.myBan);delete S.src.e[S.myBan];S.myBan=null;SFX.tap();renderDock()}
       else{S.mode='ban';SFX.tap();renderDock()}
