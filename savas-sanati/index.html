@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" style="background:#0b0f15">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="8.7 (takip saldırısı)">
+<meta name="oyun-surum" content="8.7.1 (takip saldırısı)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2645,8 +2645,9 @@ if(new URLSearchParams(location.search).has('kt'))window.__kt={impact,resolve,se
     if(S&&S.mode==='ban'){S.mode='pick';renderDock();return}
     renderMenuStats();renderMenuLig();_show('menu');
   });
-  if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.Capacitor)
-    addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  // eski çevrimdışı önbelleği kaldır (bazı iPhone'larda boş beyaz sayfaya yol açıyordu)
+  if('serviceWorker' in navigator&&!window.Capacitor)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});
+  if(window.caches&&!window.Capacitor)caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});
 }
 // ---- arka plan müziği: Web Audio ile üretilir (dosya yok, telif yok) ----
 const MUS={timer:null,theme:null,want:'menu',bus:null,inp:null,step:0,next:0,bar:0,on:false};
