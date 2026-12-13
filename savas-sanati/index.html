@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="8.7.2 (takip saldırısı)">
+<meta name="oyun-surum" content="8.8 (Kilitle + Tur Uzat)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -182,6 +182,7 @@ img{display:block;max-width:100%}
 .banner{position:absolute;left:50%;top:10px;transform:translate(-50%,-160%);visibility:hidden;z-index:5;display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);padding:9px 14px;border-radius:14px;background:rgba(40,8,14,.94);border:1px solid #ff7b8a;color:#ffd5da;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:transform .4s cubic-bezier(.3,1.4,.5,1)}
 .banner.on{transform:translate(-50%,0);visibility:visible}
 .banner svg{color:#ff7b8a}
+.banner.gold{background:rgba(40,28,8,.95);border-color:#ffcf7a;color:#ffe9c2}.banner.gold svg{color:#ffcf7a}
 
 /* alt panel */
 .dock{position:relative;z-index:3;background:linear-gradient(180deg,#0f151d,#0a0e13);border-top:1px solid var(--line);padding:12px 12px calc(var(--sb) + 12px);box-shadow:0 -14px 30px rgba(0,0,0,.45)}
@@ -577,6 +578,12 @@ img{display:block;max-width:100%}
 #game .banner.on{transform:translate(-50%,0)}
 #game .sheet{width:min(640px,100%);margin:0 auto;padding:14px;border-radius:14px;background:rgba(14,19,26,.92);border:2px solid #7a5a2e;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #game .sheet>.btn{position:sticky;bottom:0;z-index:1}
+/* özel güçler */
+.chp.guc{color:#ffcf7a;border-color:#b8862f}
+@media (max-width:480px){.hc .chp.guc .t{display:none}.hc .chp.guc{padding:2px 9px 2px 6px}}
+.banmoves.tk3{grid-template-columns:1fr 1fr 1fr}
+.tklock{margin:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;color:#ffcf7a;font-size:16px}.tklock svg{width:22px;height:22px}
+.mv.tkk{box-shadow:0 0 14px rgba(255,190,90,.35)}
 /* takip saldırısı */
 .banmoves.tk2{grid-template-columns:1fr 1fr}
 .tkbar{height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
@@ -925,6 +932,8 @@ img{display:block;max-width:100%}
     <button class="ib x" data-act="close" aria-label="Kapat"></button>
     <h2>Nasıl oynanır</h2>
     <p style="text-align:center;margin:0">Maç 1v1 ve en fazla 5 tur. İkiniz de 100 canla başlarsınız. Her tur aynı anda bir hamle seçersiniz. Canı 0'a inen anında kaybeder; 5. turun sonunda canı yüksek olan kazanır. Canlar eşitse daha çok tur kazanan, o da eşitse son turu kazanan galip sayılır.</p>
+    <h4>Özel güçler</h4>
+    <p style="margin:0">Her oyuncunun iki özel gücü vardır, her biri maçta bir kez kullanılır.<br><b>Kilitle:</b> turu kazanıp takip saldırısına geçtiğinde Zıpla ve Eğil'in yanında çıkar. Basarsan rakip zıplayamaz ve eğilemez, takip kesin 10 hasar vurur.<br><b>Tur Uzat:</b> 5. tur sonunda canın rakipten azsa maç kendiliğinden 1 tur uzar. Canın biterse (nakavt) işe yaramaz.</p>
     <h4>Takip saldırısı</h4>
     <p style="margin:0">Önce her tur Saldır, Savun ya da Tuzak seçilir. Turu kazanan ardından takip saldırısı yapar, kaybeden savunur. İkisi de 3 saniye içinde <b>Zıpla</b> ya da <b>Eğil</b> seçer. Aynı hareketi seçerlerse saldıran isabet ettirir ve 10 hasar verir; farklı seçerlerse savunan kaçar, kimse hasar almaz. Saldıran hiçbir zaman hasar almaz.</p>
     <svg class="cyc" id="cyc" viewBox="0 0 340 250" aria-label="Saldır Savun'u, Savun Tuzak'ı, Tuzak Saldır'ı yener"></svg>
@@ -1028,7 +1037,9 @@ const DIFF={
   normal:{ad:'Normal',iq:.7,temp:9,mis:.06,read:.4},
   zor:{ad:'Zor',iq:1,temp:4,mis:0,read:.6}
 };
-const MAXHP=100,ROUNDS=5;
+const MAXHP=100,BASE_ROUNDS=5;
+let ROUNDS=BASE_ROUNDS; // Tur Uzat gücüyle maç içinde artabilir; her maç başında sıfırlanır
+/* özel güçler: her oyuncuda Kilitle ve Tur Uzat vardır, her biri maçta 1 kez */
 
 const IC={
   sword:'<path d="M14.5 17.7 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/>',
@@ -1138,7 +1149,8 @@ function resolve(pm,em,pk,ek,pc,ec){
 /* ================= durum ================= */
 let S=null;
 function newMatch(pc,ec,o={}){
-  S={pc,ec,diff:o.diff||PREF.diff,kind:o.kind||'ai',oppName:o.oppName||null,oppKey:o.oppKey||null,botId:o.botId||null,perfect:false,timedOut:false,hp:{p:MAXHP,e:MAXHP},round:1,
+  ROUNDS=BASE_ROUNDS;
+  S={kilit:{p:true,e:true},uzat:{p:true,e:true},pc,ec,diff:o.diff||PREF.diff,kind:o.kind||'ai',oppName:o.oppName||null,oppKey:o.oppKey||null,botId:o.botId||null,perfect:false,timedOut:false,hp:{p:MAXHP,e:MAXHP},round:1,
      koz:{p:true,e:true},ban:{p:true,e:true},lockNext:{p:false,e:false},
      bans:{p:new Set(),e:new Set()},src:{p:{},e:{}},
      sel:null,kozOn:false,myBan:null,aiBan:null,hist:[],busy:false,mode:'pick',over:false};
@@ -1275,13 +1287,34 @@ function aiTakip(role){
   if(role==='atk')return Math.random()<lean(m.def.J,m.def.D)?'H':'L'; // oyuncu çok zıplıyorsa zıplayarak vur
   return Math.random()<lean(m.atk.H,m.atk.L)?'D':'J';                  // oyuncu çok zıplayarak vuruyorsa eğil
 }
+// yapay zeka Kilitle'yi saklar: nakavt edecekse, son turdaysa ya da maç sonuna yaklaşınca kullanır
+function aiKilit(){
+  if(!S.kilit.e)return false;
+  if(S.hp.p<=TK_DMG||S.round>=ROUNDS)return true;
+  const ch=S.diff==='kolay'?.12:S.round>=ROUNDS-1?.45:.15;
+  return Math.random()<ch;
+}
+async function kilitHit(w){
+  const me=w==='p'?'atk':'def';
+  setCap(`<b>KİLİTLE!</b> ${me==='atk'?'Rakip kilitlendi, kaçamıyor. Takip kesin isabet!':'Rakip seni kilitledi! Bu takipten kaçamazsın.'}`);
+  $('#dock').innerHTML=`<div class="sheet" style="text-align:center"><p class="tklock">${ic('chain')}<b>${me==='atk'?'Rakip kilitli: takip kesin vurur':'Kilitlendin: zıplayamaz, eğilemezsin'}</b></p></div>`;
+  S.kilit[w]=false;renderFighter(w);
+  tag(w==='p'?'e':'p','KİLİTLENDİ','#ffb347');SFX.ban();buzz(25);
+  await sleep(800);
+  const atk=Math.random()<.5?'H':'L',def=atk==='H'?'J':'D';
+  await tkAnim(w,atk,def,true);
+  return {atk,def,hit:true,dmg:TK_DMG,kl:true};
+}
 async function takipPhase(w){
   const me=w==='p'?'atk':'def';
   S.mode='takip';
+  // rakip (yapay zeka) saldırıyorsa Kilitle'yi kullanıp kullanmayacağına baştan karar verir
+  if(!NET.on&&me==='def'&&aiKilit())return kilitHit('e');
   const opts=me==='atk'?[['H','Zıpla','up','Zıplayarak vur'],['L','Eğil','down','Eğilerek vur']]:[['J','Zıpla','up','Zıplayarak kaç'],['D','Eğil','down','Eğilerek kaç']];
-  setCap(`<b>TAKİP!</b> ${me==='atk'?'Turu aldın, saldırıyorsun: zıpla ya da eğil. Rakiple aynı hareketi yaparsan vurursun.':'Rakip saldırıyor: zıpla ya da eğil. Rakipten farklı hareket yaparsan kaçarsın.'}`);
+  if(me==='atk'&&S.kilit.p)opts.push(['K','Kilitle','chain','Kaçamaz · kesin 10']);
+  setCap(`<b>TAKİP!</b> ${me==='atk'?`Saldırıyorsun: rakiple aynı hareketi yaparsan vurursun.${S.kilit.p?' <b>Kilitle</b> kesin vurur (1 kez).':''}`:'Rakip saldırıyor: zıpla ya da eğil. Rakipten farklı hareket yaparsan kaçarsın.'}`);
   $('#dock').innerHTML=`<div class="sheet"><div class="tkbar"><i style="animation-duration:${TK_SEC}s"></i></div>
-    <div class="banmoves tk2">${opts.map(([k,ad,icn,h])=>`<button class="mv" data-tk="${k}" style="--mc:${icn==='up'?'#6fc3ff':'#f3b649'}"><span class="ic">${ic(icn)}</span><b>${ad}</b><small>${h}</small></button>`).join('')}</div></div>`;
+    <div class="banmoves tk${opts.length}">${opts.map(([k,ad,icn,h])=>`<button class="mv${k==='K'?' tkk':''}" data-tk="${k}" style="--mc:${icn==='up'?'#6fc3ff':icn==='down'?'#f3b649':'#ffcf7a'}"><span class="ic">${ic(icn)}</span><b>${ad}</b><small>${h}</small></button>`).join('')}</div></div>`;
   SFX.tick();buzz(20);
   const mine=await new Promise(res=>{TK.res=res;TK.t=setTimeout(()=>{TK.res=null;res(opts[Math.random()<.5?0:1][0])},TK_SEC*1000)});
   clearTimeout(TK.t);TK.res=null;
@@ -1291,8 +1324,10 @@ async function takipPhase(w){
     const g=NET.g,r=S.round;netSend({t:'tk',g,r,c:mine});
     opp=await Promise.race([netWait('tk',r).then(o=>o&&o.c),sleep(TK_SEC*1000+6000).then(()=>null)]);
     if(!NET.on||g!==NET.g)return false;
+    if(me==='def'&&opp==='K'&&S.kilit.e)return kilitHit('e');
     const ok=me==='atk'?['J','D']:['H','L'];if(!ok.includes(opp))opp=ok[Math.random()<.5?0:1];
   }else opp=aiTakip(me==='atk'?'def':'atk');
+  if(mine==='K')return kilitHit('p');
   const atk=me==='atk'?mine:opp,def=me==='atk'?opp:mine,hit=tkHit(atk,def);
   if(!NET.on){if(me==='atk')MEM.tk.atk[mine]++;else MEM.tk.def[mine]++;store.set('hafiza',MEM)}
   await tkAnim(w,atk,def,hit);
@@ -1448,7 +1483,7 @@ function renderFighter(side,anim){
   h.classList.toggle('low',hp<=30);
   f.classList.toggle('low',hp<=30);f.classList.toggle('critical',hp<=15);
   $('#stage').classList.toggle('danger',S.hp.p<=30||S.hp.e<=30);
-  h.querySelector('.chips').innerHTML=`<span class="chp${S.koz[side]?'':' used'}" title="Özel Koz ${S.koz[side]?'hazır':'kullanıldı'}">${ic('bolt')}Özel Koz</span><span class="chp ban${S.ban[side]?'':' used'}" title="Yasaklama ${S.ban[side]?'hazır':'kullanıldı'}">${ic('lock')}Yasak</span>`;
+  h.querySelector('.chips').innerHTML=`<span class="chp${S.koz[side]?'':' used'}" title="Özel Koz ${S.koz[side]?'hazır':'kullanıldı'}">${ic('bolt')}Özel Koz</span><span class="chp ban${S.ban[side]?'':' used'}" title="Yasaklama ${S.ban[side]?'hazır':'kullanıldı'}">${ic('lock')}Yasak</span><span class="chp guc${S.kilit[side]?'':' used'}" title="Kilitle ${S.kilit[side]?'hazır':'kullanıldı'}">${ic('chain')}<span class="t">Kilitle</span></span><span class="chp guc${S.uzat[side]?'':' used'}" title="Tur Uzat ${S.uzat[side]?'hazır':'kullanıldı'}">${ic('redo')}<span class="t">Uzat</span></span>`;
   const port=f.querySelector('.port');
   port.querySelectorAll('.lockchip,.think').forEach(x=>x.remove());
   if((S.mode==='pick'||S.mode==='netban'||S.mode==='ban')&&S.src[side].A==='lock'){
@@ -1466,10 +1501,10 @@ function setThinking(on){
   const port=$('#fE .port');port.querySelectorAll('.think').forEach(x=>x.remove());
   if(on)port.insertAdjacentHTML('beforeend','<span class="think"><i></i><i></i><i></i></span>');
 }
-function banner(html){
+function banner(html,icn){
   const b=$('#banner');
   if(!html){b.classList.remove('on');return}
-  b.innerHTML=ic('ban')+'<span>'+html+'</span>';b.classList.add('on');
+  b.innerHTML=ic(icn||'ban')+'<span>'+html+'</span>';b.classList.toggle('gold',!!icn);b.classList.add('on');
 }
 const setCap=h=>{$('#cap').innerHTML=h};
 const NOUN={A:'Saldırısı',D:'Savunması',T:'Tuzağı'};
@@ -1514,7 +1549,7 @@ function renderDock(){
         </button>`}).join('')}</div>
       <button class="btn sec" data-act="banCancel">Vazgeç</button></div>`;
   }else if(S.mode==='busy'){
-    setCap(T+`<b style="color:${MV[S.sel].c}">${MV[S.sel].ad}</b>${S.kozOn?' + Özel Koz':''} kilitlendi · ${S.waitTxt||'Rakibin hamlesi açılıyor…'}`);
+    setCap(T+`<b style="color:${MV[S.sel].c}">${MV[S.sel].ad}</b>${S.kozOn?' + Özel Koz':''}  kilitlendi · ${S.waitTxt||'Rakibin hamlesi açılıyor…'}`);
     d.innerHTML=barHTML(true);
   }else if(S.mode==='netban'){
     setCap(T+'Yasak evresi');
@@ -1547,7 +1582,7 @@ async function startRound(){
   if(S.lockNext.p){S.bans.p.add('A');S.src.p.A='lock'}
   if(S.lockNext.e){S.bans.e.add('A');S.src.e.A='lock'}
   S.lockNext={p:false,e:false};
-  S.sel=null;S.kozOn=false;S.myBan=null;S.aiBan=null;S.mode='pick';
+  S.sel=null;S.kozOn=false;S.kilitOn=false;S.myBan=null;S.aiBan=null;S.mode='pick';
   setPick('p',null);setPick('e',null);
   $('#verdict').classList.remove('on');$('#center').classList.remove('busy');
   banner(null);
@@ -1620,10 +1655,22 @@ async function play(){
     if(tk.hit){const l=r.win==='p'?'e':'p';S.hp[l]=clampHP(S.hp[l]-tk.dmg);renderFighter(l,true)}
     S.mode='busy';
   }
-  S.hist.push({p:pm,e:em,pk,ek,win:r.win,r,banP:usedBan,banE:S.aiBan,to:timedOut,tk});
+  const hh={p:pm,e:em,pk,ek,win:r.win,r,banP:usedBan,banE:S.aiBan,to:timedOut,tk,uz:null};
+  S.hist.push(hh);
+  S.over=S.hp.p<=0||S.hp.e<=0||S.round>=ROUNDS;
+  // Tur Uzat: tur sınırında geride olan (nakavt olmamış) oyuncunun gücü kendiliğinden devreye girer
+  if(S.over&&S.hp.p>0&&S.hp.e>0){
+    const mr=matchResult(),ls=mr.res==='l'?'p':mr.res==='w'?'e':null;
+    if(ls&&S.uzat[ls]){
+      S.uzat[ls]=false;ROUNDS+=1;S.over=false;hh.uz=ls;
+      renderFighter(ls);renderHUD();renderLog();
+      SFX.koz();buzz([30,40,30]);tag(ls,'+1 TUR','#ffb347');
+      banner(`<b>UZATMA!</b> ${ls==='p'?'Tur Uzat gücün devreye girdi':'Rakip Tur Uzat gücünü kullandı'}: maç ${ROUNDS} tura çıktı.`,'redo');
+      await sleep(1600);
+    }
+  }
   if(r.lockP&&S.round<ROUNDS)S.lockNext.p=true;
   if(r.lockE&&S.round<ROUNDS)S.lockNext.e=true;
-  S.over=S.hp.p<=0||S.hp.e<=0||S.round>=ROUNDS;
   renderHUD();
   if(S.over&&S.hp.p>S.hp.e&&S.hist.length&&S.hist.every(h=>h.win==='p')){S.perfect=true;await sleep(250);await showPerfect()}
   await sleep(700);
@@ -2006,9 +2053,12 @@ function showRoundResult(r,pm,em,pk,ek,before,heal){
     if(r.koz)L.push(['kz','bolt',`${name(r.koz)==='Sen'?'Özel Koz\'un':'Rakibin Özel Koz\'u'} isabet etti: +15 hasar.`]);
     const tk=(S.hist[S.hist.length-1]||{}).tk;
     if(tk){const an=tk.atk==='H'?'Zıplayarak':'Eğilerek',dt=w==='p'?`Rakip ${tk.def==='J'?'zıpladı':'eğildi'}`:(tk.def==='J'?'Zıpladın':'Eğildin');
-      if(tk.hit)L.push([cls,'hit',`Takip: ${an.toLowerCase()} vuruş isabet etti, ${w==='p'?'rakibe':'sana'} <b>${tk.dmg}</b> hasar.`]);
+      if(tk.kl)L.push([cls,'chain',`Kilitle: ${w==='p'?'rakip kaçamadı':'kaçamadın'}, takip kesin isabet etti: <b>${tk.dmg}</b> hasar.`]);
+      else if(tk.hit)L.push([cls,'hit',`Takip: ${an.toLowerCase()} vuruş isabet etti, ${w==='p'?'rakibe':'sana'} <b>${tk.dmg}</b> hasar.`]);
       else L.push(['neu',tk.def==='J'?'up':'down',`Takip: ${dt}, ${an.toLowerCase()} vuruş boşa gitti.`]);}
   }
+  const hl=S.hist[S.hist.length-1]||{};
+  if(hl.uz)L.push(['kz','redo',hl.uz==='p'?`Tur Uzat: gerideydin, maç ${ROUNDS} tura uzadı.`:`Rakip gerideydi ve Tur Uzat'ı kullandı: maç ${ROUNDS} tura uzadı.`]);
   if(r.kozBos.p)L.push(['neu','bolt','Özel Koz\'un boşa gitti.']);
   if(r.kozBos.e)L.push(['neu','bolt','Rakibin Özel Koz\'u boşa gitti.']);
   const title=r.win==='p'?'Turu sen aldın':r.win==='e'?'Turu rakip aldı':'Tur berabere';
@@ -2050,6 +2100,7 @@ function endMatch(){
   else if(p<=0&&e>0)why='Canın tükendi.';
   else if(p<=0&&e<=0)why='İki taraf da aynı anda düştü.';
   else why=MR.tb?`${ROUNDS} tur sonunda canlar eşit.`:res==='d'?`${ROUNDS} tur sonunda canlar eşit.`:`${ROUNDS} tur sonunda ${res==='w'?'canın':'rakibin canı'} daha yüksek.`;
+  if(S.hist.some(h=>h.uz))why+=' (Maç Tur Uzat ile uzatıldı.)';
   if(MR.tb==='tur')why+=` Eşitlik bozuldu: ${res==='w'?'sen':'rakip'} daha çok tur kazandı (${Math.max(MR.wp,MR.we)}–${Math.min(MR.wp,MR.we)}).`;
   else if(MR.tb==='son')why+=` Eşitlik bozuldu: son kazanılan turu ${res==='w'?'sen':'rakip'} aldı.`;
   else if(res==='d')why+=' Hiç tur kazanılmadı.';
@@ -2409,7 +2460,7 @@ function tmrExpire(k){
   if(k==='pick'){
     if(S.mode==='ban')S.mode='pick';
     if(S.mode!=='pick'||S.busy)return;
-    S.sel=pickRand(allowed('p'));S.kozOn=false;S.timedOut=true;
+    S.sel=pickRand(allowed('p'));S.kozOn=false;S.kilitOn=false;S.timedOut=true;
     banner('<b>Süre doldu!</b> Hamlen rastgele seçildi.');setTimeout(()=>banner(null),2000);
     play();
   }else if(k==='netban'){if(S.mode==='netban'&&S.myBanPick===undefined)netBanChoose(null)}

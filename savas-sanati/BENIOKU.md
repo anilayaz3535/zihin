@@ -34,6 +34,7 @@ App Store / Google Play paketi ve mağaza metinleri: `magaza/MAGAZA.md`.
 - Saldır/Saldır: ikisine 20 · Savun/Savun ve Tuzak/Tuzak: 0
 - Kızıl Pençe: kırılan savunmaya +10 (35) · Demir Kabuk: tuzak bozunca +15 can · Gölge Tilki: başarılı tuzak rakibin sonraki tur Saldır'ını kilitler
 - Özel Koz: kazanılan tura +15
+- Özel güçler (her oyuncuda, maçta 1 kez): Kilitle — takipte saldırırken basılır, rakip kaçamaz, 10 hasar kesin. Tur Uzat — 5. tur sonunda canca gerideysen (nakavt değilse) maç kendiliğinden 1 tur uzar.
 - Takip saldırısı: turu kazanan saldırır, kaybeden savunur; ikisi de 3 sn içinde Zıpla ya da Eğil seçer. Aynı hareket: saldıran 10 hasar verir. Farklı hareket: savunan kaçar, kimse hasar almaz. Saldıran hiç hasar almaz.
 
 Not: Tuzak hasarı ilk pakette 50 (2x) idi; Tuzak baskın kaldığı için 40'a indirildi.
@@ -61,3 +62,4 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 8.7: Takip saldırısı eklendi (her karakter için aynı, 10 hasar). Yapay zeka oyuncunun zıpla/eğil alışkanlığını öğrenir. Hamle tablosunda takip hareketleri küçük ok olarak görünür. Online modda da çalışır.
 8.7.1: Çevrimdışı önbellek (service worker) kaldırıldı. Bazı iPhone'larda Safari'de boş beyaz sayfa açılmasına yol açıyordu. Yeni sw.js eski kaydı ve önbelleği kendi kendine siler.
 8.7.2: Görseller küçültüldü (830 KB → 320 KB) ve dövüşçü görselleri öncelikli yükleniyor. Yavaş bağlantıda maç başında karakterlerin görünmemesi düzeltildi.
+8.8: Özel güçler eklendi: Kilitle ve Tur Uzat. Maç başında seçim yok, ikisi de herkeste hazır. Yapay zeka Kilitle'yi nakavt edebileceği anda, son turda ya da maç sonuna doğru kullanır.
