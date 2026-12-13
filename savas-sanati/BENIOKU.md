@@ -64,3 +64,4 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 8.7.2: Görseller küçültüldü (830 KB → 320 KB) ve dövüşçü görselleri öncelikli yükleniyor. Yavaş bağlantıda maç başında karakterlerin görünmemesi düzeltildi.
 8.8: Özel güçler eklendi: Kilitle ve Tur Uzat. Maç başında seçim yok, ikisi de herkeste hazır. Yapay zeka Kilitle'yi nakavt edebileceği anda, son turda ya da maç sonuna doğru kullanır.
 8.8.1: Yasakla düğmesine dokununca hemen üstünde Saldır/Savun/Tuzak seçenekleri açılıyor, seçince kapanıyor. Tur Uzat artık ekranda büyük bir düğmeyle soruluyor; güç simgelerinin yanında yazıları da görünüyor.
+8.8.2: Karakter ve arena görsellerinin küçük ön izlemeleri sayfaya gömüldü. Yavaş bağlantıda karakterler anında görünür, net görseller inince kendiliğinden yerine geçer.
