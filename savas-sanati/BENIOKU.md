@@ -26,6 +26,7 @@ App Store / Google Play paketi ve mağaza metinleri: `magaza/MAGAZA.md`.
 - **Hamle geçmişi paneli:** Arenada iki tarafın önceki tur hamleleri, rakibin bu maçtaki dağılımı ve aynı rakibe karşı önceki maçlardaki en sık hamlesi.
 - **PERFECT:** Maçın bütün turlarını kazanınca ekranda PERFECT animasyonu, maç sonu kartında rozet.
 - **Ayarlar:** Oyuncu adı (lig tablosunda ve arkadaş maçında görünür), ses, titreşim, hamle süresi, gizlilik politikası, verileri sıfırlama.
+- **Arka plan müziği:** Web Audio ile oyunun içinde üretilir (ses dosyası yok). Menüde sakin bir tema, arenada davullu savaş teması (melodi Hicaz makamında); can 30'un altına düşünce ya da süre bitmek üzereyken davullar hızlanır. Maç sonunda zafer/yenilgi sesi için kısılır. Ayarlar'dan müzik açma/kapama ve seviye; hoparlör simgesi hepsini susturur.
 - **Uygulama kabuğu:** Android geri tuşu desteği, PNG simgeler, dikey yön, çevrimdışı önbellek.
 
 ## Kurallar
@@ -48,3 +49,4 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 7.8: Karakter görselleri baş, gövde, saldırı uzvu/pençe, çene ve kabuk katmanlarına ayrılarak doğal bekleme ve saldırı koreografisine bağlandı; imza saldırıları eklem hareketleriyle senkronlandı.
 
 8.0: Lig (botlarla), hamle süresi, maç içi hamle geçmişi paneli, PERFECT, maç geçmişi, ayarlar, gizlilik politikası, çevrimdışı çalışma ve App Store / Google Play paketi (`magaza/`).
+8.1: Arka plan müziği (menü ve savaş temaları, gerilim modu, ayarlardan seviye).
