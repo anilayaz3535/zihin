@@ -51,3 +51,4 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 8.0: Lig (botlarla), hamle süresi, maç içi hamle geçmişi paneli, PERFECT, maç geçmişi, ayarlar, gizlilik politikası, çevrimdışı çalışma ve App Store / Google Play paketi (`magaza/`).
 8.1: Arka plan müziği (menü ve savaş temaları, gerilim modu, ayarlardan seviye).
 8.2: Müzik dövüş oyunu tarzına çevrildi: menüde 132 bpm synth/rock, savaşta 150 bpm distorsiyonlu gitar riffi, rock davul, lead melodi; can azalınca çift pedal ve crash.
+8.3: Müzik bağımlılık yapan hareketli "hype" tarzına çevrildi: 140 bpm EDM, sidechain pompası, yankılı akılda kalan hook (Am-F-C-G), drop → ara → yükseliş (trampet rulosu + riser) → drop döngüsü; menüde 122 bpm groove.

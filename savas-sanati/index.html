@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="8.2 (dövüş müziği)">
+<meta name="oyun-surum" content="8.3 (hype müzik)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2550,7 +2550,7 @@ if(new URLSearchParams(location.search).has('kt'))window.__kt={impact,resolve,se
 const MUS={timer:null,theme:null,want:'menu',bus:null,inp:null,step:0,next:0,bar:0,on:false};
 function acRaw(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){AC=null}return AC}
 const mf=m=>440*Math.pow(2,(m-69)/12);
-function musVol(){return Math.max(0,Math.min(1,(PREF.muzVol??55)/100))*.4}
+function musVol(){return Math.max(0,Math.min(1,(PREF.muzVol??55)/100))*.5}
 function musBuild(c){
   if(MUS.bus)return;
   const out=c.createGain();out.gain.value=0;
@@ -2568,7 +2568,12 @@ function musBuild(c){
   mid.type='peaking';mid.frequency.value=800;mid.gain.value=-5;go.gain.value=.16;
   gi.connect(sh).connect(hp).connect(mid).connect(cab).connect(go).connect(inp);
   out.connect(comp).connect(c.destination);comp.threshold.value=-14;comp.ratio.value=4;
-  MUS.bus=out;MUS.inp=inp;MUS.dry=dr;MUS.gtr=gi;
+  // sidechain pompası ve 3/16'lık yankı (hook için)
+  const pm=c.createGain();pm.connect(inp);
+  const dl=c.createGain(),de=c.createDelay(1),fb=c.createGain(),dlf=c.createBiquadFilter();
+  de.delayTime.value=60/140*.75;fb.gain.value=.32;dl.gain.value=.35;dlf.type='lowpass';dlf.frequency.value=3000;
+  dl.connect(de).connect(dlf).connect(fb).connect(de);dlf.connect(inp);
+  MUS.bus=out;MUS.inp=inp;MUS.dry=dr;MUS.gtr=gi;MUS.pump=pm;MUS.dly=dl;
 }
 // sesler: dövüş oyunu tarzı (davul seti, distorsiyonlu gitar, synth bas, arp, lead, brass vuruşu)
 function noiseBuf(c){if(!MUS.nb){const n=c.sampleRate*2|0,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;MUS.nb=b}return MUS.nb}
@@ -2637,50 +2642,99 @@ function vPad(c,t,notes,dur,v){
   f.connect(g).connect(MUS.inp);
   notes.forEach(m=>[-7,7].forEach(dt=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=mf(m);o.detune.value=dt;o.connect(f);o.start(t);o.stop(t+dur+.25)}));
 }
-// temalar: 16'lık adımlar; 8 ölçülük döngünün son 4 ölçüsünde lead melodi
-// savaş riffi: [adım, E'ye göre aralık, süre(adım), palm-mute]
-const RIFF={
-  A:[[0,0,3,0],[3,0,1,1],[4,0,1,1],[5,3,2,0],[7,0,1,1],[8,0,1,1],[9,0,1,1],[10,6,2,0],[12,5,2,0],[14,0,1,1],[15,0,1,1]],
-  B:[[0,0,3,0],[3,0,1,1],[4,0,1,1],[5,1,2,0],[7,0,1,1],[8,0,1,1],[9,0,1,1],[10,3,1,0],[11,5,1,0],[12,7,2,0],[14,8,1,0],[15,7,1,0]],
-  C:[[0,8,3,0],[3,8,1,1],[4,8,1,1],[5,8,1,1],[6,10,3,0],[9,10,1,1],[10,1,2,0],[12,0,4,0]]
-};
+// ---- bağımlılık yapan "hype" katmanı: sidechain pompası, yankılı hook, clap, riser ----
+function pump(c,t,spb){const g=MUS.pump.gain;g.cancelScheduledValues(t);g.setValueAtTime(.22,t);g.linearRampToValueAtTime(1,t+spb*3.2)}
+function vClap(c,t,v){for(const d of [0,.012,.024])vNoise(c,t+d,d===.024?.16:.03,'bandpass',1500,1.2,v,MUS.inp)}
+function vRiser(c,t,dur,v){
+  const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=noiseBuf(c);s.loop=true;
+  f.type='bandpass';f.Q.value=4;f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(9000,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+.05);
+  s.connect(f).connect(g).connect(MUS.inp);s.start(t);s.stop(t+dur+.1);
+}
+function vHook(c,t,m,d,v){
+  const f=c.createBiquadFilter(),g=c.createGain();f.type='lowpass';f.Q.value=3;
+  f.frequency.setValueAtTime(5200,t);f.frequency.exponentialRampToValueAtTime(1600,t+Math.max(.1,d));
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.setValueAtTime(v*.8,t+d*.6);g.gain.exponentialRampToValueAtTime(.0001,t+d+.12);
+  f.connect(g);g.connect(MUS.inp);g.connect(MUS.dly);
+  for(const [ty,iv,dt,a] of [['square',0,-12,.6],['sawtooth',0,12,.6],['square',12,0,.25]]){
+    const o=c.createOscillator(),og=c.createGain();o.type=ty;o.frequency.value=mf(m+iv);o.detune.value=dt;og.gain.value=a;o.connect(og).connect(f);o.start(t);o.stop(t+d+.15)}
+}
+function vChord(c,t,notes,d,v){ // pompalanan supersaw akor
+  const f=c.createBiquadFilter(),g=c.createGain();f.type='lowpass';f.frequency.value=2600;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v,t+d*.85);g.gain.linearRampToValueAtTime(0,t+d+.05);
+  f.connect(g).connect(MUS.pump);
+  notes.forEach(m=>[-14,0,14].forEach(dt=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=mf(m);o.detune.value=dt;o.connect(f);o.start(t);o.stop(t+d+.1)}));
+}
+function vBounce(c,t,m,d,v){ // sidechain'li zıplayan bas
+  const o=c.createOscillator(),o2=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();
+  o.type='sawtooth';o2.type='sine';o.frequency.value=mf(m);o2.frequency.value=mf(m-12);
+  f.type='lowpass';f.Q.value=8;f.frequency.setValueAtTime(2400,t);f.frequency.exponentialRampToValueAtTime(320,t+d*.9);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(f);o2.connect(f);f.connect(g).connect(MUS.dry);o.start(t);o2.start(t);o.stop(t+d+.03);o2.stop(t+d+.03);
+}
+// hook: vi-IV-I-V (Am F C G), 4 ölçülük akılda kalan motif [adım, nota, süre]
+const HOOK=[
+  [[0,76,2],[3,76,1],[4,74,2],[6,72,2],[8,76,3],[11,79,2],[14,76,2]],
+  [[0,77,2],[3,76,1],[4,74,2],[6,72,2],[8,74,4],[12,72,2],[14,69,2]],
+  [[0,76,2],[3,76,1],[4,74,2],[6,72,2],[8,76,3],[11,79,2],[14,81,2]],
+  [[0,79,3],[3,76,1],[4,74,2],[6,72,2],[8,74,5],[13,72,1],[14,71,2]]
+];
+const HOOK2=[ // menü hook'u: daha yumuşak, aynı akorlar
+  [[0,69,3],[3,72,3],[6,76,2],[8,74,3],[11,72,3],[14,71,2]],
+  [[0,72,3],[3,69,3],[6,65,2],[8,69,6],[14,72,2]],
+  [[0,67,3],[3,72,3],[6,76,2],[8,79,3],[11,76,3],[14,74,2]],
+  [[0,74,3],[3,71,3],[6,67,2],[8,71,8]]
+];
+const CH4=[[57,60,64],[53,57,60],[55,60,64],[55,59,62]],RT4=[45,41,48,43];
 const THEMES={
-  // menü: hızlı, sürükleyici "karakter seçimi" havası (A minör)
-  menu:{bpm:132,leadV:.045,chords:[[45,48,52],[41,45,48],[48,52,55],[43,47,50]],
-    mel:[[0,69,4],[4,72,4],[8,76,6],[14,74,2],[16,72,4],[20,71,4],[24,67,8],[32,69,4],[36,72,4],[40,77,6],[46,76,2],[48,74,4],[52,72,2],[54,71,2],[56,67,8]],
+  // menü: 122 bpm groove; 16 ölçülük döngü, 8 ölçüde bir hook
+  menu:{bpm:122,chords:CH4,
     play(c,s,t,spb,bar,ch,intense){
-      const r=ch[0];
-      if(s===0){vPad(c,t,ch.map(m=>m+12),spb*16,.014);vGtr(c,t,r-12,spb*14,.16,0)}
-      if(s===0&&bar%8===0)vCrash(c,t,.09);
-      if(s%4===0)vKick(c,t,.5);
-      if(s===4||s===12)vSnare(c,t,.2);
-      vHat(c,t,s%4===2?.07:.025,s===14);
-      if(s%2===0)vSBass(c,t,r-24+(s%4===2?12:0),spb*1.7,.13);
-      const arp=[0,1,2,1,2,3,2,1],k=arp[s%8],m=(k===3?ch[0]+12:ch[k])+24;vArp(c,t,m,.022);
+      const i=bar%4,sec=bar%16,r=RT4[i];
+      if(s%4===0){vKick(c,t,.42);pump(c,t,spb)}
+      if((s===4||s===12)&&sec>=4)vClap(c,t,.16);
+      if(s%4===2)vHat(c,t,.06,true);else if(sec>=8)vHat(c,t,.018);
+      if(s%4===2)vBounce(c,t,r-12,spb*1.6,.13);
+      if(s===0||s===6||s===10)vChord(c,t,CH4[i],spb*(s===0?3:2),.018);
+      if(sec>=8)for(const [p,m,d] of HOOK2[i])if(p===s)vHook(c,t,m,d*spb,.03);
+      if(sec<8&&s%2===0){const a=CH4[i],k=[0,1,2,1,2,1,0,2][(s/2)%8];vArp(c,t,a[k]+12,.016)}
+      if(sec===0&&s===0)vCrash(c,t,.07);
     }},
-  // savaş: 150 bpm, ağır gitar riffi, rock davul, E frigyen
-  battle:{bpm:150,leadV:.06,chords:[[40],[40],[40],[40]],
-    mel:[[0,64,2],[2,67,2],[4,71,4],[8,72,2],[10,71,2],[12,69,2],[14,67,2],[16,65,6],[22,64,2],[24,62,2],[26,64,6],[32,64,2],[34,67,2],[36,71,2],[38,74,2],[40,76,4],[44,77,2],[46,76,2],[48,74,2],[50,72,2],[52,71,4],[56,76,8]],
+  // savaş: 140 bpm EDM/hype; DROP (8 ölçü) → ARA (4) → YÜKSELİŞ (4) → tekrar DROP
+  battle:{bpm:140,chords:CH4,
     play(c,s,t,spb,bar,ch,intense){
-      const pat=RIFF[['A','B','A','C'][bar%4]];
-      for(const [p,iv,d,mu] of pat)if(p===s){vGtr(c,t,40+iv,d*spb,mu?.2:.24,mu);vSBass(c,t,28+iv,Math.max(1,d)*spb*.95,mu?.12:.16)}
-      if(s===0&&(bar%4===0||intense)){vCrash(c,t,.11);if(bar%8===0)vStab(c,t,[52,59,64],.05)}
-      const fill=bar%4===3&&s>=12;
-      if(fill){vSnare(c,t,.16+(s-12)*.04);if(s%2===0)vTom(c,t,s===12?50:45,.3)}
-      else{
-        if(s===4||s===12)vSnare(c,t,.28);
-        if(intense?true:[0,6,8,10].includes(s))vKick(c,t,intense&&![0,8].includes(s)?.32:.55);
+      const i=bar%4,sec=bar%16,r=RT4[i],drop=sec<8,brk=sec>=8&&sec<12,build=sec>=12;
+      if(drop||intense){
+        if(s%4===0){vKick(c,t,.55);pump(c,t,spb)}
+        if(s===4||s===12)vClap(c,t,.22);
+        if(s%4===2)vHat(c,t,.07,true);else vHat(c,t,intense?.04:.025);
+        if(s%4!==0)vBounce(c,t,r-12+(s%4===3?12:0),spb*.9,.14);
+        if(s===0||s===3||s===6||s===10)vChord(c,t,CH4[i].map(m=>m+12),spb*(s===10?4:2),.016);
+        for(const [p,m,d] of HOOK[i])if(p===s)vHook(c,t,m+(intense&&bar%8>=4?12:0),d*spb,.045);
+        if(sec===0&&s===0){vCrash(c,t,.12);vStab(c,t,[57,64,69],.05)}
+      }else if(brk){
+        if(s===0)vKick(c,t,.5);
+        if(s===0)vChord(c,t,CH4[i],spb*15,.012);
+        if(s%2===0){const a=CH4[i],k=[0,1,2,1,2,1,0,2][(s/2)%8];vArp(c,t,a[k]+24,.024)}
+        if(s%4===2)vHat(c,t,.03,false);
+        if(bar%2===1)for(const [p,m,d] of HOOK[i])if(p===s)vHook(c,t,m-12,d*spb,.025);
+      }else if(build){
+        const n=sec-12;
+        if(s===0)vChord(c,t,CH4[i].map(m=>m+12),spb*15,.01+n*.004);
+        if(s%4===0)vKick(c,t,.4);
+        const every=n<2?4:n<3?2:1;
+        if(s%every===0&&!(n===3&&s>=14))vSnare(c,t,.08+n*.04+s*.004);
+        if(n===0&&s===0)vRiser(c,t,spb*62,.12);
+        if(s%2===0)vArp(c,t,CH4[i][(s/2)%3]+24+(n>=2?12:0),.02);
       }
-      if(s%2===0)vHat(c,t,s%4===0?.06:.035,s===14&&!fill);
     }}
 };
 function musStep(c,t,spb){
   MUS.want=$('#game').classList.contains('on')?'battle':'menu';
   if(MUS.step%4===0&&MUS.want!==MUS.theme){MUS.theme=MUS.want;MUS.bar=0;MUS.step=0}
   const T=THEMES[MUS.theme],s=MUS.step%16,bar=MUS.bar,ch=T.chords[bar%T.chords.length];
-  const intense=MUS.theme==='battle'&&!!(S&&!S.over&&(S.hp.p<=30||S.hp.e<=30||($('#tmr')&&$('#tmr').classList.contains('warn'))));
+  const intense=MUS.theme==='battle'&&!!(S&&!S.over&&(S.hp.p<=30||S.hp.e<=30));
   T.play(c,s,t,spb,bar,ch,intense);
-  if(bar%8>=4){const pos=(bar%8-4)*16+s;for(const [p,m,d] of T.mel)if(p===pos)vLead(c,t,m,d*spb,T.leadV)}
   MUS.step++;if(MUS.step%16===0)MUS.bar++;
 }
 function musTick(){
