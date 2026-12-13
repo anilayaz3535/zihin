@@ -38,7 +38,7 @@ Aç: https://anilayaz3535.github.io/zihin/saldir-savun-tuzak/ (ayrıntılar: `sa
 
 ## Oyun: Savaş Sanatı (profesyonel)
 
-Saldır • Savun • Tuzak'ın profesyonel arena sürümü (7.7, zorunlu doğal karakter hareketi): tam boy savaşçılar, rün platformları, HUD can barları, hamle koreografisi; 3 tur. Yapay zekaya karşı ya da oda koduyla arkadaşınla.
+Saldır • Savun • Tuzak'ın mağazaya hazır sürümü (8.0): ligler (botlarla), hamle süresi, rakip analizi için hamle geçmişi, PERFECT, arkadaş maçı geçmişi; App Store / Google Play paketi `savas-sanati/magaza/`.
 
 Aç: https://anilayaz3535.github.io/zihin/savas-sanati/ (ayrıntılar: `savas-sanati/BENIOKU.md`)
 

@@ -1,4 +1,4 @@
-# Saldır • Savun • Tuzak
+# Savaş Sanatı: Saldır • Savun • Tuzak
 
 1v1, en fazla 3 turluk sıra tabanlı akıl ve strateji oyunu. Her tur Saldır, Savun ya da Tuzak seçilir; Özel Koz ve Hamle Yasaklama maçta birer kez kullanılır.
 
@@ -6,7 +6,9 @@ Aç: https://anilayaz3535.github.io/zihin/savas-sanati/
 
 Savaş arenasında tam boy savaşçı sprite’ları, rün platformları, HUD can barları ve hamle koreografisi bulunur.
 
-Oyun tek bir `index.html` dosyasıdır: görseller (base64) ve PeerJS kütüphanesi (MIT) dosyanın içine gömülüdür.
+Oyun tek bir `index.html` dosyasıdır: görseller (base64) ve PeerJS kütüphanesi (MIT) dosyanın içine gömülüdür. Yazı tipleri (Cinzel, Oswald, Onest; SIL Open Font License) `fonts/` klasöründe; `sw.js` oyunu çevrimdışı da açar.
+
+App Store / Google Play paketi ve mağaza metinleri: `magaza/MAGAZA.md`.
 
 ## Modlar
 - **Yapay zekaya karşı:** Kolay / Normal / Zor. Rakip her turun denge stratejisini hesaplar ve oyuncunun alışkanlıklarını (bu cihazda) öğrenir.
@@ -15,6 +17,16 @@ Oyun tek bir `index.html` dosyasıdır: görseller (base64) ve PeerJS kütüphan
   - Her iki cihaz aynı kural motorunu çalıştırır; ağdan yalnızca seçimler (yasak, hamle, koz) gider.
   - Bu modda yasaklar tur başındaki "yasak evresinde" iki oyuncu da karar verince birlikte açılır.
   - Bazı kurumsal/okul ağları ve nadiren mobil operatörler doğrudan bağlantıyı engelleyebilir; o durumda başka bir ağla (ör. Wi-Fi yerine mobil veri) denenmeli.
+
+- **Lig (botlarla):** Bronz, Gümüş, Altın, Platin, Elmas, Efsane. Her sezon 10 oyuncu (sen + 9 bot), her rakiple 1 maç. Galibiyet 3, beraberlik 1 puan, Perfect +1. İlk 3 yükselir, son 3 düşer. Bot gücü lige göre artar (yapay zeka zorluğu buna göre seçilir). Maçı yarıda bırakmak ya da uygulamayı kapatmak mağlubiyet sayılır.
+- **Maç geçmişi:** Arkadaş, lig ve yapay zeka maçları tur tur hamleleriyle kaydedilir (son 200 maç). Arkadaşlara karşı galibiyet/mağlubiyet özeti.
+
+## Profesyonel özellikler (8.0)
+- **Hamle süresi:** Lig 10 sn, arkadaş 15 sn; yapay zeka maçlarında Ayarlar'dan Kapalı / 15 / 10 / 5 sn. Süre dolarsa hamle rastgele seçilir; geçmişte saat simgesiyle görünür.
+- **Hamle geçmişi paneli:** Arenada iki tarafın önceki tur hamleleri, rakibin bu maçtaki dağılımı ve aynı rakibe karşı önceki maçlardaki en sık hamlesi.
+- **PERFECT:** Maçın bütün turlarını kazanınca ekranda PERFECT animasyonu, maç sonu kartında rozet.
+- **Ayarlar:** Oyuncu adı (lig tablosunda ve arkadaş maçında görünür), ses, titreşim, hamle süresi, gizlilik politikası, verileri sıfırlama.
+- **Uygulama kabuğu:** Android geri tuşu desteği, PNG simgeler, dikey yön, çevrimdışı önbellek.
 
 ## Kurallar
 - Saldır → Savun'u kırar: 25 · Savun → Tuzak'ı bozar: 20 · Tuzak → Saldır'ı yakalar: 40
@@ -34,3 +46,5 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 
 7.7: Sistem reduced-motion ayarı açık olsa bile savaşçıların nefes, ağırlık değiştirme ve savaş duruşu animasyonları aktif kalır.
 7.8: Karakter görselleri baş, gövde, saldırı uzvu/pençe, çene ve kabuk katmanlarına ayrılarak doğal bekleme ve saldırı koreografisine bağlandı; imza saldırıları eklem hareketleriyle senkronlandı.
+
+8.0: Lig (botlarla), hamle süresi, maç içi hamle geçmişi paneli, PERFECT, maç geçmişi, ayarlar, gizlilik politikası, çevrimdışı çalışma ve App Store / Google Play paketi (`magaza/`).
