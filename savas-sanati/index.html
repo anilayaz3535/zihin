@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="8.7.1 (takip saldırısı)">
+<meta name="oyun-surum" content="8.7.2 (takip saldırısı)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1004,7 +1004,8 @@ const IMG={
   gtF:'img/gtF.webp'
 };
 // resimleri açılışta önceden yükle: maç başlarken karakterler gecikmesin
-const IMG_PRE=Object.values(IMG).map(u=>{const i=new Image();i.src=u;return i});
+// önce dövüşçü görselleri yüklenir (yavaş bağlantıda maç başında karakterler gecikmesin), sonra arka plan
+const IMG_PRE=['kpF','dkF','gtF','kp','dk','gt','arena'].map(k=>{const i=new Image();try{i.fetchPriority='high'}catch(_){}i.src=IMG[k];return i});
 </script>
 <script>
 {
