@@ -34,6 +34,7 @@ App Store / Google Play paketi ve mağaza metinleri: `magaza/MAGAZA.md`.
 - Saldır/Saldır: ikisine 20 · Savun/Savun ve Tuzak/Tuzak: 0
 - Kızıl Pençe: kırılan savunmaya +10 (35) · Demir Kabuk: tuzak bozunca +15 can · Gölge Tilki: başarılı tuzak rakibin sonraki tur Saldır'ını kilitler
 - Özel Koz: kazanılan tura +15
+- Takip saldırısı: turu kazanan saldırır, kaybeden savunur; ikisi de 3 sn içinde Zıpla ya da Eğil seçer. Aynı hareket: saldıran 10 hasar verir. Farklı hareket: savunan kaçar, kimse hasar almaz. Saldıran hiç hasar almaz.
 
 Not: Tuzak hasarı ilk pakette 50 (2x) idi; Tuzak baskın kaldığı için 40'a indirildi.
 
@@ -57,3 +58,4 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 8.5: Yeni arka plan müziği "Serbest Düşüş": kullanıcının örnek şarkısının tempo/ton/doku analizine göre özgün beste — 118 bpm glitch-hop savaş teması (Fa minör, wobble bas, kayan lead, piyano arası, düşüş efekti), 100 bpm melodik menü.
 8.5.1: Maç başında karakterlerin üst üste görünüp kayması düzeltildi (yerleşip resimleri hazır olunca yerinde belirirler; resimler açılışta önceden yüklenir). Wobble bas distorsiyondan çıkarıldı, sentez bas yumuşatıldı, alt bas azaltıldı (cızırtı giderildi).
 8.6: Maç 5 tura çıktı (simülasyonla seçildi: beceri farkı 41→51 puan, nakavtla biten maç %9→%45). Eşitlik bozucu: canlar eşitse çok tur kazanan, o da eşitse son turu kazanan galip (beraberlik %3→%0,3). Yapay zekanın Yasakla/Koz zamanlaması 5 tura uyarlandı. Hamle tablosu 5 sütuna sığdırıldı, tur göstergeleri küçültüldü. Küçük ekranlarda (iPhone SE) tur sonu panelinin "sonraki tur" butonunu ekran dışına itmesi düzeltildi. Maç biterken çıkan yanlış "Dayan!" uyarısı kaldırıldı.
+8.7: Takip saldırısı eklendi (her karakter için aynı, 10 hasar). Yapay zeka oyuncunun zıpla/eğil alışkanlığını öğrenir. Hamle tablosunda takip hareketleri küçük ok olarak görünür. Online modda da çalışır.

@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="8.6 (5 tur)">
+<meta name="oyun-surum" content="8.7 (takip saldırısı)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -577,6 +577,23 @@ img{display:block;max-width:100%}
 #game .banner.on{transform:translate(-50%,0)}
 #game .sheet{width:min(640px,100%);margin:0 auto;padding:14px;border-radius:14px;background:rgba(14,19,26,.92);border:2px solid #7a5a2e;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #game .sheet>.btn{position:sticky;bottom:0;z-index:1}
+/* takip saldırısı */
+.banmoves.tk2{grid-template-columns:1fr 1fr}
+.tkbar{height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.tkbar i{display:block;height:100%;background:var(--gold);animation:tkbar linear forwards}
+@keyframes tkbar{from{width:100%}to{width:0}}
+#game .fighter .port.fig.tkJ{animation:tkJump .75s cubic-bezier(.3,.7,.4,1)}
+#game .fighter .port.fig.tkD{animation:tkDuck .75s ease-out}
+#game .fighter.p .port.fig{--dx:1}#game .fighter.e .port.fig{--dx:-1}
+#game .fighter .port.fig.tkH{animation:tkAir .75s ease-in-out}
+#game .fighter .port.fig.tkL{animation:tkLow .75s ease-in-out}
+@keyframes tkJump{0%{transform:translateY(0)}35%{transform:translateY(-34%)}60%{transform:translateY(-30%)}100%{transform:translateY(0)}}
+@keyframes tkDuck{0%{transform:scaleY(1)}25%{transform:scaleY(.6) scaleX(1.08)}70%{transform:scaleY(.6) scaleX(1.08)}100%{transform:scaleY(1)}}
+@keyframes tkAir{0%{transform:translate(0,0)}30%{transform:translate(calc(var(--dx)*30%),-40%)}55%{transform:translate(calc(var(--dx)*110%),-8%)}100%{transform:translate(0,0)}}
+@keyframes tkLow{0%{transform:translate(0,0)}40%{transform:translate(calc(var(--dx)*110%),6%) scaleY(.82)}60%{transform:translate(calc(var(--dx)*110%),6%) scaleY(.82)}100%{transform:translate(0,0)}}
+.mlog .s .t{position:absolute;left:-5px;bottom:-5px;width:13px;height:13px;border-radius:50%;background:#0b0f15;border:1px solid rgba(255,255,255,.18);display:grid;place-items:center;color:#9aa5b4}
+.mlog .s .t svg{width:9px;height:9px}.mlog .s .t.h{color:#ff4d5e;border-color:#ff4d5e}
+.mlog .tr svg{width:10px;height:10px;vertical-align:-1px}
 .float{font:700 clamp(36px,8vw,72px)/1 var(--fh);color:var(--fc);-webkit-text-stroke:2px rgba(20,0,0,.75);text-shadow:0 0 18px var(--fc),0 4px 0 rgba(0,0,0,.6);transform:translate(-50%,0) rotate(-6deg)}
 .float small{display:block;font:700 clamp(12px,2.4vw,22px)/1 var(--fh);letter-spacing:.04em;-webkit-text-stroke:0;text-align:center;margin-top:2px}
 .shield{border:2px solid rgba(255,226,140,.95);background:radial-gradient(circle,rgba(255,211,107,0) 44%,rgba(255,200,90,.22) 66%,rgba(255,232,160,.5));box-shadow:0 0 30px #ffc24a,inset 0 0 34px rgba(255,196,74,.6)}
@@ -908,6 +925,8 @@ img{display:block;max-width:100%}
     <button class="ib x" data-act="close" aria-label="Kapat"></button>
     <h2>Nasıl oynanır</h2>
     <p style="text-align:center;margin:0">Maç 1v1 ve en fazla 5 tur. İkiniz de 100 canla başlarsınız. Her tur aynı anda bir hamle seçersiniz. Canı 0'a inen anında kaybeder; 5. turun sonunda canı yüksek olan kazanır. Canlar eşitse daha çok tur kazanan, o da eşitse son turu kazanan galip sayılır.</p>
+    <h4>Takip saldırısı</h4>
+    <p style="margin:0">Önce her tur Saldır, Savun ya da Tuzak seçilir. Turu kazanan ardından takip saldırısı yapar, kaybeden savunur. İkisi de 3 saniye içinde <b>Zıpla</b> ya da <b>Eğil</b> seçer. Aynı hareketi seçerlerse saldıran isabet ettirir ve 10 hasar verir; farklı seçerlerse savunan kaçar, kimse hasar almaz. Saldıran hiçbir zaman hasar almaz.</p>
     <svg class="cyc" id="cyc" viewBox="0 0 340 250" aria-label="Saldır Savun'u, Savun Tuzak'ı, Tuzak Saldır'ı yener"></svg>
     <h4>Hasar tablosu</h4>
     <div class="dt" id="dt"></div>
@@ -1027,6 +1046,8 @@ const IC={
   hit:'<path d="m12 2 2.4 6.2L21 9l-5 4.4L17.7 21 12 17.7 6.5 21 8 13.4 3 9l6.6-.8z"/>',
   eq:'<path d="M5 9h14"/><path d="M5 15h14"/>',
   chat:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.7L3 21l2-5.5A8.5 8.5 0 1 1 21 11.5z"/>',
+  up:'<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
+  down:'<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
   chain:'<path d="M10 13a5 5 0 0 0 7.7.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.7-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'
 };
 const ic=(n,extra='')=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${IC[n]}</svg>`;
@@ -1036,8 +1057,9 @@ const store={
   get(k,d){try{const v=localStorage.getItem('sst-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
   set(k,v){try{localStorage.setItem('sst-'+k,JSON.stringify(v))}catch(e){}}
 };
-const blankMem=()=>({freq:{A:0,D:0,T:0},ai:{A:0,D:0,T:0},trans:{A:{A:0,D:0,T:0},D:{A:0,D:0,T:0},T:{A:0,D:0,T:0}}});
+const blankMem=()=>({freq:{A:0,D:0,T:0},ai:{A:0,D:0,T:0},trans:{A:{A:0,D:0,T:0},D:{A:0,D:0,T:0},T:{A:0,D:0,T:0}},tk:{atk:{H:0,L:0},def:{J:0,D:0}}});
 let MEM=store.get('hafiza',null)||blankMem();
+if(!MEM.tk)MEM.tk={atk:{H:0,L:0},def:{J:0,D:0}};
 if(!MEM.ai)MEM.ai={A:0,D:0,T:0};
 let STATS=store.get('skor',{w:0,l:0,d:0,seri:0,enIyi:0});
 const PREF=Object.assign({ses:true,pc:'kp',ec:'rnd',diff:'normal',sure:10,tit:true,ad:'',muzik:true,muzVol:55},store.get('ayar',{}));
@@ -1239,6 +1261,53 @@ function aiPick(){
     }
   }
   return {m,k};
+}
+/* ================= takip saldırısı ================= */
+// Turu kazanan zıplayarak (H) ya da eğilerek (L) vurur; kaybeden zıplar (J) ya da eğilir (D).
+// Aynı hareket = isabet. İsabet: kaybedene TK_DMG hasar; kaçış: kimse hasar almaz.
+const TK_DMG=10,TK_SEC=3,TK={res:null,t:null};
+const tkHit=(a,d)=>(a==='H'&&d==='J')||(a==='L'&&d==='D');
+// yapay zeka: oyuncunun takip alışkanlığını öğrenir; veri azsa ve zorluk düşükse yazı-turaya yakın oynar
+function aiTakip(role){
+  const D=DIFF[S.diff],m=MEM.tk;
+  const lean=(a,b)=>{const n=a+b,bias=n?(a+1)/(n+2)-.5:0,conf=Math.min(1,n/6)*D.read*2;return .5+Math.max(-.42,Math.min(.42,bias*conf*2.2))};
+  if(role==='atk')return Math.random()<lean(m.def.J,m.def.D)?'H':'L'; // oyuncu çok zıplıyorsa zıplayarak vur
+  return Math.random()<lean(m.atk.H,m.atk.L)?'D':'J';                  // oyuncu çok zıplayarak vuruyorsa eğil
+}
+async function takipPhase(w){
+  const me=w==='p'?'atk':'def';
+  S.mode='takip';
+  const opts=me==='atk'?[['H','Zıpla','up','Zıplayarak vur'],['L','Eğil','down','Eğilerek vur']]:[['J','Zıpla','up','Zıplayarak kaç'],['D','Eğil','down','Eğilerek kaç']];
+  setCap(`<b>TAKİP!</b> ${me==='atk'?'Turu aldın, saldırıyorsun: zıpla ya da eğil. Rakiple aynı hareketi yaparsan vurursun.':'Rakip saldırıyor: zıpla ya da eğil. Rakipten farklı hareket yaparsan kaçarsın.'}`);
+  $('#dock').innerHTML=`<div class="sheet"><div class="tkbar"><i style="animation-duration:${TK_SEC}s"></i></div>
+    <div class="banmoves tk2">${opts.map(([k,ad,icn,h])=>`<button class="mv" data-tk="${k}" style="--mc:${icn==='up'?'#6fc3ff':'#f3b649'}"><span class="ic">${ic(icn)}</span><b>${ad}</b><small>${h}</small></button>`).join('')}</div></div>`;
+  SFX.tick();buzz(20);
+  const mine=await new Promise(res=>{TK.res=res;TK.t=setTimeout(()=>{TK.res=null;res(opts[Math.random()<.5?0:1][0])},TK_SEC*1000)});
+  clearTimeout(TK.t);TK.res=null;
+  document.querySelectorAll('[data-tk]').forEach(b=>{b.disabled=b.dataset.tk!==mine});
+  let opp;
+  if(NET.on){
+    const g=NET.g,r=S.round;netSend({t:'tk',g,r,c:mine});
+    opp=await Promise.race([netWait('tk',r).then(o=>o&&o.c),sleep(TK_SEC*1000+6000).then(()=>null)]);
+    if(!NET.on||g!==NET.g)return false;
+    const ok=me==='atk'?['J','D']:['H','L'];if(!ok.includes(opp))opp=ok[Math.random()<.5?0:1];
+  }else opp=aiTakip(me==='atk'?'def':'atk');
+  const atk=me==='atk'?mine:opp,def=me==='atk'?opp:mine,hit=tkHit(atk,def);
+  if(!NET.on){if(me==='atk')MEM.tk.atk[mine]++;else MEM.tk.def[mine]++;store.set('hafiza',MEM)}
+  await tkAnim(w,atk,def,hit);
+  return {atk,def,hit,dmg:hit?TK_DMG:0};
+}
+async function tkAnim(w,atk,def,hit){
+  const l=w==='p'?'e':'p',A=$(w==='p'?'#fP':'#fE'),Dn=$(l==='p'?'#fP':'#fE');
+  const pa=A.querySelector('.port'),pd=Dn.querySelector('.port'),cl=['tkH','tkL','tkJ','tkD'];
+  [pa,pd].forEach(x=>x.classList.remove(...cl));void pa.offsetWidth;
+  pd.classList.add(def==='J'?'tkJ':'tkD');pa.classList.add(atk==='H'?'tkH':'tkL');
+  SFX.whiff();
+  await sleep(400);
+  if(hit){SFX.hit();buzz(35);hitFx(l,TK_DMG,false);tag(l,atk==='H'?'Zıplayarak isabet!':'Eğilerek isabet!','#ff4d5e')}
+  else{SFX.whiff();floatTxt(Dn,'KAÇTI!','#8fd18a',def==='J'?'Zıpladı':'Eğildi')}
+  await sleep(500);
+  [pa,pd].forEach(x=>x.classList.remove(...cl));
 }
 function learn(pm,em){
   MEM.freq[pm]++;
@@ -1542,7 +1611,15 @@ async function play(){
   if(realHeal.p){await sleep(250);healFx('p',realHeal.p)}
   if(realHeal.e){await sleep(250);healFx('e',realHeal.e)}
   if(!NET.on)learn(pm,em);
-  S.hist.push({p:pm,e:em,pk,ek,win:r.win,r,banP:usedBan,banE:S.aiBan,to:timedOut});
+  // takip saldırısı: turu kazanan vurur, kaybeden zıplar ya da eğilir
+  let tk=null;
+  if(r.win!=='tie'&&S.hp.p>0&&S.hp.e>0){
+    tk=await takipPhase(r.win);
+    if(tk===false)return;
+    if(tk.hit){const l=r.win==='p'?'e':'p';S.hp[l]=clampHP(S.hp[l]-tk.dmg);renderFighter(l,true)}
+    S.mode='busy';
+  }
+  S.hist.push({p:pm,e:em,pk,ek,win:r.win,r,banP:usedBan,banE:S.aiBan,to:timedOut,tk});
   if(r.lockP&&S.round<ROUNDS)S.lockNext.p=true;
   if(r.lockE&&S.round<ROUNDS)S.lockNext.e=true;
   S.over=S.hp.p<=0||S.hp.e<=0||S.round>=ROUNDS;
@@ -1926,6 +2003,10 @@ function showRoundResult(r,pm,em,pk,ek,before,heal){
     if(r.bonus==='dk'){const h=heal[w];L.push([cls,'heart',h?`Demir Kabuk ${w==='p'?'canını':'canını'} +${h} yeniledi.`:`Demir Kabuk'un canı zaten tam.`])}
     if(r.bonus==='gt'&&S.round<ROUNDS)L.push([cls,'chain',w==='p'?'Gölge Tilki: rakibin Saldır hamlesi sonraki tur kilitli.':'Gölge Tilki: Saldır hamlen sonraki tur kilitli.']);
     if(r.koz)L.push(['kz','bolt',`${name(r.koz)==='Sen'?'Özel Koz\'un':'Rakibin Özel Koz\'u'} isabet etti: +15 hasar.`]);
+    const tk=(S.hist[S.hist.length-1]||{}).tk;
+    if(tk){const an=tk.atk==='H'?'Zıplayarak':'Eğilerek',dt=w==='p'?`Rakip ${tk.def==='J'?'zıpladı':'eğildi'}`:(tk.def==='J'?'Zıpladın':'Eğildin');
+      if(tk.hit)L.push([cls,'hit',`Takip: ${an.toLowerCase()} vuruş isabet etti, ${w==='p'?'rakibe':'sana'} <b>${tk.dmg}</b> hasar.`]);
+      else L.push(['neu',tk.def==='J'?'up':'down',`Takip: ${dt}, ${an.toLowerCase()} vuruş boşa gitti.`]);}
   }
   if(r.kozBos.p)L.push(['neu','bolt','Özel Koz\'un boşa gitti.']);
   if(r.kozBos.e)L.push(['neu','bolt','Rakibin Özel Koz\'u boşa gitti.']);
@@ -2094,7 +2175,7 @@ function onNet(o){
   if(o.t==='welcome'&&NET.role==='guest'&&!NET.started){if(!CH[o.ch])return;NET.oppChar=o.ch;NET.oppName=cleanName(o.ad)||'Arkadaş';clearTimeout(NET.joinTimer);netStart();return}
   if(o.t==='bye'){netLost(true);return}
   if(o.t==='rematch'){NET.rematch.opp=true;netRematchCheck();return}
-  if(o.t!=='ban'&&o.t!=='move')return;
+  if(o.t!=='ban'&&o.t!=='move'&&o.t!=='tk')return;
   const key=o.t+':'+o.g+':'+o.r;
   if(NET.waiters[key]){const f=NET.waiters[key];delete NET.waiters[key];f(o)}else NET.inbox[key]=o;
 }
@@ -2210,6 +2291,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.hf){HFILTER=t.dataset.hf;SFX.tap();renderHistory();return}
   if(t.dataset.sure!=null){PREF.sure=+t.dataset.sure;savePref();SFX.tap();renderSettings();return}
   if(t.dataset.mb&&S&&S.mode==='pick'&&!S.busy){if(S.bans.p.has(t.dataset.mb))return;S.sel=t.dataset.mb;SFX.sel();play();return}
+  if(t.dataset.tk&&TK.res){const f=TK.res;TK.res=null;SFX.sel();f(t.dataset.tk);return}
   if(t.dataset.netban){netBanChoose(t.dataset.netban==='none'?null:t.dataset.netban);return}
   if(t.dataset.banmv&&S&&S.mode==='ban'){
     const m=t.dataset.banmv;S.myBan=m;S.bans.e.add(m);S.src.e[m]='ban';S.mode='pick';SFX.ban();renderDock();return}
@@ -2348,7 +2430,8 @@ function renderLog(){
   const slot=(h,side,i)=>{
     if(!h)return `<span class="s${i===cur?' now q':''}">${i===cur?'?':''}</span>`;
     const m=h[side],k=side==='p'?h.pk:h.ek,won=h.win===side;
-    return `<span class="s m${won?' w':''}" style="--mc:${MV[m].c}" title="${i+1}. tur: ${MV[m].ad}">${ic(MV[m].ic)}${k?`<span class="k">${ic('bolt')}</span>`:''}</span>`;
+    const tk=h.tk,tc=tk?(won?tk.atk:tk.def):null,tm=tc?`<span class="t${tk.hit?' h':''}" title="Takip: ${{H:'Zıplayarak vur',L:'Eğilerek vur',J:'Zıpla',D:'Eğil'}[tc]}">${ic(tc==='H'||tc==='J'?'up':'down')}</span>`:'';
+    return `<span class="s m${won?' w':''}" style="--mc:${MV[m].c}" title="${i+1}. tur: ${MV[m].ad}">${ic(MV[m].ic)}${k?`<span class="k">${ic('bolt')}</span>`:''}${tm}</span>`;
   };
   let h=`<span></span>`+Array.from({length:n},(_,i)=>`<span class="h">T${i+1}</span>`).join('');
   h+=`<span class="l p">SEN</span>`+Array.from({length:n},(_,i)=>slot(S.hist[i],'p',i)).join('');
@@ -2357,6 +2440,8 @@ function renderLog(){
   const tr=oppTrend();
   let line='';
   if(S.hist.length){const top=MS.reduce((a,b)=>c[b]>c[a]?b:a);line=`Rakip bu maç: ${MS.map(m=>`${MV[m].ad} ${c[m]}`).join(' · ')}`;if(c[top]>=2)line+=` · <b>${MV[top].ad}'a yatkın</b>`}
+  const ot=S.hist.filter(x=>x.tk).map(x=>x.win==='e'?x.tk.atk:x.tk.def);
+  if(ot.length){const u=ot.filter(c=>c==='H'||c==='J').length;line+=(line?'<br>':'')+`<span class="pt">Rakip takipte:</span> ${ic('up')}<b>${u}</b> · ${ic('down')}<b>${ot.length-u}</b>`}
   if(tr){const t=MS.reduce((a,b)=>tr.c[b]>tr.c[a]?b:a);line+=(line?'<br>':'')+`<span class="pt">Önceki maçlar:</span> <b>${MV[t].ad} %${Math.round(tr.c[t]/tr.n*100)}</b> <span class="pt">(${tr.n} hamle)</span>`}
   if(line)h+=`<div class="tr">${line}</div>`;
   el.style.setProperty('--n',n);el.innerHTML=h;placeLog();
