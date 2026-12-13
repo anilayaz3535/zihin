@@ -29,4 +29,8 @@ Yerel test için kendi PeerJS sunucusu `?peer=127.0.0.1:9000` parametresiyle ver
 Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">` değerini değiştir; açık olan eski kopyalar menüdeyken kendini yeniler.
 
 
-7.6: Başarılı her saldırıda görünür pençe, ısırık ve kabuk darbesi efektleri zorunlu hale getirildi.
+7.7: Başarılı her saldırıda görünür pençe, ısırık ve kabuk darbesi efektleri zorunlu hale getirildi.
+
+
+7.7: Sistem reduced-motion ayarı açık olsa bile savaşçıların nefes, ağırlık değiştirme ve savaş duruşu animasyonları aktif kalır.
+7.8: Karakter görselleri baş, gövde, saldırı uzvu/pençe, çene ve kabuk katmanlarına ayrılarak doğal bekleme ve saldırı koreografisine bağlandı; imza saldırıları eklem hareketleriyle senkronlandı.

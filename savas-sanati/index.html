@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="7.6 (görünür imza darbeleri)">
+<meta name="oyun-surum" content="7.7 (zorunlu doğal karakter hareketi)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -355,12 +355,67 @@ img{display:block;max-width:100%}
 @keyframes shl{30%{box-shadow:0 0 0 3px #ffe08a,0 0 40px #ffc24a,0 0 80px rgba(255,194,74,.6)}}
 
 /* serbest duran savaşçı figürleri (kart yerine) */
-.fighter .port.fig{width:calc(var(--w)*1.38);height:calc(var(--w)*1.42);aspect-ratio:auto;border:0;border-radius:0;background:none;box-shadow:none;transform-origin:50% 100%;--face:1}
+.fighter .port.fig{width:calc(var(--w)*1.38);height:calc(var(--w)*1.42);aspect-ratio:auto;border:0;border-radius:0;background:none;box-shadow:none;transform-origin:50% 100%;--face:1;animation:idleHero 2.25s ease-in-out infinite}
+.fighter.p .port.fig{--face:1}.fighter.e .port.fig{--face:-1}
 .fighter .port.fig::before{content:"";position:absolute;left:50%;bottom:-3%;width:78%;height:14%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);z-index:-1}
 .fighter .port.fig img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;border-radius:0;transform-origin:50% 100%;transform:scaleX(var(--face));
   filter:drop-shadow(0 0 1.5px rgba(0,0,0,.7)) drop-shadow(0 12px 14px rgba(0,0,0,.55)) drop-shadow(0 0 16px color-mix(in srgb,var(--side) 40%,transparent));
   animation:brth 3.2s ease-in-out infinite;will-change:transform,filter}
+.fighter .port.fig .art-layer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;pointer-events:none;transform-origin:50% 100%;opacity:.98;filter:drop-shadow(0 0 1px rgba(0,0,0,.7));will-change:transform}
+.fighter .port.fig .art-layer.head{clip-path:inset(0 17% 58% 17%);transform:scaleX(var(--face));transform-origin:50% 40%;animation:partHead 3.2s ease-in-out infinite}
+.fighter .port.fig .art-layer.body{clip-path:inset(22% 19% 25% 19%);transform:scaleX(var(--face));animation:partBody 3.2s ease-in-out infinite}
+.fighter .port.fig .art-layer.arm{clip-path:inset(18% 0 35% 48%);transform:scaleX(var(--face));transform-origin:63% 40%;animation:partArm 3.2s ease-in-out infinite}
+.fighter .port.fig .art-layer.arm2{clip-path:inset(18% 48% 35% 0);transform:scaleX(var(--face));transform-origin:37% 40%;animation:partArm2 3.2s ease-in-out infinite}
+.fighter .port.fig .art-layer.claw{clip-path:inset(42% 0 35% 55%);transform:scaleX(var(--face));transform-origin:72% 52%;animation:partClaw 3.2s ease-in-out infinite}
+.fighter .port.fig .art-layer.jaw{clip-path:inset(22% 23% 57% 23%);transform:scaleX(var(--face));transform-origin:50% 44%;animation:partJaw 3.2s ease-in-out infinite}
+.fighter .port.fig .art-layer.shell{clip-path:inset(17% 9% 31% 9%);transform:scaleX(var(--face));transform-origin:50% 48%;animation:partShell 3.2s ease-in-out infinite}
+.fighter .port.fig .art-layer.leg{clip-path:inset(58% 43% 3% 13%);transform:scaleX(var(--face));transform-origin:37% 74%;animation:partLeg 3.2s ease-in-out infinite}
+.fighter .port.fig .art-layer.foot{clip-path:inset(80% 0 0 38%);transform:scaleX(var(--face));transform-origin:65% 91%;animation:partFoot 3.2s ease-in-out infinite}
+.fighter .port.fig img.art-layer{animation-duration:3.2s;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
+.fighter .port.fig .art-layer{display:none}.fighter .port.fig[data-ch=kp] .art-layer.body,.fighter .port.fig[data-ch=kp] .art-layer.arm,.fighter .port.fig[data-ch=kp] .art-layer.claw,.fighter .port.fig[data-ch=kp] .art-layer.head{display:block}
+.fighter .port.fig[data-ch=gt] .art-layer.body,.fighter .port.fig[data-ch=gt] .art-layer.head,.fighter .port.fig[data-ch=gt] .art-layer.jaw{display:block}
+.fighter .port.fig[data-ch=dk] .art-layer.body,.fighter .port.fig[data-ch=dk] .art-layer.head,.fighter .port.fig[data-ch=dk] .art-layer.shell{display:block}
+.fighter .port.fig .art-layer.arm2,.fighter .port.fig .art-layer.leg,.fighter .port.fig .art-layer.foot{display:block}
+.fighter.art-act .art-layer.head{animation:actHead .48s cubic-bezier(.2,.8,.2,1) both}.fighter.art-act .art-layer.body{animation:actBody .48s cubic-bezier(.2,.8,.2,1) both}
+.fighter.art-act .art-layer.arm2{animation:actArm2 .48s cubic-bezier(.2,.8,.2,1) both}.fighter.art-act .art-layer.leg{animation:actLeg .48s cubic-bezier(.2,.8,.2,1) both}.fighter.art-act .art-layer.foot{animation:actFoot .48s cubic-bezier(.2,.8,.2,1) both}
+.fighter.art-act.art-kp .art-layer.arm{animation:actClawArm .48s cubic-bezier(.15,.9,.2,1) both}.fighter.art-act.art-kp .art-layer.claw{animation:actClaw .48s cubic-bezier(.15,.9,.2,1) both}
+.fighter.art-act.art-gt .art-layer.head,.fighter.art-act.art-gt .art-layer.jaw{animation:actBite .48s cubic-bezier(.15,.9,.2,1) both}
+.fighter.art-act.art-dk .art-layer.head{animation:actHide .48s ease-in both}.fighter.art-act.art-dk .art-layer.shell{animation:actShell .62s cubic-bezier(.15,.85,.2,1) both}
+@keyframes partHead{0%,100%{transform:translateY(0) rotate(0) scaleX(var(--face))}50%{transform:translateY(-1.4%) rotate(-.6deg) scaleX(var(--face))}}
+@keyframes partBody{0%,100%{transform:translateY(0) scaleX(var(--face)) scaleY(1)}50%{transform:translateY(-.5%) scaleX(var(--face)) scaleY(1.018)}}
+@keyframes partArm{0%,100%{transform:rotate(0) scaleX(var(--face))}50%{transform:rotate(-2deg) scaleX(var(--face))}}
+@keyframes partArm2{0%,100%{transform:rotate(0) scaleX(var(--face))}50%{transform:rotate(2deg) translateY(-.4%) scaleX(var(--face))}}
+@keyframes partClaw{0%,100%{transform:rotate(0) scaleX(var(--face))}50%{transform:rotate(3deg) translateY(-.5%) scaleX(var(--face))}}
+@keyframes partJaw{0%,100%{transform:rotate(0) scaleX(var(--face))}50%{transform:rotate(-1deg) translateY(-.6%) scaleX(var(--face))}}
+@keyframes partShell{0%,100%{transform:rotate(0) scaleX(var(--face))}50%{transform:rotate(-1deg) scaleX(var(--face))}}
+@keyframes partLeg{0%,100%{transform:rotate(0) translateY(0) scaleX(var(--face))}35%{transform:rotate(-1.5deg) translateY(-.5%) scaleX(var(--face))}70%{transform:rotate(1deg) translateY(.6%) scaleX(var(--face))}}
+@keyframes partFoot{0%,100%{transform:rotate(0) translateY(0) scaleX(var(--face))}50%{transform:rotate(1.6deg) translateY(-.7%) scaleX(var(--face))}}
+@keyframes actHead{0%{transform:translateY(0) rotate(0) scaleX(var(--face))}45%{transform:translateY(-5%) rotate(-5deg) scaleX(var(--face))}100%{transform:translateY(1%) rotate(2deg) scaleX(var(--face))}}
+@keyframes actBody{0%{transform:translateY(0) scaleX(var(--face))}45%{transform:translateY(-8%) scaleX(var(--face)) scaleY(.94)}100%{transform:translateY(2%) scaleX(var(--face)) scaleY(1.04)}}
+@keyframes actArm2{0%{transform:rotate(0) scaleX(var(--face))}40%{transform:rotate(14deg) translateY(-4%) scaleX(var(--face))}100%{transform:rotate(-5deg) scaleX(var(--face))}}
+@keyframes actLeg{0%{transform:rotate(0) scaleX(var(--face))}42%{transform:rotate(-8deg) translateY(-4%) scaleX(var(--face))}78%{transform:rotate(5deg) translateY(2%) scaleX(var(--face))}100%{transform:rotate(0) scaleX(var(--face))}}
+@keyframes actFoot{0%{transform:rotate(0) scaleX(var(--face))}48%{transform:rotate(9deg) translateY(-2%) scaleX(var(--face))}100%{transform:rotate(-2deg) scaleX(var(--face))}}
+@keyframes actClawArm{0%{transform:rotate(0) translateX(0) scaleX(var(--face))}35%{transform:rotate(-18deg) translateX(-4%) scaleX(var(--face))}72%{transform:rotate(28deg) translateX(8%) scaleX(var(--face))}100%{transform:rotate(8deg) translateX(2%) scaleX(var(--face))}}
+@keyframes actClaw{0%{transform:rotate(0) scaleX(var(--face))}48%{transform:rotate(25deg) translate(7%,-3%) scaleX(var(--face))}100%{transform:rotate(-4deg) scaleX(var(--face))}}
+@keyframes actBite{0%{transform:translateY(0) rotate(0) scaleX(var(--face))}38%{transform:translate(5%,-4%) rotate(-9deg) scaleX(var(--face))}62%{transform:translate(13%,2%) rotate(10deg) scaleX(var(--face))}100%{transform:translate(2%,0) rotate(2deg) scaleX(var(--face))}}
+@keyframes actHide{0%{transform:translateY(0) rotate(0) scaleX(var(--face));opacity:1}55%{transform:translateY(8%) rotate(-5deg) scaleX(var(--face));opacity:.18}100%{transform:translateY(2%) scaleX(var(--face));opacity:1}}
+@keyframes actShell{0%{transform:translateX(0) rotate(0) scaleX(var(--face))}35%{transform:translateY(-7%) rotate(-12deg) scaleX(var(--face))}70%{transform:translateX(13%) translateY(-2%) rotate(170deg) scaleX(var(--face))}100%{transform:translateX(4%) rotate(360deg) scaleX(var(--face))}}
+/* Katmanlar beklemede gizli kalır; yalnızca saldırı koreografisinde görünür.
+   Böylece aynı kaynak görsel üst üste binip silueti bozmaz. */
+.fighter .port.fig .art-layer{display:none!important}
+.fighter.art-act .port.fig .art-layer.body,.fighter.art-act .port.fig .art-layer.head,
+.fighter.art-act .port.fig .art-layer.arm,.fighter.art-act .port.fig .art-layer.arm2,
+.fighter.art-act .port.fig .art-layer.claw,.fighter.art-act .port.fig .art-layer.jaw,
+.fighter.art-act .port.fig .art-layer.shell,.fighter.art-act .port.fig .art-layer.leg,
+.fighter.art-act .port.fig .art-layer.foot{display:block!important}
+.fighter.art-act.art-kp .port.fig .art-layer.jaw,.fighter.art-act.art-kp .port.fig .art-layer.shell{display:none!important}
+.fighter.art-act.art-gt .port.fig .art-layer.arm,.fighter.art-act.art-gt .port.fig .art-layer.arm2,
+.fighter.art-act.art-gt .port.fig .art-layer.claw,.fighter.art-act.art-gt .port.fig .art-layer.shell{display:none!important}
+.fighter.art-act.art-dk .port.fig .art-layer.arm,.fighter.art-act.art-dk .port.fig .art-layer.arm2,
+.fighter.art-act.art-dk .port.fig .art-layer.claw,.fighter.art-act.art-dk .port.fig .art-layer.jaw{display:none!important}
 .fighter.e .port.fig img{animation-delay:-1.6s}
+ .fighter.e .port.fig{animation-delay:-1.05s}
+@keyframes idleHero{0%,100%{transform:translateY(0) rotate(0deg) scale(1,1)}18%{transform:translateY(-7px) rotate(-1.2deg) scale(1.012,.992)}36%{transform:translateY(-2px) rotate(.8deg) scale(.994,1.012)}52%{transform:translateY(3px) rotate(0deg) scale(1.008,.985)}72%{transform:translateY(-5px) rotate(1deg) scale(1.004,1.006)}86%{transform:translateY(1px) rotate(-.55deg) scale(.998,1.01)}}
 @keyframes brth{0%,100%{transform:translateY(0) rotate(0deg) scaleX(var(--face)) scaleY(1)}25%{transform:translateY(-.8%) rotate(-.55deg) scaleX(var(--face)) scaleY(1.014)}50%{transform:translateY(-1.8%) rotate(0deg) scaleX(var(--face)) scaleY(1.035)}75%{transform:translateY(-.8%) rotate(.55deg) scaleX(var(--face)) scaleY(1.014)}}
 .fighter .port.fig[data-ch=dk] img{height:92%;margin-top:8%}
 .fighter .port.fig .pick{top:2%;width:26%;border-width:2px;z-index:3}
@@ -575,6 +630,15 @@ img{display:block;max-width:100%}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .ff{display:none}
 }
+/* Oyuncu hareketli dövüşçü istediğinde, sistemin reduced-motion ayarı
+   arka plan efektlerini azaltabilir; fakat karakterlerin canlı duruşunu kapatamaz. */
+@media(prefers-reduced-motion:reduce){
+  #game .fighter .port.fig{animation:idleHero 2.25s ease-in-out infinite!important;animation-duration:2.25s!important;animation-iteration-count:infinite!important}
+  #game .fighter .port.fig img{animation:brth 3.2s ease-in-out infinite!important;animation-duration:3.2s!important;animation-iteration-count:infinite!important}
+  #game .fighter.e .port.fig img{animation-delay:-1.6s!important}
+  #game .fighter.e .port.fig{animation-delay:-1.05s!important}
+  #game .fighter.low .port.fig img{animation:brthLow 1.35s ease-in-out infinite!important;animation-duration:1.35s!important;animation-iteration-count:infinite!important}
+}
 
 /* ===== tam boy düello yükseltmesi ===== */
 #game .stage{isolation:isolate}
@@ -772,9 +836,9 @@ const DIFF={
 const MAXHP=100,ROUNDS=3;
 
 const IC={
-  sword:'<path d="M14.5 17.6 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/>',
+  sword:'<path d="M14.5 17.7 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/>',
   shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 7v10"/>',
-  trap:'<path d="M2.5 13h19"/><path d="M4.5 13a7.6 7.6 0 0 0 15 0"/><path d="m4.5 13 1.5-3.2 1.6 3.2 1.6-3.2 1.6 3.2 1.6-3.2 1.6 3.2 1.6-3.2 1.6 3.2 1.4-3.2"/><path d="M12 20.5V23"/>',
+  trap:'<path d="M2.5 13h19"/><path d="M4.5 13a7.7 7.7 0 0 0 15 0"/><path d="m4.5 13 1.5-3.2 1.6 3.2 1.6-3.2 1.6 3.2 1.6-3.2 1.6 3.2 1.6-3.2 1.6 3.2 1.4-3.2"/><path d="M12 20.5V23"/>',
   bolt:'<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
   ban:'<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>',
   lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
@@ -785,10 +849,10 @@ const IC={
   voff:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
   x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
-  hit:'<path d="m12 2 2.4 6.2L21 9l-5 4.4L17.6 21 12 17.6 6.5 21 8 13.4 3 9l6.6-.8z"/>',
+  hit:'<path d="m12 2 2.4 6.2L21 9l-5 4.4L17.7 21 12 17.7 6.5 21 8 13.4 3 9l6.6-.8z"/>',
   eq:'<path d="M5 9h14"/><path d="M5 15h14"/>',
-  chat:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.6L3 21l2-5.5A8.5 8.5 0 1 1 21 11.5z"/>',
-  chain:'<path d="M10 13a5 5 0 0 0 7.6.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.6-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'
+  chat:'<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.7L3 21l2-5.5A8.5 8.5 0 1 1 21 11.5z"/>',
+  chain:'<path d="M10 13a5 5 0 0 0 7.7.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.7-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'
 };
 const ic=(n,extra='')=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${IC[n]}</svg>`;
 
@@ -1049,7 +1113,17 @@ function renderSelect(){
 function fighterHTML(side){
   const c=CH[side==='p'?S.pc:S.ec];
   return `<div class="rune"><svg viewBox="0 0 100 100"><circle class="o" cx="50" cy="50" r="47"/><circle class="t" cx="50" cy="50" r="40"/><circle class="i" cx="50" cy="50" r="31"/></svg></div>
-    <div class="port fig" data-ch="${side==='p'?S.pc:S.ec}"><img src="${c.fig}" alt="${c.ad}" draggable="false"><div class="pick"></div></div>`;
+    <div class="port fig" data-ch="${side==='p'?S.pc:S.ec}"><img src="${c.fig}" alt="${c.ad}" draggable="false">
+      <img class="art-layer body" src="${c.fig}" alt="" aria-hidden="true" draggable="false">
+      <img class="art-layer head" src="${c.fig}" alt="" aria-hidden="true" draggable="false">
+      <img class="art-layer arm" src="${c.fig}" alt="" aria-hidden="true" draggable="false">
+      <img class="art-layer arm2" src="${c.fig}" alt="" aria-hidden="true" draggable="false">
+      <img class="art-layer claw" src="${c.fig}" alt="" aria-hidden="true" draggable="false">
+      <img class="art-layer jaw" src="${c.fig}" alt="" aria-hidden="true" draggable="false">
+      <img class="art-layer shell" src="${c.fig}" alt="" aria-hidden="true" draggable="false">
+      <img class="art-layer leg" src="${c.fig}" alt="" aria-hidden="true" draggable="false">
+      <img class="art-layer foot" src="${c.fig}" alt="" aria-hidden="true" draggable="false">
+      <div class="pick"></div></div>`;
 }
 function hudHTML(side){
   const c=CH[side==='p'?S.pc:S.ec];
@@ -1330,6 +1404,7 @@ function ghostTrail(s,ms,col){
 // ileri atılma: hedefin önüne kadar
 async function lunge(s,dist,o={}){
   const d=dirOf(s),p=portOf(s),f=p.parentElement;
+  articulatedStrike(s,o.ms??420);
   f.style.zIndex=4;
   const D=d*dist;
   const prep=o.prep??0.1;
@@ -1423,8 +1498,18 @@ function signatureFx(w,l){
   else if(key==='gt'){fxBite(l);tag(w,'ISIRIK DARBESİ','#ff9b3d')}
   else if(key==='dk'){fxShellHit(l);tag(w,'KABUK DARBESİ','#8fd18a')}
 }
+function articulatedStrike(s,ms=520){
+  const f=portOf(s)?.parentElement;if(!f)return;
+  const key=s==='p'?S.pc:S.ec;
+  f.classList.remove('art-act','art-kp','art-gt','art-dk');
+  void f.offsetWidth;
+  f.classList.add('art-act','art-'+key);
+  clearTimeout(f._artTimer);
+  f._artTimer=setTimeout(()=>f.classList.remove('art-act','art-'+key),ms+80);
+}
 async function shellBash(s,dist,pw){
   const d=dirOf(s),p=portOf(s);
+  articulatedStrike(s,680);
   await wa(p,[
     {transform:'none',offset:0},
     {transform:`translateY(${-pw*.2}px) scale(.62,.62) rotate(${d*12}deg)`,offset:.26,easing:EZ.in},
