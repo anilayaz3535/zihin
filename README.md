@@ -42,7 +42,7 @@ Saldır • Savun • Tuzak'ın mağazaya hazır sürümü (8.0): ligler (botlar
 
 Aç: https://anilayaz3535.github.io/zihin/savas-sanati/ (ayrıntılar: `savas-sanati/BENIOKU.md`)
 
-**Savaş Sanatı 2 (8.9.3):** altın/gece temalı yeni arayüz, uzak kamerayla görünen rün arenası ve imza saldırı animasyonları, 8.9'un online Yasakla ve lig puanı özellikleriyle birlikte.
+**Savaş Sanatı 2 (8.9.4):** altın/gece temalı yeni arayüz, uzak kamerayla görünen rün arenası ve imza saldırı animasyonları, 8.9'un online Yasakla ve lig puanı özellikleriyle birlikte.
 Aç: https://anilayaz3535.github.io/zihin/savas-sanati-2/ · İndir: `savas-sanati-2.zip`
 
 ## Oyun: Stacking Sentences · Kahramanlar
