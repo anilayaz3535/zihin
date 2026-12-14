@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="9.0 (Birleşik 3B arena)">
+<meta name="oyun-surum" content="9.1 (3B arena görsel cila)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -375,6 +375,7 @@ img{display:block;max-width:100%}
 .sava-3d-stage{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none;opacity:0;transition:opacity .45s ease}
 .sava-3d-stage.on{opacity:1}
 #stage.s3d>.ff,#stage.s3d .fighter .rune,#stage.s3d>.ghost{display:none!important}
+#stage.s3dlay .mlog{top:var(--mlt,110px)!important;bottom:auto!important;background:rgba(8,11,16,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #stage.s3d .fighter .port.fig.has-3d::after{display:none!important}
 #stage.s3d .fighter .port.fig.has-3d{filter:none!important}
 .fighter .port.fig .art-layer{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;pointer-events:none;transform-origin:50% 100%;opacity:.98;filter:drop-shadow(0 0 1px rgba(0,0,0,.7));will-change:transform}
@@ -1712,6 +1713,7 @@ function layout(){
   if(typeof placeLog==='function')placeLog();
 }
 addEventListener('resize',layout);
+{let was3=null;new MutationObserver(()=>{const n=$('#stage').classList.contains('s3d');if(n!==was3){was3=n;layout()}}).observe($('#stage'),{attributes:true,attributeFilter:['class']})}
 const stageRO=new ResizeObserver(()=>layout());stageRO.observe($('#stage'));
 // alt panel ekrandan taşmasın: kalan gerçek yüksekliği ölç, sığmıyorsa panel kendi içinde kaysın (buton hep görünür kalır)
 function fitSheet(){
@@ -2854,6 +2856,15 @@ function placeLog(){
   const st=$('#stage'),ml=$('#mlog');if(!st||!ml||!st.clientWidth)return;
   const hb=Math.max($('#hP').offsetTop+$('#hP').offsetHeight,$('#tb').offsetHeight);
   const vy=parseFloat(st.style.getPropertyValue('--vy'))||0,rr=($('#tmr').offsetHeight||60)/2,mh=ml.offsetHeight;
+  if(st.classList.contains('s3d')){ // 3B arena: tablo üst panelin hemen altına, VS/süre başların üstündeki boşluğa — rün zemini ve ayaklar açık kalır
+    const f=$('#fP'),fh=f.offsetHeight,ftop=(parseFloat(f.style.getPropertyValue('--y'))||0)-fh,head=ftop+fh*.15,mt=hb+6,mb=mt+mh;
+    if(head-mb>=rr*2+10){
+      st.style.setProperty('--mlt',mt+'px');if(!st.classList.contains('s3dlay'))st.classList.add('s3dlay');
+      const nv=Math.round(mb+(head-mb)*.5);st.style.setProperty('--vy',nv+'px');
+      st.style.setProperty('--cy',Math.max(mb+30,nv)+'px');return;
+    }
+  }
+  if(st.classList.contains('s3dlay'))st.classList.remove('s3dlay');
   if(hb+4+mh<=vy-rr-6){ // üst panelin altına sığıyor
     ml.style.top=(hb+4)+'px';
     const mb=hb+4+mh,cy=parseFloat(st.style.getPropertyValue('--cy'))||0;
