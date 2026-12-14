@@ -42,6 +42,12 @@ Saldır • Savun • Tuzak'ın mağazaya hazır sürümü (8.0): ligler (botlar
 
 Aç: https://anilayaz3535.github.io/zihin/savas-sanati/ (ayrıntılar: `savas-sanati/BENIOKU.md`)
 
+## Oyun: Savaş Sanatı Pro (3B arena, 9.0)
+
+Savaş Sanatı'nın birleşik 3B arenalı sürümü: tek WebGL sahnesi, prosedürel animasyon, sinematik kamera ve 3B VFX; WebGL yoksa 2B görünüme döner.
+
+Aç: https://anilayaz3535.github.io/zihin/savas-sanati-pro/ (ayrıntılar: `savas-sanati-pro/BENIOKU.md`)
+
 ## Oyun: Stacking Sentences · Kahramanlar
 
 İngilizce cümle ve kelime oyunu (A1–C2, sınavlar, Phrasal Verbs, Bağlaçlar).
