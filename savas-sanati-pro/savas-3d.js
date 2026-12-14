@@ -108,7 +108,12 @@ function loadTemplate(ch) {
   const cfg = CHAR_CONFIG[ch];
   if (!cfg) return Promise.reject(new Error(`Bilinmeyen 3B karakter: ${ch}`));
   if (!templatePromises.has(ch)) {
-    templatePromises.set(ch, new Promise((resolve, reject) => new GLTFLoader().load(cfg.url, resolve, undefined, reject)));
+    const pr = (W3.prog = W3.prog || {});
+    pr[ch] = 0;
+    templatePromises.set(ch, new Promise((resolve, reject) => new GLTFLoader().load(cfg.url,
+      g => { pr[ch] = 1; resolve(g); },
+      e => { if (e && e.total > 0) pr[ch] = Math.min(0.99, e.loaded / e.total); else if (e && e.loaded) pr[ch] = Math.min(0.9, (pr[ch] || 0) + 0.02); },
+      err => { delete pr[ch]; templatePromises.delete(ch); reject(err); })));
   }
   return templatePromises.get(ch);
 }
@@ -2782,11 +2787,21 @@ new MutationObserver(queueScan).observe(document.documentElement, { childList: t
 document.addEventListener('visibilitychange', () => { W3.lastNow = performance.now(); });
 window.addEventListener('resize', () => { W3.layoutSig = ''; queueScan(); }, { passive: true });
 if (/[?&]s3ddebug\b/.test(location.search)) window.__S3D = { W3, THREE, setPose, CHAR_CONFIG };
+// yükleme göstergesi için 0..1: maçtaki iki karakter modeli + arena dokusu + sahne kurulumu
+function loadProgress() {
+  const chs = [...document.querySelectorAll('.fighter .port.fig[data-ch]')].map(p => p.dataset.ch).filter(c => CHAR_CONFIG[c]);
+  if (!chs.length) return 0;
+  const pr = W3.prog || {};
+  let sum = 0;
+  for (const c of chs) sum += (pr[c] ?? 0) * 0.8 + (Object.values(W3.actors).some(a => a && a.ch === c) ? 0.2 : 0);
+  const arena = W3.bgReady ? 1 : 0;
+  return Math.min(W3.shown ? 1 : 0.99, (sum + arena * 0.5) / (chs.length + 0.5));
+}
 function status() {
   return { state: W3.state, q: W3.quality, pr: W3.renderer ? W3.renderer.getPixelRatio() : 0,
-    ms: Math.round(W3.ema), retries: W3.retries || 0, shown: W3.shown, scans: W3.scans || 0,
+    ms: Math.round(W3.ema), retries: W3.retries || 0, shown: W3.shown, scans: W3.scans || 0, prog: loadProgress(),
     ports: document.querySelectorAll('.fighter .port.fig[data-ch]').length,
     actors: ['p', 'e'].filter(k => W3.actors[k]).length };
 }
-window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, status, version: '2.2.3' });
+window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, status, version: '2.3.0' });
 queueScan();
