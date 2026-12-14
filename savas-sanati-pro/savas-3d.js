@@ -2345,6 +2345,52 @@ function kozCharge(side) {
   return true;
 }
 
+// özel saldırı hazırlığı: karakter renginde aura (kontur + kıvılcım sarmalı + yer halkası)
+function auraCharge(side, color, ms = 1300) {
+  const a = W3.actors[side];
+  if (!a) return false;
+  const fx = W3.fx, U = W3.rest.U, H = a.worldH;
+  const col = toColor(color || '#ff5b3a'), hot = col.clone().lerp(new THREE.Color(0xffffff), 0.55);
+  a.auraUntil = W3.sim + ms; a.auraCol = col.clone();
+  const P = W3.peds[side];
+  if (P) { P.boost = 2.4; P.boostCol.copy(col); }
+  const base = new THREE.Vector3(a.anchor.position.x, 0, 0);
+  for (let i = 0; i < 56; i++) {
+    const ang = (i / 56) * Math.PI * 7, r = 0.46 * H;
+    _v1.set(base.x + Math.cos(ang) * r, (i / 56) * 0.4 * H, Math.sin(ang) * r * 0.6);
+    _v2.set(-Math.sin(ang) * 0.6, 1.4 + Math.random() * 1.4, Math.cos(ang) * 0.35).multiplyScalar(U);
+    fx.embers.emit(_v1, _v2, 0.7 + Math.random() * 0.5, 0.045 * U, i % 3 ? col : hot);
+  }
+  const c = chestOf(a, 0.55, new THREE.Vector3());
+  spawnRing(new THREE.Vector3(c.x, 0.02 * U, 0), col, { r0: 0.1, r1: 1, size: 2.2 * H / Math.max(U, 1e-3) / 2.4, ms: 650, ground: true, width: 0.08 });
+  spawnRing(c, hot, { r0: 1, r1: 0.1, size: 1.8, ms: 480, width: 0.09 });
+  spawnRing(c, col, { r0: 0.1, r1: 1.1, size: 2.2, ms: 640, width: 0.05, delay: 380 });
+  spawnFlash(c, col, 0.7, 260, 0.6);
+  fx.lightFlash(c, col, 45, 800);
+  return true;
+}
+// güçlü darbe: göğüste iç içe halkalar + yerde şok halkası + kıvılcım/kor patlaması
+function vfxImpact(side, color, big = 1) {
+  const a = W3.actors[side];
+  if (!a) return false;
+  const fx = W3.fx, U = W3.rest.U, H = a.worldH;
+  const col = toColor(color || '#ffb347'), hot = col.clone().lerp(new THREE.Color(0xffffff), 0.6);
+  const c = chestOf(a, 0.5, new THREE.Vector3());
+  spawnRing(c, hot, { r0: 0.05, r1: 0.9, size: 1.6 * big, ms: 360, width: 0.1 });
+  spawnRing(c, col, { r0: 0.05, r1: 1.15, size: 2.1 * big, ms: 560, width: 0.06, delay: 60 });
+  spawnRing(new THREE.Vector3(c.x, 0.02 * U, 0), col, { r0: 0.08, r1: 1.05, size: 2.8 * big * H / Math.max(U, 1e-3) / 2.4, ms: 700, ground: true, width: 0.07 });
+  fx.burstSparks(c, col, Math.round(30 * big), 4.4, 1.3, 0.3);
+  fx.burstSparks(c, hot, Math.round(12 * big), 2.6, 1, 0.8);
+  for (let i = 0; i < 24 * big; i++) {
+    _v1.set(c.x + (Math.random() - 0.5) * 0.3 * H, 0.04 * U, (Math.random() - 0.5) * 0.3 * U);
+    _v2.set((Math.random() - 0.5) * 2.6, 0.8 + Math.random() * 1.6, (Math.random() - 0.5) * 1.2).multiplyScalar(U);
+    fx.embers.emit(_v1, _v2, 0.5 + Math.random() * 0.5, 0.04 * U, i % 2 ? col : hot);
+  }
+  spawnFlash(c, hot, 0.9 * big, 240, 0.85);
+  fx.lightFlash(c, col, 70 * big, 420);
+  return true;
+}
+
 function vfxDash(side, color, ms = 350) {
   const a = W3.actors[side];
   if (!a) return false;
@@ -2438,6 +2484,7 @@ function updateActor(a, simDt, tSec) {
   const koz = W3.sim < a.kozUntil;
   const rim = a.uni.uRim.value, rs = a.uni.uRimStr;
   if (koz) { rim.set(0xffd36b); rs.value = 1.0 + 0.4 * Math.sin(tSec * 18); }
+  else if (a.auraUntil && W3.sim < a.auraUntil) { rim.copy(a.auraCol); rs.value = 1.1 + 0.45 * Math.sin(tSec * 22); }
   else if (low) { rim.set(0xff3547); rs.value = 0.55 + (crit ? 0.55 : 0.35) * (0.5 + 0.5 * Math.sin(tSec * (crit ? 9 : 5.5))); }
   else { rim.set(a.cfg.rim); rs.value = 0.2; } // netlik: kalın renkli kontur karakteri puslu gösteriyordu
   if (a.intro && introQ < 1) { a.flash = Math.max(a.flash, 1 - introQ); a.flashCol.copy(W3.peds[a.side].baseCol); }
@@ -2892,6 +2939,8 @@ function play(side, name, options = {}) {
     case 'vfxsmoke': smokePuff(a, o.color); return true;
     case 'vfxdash': return vfxDash(side, o.color, o.ms);
     case 'vfxheal': return vfxHeal(side);
+    case 'aura': return auraCharge(side, o.color, o.ms);
+    case 'vfximpact': return vfxImpact(side, o.color, o.big ?? 1);
     default: {
       const act = startClip(a, cmd, { loop: Boolean(o.loop), speed: o.speed ?? 1, fade: o.fade ?? 0.1 });
       return Boolean(act);
