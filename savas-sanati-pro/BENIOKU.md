@@ -34,6 +34,7 @@ App Store / Google Play paketi ve mağaza metinleri: `magaza/MAGAZA.md`.
 - Beraberlik (Saldır/Saldır, Savun/Savun, Tuzak/Tuzak): kimse hasar almaz (9.9.1'den önce Saldır/Saldır ikisine 20'ydi)
 - Kızıl Pençe: kırılan savunmaya +10 (35) · Demir Kabuk: tuzak bozunca +15 can · Gölge Tilki: başarılı tuzağa +10 (35)
 - Özel saldırılar (9.7): Kızıl Pençe saldırıda kazanınca "Aslan Pençesi" (kükreme + 3 pençe kombosu + yere çakılma), Demir Kabuk savunmada kazanınca "Kabuk Fırtınası" (10x kombo: kabuk topu, rakibin içinde dönen kabuk matkabı, sekme darbesi, kabuk savuruşu, deprem çöküşü; ekranda HIT sayacı), Gölge Tilki tuzakta kazanınca "Gölge Isırığı" (3 ışınlanma kesiği + ısırık). Sadece görseldir; hasar kuralları değişmedi.
+- Otomatik güncelleme (9.9.2): oyun açılınca ve uygulamaya dönülünce sitedeki sürümü kontrol eder; yeni sürüm varsa yalnız ana menüdeyken kendini yeniler (GitHub Pages sayfayı telefonda 10 dk önbellekte tutabildiği için).
 - 3B görüntü kalitesi otomatik düşürülmez (9.7.1): yavaşlıkta kalite azaltılmaz, 3B kapatılmaz; WebGL bağlamı düşerse aynı kalitede yeniden kurulur.
 - Kilitle gücü yalnız zıpla/eğil takibinde kullanılır; normal turda hamle kilitlenmez
 - Özel Koz: kazanılan tura +15

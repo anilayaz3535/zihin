@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="9.9.1 (beraberlik hasarsız)">
+<meta name="oyun-surum" content="9.9.2 (otomatik güncelleme)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3605,16 +3605,42 @@ document.addEventListener('visibilitychange',()=>{
 addEventListener('error',e=>{try{const f=(e.filename||'')+'';if(/savas-3d|savas3d-runtime/.test(f)||(e.target&&e.target.src&&/savas-3d/.test(e.target.src)))localStorage.setItem('s3d-hata',JSON.stringify({m:String(e.message||'yükleme hatası').slice(0,140),f:f.split('/').pop()+(e.lineno?':'+e.lineno:''),t:Date.now()}))}catch(_){}},true);
 </script>
 <script>
+/* Otomatik güncelleme: GitHub Pages sayfayı telefonda 10 dk (ana ekran uygulamasında daha uzun) önbellekte
+   tutabiliyor; oyuncu güncellemeden sonra eski kuralları oynamasın diye sitedeki sürüm kontrol edilir.
+   Yeni sürüm varsa YALNIZ ana menüdeyken (maç, arkadaş bağlantısı, açık pencere yokken) yeni adresle yeniden açılır. */
+(function(){
+  var cur=((document.querySelector('meta[name="oyun-surum"]')||{}).content||'').split(' ')[0];
+  if(!cur||!window.fetch||location.protocol==='file:')return;
+  var last=0,pend=null;
+  function idle(){var m=document.getElementById('menu');return !!(m&&m.classList.contains('on')&&!document.querySelector('.ov.on'))&&!/[?&]room=/.test(location.search)}
+  function go(v){
+    try{if(sessionStorage.getItem('sst-upd')===v)return;sessionStorage.setItem('sst-upd',v)}catch(_){return}
+    var u=new URL(location.href);u.searchParams.set('v',v);location.replace(u.toString());
+  }
+  function check(){
+    if(document.hidden||Date.now()-last<60000)return;last=Date.now();
+    var ac=window.AbortController?new AbortController():null,t=setTimeout(function(){ac&&ac.abort()},8000);
+    fetch('index.html?guncel='+Date.now(),{cache:'no-store',signal:ac&&ac.signal}).then(function(r){return r.ok?r.text():''}).then(function(h){
+      clearTimeout(t);var m=/name="oyun-surum" content="([^" ]+)/.exec(h||'');
+      if(m&&m[1]&&m[1]!==cur){pend=m[1];if(idle())go(pend)}
+    }).catch(function(){clearTimeout(t)});
+  }
+  setTimeout(check,1500);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){if(pend&&idle())go(pend);else check()}});
+  setInterval(function(){if(pend&&idle())go(pend)},4000);
+})();
+</script>
+<script>
 /* 3B modülünü yükle; zayıf bağlantıda indirme düşerse kendiliğinden yeniden dener (artan bekleme, bağlantı
    geri gelince ve sayfaya dönülünce hemen). Modül gelmezse oyun 2B olarak sorunsuz devam eder. */
-(function(){var n=0,tm=0,since=0;
+(function(){var n=0,tm=0,since=0,V3=((document.querySelector('meta[name="oyun-surum"]')||{}).content||'').split(' ')[0];
   function save(m){try{localStorage.setItem('s3d-hata',JSON.stringify({m:m,f:'savas-3d.js',t:Date.now()}))}catch(_){}}
   // her deneme yeni adresle (?r=N): takılan ya da düşen eski istek beklenmez. Bir deneme 8 sn'de
   // sonuçlanmazsa (iOS'ta istek bazen ne biter ne hata verir) paralel yenisi başlatılır; fazlası kendini durdurur.
   function go(force){if(window.Savas3D)return;if(since&&!force&&Date.now()-since<8000)return;
     clearTimeout(tm);n++;var k=n;window.__s3dTry=n;since=Date.now();
     tm=setTimeout(function(){if(!window.Savas3D&&n<30){save('modül indirmesi takıldı, deneme '+k);go(true)}},8000);
-    import('./savas-3d.js'+(k>1?'?r='+k:'')).then(function(){if(!window.Savas3D)return;clearTimeout(tm);since=0;
+    import('./savas-3d.js?v='+encodeURIComponent(V3)+(k>1?'&r='+k:'')).then(function(){if(!window.Savas3D)return;clearTimeout(tm);since=0;
       if(k>1)save('modül '+k+'. denemede yüklendi');else try{localStorage.removeItem('s3d-hata')}catch(_){}},function(e){
       if(window.Savas3D||k!==n)return;clearTimeout(tm);since=0;
       save('modül indirilemedi, deneme '+k+': '+String(e&&e.message||e).slice(0,90));
