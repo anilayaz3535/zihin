@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="9.2.2 (3B HD, iPhone teşhis)">
+<meta name="oyun-surum" content="9.2.3 (3B HD, iPhone teşhis)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3031,7 +3031,7 @@ function renderSettings(){
   let s3='';try{
     const S=window.Savas3D,st=S&&S.status?S.status():null,d=JSON.parse(localStorage.getItem('s3d-durum')||'null'),h=JSON.parse(localStorage.getItem('s3d-hata')||'null');
     let gl2=false;try{gl2=!!document.createElement('canvas').getContext('webgl2')}catch(_){}
-    s3=' · 3B: '+(!S?'modül yüklenmedi':st?st.state+(st.pr?' '+st.pr+'x':'')+(st.ms?' '+st.ms+'ms':''):'?')+' · WebGL2: '+(gl2?'var':'YOK');
+    s3=' · 3B: '+(!S?'modül yüklenmedi':st?st.state+(st.pr?' '+st.pr+'x':'')+(st.ms?' '+st.ms+'ms':'')+(st.scans!=null?' t'+st.scans+'/k'+st.actors:''):'?')+' · WebGL2: '+(gl2?'var':'YOK');
     if(d&&Date.now()-d.t<864e5)s3+=' · son: '+d.r;
     if(h&&Date.now()-h.t<864e5)s3+=' · hata: '+h.m+' ('+h.f+')';
   }catch(e){}
