@@ -18,6 +18,7 @@
 /* Motor dinamik yüklenir: index.html başarısız indirmede bu modülü ?r=N ile yeniden ister; aynı ek motora da
    geçer, böylece tarayıcının önbelleğe aldığı "başarısız" kayıt yerine gerçekten yeniden indirilir. */
 const { THREE, GLTFLoader, cloneSkinned } = await import('./vendor/savas3d-runtime.js' + new URL(import.meta.url).search);
+if (window.Savas3D) throw new Error('3B modülü zaten yüklü'); // paralel yeniden denemenin fazlası
 
 /* ============================== sabitler ============================== */
 const PED_X = 1.15;                 // kaide merkezleri: sol -1.15, sağ +1.15 (dünya birimi)
@@ -111,44 +112,39 @@ const W3 = {
 const ASSET_V = '1';
 const ASSET_CACHE = 'savas3d-varlik-v' + ASSET_V;
 let assetCacheP = null;
+// Ne olursa olsun takılmasın: iOS'ta Cache API ve ağ istekleri bazen ne başarılı ne hatalı olur, sonsuza dek
+// bekler. Her adım süre sınırlıdır; süre dolarsa önbellek atlanır / indirme iptal edilip yeniden denenir.
+const withTimeout = (p, ms, fallback) => Promise.race([p, new Promise(r => setTimeout(() => r(fallback), ms))]);
 function assetCache() {
   if (!assetCacheP) {
-    assetCacheP = (async () => {
+    assetCacheP = withTimeout((async () => {
       try {
         if (!window.caches || !window.isSecureContext) return null;
-        for (const k of await caches.keys()) if (k.startsWith('savas3d-varlik-') && k !== ASSET_CACHE) caches.delete(k);
+        caches.keys().then(ks => ks.forEach(k => { if (k.startsWith('savas3d-varlik-') && k !== ASSET_CACHE) caches.delete(k); })).catch(() => {});
         return await caches.open(ASSET_CACHE);
       } catch (_) { return null; }
-    })();
+    })(), 2500, null);
   }
   return assetCacheP;
 }
-async function fetchAsset(url, bytes, onProg) {
-  const cache = await assetCache();
-  if (cache) {
-    try {
-      const hit = await cache.match(url);
-      if (hit) { const b = await hit.arrayBuffer(); if (b.byteLength) { W3.cacheHits = (W3.cacheHits || 0) + 1; onProg?.(1); return b; } }
-    } catch (_) {}
-  }
-  let res;
-  for (let i = 0; ; i++) {
-    try {
-      res = await fetch(url, { credentials: 'same-origin' });
-      if (res.ok) break;
-      throw new Error(`${url.split('/').pop()} ${res.status}`);
-    } catch (err) {
-      if (i >= 4) throw err;
-      await new Promise(r => setTimeout(r, 700 * (i + 1) * (i + 1)));
-    }
-  }
-  let buf;
-  if (res.body && res.body.getReader) {
+// tek indirme denemesi: başlık 12 sn içinde gelmezse ya da 10 sn boyunca hiç bayt gelmezse iptal
+async function fetchOnce(url, bytes, onProg) {
+  const ac = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer = 0;
+  const arm = ms => { clearTimeout(timer); timer = setTimeout(() => ac?.abort(), ms); };
+  const stall = new Promise((_, rej) => { ac?.signal.addEventListener('abort', () => rej(new Error('indirme takıldı (zaman aşımı)'))); });
+  try {
+    arm(12000);
+    const res = await Promise.race([fetch(url, { credentials: 'same-origin', signal: ac?.signal }), stall]);
+    if (!res.ok) throw new Error(`${url.split('/').pop()} ${res.status}`);
+    const type = res.headers.get('content-type') || 'application/octet-stream';
+    if (!(res.body && res.body.getReader)) { arm(30000); return { buf: await Promise.race([res.arrayBuffer(), stall]), type }; }
     const total = bytes || +res.headers.get('content-length') || 0;
     const rd = res.body.getReader(), parts = [];
     let got = 0;
     for (;;) {
-      const { done, value } = await rd.read();
+      arm(10000);
+      const { done, value } = await Promise.race([rd.read(), stall]);
       if (done) break;
       parts.push(value); got += value.length;
       if (total) onProg?.(Math.min(0.99, got / total));
@@ -156,12 +152,32 @@ async function fetchAsset(url, bytes, onProg) {
     const out = new Uint8Array(got);
     let o = 0;
     for (const part of parts) { out.set(part, o); o += part.length; }
-    buf = out.buffer;
-  } else buf = await res.arrayBuffer();
+    return { buf: out.buffer, type };
+  } finally { clearTimeout(timer); }
+}
+async function fetchAsset(url, bytes, onProg) {
+  const cache = await assetCache();
   if (cache) {
-    try { await cache.put(url, new Response(buf.slice(0), { headers: { 'Content-Type': res.headers.get('content-type') || 'application/octet-stream' } })); } catch (_) {}
+    try {
+      const hit = await withTimeout(cache.match(url), 2500, null);
+      if (hit) {
+        const b = await withTimeout(hit.arrayBuffer(), 4000, null);
+        if (b && b.byteLength) { W3.cacheHits = (W3.cacheHits || 0) + 1; onProg?.(1); return b; }
+      }
+    } catch (_) {}
   }
-  return buf;
+  let r;
+  for (let i = 0; ; i++) {
+    try { r = await fetchOnce(url, bytes, onProg); break; }
+    catch (err) {
+      W3.netRetries = (W3.netRetries || 0) + 1;
+      if (i >= 4) throw err;
+      await new Promise(res => setTimeout(res, 600 * (i + 1)));
+    }
+  }
+  // kaydetmeyi bekleme: önbellek yavaşsa/takılırsa bile 3B gecikmesin
+  if (cache) { try { cache.put(url, new Response(r.buf.slice(0), { headers: { 'Content-Type': r.type } })).catch(() => {}); } catch (_) {} }
+  return r.buf;
 }
 
 const templatePromises = new Map();
@@ -2896,7 +2912,7 @@ function loadProgress() {
 }
 function status() {
   return { state: W3.state, q: W3.quality, pr: W3.renderer ? W3.renderer.getPixelRatio() : 0,
-    ms: Math.round(W3.ema), retries: W3.retries || 0, shown: W3.shown, scans: W3.scans || 0, cache: W3.cacheHits || 0, prog: loadProgress(),
+    ms: Math.round(W3.ema), retries: W3.retries || 0, net: W3.netRetries || 0, shown: W3.shown, scans: W3.scans || 0, cache: W3.cacheHits || 0, prog: loadProgress(),
     ports: document.querySelectorAll('.fighter .port.fig[data-ch]').length,
     actors: ['p', 'e'].filter(k => W3.actors[k]).length };
 }
