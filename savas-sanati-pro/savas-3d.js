@@ -33,27 +33,31 @@ const AXIS_Z = new THREE.Vector3(0, 0, 1);
 const CHAR_CONFIG = {
   kp: {
     url: new URL('./models/kizil-pence-animation-core-loopfix.glb', import.meta.url).href,
-    height: 1.04, widthScale: 1.04, screenH: 1.58, rim: 0xff7040, idleSpeed: 1.12, breath: 2.55,
-    tail: { x: 0.045, len: 0.32, y0: 0.26, y1: 0.54, amp: 0.055, freq: 2.3, wave: 3.4 },
+    height: 1.04, widthScale: 1.04, screenH: 1.65, rim: 0xff7040, idleSpeed: 1.12, breath: 2.55,
+    tail: { x: 0.045, len: 0.32, y0: 0.26, y1: 0.54, amp: 0.04, freq: 1.9, wave: 3.0 },
     trail: { a: 0xffe2a6, b: 0xff2a10, stripes: 1, width: 0.20, hand: 'lead' },
-    stance: { crouch: 0.055, spineLean: 0.20, headPitch: -0.14, lArmForward: 0.96, lArmOut: 0.26, lElbowBend: 1.38,
-      rArmForward: 1.16, rArmOut: 0.20, rElbowBend: 1.50, stride: 0.28, kneeBend: 0.42 }
+    // gard: ön yumruk göğüs hizasında rakibe, arka yumruk çene dibinde; geniş ve alçak duruş
+    stance: { crouch: 0.08, spineLean: 0.21, headPitch: -0.15, lArmForward: 1.0, lArmOut: 0.24, lElbowBend: 1.15,
+      rArmForward: 0.8, rArmOut: 0.05, rElbowBend: 1.8, stride: 0.36, kneeBend: 0.55,
+      handFlex: 0.5, lTwist: -1.2, rTwist: -1.2 }
   },
   dk: {
     url: new URL('./models/demir-kabuk-animation-core-loopfix.glb', import.meta.url).href,
-    height: 0.94, widthScale: 1.05, screenH: 1.42, rim: 0x98e08c, idleSpeed: 1.0, breath: 1.35,
+    height: 0.94, widthScale: 1.05, screenH: 1.48, rim: 0x98e08c, idleSpeed: 1.0, breath: 1.35,
     tail: null,
     trail: { a: 0xeaffd8, b: 0x3fbf5a, stripes: 0, width: 0.24, hand: 'lead' },
-    stance: { crouch: 0.042, spineLean: 0.14, headPitch: -0.08, lArmForward: 0.88, lArmOut: 0.30, lElbowBend: 1.28,
-      rArmForward: 1.06, rArmOut: 0.24, rElbowBend: 1.40, stride: 0.24, kneeBend: 0.34 }
+    stance: { crouch: 0.06, spineLean: 0.15, headPitch: -0.09, lArmForward: 0.9, lArmOut: 0.28, lElbowBend: 1.12,
+      rArmForward: 0.78, rArmOut: 0.1, rElbowBend: 1.72, stride: 0.3, kneeBend: 0.46,
+      handFlex: 0.45, lTwist: -1.0, rTwist: -1.0 }
   },
   gt: {
     url: new URL('./models/golge-tilki-animation-core-loopfix.glb', import.meta.url).href,
-    height: 1.05, widthScale: 0.91, screenH: 1.54, rim: 0xc096ff, idleSpeed: 1.18, breath: 2.9,
-    tail: { x: 0.05, len: 0.43, y0: 0.13, y1: 0.54, amp: 0.085, freq: 3.1, wave: 3.0 },
+    height: 1.05, widthScale: 0.91, screenH: 1.61, rim: 0xc096ff, idleSpeed: 1.18, breath: 2.9,
+    tail: { x: 0.05, len: 0.43, y0: 0.13, y1: 0.54, amp: 0.058, freq: 2.4, wave: 2.6 },
     trail: { a: 0xf3eeff, b: 0x8a4dff, stripes: 0, width: 0.11, hand: 'rear' },
-    stance: { crouch: 0.062, spineLean: 0.24, headPitch: -0.16, lArmForward: 1.02, lArmOut: 0.22, lElbowBend: 1.42,
-      rArmForward: 1.18, rArmOut: 0.18, rElbowBend: 1.54, stride: 0.32, kneeBend: 0.48 }
+    stance: { crouch: 0.085, spineLean: 0.25, headPitch: -0.16, lArmForward: 1.02, lArmOut: 0.2, lElbowBend: 1.15,
+      rArmForward: 0.8, rArmOut: 0.05, rElbowBend: 1.75, stride: 0.38, kneeBend: 0.58,
+      handFlex: 0.5, lTwist: -1.2, rTwist: -1.2 }
   }
 };
 
@@ -108,6 +112,23 @@ function loadTemplate(ch) {
 }
 
 /* ============================== kanvas dokuları ============================== */
+let contactTex = null;
+function getContactTexture() {
+  if (contactTex) return contactTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 31);
+  g.addColorStop(0, 'rgba(1,2,5,0.95)');
+  g.addColorStop(0.35, 'rgba(1,2,5,0.78)');
+  g.addColorStop(0.7, 'rgba(1,2,5,0.22)');
+  g.addColorStop(1, 'rgba(1,2,5,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  contactTex = new THREE.CanvasTexture(c);
+  return contactTex;
+}
+
 let shadowTex = null;
 function getShadowTexture() {
   if (shadowTex) return shadowTex;
@@ -738,8 +759,19 @@ function bootStage() {
     }));
     shadow.rotation.x = -Math.PI / 2;
     shadow.renderOrder = 3;
+    // ayak altı temas gölgesi: rün ışığının da üstüne basılır (renderOrder 5) → ayak zemine "oturur"
+    const feet = [0, 1].map(() => {
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+        map: getContactTexture(), transparent: true, depthWrite: false, opacity: 0.85, toneMapped: false
+      }));
+      f.rotation.x = -Math.PI / 2;
+      f.renderOrder = 5;
+      f.layers.enable(BLOOM_LAYER); // bloom geçişinde de rün parıltısını ayak altında söndürür
+      scene.add(f);
+      return f;
+    });
     scene.add(light, rune, shadow);
-    W3.peds[side] = { light, rune, shadow, col, boost: 0, boostCol: new THREE.Color(), baseCol: col.clone() };
+    W3.peds[side] = { light, rune, shadow, feet, col, boost: 0, boostCol: new THREE.Color(), baseCol: col.clone() };
   }
 
   W3.ambient = makeAmbient();
@@ -939,6 +971,10 @@ function buildBackdrop(game, st) {
         void main(){
           vec3 col = texture2D(uMap, vUv).rgb;
           col = mix(col, col * uHaze + vec3(0.006, 0.01, 0.02), vFar * 0.28);
+          // atmosferik ayrışma: uzak plan biraz soğuk, az doygun ve bir ton koyu → karakter silüeti öne çıkar
+          float lum = dot(col, vec3(0.299, 0.587, 0.114));
+          col = mix(col, vec3(lum) * vec3(0.9, 0.97, 1.1), clamp(vFar, 0.0, 1.0) * 0.24);
+          col *= 1.0 - clamp(vFar, 0.0, 1.0) * 0.1;
           vec2 q = gl_FragCoord.xy / uRes;
           float vig = smoothstep(1.2, 0.32, length((q - vec2(0.5, 0.42)) * vec2(1.0, 1.15)));
           col *= mix(0.58, 1.0, vig) * uDim;
@@ -992,8 +1028,21 @@ function patchMaterial(m, actor) {
     const tail = cfg.tail ? 1 : 0;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-        uniform float uTime; uniform vec4 uTail; uniform vec3 uTailY; uniform float uTailAmp;`)
+        uniform float uTime; uniform vec4 uTail; uniform vec3 uTailY; uniform float uTailAmp;
+        uniform vec4 uHandL; uniform vec4 uHandR; uniform vec2 uFist;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_SKINNING
+        {
+          // parmak kemiği yok: el ağırlıklı köşeleri bilekte toplayıp kapalı yumruk / kıvrık pençe hissi
+          float wl = dot(skinWeight, vec4(lessThan(abs(skinIndex - vec4(uHandL.w)), vec4(0.5))));
+          float wr = dot(skinWeight, vec4(lessThan(abs(skinIndex - vec4(uHandR.w)), vec4(0.5))));
+          vec3 hc = wl > wr ? uHandL.xyz : uHandR.xyz;
+          float fw = smoothstep(0.4, 0.92, max(wl, wr)) * uFist.x;
+          vec3 hd = transformed - hc; float hl = length(hd);
+          float nl = hl > uFist.y ? uFist.y + (hl - uFist.y) * 0.22 : hl;
+          transformed = mix(transformed, hc + hd * (nl / max(hl, 1e-5)), fw);
+        }
+        #endif
         #if ${tail}
           float tw = clamp((uTail.x - position.x) / uTail.y, 0.0, 1.0);
           tw = tw * tw * (3.0 - 2.0 * tw);
@@ -1006,16 +1055,55 @@ function patchMaterial(m, actor) {
         #endif`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform vec3 uRim; uniform float uRimStr; uniform vec3 uFlash; uniform vec3 uBounce;`)
+        uniform vec3 uRim; uniform float uRimStr; uniform vec3 uFlash; uniform vec3 uBounce; uniform vec3 uKey;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         {
           vec3 rN = normalize(normal); vec3 rV = normalize(vViewPosition);
           float rimF = pow(1.0 - clamp(abs(dot(rN, rV)), 0.0, 1.0), 3.2);
           totalEmissiveRadiance += uRim * rimF * uRimStr + uFlash * (0.18 + 0.82 * rimF);
-          totalEmissiveRadiance += uBounce * clamp(-rN.y, 0.0, 1.0) * 0.14;
+          float upN = clamp(rN.y, 0.0, 1.0), dnN = clamp(-rN.y, 0.0, 1.0);
+          float edge = pow(1.0 - clamp(abs(dot(rN, rV)), 0.0, 1.0), 2.4);
+          // üst kontur (omuz/kafa/kuyruk sırtı): ince soğuk-beyaz ay ışığı rim'i → arka plandan ayrışır
+          totalEmissiveRadiance += uKey * edge * smoothstep(0.05, 0.75, upN);
+          // alt kontur: kaide rün renginde yansıma (bounce) — zemine bağlar
+          totalEmissiveRadiance += uBounce * (dnN * 0.16 + edge * smoothstep(0.0, 0.7, dnN) * 0.55);
         }`);
   };
   m.customProgramCacheKey = () => `savas3d-${cfg.tail ? 'tail' : 'notail'}`;
+}
+
+// el kemiğine bağlı köşelerden bilek merkezi (bind uzayı) — yumruk sıkma için
+function measureHands(actor) {
+  let mesh = null;
+  actor.model.traverse(o => { if (!mesh && o.isSkinnedMesh) mesh = o; });
+  if (!mesh) return;
+  const sk = mesh.skeleton, g = mesh.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+  if (!pos || !si || !sw) return;
+  let ext = 0;
+  [['L_Hand', 'uHandL'], ['R_Hand', 'uHandR']].forEach(([nm, key]) => {
+    const h = sk.bones.findIndex(b => b.name === nm);
+    if (h < 0) return;
+    const wr = new THREE.Vector3(), all = new THREE.Vector3(), v = new THREE.Vector3();
+    let nw = 0, na = 0;
+    for (let j = 0; j < pos.count; j++) {
+      let wt = 0;
+      for (let c = 0; c < 4; c++) if (si.getComponent(j, c) === h) wt += sw.getComponent(j, c);
+      if (wt > 0.3 && wt < 0.7) { v.fromBufferAttribute(pos, j); wr.add(v); nw++; }
+      else if (wt >= 0.9) { v.fromBufferAttribute(pos, j); all.add(v); na++; }
+    }
+    if (!na) return;
+    all.divideScalar(na);
+    const c = nw ? wr.divideScalar(nw).lerp(all, 0.35) : all;
+    let md = 0;
+    for (let j = 0; j < pos.count; j += 1) {
+      let wt = 0;
+      for (let k = 0; k < 4; k++) if (si.getComponent(j, k) === h) wt += sw.getComponent(j, k);
+      if (wt >= 0.9) md = Math.max(md, v.fromBufferAttribute(pos, j).distanceTo(c));
+    }
+    ext = Math.max(ext, md);
+    actor.uni[key].value.set(c.x, c.y, c.z, h);
+  });
+  if (ext > 0) actor.uni.uFist.value.y = ext * 0.3;
 }
 
 function stylizeMaterials(actor) {
@@ -1058,12 +1146,16 @@ function createActor(side, ch, port, gltf) {
       uTime: { value: 0 }, uTail: { value: new THREE.Vector4(t?.x ?? 0, t?.len ?? 1, 0, t?.freq ?? 0) },
       uTailY: { value: new THREE.Vector3(t?.y0 ?? 0, t?.y1 ?? 1, t?.wave ?? 3) }, uTailAmp: { value: t?.amp ?? 0 },
       uRim: { value: new THREE.Color(cfg.rim) }, uRimStr: { value: 0.3 }, uFlash: { value: new THREE.Vector3() },
-      uBounce: { value: new THREE.Color(SIDE_COLOR[side]).multiplyScalar(0.35) }
+      uBounce: { value: new THREE.Color(SIDE_COLOR[side]).multiplyScalar(0.35) },
+      uKey: { value: new THREE.Color(0xbcd2ff).multiplyScalar(0.34) },
+      uHandL: { value: new THREE.Vector4(0, 0, 0, -9) }, uHandR: { value: new THREE.Vector4(0, 0, 0, -9) },
+      uFist: { value: new THREE.Vector2(1, 0.04) }
     }
   };
   const model = cloneSkinned(gltf.scene);
   a.model = model;
   stylizeMaterials(a);
+  try { measureHands(a); } catch (e) { /* yumruk sıkma isteğe bağlı */ }
   model.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
@@ -1094,6 +1186,7 @@ function mkPose(inRate, outRate) { return { w: 0, target: 0, inRate, outRate }; 
 
 function placeActorScale(a) {
   const R = W3.rest;
+  a.footRef = undefined;
   if (!R.k) return;
   a.worldH = (a.cfg.screenH * R.wpx) / R.k;
   a.baseScale = a.worldH / a.cfg.height;
@@ -1226,18 +1319,25 @@ function applyPoses(a, dt, t) {
     R(lead.up, AXIS_Z, (st.lArmForward + breath * 0.04) * w);
     R(lead.up, AXIS_X, lead.out * st.lArmOut * w);
     R(lead.fo, AXIS_Z, (st.lElbowBend + breath * 0.03) * w);
-    R(lead.fo, AXIS_Y, sf * 0.28 * w);
+    R(lead.fo, AXIS_Y, sf * (st.lTwist ?? 0.28) * w);
     R(rear.up, AXIS_Z, (st.rArmForward - breath * 0.03) * w);
     R(rear.up, AXIS_X, rear.out * st.rArmOut * w);
     R(rear.fo, AXIS_Z, (st.rElbowBend + breath * 0.04) * w);
-    R(rear.fo, AXIS_Y, -sf * 0.34 * w);
+    R(rear.fo, AXIS_Y, -sf * (st.rTwist ?? 0.34) * w);
+    // bilek: yumruk boğumları rakibe dönük, el ayası saklı (açık el hissi yok)
+    if (st.handFlex) {
+      R(lead.ha, AXIS_Z, (st.handFlex + breath * 0.02) * w);
+      R(rear.ha, AXIS_Z, (st.handFlex * 0.8 - breath * 0.02) * w);
+    }
+    if (st.clavIn) { R(lead.cl, AXIS_Z, st.clavIn * w); R(rear.cl, AXIS_Z, st.clavIn * 0.7 * w); }
 
     // imza duruşları
     if (a.ch === 'kp') {
       // yırtıcı: daha öne eğik, pençeler ritmik açılıp kapanır
       R(b.spine02, AXIS_Z, -0.07 * w);
-      const flexA = 0.30 + 0.28 * Math.sin(tt * a.cfg.breath + 1.0);
-      const flexB = 0.26 + 0.28 * Math.sin(tt * a.cfg.breath + 2.6);
+      // pençeler kasılı ve sabit; yalnız hafif gerilim titremesi
+      const flexA = 0.05 * Math.sin(tt * a.cfg.breath + 1.0);
+      const flexB = 0.05 * Math.sin(tt * a.cfg.breath + 2.6);
       R(lead.ha, AXIS_Z, flexA * w);
       R(rear.ha, AXIS_Z, flexB * w);
       R(lead.ha, AXIS_X, lead.out * 0.22 * w);
@@ -2110,6 +2210,7 @@ function strike(a, fn, windupMs) {
 }
 
 /* ============================== ana döngü ============================== */
+const _vFoot = new THREE.Vector3(), _vToe = new THREE.Vector3();
 function updateActor(a, simDt, tSec) {
   if (a.deferred && W3.sim >= a.deferred.at) { const f = a.deferred.fn; a.deferred = null; f(); }
   a.mixer.update(simDt);
@@ -2124,6 +2225,9 @@ function updateActor(a, simDt, tSec) {
   applyPoses(a, simDt || 1 / 600, tSec);
   // malzeme uniformları
   a.uni.uTime.value = tSec + a.phase;
+  // yumruk: beklerken sıkılı; Kızıl Pençe vuruşta pençelerini açar, yenilgide eller gevşer
+  const fistTo = a.pose.defeat.w > 0.5 ? 0.35 : (a.ch === 'kp' && a.oneShot) ? 0.2 : 1;
+  a.uni.uFist.value.x = damp(a.uni.uFist.value.x, fistTo, 12, simDt || 1 / 600);
   a.flash = Math.max(0, a.flash - simDt * 4.5);
   const low = a.port?.parentElement?.classList.contains('low');
   const crit = a.port?.parentElement?.classList.contains('critical');
@@ -2144,6 +2248,28 @@ function updateActor(a, simDt, tSec) {
     const w = a.worldH * 0.62 * Math.max(0.45, 1 - lift * 2.2) * T.s;
     sh.scale.set(w * (a.ch === 'dk' ? 1.15 : 1), w * 0.62, 1);
     sh.material.opacity = Math.max(0.22, 0.9 - lift * 2.6) * Math.min(1, introS + 0.2);
+    if (P.feet && a.bones?.lFoot) {
+      const fb = [a.bones.lFoot, a.bones.rFoot], tb = a.toes || (a.toes = [a.model.getObjectByName('L_ToeBase'), a.model.getObjectByName('R_ToeBase')]);
+      const gy = 0.006 * R.U, fs = a.worldH * (a.ch === 'dk' ? 0.2 : 0.17) * T.s;
+      a.anchor.updateMatrixWorld(true);
+      for (let i = 0; i < 2; i++) {
+        const m = P.feet[i];
+        if (!fb[i]) { m.visible = false; continue; }
+        fb[i].getWorldPosition(_vFoot);
+        if (tb[i]) { tb[i].getWorldPosition(_vToe); _vFoot.lerp(_vToe, 0.55); }
+        // bilek yüksekliği referansı: oturmuş haldeki en düşük değer
+        const h = _vFoot.y;
+        if (introQ >= 1 && a.state === 'idle' && a.stanceWeight > 0.9 && T.y < 0.01 * a.worldH) a.footRef = Math.min(a.footRef ?? h, h + 0.0005);
+        const ref = a.footRef ?? a.worldH * 0.04;
+        const up = Math.max(0, h - ref) / Math.max(a.worldH, 1e-3);
+        const k = clamp(1.15 - up * 4.5, 0, 1);
+        m.visible = k > 0.02;
+        m.position.set(_vFoot.x, gy, _vFoot.z + 0.01 * R.U);
+        const ss = fs * (1.25 - 0.35 * k);
+        m.scale.set(ss * 1.25, ss * 0.7, 1);
+        m.material.opacity = 0.9 * k * k * Math.min(1, introS + 0.1);
+      }
+    }
   }
 }
 
@@ -2528,5 +2654,5 @@ new MutationObserver(queueScan).observe(document.documentElement, { childList: t
 document.addEventListener('visibilitychange', () => { W3.lastNow = performance.now(); });
 window.addEventListener('resize', () => { W3.layoutSig = ''; queueScan(); }, { passive: true });
 if (/[?&]s3ddebug\b/.test(location.search)) window.__S3D = { W3, THREE, setPose, CHAR_CONFIG };
-window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, version: '2.0.0' });
+window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, version: '2.1.0' });
 queueScan();
