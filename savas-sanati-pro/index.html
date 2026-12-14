@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="9.8.2 (Kabuk Matkabı 10x kombo)">
+<meta name="oyun-surum" content="9.9.1 (beraberlik hasarsız)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1317,7 +1317,7 @@ const beaterOf=m=>MS.find(x=>MV[x].beats===m);
 const CH={
   kp:{ad:'Kızıl Pençe',rol:'Avcı',img:IMG.kp,get fig(){return imgUrl('kpF')},c:'#ff6a4d',fav:'A',imza:'Aslan Pençesi',imzaAciklama:'Kükreyip sıçrar, üç yırtıcı pençe savurur ve tüm ağırlığıyla rakibin üstüne çöker.',pas:'Saldır savunmayı kırdığında +10 ekstra hasar verir (35 hasar).'},
   dk:{ad:'Demir Kabuk',rol:'Muhafız',img:IMG.dk,get fig(){return imgUrl('dkF')},c:'#8fd18a',fav:'D',imza:'Kabuk Fırtınası',imzaAciklama:'Kabuk topu olarak rakibin içine girer, matkap gibi dönüp art arda vurur; sekme, savuruş ve havadan deprem çöküşüyle 10\'lu kombo yapar.',pas:'Savun ile tuzak bozduğunda 20 hasar verir ve kendi canını +15 yeniler.'},
-  gt:{ad:'Gölge Tilki',rol:'Kurnaz',img:IMG.gt,get fig(){return imgUrl('gtF')},c:'#b48cff',fav:'T',imza:'Gölge Isırığı',imzaAciklama:'Gölgeye karışır, üç kez belirip keser ve gölge ısırığıyla bitirir.',pas:'Tuzak saldırıyı yakaladığında +10 ekstra hasar verir (50 hasar).'}
+  gt:{ad:'Gölge Tilki',rol:'Kurnaz',img:IMG.gt,get fig(){return imgUrl('gtF')},c:'#b48cff',fav:'T',imza:'Gölge Isırığı',imzaAciklama:'Gölgeye karışır, üç kez belirip keser ve gölge ısırığıyla bitirir.',pas:'Tuzak saldırıyı yakaladığında +10 ekstra hasar verir (35 hasar).'}
 };
 const CK=Object.keys(CH);
 const DIFF={
@@ -1423,7 +1423,7 @@ const pickRand=a=>a[Math.floor(Math.random()*a.length)];
 function resolve(pm,em,pk,ek,pc,ec){
   const r={dP:0,dE:0,hP:0,hE:0,win:'tie',lockP:false,lockE:false,koz:null,kozBos:{p:false,e:false},bonus:null,kind:pm+em};
   if(pm===em){
-    if(pm==='A'){r.dP=20;r.dE=20}
+    // 9.9.1: tüm beraberlikler hasarsız (Saldır/Saldır dahil)
     r.kozBos.p=pk;r.kozBos.e=ek;
     return r;
   }
@@ -1432,7 +1432,7 @@ function resolve(pm,em,pk,ek,pc,ec){
   let dmg=0;
   if(wm==='A'){dmg=25;if(wc==='kp'){dmg+=10;r.bonus='kp'}}
   else if(wm==='D'){dmg=20;if(wc==='dk')r.bonus='dk'}
-  else {dmg=40;if(wc==='gt'){dmg+=10;r.bonus='gt'}}
+  else {dmg=25;if(wc==='gt'){dmg+=10;r.bonus='gt'}} // denge (9.9): Tuzak 40→25; uzman tilki 35
   if(wk){dmg+=15;r.koz=w}
   r.win=w;
   if(w==='p'){r.dE=dmg;if(r.bonus==='dk')r.hP=15;r.kozBos.e=ek}
@@ -1822,7 +1822,7 @@ function moveSub(m){
   const c=S.pc;
   if(m==='A')return `Savun'u kırar · <em>${c==='kp'?35:25}</em>`;
   if(m==='D')return `Tuzak'ı bozar · <em>20</em>${c==='dk'?' +15 can':''}`;
-  return `Saldır'ı yakalar · <em>${c==='gt'?50:40}</em>`;
+  return `Saldır'ı yakalar · <em>${c==='gt'?35:25}</em>`;
 }
 // alt çubuk: solda YASAKLA, ortada üç hamle, sağda ÖZEL KOZ (dokunulan hamle hemen oynanır)
 function barHTML(locked){
@@ -2443,8 +2443,8 @@ async function impact(r,pm,em){
       sparks(st.clientWidth/2,portOf('p').getBoundingClientRect().top-st.getBoundingClientRect().top+pw*.45,'#ffd36b',24);
       fxSlash('p');fxSlash('e');
       await hitStop(90);
-      knock('p',.8);knock('e',.8);
-      hitFx('p',20);hitFx('e',20);
+      knock('p',.55);knock('e',.55);
+      tag('p','Savuşturdu','#ffd36b');tag('e','Savuşturdu','#ffd36b');
       await sleep(560);
     }else if(pm==='D'){
       ['p','e'].forEach(s=>S3(s,'guard',{ms:900})||wa(portOf(s),[{transform:'none'},{transform:`translateX(${dirOf(s)*pw*.08}px) scale(1.04)`,offset:.4,easing:EZ.out},{transform:'none',easing:EZ.back}],{duration:600}));
@@ -2626,7 +2626,7 @@ function showRoundResult(r,pm,em,pk,ek,before,heal){
   const L=[];
   const name=s=>s==='p'?'Sen':'Rakip';
   if(r.win==='tie'){
-    if(pm==='A')L.push(['badl','hit','İki taraf da 20 hasar aldı.']);
+    if(pm==='A')L.push(['neu','eq','Kılıçlar çarpıştı, iki taraf da savuşturdu. Hasar yok.']);
     else if(pm==='D')L.push(['neu','eq','İki taraf da savundu. Hasar yok, tur dengede.']);
     else L.push(['neu','eq','Kimse saldırmadı, tuzaklar tetiklenmedi. Hasar yok.']);
   }else{
@@ -2911,9 +2911,9 @@ function buildHelp(){
   $('#cyc').innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f3b649"/></marker></defs>
     ${arrow(205,52,268,150,'kırar · 25',268,92,'#f3b649')}
     ${arrow(240,205,100,205,'bozar · 20',170,232,'#f3b649')}
-    ${arrow(72,150,135,52,'yakalar · 40',70,92,'#f3b649')}
+    ${arrow(72,150,135,52,'yakalar · 25',70,92,'#f3b649')}
     ${node(170,40,'A')}${node(290,190,'D')}${node(50,190,'T')}`;
-  const rows=[['Saldır, Savun\'u kırar','25'],['Savun, Tuzak\'ı bozar','20'],['Tuzak, Saldır\'ı yakalar','40'],['Saldır ile Saldır','ikisine 20'],['Savun ile Savun','0'],['Tuzak ile Tuzak','0'],['Özel Koz ile kazanılan tur','+15']];
+  const rows=[['Saldır, Savun\'u kırar','25'],['Savun, Tuzak\'ı bozar','20'],['Tuzak, Saldır\'ı yakalar','25'],['Saldır ile Saldır','0'],['Savun ile Savun','0'],['Tuzak ile Tuzak','0'],['Özel Koz ile kazanılan tur','+15']];
   $('#dt').innerHTML=rows.map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
   $('#hcs').innerHTML=CK.map(k=>`<div class="hc" style="--cc:${CH[k].c}"><img src="${CH[k].img}" alt=""><p style="margin:0"><b>${CH[k].ad}</b> (${CH[k].rol}): ${CH[k].pas}</p></div>`).join('');
 }
