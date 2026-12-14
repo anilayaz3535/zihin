@@ -131,8 +131,17 @@ async function fetchAsset(url, bytes, onProg) {
       if (hit) { const b = await hit.arrayBuffer(); if (b.byteLength) { W3.cacheHits = (W3.cacheHits || 0) + 1; onProg?.(1); return b; } }
     } catch (_) {}
   }
-  const res = await fetch(url, { credentials: 'same-origin' });
-  if (!res.ok) throw new Error(`${url.split('/').pop()} ${res.status}`);
+  let res;
+  for (let i = 0; ; i++) {
+    try {
+      res = await fetch(url, { credentials: 'same-origin' });
+      if (res.ok) break;
+      throw new Error(`${url.split('/').pop()} ${res.status}`);
+    } catch (err) {
+      if (i >= 4) throw err;
+      await new Promise(r => setTimeout(r, 700 * (i + 1) * (i + 1)));
+    }
+  }
   let buf;
   if (res.body && res.body.getReader) {
     const total = bytes || +res.headers.get('content-length') || 0;
@@ -845,11 +854,21 @@ function bootStage() {
 
   // arena dokusu
   // arena: kalıcı önbellekten (yoksa ağdan indirip kaydeder) → blob URL ile doku
-  fetchAsset(ARENA.url, 0).then(buf => {
+  const bootRenderer = renderer;
+  let arenaTries = 0;
+  const loadArena = () => fetchAsset(ARENA.url, 0).then(buf => {
     const u = URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' }));
-    new THREE.TextureLoader().load(u, tex => { URL.revokeObjectURL(u); onArena(tex); }, undefined, err => { URL.revokeObjectURL(u); arenaFail(err); });
+    new THREE.TextureLoader().load(u, tex => { URL.revokeObjectURL(u); if (W3.renderer === bootRenderer) onArena(tex); }, undefined, err => { URL.revokeObjectURL(u); arenaFail(err); });
   }).catch(arenaFail);
-  function arenaFail(err) { console.warn('[Savaş Sanatı 3B] arena dokusu yüklenemedi; 2B görünüm korunuyor.', err); teardown('arena'); }
+  loadArena();
+  // zayıf bağlantı: 2B'ye kalıcı düşmek yerine bekleyip yeniden dene (sahne bu arada gizli kalır)
+  function arenaFail(err) {
+    if (W3.renderer !== bootRenderer || W3.state !== 'live') return;
+    arenaTries++;
+    console.warn(`[Savaş Sanatı 3B] arena dokusu yüklenemedi (deneme ${arenaTries}); yeniden denenecek.`, err);
+    noteState(`arena indirilemedi, deneme ${arenaTries}`);
+    setTimeout(loadArena, Math.min(15000, 2000 * arenaTries));
+  }
   function onArena(tex) {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
@@ -2565,7 +2584,10 @@ function scan() {
       }
     }).catch(err => {
       if (W3.loading[side] === key) W3.loading[side] = '';
-      console.warn(`[Savaş Sanatı 3B] ${ch} modeli yüklenemedi; 2B görünüm korunuyor.`, err);
+      console.warn(`[Savaş Sanatı 3B] ${ch} modeli yüklenemedi; yeniden denenecek.`, err);
+      W3.modelFails = (W3.modelFails || 0) + 1;
+      noteState(`${ch} modeli indirilemedi, deneme ${W3.modelFails}`);
+      setTimeout(queueScan, Math.min(15000, 2000 * W3.modelFails));
     });
   }
 }
@@ -2887,8 +2909,8 @@ function preloadAll() {
   let pref = {};
   try { pref = JSON.parse(localStorage.getItem('sst-ayar') || '{}') || {}; } catch (_) {}
   const order = [pref.pc, pref.ec, ...Object.keys(CHAR_CONFIG)].filter((c, i, a) => CHAR_CONFIG[c] && a.indexOf(c) === i);
-  const first = order.slice(0, 2).map(c => loadTemplate(c).catch(() => {}));
-  Promise.all(first).then(() => { for (const c of order.slice(2)) loadTemplate(c).catch(() => {}); });
+  // yalnız kayıtlı oyuncu + rakip: üçüncü modeli de çözmek iPhone'da ~50 MB fazladan bellek demekti
+  for (const c of order.slice(0, 2)) loadTemplate(c).catch(() => {});
 }
 window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, status, preload: preloadAll, version: '2.5.0' });
 queueScan();
