@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="8.9.5 (yeni HD arena, dikey arena)">
+<meta name="oyun-surum" content="8.9.6 (uzak kamera)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -887,7 +887,12 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#
 #game::before,#game::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;pointer-events:none;background:var(--arena) center/cover no-repeat;}
 #game::before{display:none;}
 @media (orientation:portrait){.bgart{background-image:var(--arenaV,var(--arena));}}
-#game.far::after{background:var(--arenaV) no-repeat;background-size:var(--bgs);background-position:var(--bgp);}
+#game.far::before{display:block;background:var(--arenaV) center/cover no-repeat;filter:blur(18px) brightness(.42) saturate(.85);transform:scale(1.1);}
+#game.far::after{background:var(--arenaV) no-repeat;background-size:var(--bgs);background-position:var(--bgp);
+  -webkit-mask-image:linear-gradient(90deg,transparent var(--mx0),#000 var(--mx1),#000 var(--mx2),transparent var(--mx3)),linear-gradient(180deg,transparent var(--my0),#000 var(--my1),#000 var(--my2),transparent var(--my3));
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent var(--mx0),#000 var(--mx1),#000 var(--mx2),transparent var(--mx3)),linear-gradient(180deg,transparent var(--my0),#000 var(--my1),#000 var(--my2),transparent var(--my3));
+  mask-composite:intersect;}
 #game .stage{background:none;}
 #game.fw .fighter{--w:var(--fw);}
 #game.far .mlog{top:var(--logy)!important;bottom:auto!important;}
@@ -1673,7 +1678,7 @@ function setupArena(){
 // karakterleri arena görselindeki rün kaidelerinin üstüne yerleştir (arka plan tüm oyun ekranını kaplar)
 const IMG_W=1344,IMG_H=756,CIRC=[[290,392],[1052,392]];
 // dikey arena görseli (arena-dikey.jpg) ve rün kaidelerinin merkezleri
-const V_W=1189,V_H=2576,VCIRC=[[290,1605],[920,1605]];
+const V_W=1189,V_H=2576,VCIRC=[[290,1605],[920,1605]],ZOOM=.8; // ZOOM<1: kamera uzaklaşır
 function layout(){
   const g=$('#game'),st=$('#stage');if(!st||!st.clientWidth)return;
   const GW=g.clientWidth,GH=g.clientHeight;
@@ -1683,12 +1688,15 @@ function layout(){
   const far=GW<GH*.9;g.classList.toggle('far',far);g.classList.add('fw');
   let sc=Math.max(GW/IMG_W,GH/IMG_H),ox=(GW-IMG_W*sc)/2,oy=(GH-IMG_H*sc)/2,C=CIRC;
   if(far){
-    C=VCIRC;sc=Math.max(GW/V_W,GH/V_H);ox=(GW-V_W*sc)/2;
+    C=VCIRC;sc=Math.max(GW/V_W,GH/V_H)*ZOOM;ox=(GW-V_W*sc)/2;
     g.style.setProperty('--fw',Math.round(Math.max(64,Math.min(170,300*sc)))+'px');
     const fh=$('#fP').offsetHeight,fw=$('#fP').offsetWidth;
-    let floor=Math.max(hud+fh+6,H*.6);floor=Math.min(floor,H-fw*.22-90);
-    oy=top0+floor-C[0][1]*sc;oy=Math.min(0,Math.max(GH-V_H*sc,oy));
-    g.style.setProperty('--bgs',V_W*sc+'px '+V_H*sc+'px');g.style.setProperty('--bgp',ox+'px '+oy+'px');
+    let floor=Math.max(hud+fh+6,H*.54);floor=Math.min(floor,H-fw*.22-90);
+    oy=top0+floor-C[0][1]*sc;const ih=V_H*sc,iw=V_W*sc;oy=Math.min(GH*.12,Math.max(Math.min(0,top0+H-ih),oy)); // kenarlar bulanık arka plana karışır, küçük boşluk sorun değil
+    g.style.setProperty('--bgs',iw+'px '+ih+'px');g.style.setProperty('--bgp',ox+'px '+oy+'px');
+    // keskin arena kenarlarda bulanık arka plana yumuşakça karışır
+    const ex=iw*.09,ey=ih*.06,P=(k,v)=>g.style.setProperty(k,v+'px');
+    P('--mx0',ox);P('--mx1',ox+ex);P('--mx2',ox+iw-ex);P('--mx3',ox+iw);P('--my0',oy);P('--my1',oy+ey);P('--my2',oy+ih-ey);P('--my3',oy+ih);
     const lg=$('#mlog');g.style.setProperty('--logy',Math.max(0,Math.min(oy-top0+(C[0][1]+250)*sc,H-(lg?lg.offsetHeight:70)-6))+'px');
   }else{
     // yatay ekran: kamera uzakta, karakter üst panel ile kaide arasına sığar ve kaidenin üstünde durur
