@@ -15,7 +15,9 @@
  *
  * Arayüz geriye dönük uyumludur: window.Savas3D.play(side, name, options) -> boolean
  */
-import { THREE, GLTFLoader, cloneSkinned } from './vendor/savas3d-runtime.js';
+/* Motor dinamik yüklenir: index.html başarısız indirmede bu modülü ?r=N ile yeniden ister; aynı ek motora da
+   geçer, böylece tarayıcının önbelleğe aldığı "başarısız" kayıt yerine gerçekten yeniden indirilir. */
+const { THREE, GLTFLoader, cloneSkinned } = await import('./vendor/savas3d-runtime.js' + new URL(import.meta.url).search);
 
 /* ============================== sabitler ============================== */
 const PED_X = 1.15;                 // kaide merkezleri: sol -1.15, sağ +1.15 (dünya birimi)

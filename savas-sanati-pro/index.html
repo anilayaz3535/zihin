@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="9.5 (3B kalıcı önbellek)">
+<meta name="oyun-surum" content="9.5.1 (3B modül yeniden deneme)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3047,7 +3047,7 @@ function renderSettings(){
   let s3='';try{
     const S=window.Savas3D,st=S&&S.status?S.status():null,d=JSON.parse(localStorage.getItem('s3d-durum')||'null'),h=JSON.parse(localStorage.getItem('s3d-hata')||'null');
     let gl2=false;try{gl2=!!document.createElement('canvas').getContext('webgl2')}catch(_){}
-    s3=' · 3B: '+(!S?'modül yüklenmedi':st?st.state+(st.pr?' '+st.pr+'x':'')+(st.ms?' '+st.ms+'ms':'')+(st.scans!=null?' t'+st.scans+'/k'+st.actors+'/ö'+(st.cache||0):''):'?')+' · WebGL2: '+(gl2?'var':'YOK');
+    s3=' · 3B: '+(!S?'modül yükleniyor (deneme '+(window.__s3dTry||0)+')':st?st.state+(st.pr?' '+st.pr+'x':'')+(st.ms?' '+st.ms+'ms':'')+(st.scans!=null?' t'+st.scans+'/k'+st.actors+'/ö'+(st.cache||0):''):'?')+' · WebGL2: '+(gl2?'var':'YOK');
     if(d&&Date.now()-d.t<864e5)s3+=' · son: '+d.r;
     if(h&&Date.now()-h.t<864e5)s3+=' · hata: '+h.m+' ('+h.f+')';
   }catch(e){}
@@ -3378,6 +3378,18 @@ document.addEventListener('visibilitychange',()=>{
 /* 3B teşhis: modül/çalışma hatalarını yakala (Ayarlar > sürüm satırında görünür) */
 addEventListener('error',e=>{try{const f=(e.filename||'')+'';if(/savas-3d|savas3d-runtime/.test(f)||(e.target&&e.target.src&&/savas-3d/.test(e.target.src)))localStorage.setItem('s3d-hata',JSON.stringify({m:String(e.message||'yükleme hatası').slice(0,140),f:f.split('/').pop()+(e.lineno?':'+e.lineno:''),t:Date.now()}))}catch(_){}},true);
 </script>
-<script type="module" src="./savas-3d.js"></script>
+<script>
+/* 3B modülünü yükle; zayıf bağlantıda indirme düşerse kendiliğinden yeniden dener (artan bekleme, bağlantı
+   geri gelince ve sayfaya dönülünce hemen). Modül gelmezse oyun 2B olarak sorunsuz devam eder. */
+(function(){var n=0,busy=false,tm=0;
+  function save(m){try{localStorage.setItem('s3d-hata',JSON.stringify({m:m,f:'savas-3d.js',t:Date.now()}))}catch(_){}}
+  function go(){if(busy||window.Savas3D)return;busy=true;clearTimeout(tm);n++;window.__s3dTry=n;
+    import('./savas-3d.js'+(n>1?'?r='+n:'')).then(function(){busy=false;if(n>1)save('modül '+n+'. denemede yüklendi');else try{localStorage.removeItem('s3d-hata')}catch(_){}},function(e){busy=false;
+      save('modül indirilemedi, deneme '+n+': '+String(e&&e.message||e).slice(0,90));
+      if(n<30)tm=setTimeout(go,Math.min(20000,1000*n));});}
+  addEventListener('online',go);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)go()});
+  go();})();
+</script>
 </body>
 </html>
