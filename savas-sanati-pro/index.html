@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="9.5.2 (3B ağ/bellek dayanıklılığı)">
+<meta name="oyun-surum" content="9.6 (kilit yalnız zıpla/eğil takibinde)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1289,7 +1289,7 @@ const beaterOf=m=>MS.find(x=>MV[x].beats===m);
 const CH={
   kp:{ad:'Kızıl Pençe',rol:'Avcı',img:IMG.kp,get fig(){return imgUrl('kpF')},c:'#ff6a4d',fav:'A',imza:'Aslan Pençesi',imzaAciklama:'Üç hızlı pençe iziyle rakibini yakalar.',pas:'Saldır savunmayı kırdığında +10 ekstra hasar verir (35 hasar).'},
   dk:{ad:'Demir Kabuk',rol:'Muhafız',img:IMG.dk,get fig(){return imgUrl('dkF')},c:'#8fd18a',fav:'D',imza:'Zırhlı Sıçrayış',imzaAciklama:'Zıplar, kabuğuna çekilir ve dönerken çarpar.',pas:'Savun ile tuzak bozduğunda 20 hasar verir ve kendi canını +15 yeniler.'},
-  gt:{ad:'Gölge Tilki',rol:'Kurnaz',img:IMG.gt,get fig(){return imgUrl('gtF')},c:'#b48cff',fav:'T',imza:'Gölge Isırığı',imzaAciklama:'Gölgeden sıçrayıp rakibini ani bir ısırıkla yakalar.',pas:'Tuzak başarılı olunca 40 hasara ek olarak rakibin sonraki tur Saldır hamlesini kilitler.'}
+  gt:{ad:'Gölge Tilki',rol:'Kurnaz',img:IMG.gt,get fig(){return imgUrl('gtF')},c:'#b48cff',fav:'T',imza:'Gölge Isırığı',imzaAciklama:'Gölgeden sıçrayıp rakibini ani bir ısırıkla yakalar.',pas:'Tuzak başarılı olunca gölgeden sıçrar, 40 hasar verir.'}
 };
 const CK=Object.keys(CH);
 const DIFF={
@@ -1401,8 +1401,8 @@ function resolve(pm,em,pk,ek,pc,ec){
   else {dmg=40;if(wc==='gt')r.bonus='gt'}
   if(wk){dmg+=15;r.koz=w}
   r.win=w;
-  if(w==='p'){r.dE=dmg;if(r.bonus==='dk')r.hP=15;if(r.bonus==='gt')r.lockE=true;r.kozBos.e=ek}
-  else{r.dP=dmg;if(r.bonus==='dk')r.hE=15;if(r.bonus==='gt')r.lockP=true;r.kozBos.p=pk}
+  if(w==='p'){r.dE=dmg;if(r.bonus==='dk')r.hP=15;r.kozBos.e=ek}
+  else{r.dP=dmg;if(r.bonus==='dk')r.hE=15;r.kozBos.p=pk}
   return r;
 }
 
@@ -1788,7 +1788,7 @@ function moveSub(m){
   const c=S.pc;
   if(m==='A')return `Savun'u kırar · <em>${c==='kp'?35:25}</em>`;
   if(m==='D')return `Tuzak'ı bozar · <em>20</em>${c==='dk'?' +15 can':''}`;
-  return `Saldır'ı yakalar · <em>40</em>${c==='gt'?' +kilit':''}`;
+  return `Saldır'ı yakalar · <em>40</em>`;
 }
 // alt çubuk: solda YASAKLA, ortada üç hamle, sağda ÖZEL KOZ (dokunulan hamle hemen oynanır)
 function barHTML(locked){
@@ -2344,7 +2344,6 @@ async function impact(r,pm,em){
       await sleep(160);
       await teleport(w,0);
       setT(w,'none');
-      tag(l,'Saldır kilitlendi','#b48cff');
     }
     await sleep(gt?520:760);
   }
@@ -2416,7 +2415,6 @@ function showRoundResult(r,pm,em,pk,ek,before,heal){
     L.push([cls,MV[wm].ic,`${base}: ${w==='p'?'rakibe':'sana'} <b>${dmg}</b> hasar.`]);
     if(r.bonus==='kp')L.push([cls,'sword',`Avcı içgüdüsü: Kızıl Pençe +10 ekstra hasar verdi.`]);
     if(r.bonus==='dk'){const h=heal[w];L.push([cls,'heart',h?`Demir Kabuk ${w==='p'?'canını':'canını'} +${h} yeniledi.`:`Demir Kabuk'un canı zaten tam.`])}
-    if(r.bonus==='gt'&&S.round<ROUNDS)L.push([cls,'chain',w==='p'?'Gölge Tilki: rakibin Saldır hamlesi sonraki tur kilitli.':'Gölge Tilki: Saldır hamlen sonraki tur kilitli.']);
     if(r.koz)L.push(['kz','bolt',`${name(r.koz)==='Sen'?'Özel Koz\'un':'Rakibin Özel Koz\'u'} isabet etti: +15 hasar.`]);
     const tk=(S.hist[S.hist.length-1]||{}).tk;
     if(tk){const an=tk.atk==='H'?'Zıplayarak':'Eğilerek',dt=w==='p'?`Rakip ${tk.def==='J'?'zıpladı':'eğildi'}`:(tk.def==='J'?'Zıpladın':'Eğildin');
