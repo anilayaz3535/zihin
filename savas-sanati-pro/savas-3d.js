@@ -44,6 +44,8 @@ const CHAR_CONFIG = {
   dk: {
     url: new URL('./models/demir-kabuk-animation-core-loopfix.glb', import.meta.url).href,
     height: 0.94, widthScale: 1.05, screenH: 1.48, rim: 0x98e08c, idleSpeed: 1.0, breath: 1.35,
+    bounce: 0.5, // geniş, parlak kabuk kaide ışığını fazla topluyor: alt yansıma yarıya
+
     tail: null,
     trail: { a: 0xeaffd8, b: 0x3fbf5a, stripes: 0, width: 0.24, hand: 'lead' },
     stance: { crouch: 0.06, spineLean: 0.15, headPitch: -0.09, lArmForward: 0.9, lArmOut: 0.28, lElbowBend: 1.12,
@@ -706,7 +708,7 @@ function bootStage() {
     const ok = probe.getContext('webgl2') || probe.getContext('webgl');
     if (!ok) throw new Error('WebGL yok');
     renderer = new THREE.WebGLRenderer({
-      antialias: (window.devicePixelRatio || 1) < 1.75, alpha: false, stencil: false,
+      antialias: true, alpha: false, stencil: false, // MSAA: mobil döşeme (tile) GPU'larda ucuz, kenarları temizler
       powerPreference: 'high-performance', preserveDrawingBuffer: false
     });
   } catch (err) {
@@ -719,10 +721,11 @@ function bootStage() {
   renderer.setClearColor(0x05080c, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.06;
   renderer.shadowMap.enabled = false;
-  const dpr = window.devicePixelRatio || 1;
-  W3.quality = matchMedia('(pointer: coarse)').matches && dpr > 2.5 ? 1 : 2;
+  W3.coarse = matchMedia('(pointer: coarse)').matches;
+  W3.maxAniso = Math.min(W3.coarse ? 8 : 16, renderer.capabilities.getMaxAnisotropy() || 1);
+  W3.quality = 3; // 3: HD (yerel DPR, piksel bütçesi içinde) → 2: DPR 2 → 1: 1.5 → 0: 1 ; FPS düşerse kademeli iner
   applyQuality();
   const canvas = renderer.domElement;
   canvas.className = 'sava-3d-stage';
@@ -738,10 +741,10 @@ function bootStage() {
 
   // ışıklar: alacakaranlık orman ambiyansı + iki meşale + ay ışığı (arka kontur)
   const L = W3.lights;
-  L.hemi = new THREE.HemisphereLight(0xffe6c7, 0x172235, 1.25);
-  L.key = new THREE.DirectionalLight(0xffd9a6, 2.25); L.key.position.set(-3.2, 5, 5);
+  L.hemi = new THREE.HemisphereLight(0xffe6c7, 0x172235, 0.95); // düz dolgu azaltıldı → form/doku gölgeleri okunur
+  L.key = new THREE.DirectionalLight(0xffd9a6, 2.45); L.key.position.set(-3.2, 5, 5);
   L.key2 = new THREE.DirectionalLight(0xffb06a, 1.05); L.key2.position.set(3.6, 4.2, 3.8);
-  L.moon = new THREE.DirectionalLight(0x86b8ff, 1.0); L.moon.position.set(0.4, 6, -4.5);
+  L.moon = new THREE.DirectionalLight(0x86b8ff, 1.3); L.moon.position.set(0.4, 6, -4.5);
   scene.add(L.hemi, L.key, L.key2, L.moon);
 
   // kaideler: rün ışığı (bounce), yerde parlayan rün çemberi
@@ -774,6 +777,9 @@ function bootStage() {
     W3.peds[side] = { light, rune, shadow, feet, col, boost: 0, boostCol: new THREE.Color(), baseCol: col.clone() };
   }
 
+  // ortam yansıması: küçük prosedürel stüdyo → PMREM (zırh/kabuk/göz parlaması için IBL)
+  try { buildEnvironment(renderer, scene); } catch (err) { console.info('[Savaş Sanatı 3B] ortam yansıması atlandı', err); }
+
   W3.ambient = makeAmbient();
   scene.add(W3.ambient);
   W3.fx = new FXSystem(scene);
@@ -783,7 +789,8 @@ function bootStage() {
   new THREE.TextureLoader().load(ARENA.url, tex => {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
-    tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    tex.anisotropy = W3.maxAniso;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.generateMipmaps = true;
     W3.bgTex = tex;
     W3.bgReady = true;
@@ -797,10 +804,50 @@ function bootStage() {
   return true;
 }
 
-function applyQuality() {
+// Hedef piksel oranı. Ara değer (ör. 2.7) yerine yerel DPR ya da tam kademe seçilir:
+// tarayıcı tuvali yeniden örneklemez → yazı/kontur bulanıklaşmaz.
+function targetPixelRatio(w, h) {
   const dpr = window.devicePixelRatio || 1;
-  const cap = W3.quality >= 2 ? 2 : W3.quality === 1 ? 1.5 : 1;
-  W3.renderer.setPixelRatio(Math.min(dpr, cap));
+  const q = W3.quality;
+  if (q >= 3) {
+    const budget = W3.coarse ? 3.2e6 : 4.6e6;           // cihaz piksel bütçesi (bloom + MSAA dahil güvenli)
+    const area = Math.max(1, (w || innerWidth) * (h || innerHeight));
+    if (area * dpr * dpr <= budget) return Math.min(dpr, 3);
+    return Math.min(dpr, 2);
+  }
+  return Math.min(dpr, q === 2 ? 2 : q === 1 ? 1.5 : 1);
+}
+function buildEnvironment(renderer, scene) {
+  const env = new THREE.Scene();
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 24, 12), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `varying vec3 vP; void main(){
+      float y = vP.y;
+      vec3 low = vec3(0.10, 0.07, 0.05), mid = vec3(0.16, 0.17, 0.21), top = vec3(0.20, 0.25, 0.36);
+      vec3 c = y < 0.0 ? mix(mid, low, clamp(-y * 2.0, 0.0, 1.0)) : mix(mid, top, clamp(y * 1.6, 0.0, 1.0));
+      gl_FragColor = vec4(c, 1.0); }`
+  }));
+  env.add(sky);
+  const panel = (col, k, x, y, z, w, h) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0.6, 0); env.add(m); return m;
+  };
+  panel(0xffd2a0, 5.0, -4.5, 5, 5, 4, 3);   // sıcak ana ışık (meşale/ay arası)
+  panel(0xffa860, 2.0, 5, 3.5, 3.5, 2.5, 2.5); // ikinci meşale
+  panel(0x8fb8ff, 3.2, 0.5, 4.5, -6, 6, 2.5);  // arka soğuk kontur
+  const pm = new THREE.PMREMGenerator(renderer);
+  const rt = pm.fromScene(env, 0.035);
+  pm.dispose();
+  env.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+  scene.environment = rt.texture;
+  W3.envRT = rt;
+}
+
+function applyQuality() {
+  const st = W3.stage || document.getElementById('stage');
+  const pr = targetPixelRatio(st?.clientWidth, st?.clientHeight);
+  if (Math.abs(W3.renderer.getPixelRatio() - pr) > 0.01) W3.renderer.setPixelRatio(pr);
   W3.layoutSig = '';
 }
 
@@ -816,6 +863,7 @@ function teardown(reason) {
   W3.stage?.classList.remove('s3d');
   try { W3.fx?.clear(); } catch (_) {}
   try { W3.bloom?.dispose(); } catch (_) {}
+  try { W3.envRT?.dispose(); W3.envRT = null; } catch (_) {}
   try { W3.renderer?.dispose(); } catch (_) {}
   W3.canvas?.remove();
   if (W3.raf) cancelAnimationFrame(W3.raf);
@@ -847,6 +895,7 @@ function updateRest() {
   const a = readFighter('fP', st), b = readFighter('fE', st);
   if (!a || !b || b.x - a.x < 20) return false;
   const GW = game ? game.clientWidth : W, GH = game ? game.clientHeight : H;
+  { const pr = targetPixelRatio(W, H); if (Math.abs(W3.renderer.getPixelRatio() - pr) > 0.01) W3.renderer.setPixelRatio(pr); }
   const sig = [W, H, a.x, a.y, b.x, b.y, a.w, GW, GH, st.offsetTop, st.offsetLeft, W3.bgReady, W3.renderer.getPixelRatio()].join('|');
   if (sig === W3.layoutSig) return W3.rest.ok;
   W3.layoutSig = sig;
@@ -889,7 +938,9 @@ function updateRest() {
   cam.updateProjectionMatrix();
   cam.updateMatrixWorld(true);
 
-  W3.renderer.setSize(W, H, false);
+  // kesirli CSS boyutu: çizim tamponu ekran pikseline birebir oturur (yarım piksel ölçek bulanıklığı yok)
+  const rc = st.getBoundingClientRect();
+  W3.renderer.setSize(rc.width || W, rc.height || H, false);
   const db = W3.renderer.getDrawingBufferSize(new THREE.Vector2());
   W3.bloom?.setSize(db.x, db.y);
 
@@ -1054,7 +1105,18 @@ function patchMaterial(m, actor) {
           transformed.x += sin(ph * 0.5) * uTailAmp * 0.25 * tw2;
         #endif`);
     shader.fragmentShader = shader.fragmentShader
+      .replace('#include <map_fragment>', `
+        #ifdef USE_MAP
+          // doku keskinleştirme (unsharp mask, 4 komşu): 1K dokulardaki kürk/pul/dikiş detayını belirginleştirir
+          vec4 sampledDiffuseColor = texture2D(map, vMapUv);
+          vec2 txl = 1.0 / vec2(textureSize(map, 0));
+          vec3 nbr = (texture2D(map, vMapUv + vec2(txl.x, 0.0)).rgb + texture2D(map, vMapUv - vec2(txl.x, 0.0)).rgb
+                    + texture2D(map, vMapUv + vec2(0.0, txl.y)).rgb + texture2D(map, vMapUv - vec2(0.0, txl.y)).rgb) * 0.25;
+          sampledDiffuseColor.rgb = max(sampledDiffuseColor.rgb + (sampledDiffuseColor.rgb - nbr) * uSharp, vec3(0.0));
+          diffuseColor *= sampledDiffuseColor;
+        #endif`)
       .replace('#include <common>', `#include <common>
+        uniform float uSharp;
         uniform vec3 uRim; uniform float uRimStr; uniform vec3 uFlash; uniform vec3 uBounce; uniform vec3 uKey;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         {
@@ -1114,10 +1176,20 @@ function stylizeMaterials(actor) {
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
     const tuned = mats.map(src => {
       const m = src.clone();
-      if ('roughness' in m) m.roughness = Math.max(0.74, (m.roughness ?? 0.85) * 1.15);
-      if ('metalness' in m) m.metalness = Math.min(0.22, (m.metalness ?? 0.15) * 0.55);
-      if ('envMapIntensity' in m) m.envMapIntensity = 0.65;
-      if (m.emissive) { m.emissive.copy(runeTint); m.emissiveIntensity = 0.16; }
+      // HD: aşırı mat yumuşatma kaldırıldı (zırh/kabuk çizgisi ve göz parlaması görünür), metal hâlâ sınırlı
+      if ('roughness' in m) m.roughness = Math.min(1, Math.max(0.56, (m.roughness ?? 0.85) * 0.98));
+      if ('metalness' in m) m.metalness = Math.min(0.3, (m.metalness ?? 0.15) * 0.75);
+      if ('envMapIntensity' in m) m.envMapIntensity = 0.55;
+      if (m.normalMap && m.normalScale) m.normalScale.multiplyScalar(1.35); // kürk/pul/zırh kabartması
+      for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) {
+        const tx = m[key];
+        if (!tx) continue;
+        tx.anisotropy = W3.maxAniso || 8;      // eğik açıdaki yüzeylerde (omuz, bacak, kuyruk) doku netliği
+        tx.minFilter = THREE.LinearMipmapLinearFilter;
+        tx.magFilter = THREE.LinearFilter;
+        tx.needsUpdate = true;
+      }
+      if (m.emissive) { m.emissive.copy(runeTint); m.emissiveIntensity = 0.16 * (actor.cfg.bounce ?? 1); }
       if (m.color) m.color.multiplyScalar(1.06);
       if (m.isMeshStandardMaterial) patchMaterial(m, actor);
       m.needsUpdate = true;
@@ -1146,10 +1218,11 @@ function createActor(side, ch, port, gltf) {
       uTime: { value: 0 }, uTail: { value: new THREE.Vector4(t?.x ?? 0, t?.len ?? 1, 0, t?.freq ?? 0) },
       uTailY: { value: new THREE.Vector3(t?.y0 ?? 0, t?.y1 ?? 1, t?.wave ?? 3) }, uTailAmp: { value: t?.amp ?? 0 },
       uRim: { value: new THREE.Color(cfg.rim) }, uRimStr: { value: 0.3 }, uFlash: { value: new THREE.Vector3() },
-      uBounce: { value: new THREE.Color(SIDE_COLOR[side]).multiplyScalar(0.35) },
+      uBounce: { value: new THREE.Color(SIDE_COLOR[side]).multiplyScalar(0.35 * (cfg.bounce ?? 1)) },
       uKey: { value: new THREE.Color(0xbcd2ff).multiplyScalar(0.34) },
       uHandL: { value: new THREE.Vector4(0, 0, 0, -9) }, uHandR: { value: new THREE.Vector4(0, 0, 0, -9) },
-      uFist: { value: new THREE.Vector2(1, 0.04) }
+      uFist: { value: new THREE.Vector2(1, 0.04) },
+      uSharp: { value: 0.55 }
     }
   };
   const model = cloneSkinned(gltf.scene);
@@ -2303,7 +2376,8 @@ function tick(now) {
     const P = W3.peds[side];
     P.boost = Math.max(0, P.boost - realDt * 1.6);
     const pulse = 0.85 + 0.15 * Math.sin(now * 0.0024 + (side === 'e' ? 1.7 : 0));
-    P.light.intensity = (P.baseI || 2) * (pulse + P.boost * 0.9);
+    const lm = W3.actors[side]?.cfg.bounce ?? 1; // kaide ışığının karaktere vuran payı (Demir Kabuk'ta kısık)
+    P.light.intensity = (P.baseI || 2) * (pulse * (0.35 + 0.65 * lm) + P.boost * 0.9);
     const ru = P.rune.material.uniforms;
     ru.uA.value = (0.42 + 0.12 * Math.sin(now * 0.0021 + (side === 'e' ? 2 : 0))) + P.boost * 0.5;
     ru.uRot.value = now * 0.00018 * (side === 'p' ? 1 : -1);
@@ -2654,5 +2728,5 @@ new MutationObserver(queueScan).observe(document.documentElement, { childList: t
 document.addEventListener('visibilitychange', () => { W3.lastNow = performance.now(); });
 window.addEventListener('resize', () => { W3.layoutSig = ''; queueScan(); }, { passive: true });
 if (/[?&]s3ddebug\b/.test(location.search)) window.__S3D = { W3, THREE, setPose, CHAR_CONFIG };
-window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, version: '2.1.0' });
+window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, version: '2.2.0' });
 queueScan();
