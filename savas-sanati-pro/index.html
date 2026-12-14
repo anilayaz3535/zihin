@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="9.9 (denge: herkes 35)">
+<meta name="oyun-surum" content="9.9.1 (beraberlik hasarsız)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1423,7 +1423,7 @@ const pickRand=a=>a[Math.floor(Math.random()*a.length)];
 function resolve(pm,em,pk,ek,pc,ec){
   const r={dP:0,dE:0,hP:0,hE:0,win:'tie',lockP:false,lockE:false,koz:null,kozBos:{p:false,e:false},bonus:null,kind:pm+em};
   if(pm===em){
-    if(pm==='A'){r.dP=20;r.dE=20}
+    // 9.9.1: tüm beraberlikler hasarsız (Saldır/Saldır dahil)
     r.kozBos.p=pk;r.kozBos.e=ek;
     return r;
   }
@@ -2443,8 +2443,8 @@ async function impact(r,pm,em){
       sparks(st.clientWidth/2,portOf('p').getBoundingClientRect().top-st.getBoundingClientRect().top+pw*.45,'#ffd36b',24);
       fxSlash('p');fxSlash('e');
       await hitStop(90);
-      knock('p',.8);knock('e',.8);
-      hitFx('p',20);hitFx('e',20);
+      knock('p',.55);knock('e',.55);
+      tag('p','Savuşturdu','#ffd36b');tag('e','Savuşturdu','#ffd36b');
       await sleep(560);
     }else if(pm==='D'){
       ['p','e'].forEach(s=>S3(s,'guard',{ms:900})||wa(portOf(s),[{transform:'none'},{transform:`translateX(${dirOf(s)*pw*.08}px) scale(1.04)`,offset:.4,easing:EZ.out},{transform:'none',easing:EZ.back}],{duration:600}));
@@ -2626,7 +2626,7 @@ function showRoundResult(r,pm,em,pk,ek,before,heal){
   const L=[];
   const name=s=>s==='p'?'Sen':'Rakip';
   if(r.win==='tie'){
-    if(pm==='A')L.push(['badl','hit','İki taraf da 20 hasar aldı.']);
+    if(pm==='A')L.push(['neu','eq','Kılıçlar çarpıştı, iki taraf da savuşturdu. Hasar yok.']);
     else if(pm==='D')L.push(['neu','eq','İki taraf da savundu. Hasar yok, tur dengede.']);
     else L.push(['neu','eq','Kimse saldırmadı, tuzaklar tetiklenmedi. Hasar yok.']);
   }else{
@@ -2913,7 +2913,7 @@ function buildHelp(){
     ${arrow(240,205,100,205,'bozar · 20',170,232,'#f3b649')}
     ${arrow(72,150,135,52,'yakalar · 25',70,92,'#f3b649')}
     ${node(170,40,'A')}${node(290,190,'D')}${node(50,190,'T')}`;
-  const rows=[['Saldır, Savun\'u kırar','25'],['Savun, Tuzak\'ı bozar','20'],['Tuzak, Saldır\'ı yakalar','25'],['Saldır ile Saldır','ikisine 20'],['Savun ile Savun','0'],['Tuzak ile Tuzak','0'],['Özel Koz ile kazanılan tur','+15']];
+  const rows=[['Saldır, Savun\'u kırar','25'],['Savun, Tuzak\'ı bozar','20'],['Tuzak, Saldır\'ı yakalar','25'],['Saldır ile Saldır','0'],['Savun ile Savun','0'],['Tuzak ile Tuzak','0'],['Özel Koz ile kazanılan tur','+15']];
   $('#dt').innerHTML=rows.map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
   $('#hcs').innerHTML=CK.map(k=>`<div class="hc" style="--cc:${CH[k].c}"><img src="${CH[k].img}" alt=""><p style="margin:0"><b>${CH[k].ad}</b> (${CH[k].rol}): ${CH[k].pas}</p></div>`).join('');
 }
