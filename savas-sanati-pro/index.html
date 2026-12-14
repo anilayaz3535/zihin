@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="9.6 (kilit yalnız zıpla/eğil takibinde)">
+<meta name="oyun-surum" content="9.6.1 (Gölge Tilki tuzakta +10)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1289,7 +1289,7 @@ const beaterOf=m=>MS.find(x=>MV[x].beats===m);
 const CH={
   kp:{ad:'Kızıl Pençe',rol:'Avcı',img:IMG.kp,get fig(){return imgUrl('kpF')},c:'#ff6a4d',fav:'A',imza:'Aslan Pençesi',imzaAciklama:'Üç hızlı pençe iziyle rakibini yakalar.',pas:'Saldır savunmayı kırdığında +10 ekstra hasar verir (35 hasar).'},
   dk:{ad:'Demir Kabuk',rol:'Muhafız',img:IMG.dk,get fig(){return imgUrl('dkF')},c:'#8fd18a',fav:'D',imza:'Zırhlı Sıçrayış',imzaAciklama:'Zıplar, kabuğuna çekilir ve dönerken çarpar.',pas:'Savun ile tuzak bozduğunda 20 hasar verir ve kendi canını +15 yeniler.'},
-  gt:{ad:'Gölge Tilki',rol:'Kurnaz',img:IMG.gt,get fig(){return imgUrl('gtF')},c:'#b48cff',fav:'T',imza:'Gölge Isırığı',imzaAciklama:'Gölgeden sıçrayıp rakibini ani bir ısırıkla yakalar.',pas:'Tuzak başarılı olunca gölgeden sıçrar, 40 hasar verir.'}
+  gt:{ad:'Gölge Tilki',rol:'Kurnaz',img:IMG.gt,get fig(){return imgUrl('gtF')},c:'#b48cff',fav:'T',imza:'Gölge Isırığı',imzaAciklama:'Gölgeden sıçrayıp rakibini ani bir ısırıkla yakalar.',pas:'Tuzak saldırıyı yakaladığında +10 ekstra hasar verir (50 hasar).'}
 };
 const CK=Object.keys(CH);
 const DIFF={
@@ -1398,7 +1398,7 @@ function resolve(pm,em,pk,ek,pc,ec){
   let dmg=0;
   if(wm==='A'){dmg=25;if(wc==='kp'){dmg+=10;r.bonus='kp'}}
   else if(wm==='D'){dmg=20;if(wc==='dk')r.bonus='dk'}
-  else {dmg=40;if(wc==='gt')r.bonus='gt'}
+  else {dmg=40;if(wc==='gt'){dmg+=10;r.bonus='gt'}}
   if(wk){dmg+=15;r.koz=w}
   r.win=w;
   if(w==='p'){r.dE=dmg;if(r.bonus==='dk')r.hP=15;r.kozBos.e=ek}
@@ -1788,7 +1788,7 @@ function moveSub(m){
   const c=S.pc;
   if(m==='A')return `Savun'u kırar · <em>${c==='kp'?35:25}</em>`;
   if(m==='D')return `Tuzak'ı bozar · <em>20</em>${c==='dk'?' +15 can':''}`;
-  return `Saldır'ı yakalar · <em>40</em>`;
+  return `Saldır'ı yakalar · <em>${c==='gt'?50:40}</em>`;
 }
 // alt çubuk: solda YASAKLA, ortada üç hamle, sağda ÖZEL KOZ (dokunulan hamle hemen oynanır)
 function barHTML(locked){
@@ -2414,6 +2414,7 @@ function showRoundResult(r,pm,em,pk,ek,before,heal){
     const base=wm==='A'?'Saldırı savunmayı kırdı':wm==='D'?'Savunma tuzağı bozdu':'Tuzak saldırıyı yakalayıp tersine çevirdi';
     L.push([cls,MV[wm].ic,`${base}: ${w==='p'?'rakibe':'sana'} <b>${dmg}</b> hasar.`]);
     if(r.bonus==='kp')L.push([cls,'sword',`Avcı içgüdüsü: Kızıl Pençe +10 ekstra hasar verdi.`]);
+    if(r.bonus==='gt')L.push([cls,'trap',`Gölge ısırığı: Gölge Tilki +10 ekstra hasar verdi.`]);
     if(r.bonus==='dk'){const h=heal[w];L.push([cls,'heart',h?`Demir Kabuk ${w==='p'?'canını':'canını'} +${h} yeniledi.`:`Demir Kabuk'un canı zaten tam.`])}
     if(r.koz)L.push(['kz','bolt',`${name(r.koz)==='Sen'?'Özel Koz\'un':'Rakibin Özel Koz\'u'} isabet etti: +15 hasar.`]);
     const tk=(S.hist[S.hist.length-1]||{}).tk;
