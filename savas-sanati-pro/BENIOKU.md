@@ -33,7 +33,7 @@ App Store / Google Play paketi ve mağaza metinleri: `magaza/MAGAZA.md`.
 - Saldır → Savun'u kırar: 25 · Savun → Tuzak'ı bozar: 20 · Tuzak → Saldır'ı yakalar: 40
 - Saldır/Saldır: ikisine 20 · Savun/Savun ve Tuzak/Tuzak: 0
 - Kızıl Pençe: kırılan savunmaya +10 (35) · Demir Kabuk: tuzak bozunca +15 can · Gölge Tilki: başarılı tuzağa +10 (50)
-- Özel saldırılar (9.7): Kızıl Pençe saldırıda kazanınca "Aslan Pençesi" (kükreme + 3 pençe kombosu + yere çakılma), Demir Kabuk savunmada kazanınca "Zırhlı Sıçrayış", Gölge Tilki tuzakta kazanınca "Gölge Isırığı" (3 ışınlanma kesiği + ısırık). Sadece görseldir; hasar kuralları değişmedi.
+- Özel saldırılar (9.7): Kızıl Pençe saldırıda kazanınca "Aslan Pençesi" (kükreme + 3 pençe kombosu + yere çakılma), Demir Kabuk savunmada kazanınca "Kabuk Fırtınası" (yer sarsıntısı + 3 kabuk sekmesi + deprem çöküşü), Gölge Tilki tuzakta kazanınca "Gölge Isırığı" (3 ışınlanma kesiği + ısırık). Sadece görseldir; hasar kuralları değişmedi.
 - 3B görüntü kalitesi otomatik düşürülmez (9.7.1): yavaşlıkta kalite azaltılmaz, 3B kapatılmaz; WebGL bağlamı düşerse aynı kalitede yeniden kurulur.
 - Kilitle gücü yalnız zıpla/eğil takibinde kullanılır; normal turda hamle kilitlenmez
 - Özel Koz: kazanılan tura +15

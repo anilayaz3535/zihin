@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="9.7.1 (kalite asla düşmez)">
+<meta name="oyun-surum" content="9.8 (Kabuk Fırtınası)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1306,7 +1306,7 @@ const MV={
 const beaterOf=m=>MS.find(x=>MV[x].beats===m);
 const CH={
   kp:{ad:'Kızıl Pençe',rol:'Avcı',img:IMG.kp,get fig(){return imgUrl('kpF')},c:'#ff6a4d',fav:'A',imza:'Aslan Pençesi',imzaAciklama:'Kükreyip sıçrar, üç yırtıcı pençe savurur ve tüm ağırlığıyla rakibin üstüne çöker.',pas:'Saldır savunmayı kırdığında +10 ekstra hasar verir (35 hasar).'},
-  dk:{ad:'Demir Kabuk',rol:'Muhafız',img:IMG.dk,get fig(){return imgUrl('dkF')},c:'#8fd18a',fav:'D',imza:'Zırhlı Sıçrayış',imzaAciklama:'Zıplar, kabuğuna çekilir ve dönerken çarpar.',pas:'Savun ile tuzak bozduğunda 20 hasar verir ve kendi canını +15 yeniler.'},
+  dk:{ad:'Demir Kabuk',rol:'Muhafız',img:IMG.dk,get fig(){return imgUrl('dkF')},c:'#8fd18a',fav:'D',imza:'Kabuk Fırtınası',imzaAciklama:'Yeri döver, kabuğuna çekilip yuvarlanır, üç kez sekerek çarpar ve havadan deprem gibi çöker.',pas:'Savun ile tuzak bozduğunda 20 hasar verir ve kendi canını +15 yeniler.'},
   gt:{ad:'Gölge Tilki',rol:'Kurnaz',img:IMG.gt,get fig(){return imgUrl('gtF')},c:'#b48cff',fav:'T',imza:'Gölge Isırığı',imzaAciklama:'Gölgeye karışır, üç kez belirip keser ve gölge ısırığıyla bitirir.',pas:'Tuzak saldırıyı yakaladığında +10 ekstra hasar verir (50 hasar).'}
 };
 const CK=Object.keys(CH);
@@ -2259,6 +2259,72 @@ async function foxSpecial(w,l,{dw,pw}){
   SFX.slam();
   S3(l,'vfxImpact',{color:FC,big:1.15});
 }
+// DEMİR KABUK — Kabuk Fırtınası: yeri döver → kabuğa çekilip yuvarlanır → 3 sekme darbesi → havadan deprem çöküşü
+async function turtleSpecial(w,l,{gap,pw,dmg,kozHit,showVerdict}){
+  const TC='#8fd18a',GC='#ffd36b',d=dirOf(w),dist=gap-pw*.58,p=portOf(w);
+  veil('rgba(0,26,12,.76)',3400);
+  cutIn(w,'dk','KABUK FIRTINASI','yer sarsıntısı · 3 kabuk darbesi · deprem',TC);
+  fxShield(w);SFX.clang();SFX.slam();buzz([60,30,60]);
+  if(!S3(w,'aura',{color:TC,ms:1500}))fxBurst(w,TC);
+  if(!S3(w,'vfxImpact',{color:TC,big:.75}))fxWave(w,TC);
+  if(!S3(w,'cameraFocus',{zoom:.3,ms:900,inMs:200}))zoomPunch(w,1.04);
+  spShake(w,.38);
+  await sleep(REDUCED?200:650);
+  // 1. darbe: kabuğa çekilip yuvarlanarak çarpar
+  SFX.whoosh();ghostTrail(w,430,TC);
+  await shellBash(w,dist,pw);
+  showVerdict();
+  for(let i=0;i<3;i++){
+    if(i){
+      // sekme: geri sıçrar, havada döner, yeniden çarpar
+      SFX.whoosh();
+      if(is3D(w)){
+        S3(w,'lunge',{px:d*(dist-pw*.2),ms:170,prep:.06,zoom:.28});
+        window.Savas3D?.play(w,'shell',{ms:360,windup:0});
+        await sleep(170);
+        S3(w,'lunge',{px:d*dist,ms:170,prep:.06,zoom:.3});
+        await sleep(170);
+        setT(w,'none');
+      }else{
+        await wa(p,[
+          {transform:curT(w)},
+          {transform:`translateX(${d*(dist-pw*.18)}px) translateY(${-pw*.12}px) scale(.78,.78) rotate(${d*170}deg)`,offset:.5,easing:EZ.out},
+          {transform:`translateX(${d*dist}px) translateY(0) scale(1.12,.8) rotate(${d*360}deg)`,offset:1,easing:EZ.in}
+        ],{duration:340});
+        setT(w,`translateX(${d*dist}px) scale(1.08,.86)`);
+      }
+    }
+    SFX.clang();SFX.hit();
+    if(!S3(l,'vfxShellHit'))fxBurst(l,TC);
+    if(i===2)S3(l,'vfxX',{color:GC});
+    sparksAt(l,i===2?GC:TC,12+i*5);
+    window.Savas3D?.play(l,'hit',{ms:260,color:'#c8f5b0'});
+    spShake(l,.24+i*.08);buzz(30+i*10);
+    await hitStop(50+i*15);
+    await sleep(90);
+  }
+  // final: havaya fırlar, tüm zırh ağırlığıyla yere çakılır → deprem dalgası
+  SFX.whoosh();
+  if(is3D(w))window.Savas3D?.play(w,'leapstrike',{ms:600,height:.4});
+  else wa(p,[
+    {transform:curT(w)},
+    {transform:`translateX(${d*dist*.9}px) translateY(${-pw*.34}px) scale(.8,.8) rotate(${d*200}deg)`,offset:.55,easing:EZ.out},
+    {transform:`translateX(${d*dist}px) translateY(0) scale(1.18,.78) rotate(${d*360}deg)`,offset:1,easing:EZ.in}
+  ],{duration:520});
+  await sleep(430);
+  SFX.slam();
+  if(!S3(l,'vfxImpact',{color:GC,big:1.35})){fxBurst(l,GC);fxWave(l,TC)}
+  S3(w,'vfxImpact',{color:TC,big:.9});
+  if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');else critFx(l,'DEPREM!','Kabuk Fırtınası');
+  shake();buzz(kozHit?[80,40,140]:[60,30,120]);
+  sparksAt(l,GC,30);
+  await hitStop(kozHit?210:170);
+  window.Savas3D?.play(l,'hit',{ms:680});
+  if(is3D(l))S3(l,'knockback',{power:1.45,lift:.16,ms:680,color:'#c8f5b0'});else knock(l,1.4);
+  setT(l,'none');
+  hitFx(l,dmg,kozHit);
+  tag(w,'Kaya Kabuk','#8fd18a');
+}
 function articulatedStrike(s,ms=520){
   const f=portOf(s)?.parentElement;if(!f)return;
   const key=s==='p'?S.pc:S.ec;
@@ -2384,15 +2450,18 @@ async function impact(r,pm,em){
     // SAVUN: kalkan açılır, tuzağa basan rakip sekip geri savrulur, enerji dalgası vurur
     const dk=r.bonus==='dk';
     const turtle=C[w]==='dk';
+    if(dk){
+      // DEMİR KABUK özel saldırısı: Kabuk Fırtınası (kombo + deprem finali)
+      F[w].classList.remove('shell');void F[w].offsetWidth;F[w].classList.add('shell');
+      await turtleSpecial(w,l,{gap,pw,dmg,kozHit,showVerdict});
+    }else{
     // kaplumbağa kabuğa kapanır, zıplayarak kabuk darbesiyle öne fırlar
     const lp=turtle?Promise.resolve():lunge(l,gap*.18,{ms:360,prep:.06,hop:.02});
     fxShield(w);SFX.clang();
     if(!turtle)S3(w,'guard',{ms:900});
     if(turtle){
-      if(dk){veil('rgba(0,24,14,.66)',2000);cutIn(w,'dk','ZIRHLI SIÇRAYIŞ','kabuğa çekil · yuvarlan · çarp','#8fd18a');SFX.whoosh();S3(w,'aura',{color:'#8fd18a',ms:1100});await sleep(REDUCED?150:520)}
       ghostTrail(w,430,'#8fd18a');await shellBash(w,gap-pw*.58,pw);tag(w,'KABUK DARBE','#8fd18a')}
     else wa(portOf(w),[{transform:'none'},{transform:`scale(1.06,.95) translateY(${pw*.02}px)`,offset:.35,easing:EZ.out},{transform:'none',easing:EZ.back}],{duration:520});
-    if(dk){F[w].classList.remove('shell');void F[w].offsetWidth;F[w].classList.add('shell');tag(w,'Kaya Kabuk','#8fd18a')}
     await lp;
     await sleep(120);
     fxOrb(w,l,MV.D.c);
@@ -2415,6 +2484,7 @@ async function impact(r,pm,em){
     ],{duration:680});
     setT(l,'none');
     hitFx(l,dmg,kozHit);
+    }
     await sleep(turtle&&is3D(w)?260:700);
     if(turtle&&is3D(w))await retreat(w,{ms:460,hop:.12});
     F[w].classList.remove('shell');
