@@ -884,6 +884,7 @@ function teardown(reason, retry = false) {
   try { W3.fx?.clear(); } catch (_) {}
   try { W3.bloom?.dispose(); } catch (_) {}
   try { W3.envRT?.dispose(); W3.envRT = null; } catch (_) {}
+  W3.stage?.classList.remove('s3d-wait');
   try { W3.renderer?.dispose(); } catch (_) {}
   W3.canvas?.remove();
   if (W3.raf) cancelAnimationFrame(W3.raf);
@@ -2431,6 +2432,7 @@ function tick(now) {
     noteState(W3.retries ? `açık (yeniden kurulum ${W3.retries})` : 'açık');
     W3.canvas.classList.add('on');
     st.classList.add('s3d');
+    st.classList.remove('s3d-wait');
   }
   for (const a of actors) if (a.port && !a.port.classList.contains('has-3d')) a.port.classList.add('has-3d');
   monitorPerf(realDt * 1000, now);
@@ -2466,6 +2468,7 @@ function scan() {
   scanQueued = false;
   W3.scans = (W3.scans || 0) + 1;
   if (W3.state === 'failed') return;
+  holdForReady();
   for (const side of ['p', 'e']) {
     const port = document.querySelector(side === 'p' ? '#fP .port.fig[data-ch]' : '#fE .port.fig[data-ch]');
     if (!port) continue;
@@ -2516,6 +2519,19 @@ function warmShaders() {
     W3.renderer.compile(W3.scene, W3.camera);
   } catch (err) { console.info('[Savaş Sanatı 3B] shader ön derleme atlandı', err); }
   for (const o of hidden) o.visible = false;
+}
+// Maç açıldığında modeller zaten inmişse 3B birkaç kare içinde gelir: arada 2B figür gösterme.
+// Güvenlik: 2,5 sn'de 3B gelmezse 2B figür geri görünür (oyun asla boş sahnede kalmaz).
+function holdForReady() {
+  const st = document.getElementById('stage');
+  if (!st) return;
+  const ports = [...document.querySelectorAll('.fighter .port.fig[data-ch]')];
+  const ready = ports.length && ports.every(p => (W3.prog || {})[p.dataset.ch] === 1);
+  if (W3.shown || !ready || W3.state === 'failed') { st.classList.remove('s3d-wait'); return; }
+  if (st.classList.contains('s3d-wait')) return;
+  st.classList.add('s3d-wait');
+  clearTimeout(W3.holdT);
+  W3.holdT = setTimeout(() => st.classList.remove('s3d-wait'), 2500);
 }
 function queueScan() {
   if (scanQueued) return;
@@ -2783,7 +2799,8 @@ setInterval(() => {
   if (W3.state === 'off' && !document.hidden && document.querySelector('#fP .port.fig[data-ch]')) queueScan();
 }, 1500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) queueScan(); });
-new MutationObserver(queueScan).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ch'] });
+// boyamadan önce (mikro görev) 2B figür gizlensin → tek kare bile 2B görünmesin
+new MutationObserver(() => { try { holdForReady(); } catch (_) {} queueScan(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ch'] });
 document.addEventListener('visibilitychange', () => { W3.lastNow = performance.now(); });
 window.addEventListener('resize', () => { W3.layoutSig = ''; queueScan(); }, { passive: true });
 if (/[?&]s3ddebug\b/.test(location.search)) window.__S3D = { W3, THREE, setPose, CHAR_CONFIG };
@@ -2803,5 +2820,19 @@ function status() {
     ports: document.querySelectorAll('.fighter .port.fig[data-ch]').length,
     actors: ['p', 'e'].filter(k => W3.actors[k]).length };
 }
-window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, status, version: '2.3.0' });
+// Oyun açılır açılmaz: sahneyi kur, arena dokusunu ve üç karakter modelini menüdeyken arka planda indir
+// (önce kayıtlı oyuncu/rakip seçimi). Maç başladığında 3B, indirme beklemeden hemen açılır.
+// Menüde çizim yapılmaz (sahne görünmezken tick erken döner), yalnızca indirme ve kurulum.
+function preloadAll() {
+  if (W3.state === 'failed') return;
+  try { if (!bootStage()) return; } catch (_) { return; }
+  let pref = {};
+  try { pref = JSON.parse(localStorage.getItem('sst-ayar') || '{}') || {}; } catch (_) {}
+  const order = [pref.pc, pref.ec, ...Object.keys(CHAR_CONFIG)].filter((c, i, a) => CHAR_CONFIG[c] && a.indexOf(c) === i);
+  const first = order.slice(0, 2).map(c => loadTemplate(c).catch(() => {}));
+  Promise.all(first).then(() => { for (const c of order.slice(2)) loadTemplate(c).catch(() => {}); });
+}
+window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, status, preload: preloadAll, version: '2.4.0' });
 queueScan();
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', preloadAll, { once: true });
+else preloadAll();
