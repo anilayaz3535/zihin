@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="9.8.1 (Kabuk Fırtınası 4x kombo)">
+<meta name="oyun-surum" content="9.8.2 (Kabuk Matkabı 10x kombo)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1316,7 +1316,7 @@ const MV={
 const beaterOf=m=>MS.find(x=>MV[x].beats===m);
 const CH={
   kp:{ad:'Kızıl Pençe',rol:'Avcı',img:IMG.kp,get fig(){return imgUrl('kpF')},c:'#ff6a4d',fav:'A',imza:'Aslan Pençesi',imzaAciklama:'Kükreyip sıçrar, üç yırtıcı pençe savurur ve tüm ağırlığıyla rakibin üstüne çöker.',pas:'Saldır savunmayı kırdığında +10 ekstra hasar verir (35 hasar).'},
-  dk:{ad:'Demir Kabuk',rol:'Muhafız',img:IMG.dk,get fig(){return imgUrl('dkF')},c:'#8fd18a',fav:'D',imza:'Kabuk Fırtınası',imzaAciklama:'Yeri döver; kabuk topu, sekme darbesi ve kabuk savuruşundan sonra havadan deprem gibi çöker (4\'lü kombo).',pas:'Savun ile tuzak bozduğunda 20 hasar verir ve kendi canını +15 yeniler.'},
+  dk:{ad:'Demir Kabuk',rol:'Muhafız',img:IMG.dk,get fig(){return imgUrl('dkF')},c:'#8fd18a',fav:'D',imza:'Kabuk Fırtınası',imzaAciklama:'Kabuk topu olarak rakibin içine girer, matkap gibi dönüp art arda vurur; sekme, savuruş ve havadan deprem çöküşüyle 10\'lu kombo yapar.',pas:'Savun ile tuzak bozduğunda 20 hasar verir ve kendi canını +15 yeniler.'},
   gt:{ad:'Gölge Tilki',rol:'Kurnaz',img:IMG.gt,get fig(){return imgUrl('gtF')},c:'#b48cff',fav:'T',imza:'Gölge Isırığı',imzaAciklama:'Gölgeye karışır, üç kez belirip keser ve gölge ısırığıyla bitirir.',pas:'Tuzak saldırıyı yakaladığında +10 ekstra hasar verir (50 hasar).'}
 };
 const CK=Object.keys(CH);
@@ -2292,10 +2292,10 @@ async function turtleSpecial(w,l,{gap,pw,dmg,kozHit,showVerdict}){
     spShake(l,.24+n*.07);buzz(30+n*12);
     await hitStop(stop);
   };
-  veil('rgba(0,26,12,.72)',4700);
-  cutIn(w,'dk','KABUK FIRTINASI','4\'lü kabuk kombosu',TC);
+  veil('rgba(0,26,12,.72)',5900);
+  cutIn(w,'dk','KABUK FIRTINASI','kabuk matkabı · deprem kombosu',TC);
   if(!S3(w,'aura',{color:TC,ms:1700}))fxBurst(w,TC);
-  S3(w,'cameraFocus',{center:true,zoom:.08,ms:4600,inMs:300});
+  S3(w,'cameraFocus',{center:true,zoom:.08,ms:5800,inMs:300});
   // hazırlık: zıplayıp yeri döver
   if(in3)window.Savas3D?.play(w,'jump',{height:.16,ms:440});
   else wa(p,[{transform:'none'},{transform:`translateY(${-pw*.14}px) scale(.94,1.06)`,offset:.5,easing:EZ.out},{transform:'scale(1.12,.86)',easing:EZ.in}],{duration:420});
@@ -2309,7 +2309,23 @@ async function turtleSpecial(w,l,{gap,pw,dmg,kozHit,showVerdict}){
   if(in3){S3(w,'lunge',{px:d*dist,ms:560,prep:.12,zoom:.08});window.Savas3D?.play(w,'shellspin',{ms:560,spins:3,height:.08});await sleep(540);setT(w,'none')}
   else await shellBash(w,dist,pw);
   showVerdict();
-  await hit(1,'Kabuk Topu');
+  await hit(1,'Kabuk Topu',{pow:.22,lift:.02});
+  // KABUK MATKABI: rakibin içine girer, yerinde fırıl fırıl döner, art arda vurur
+  let n=1;const ix=d*(gap-pw*.42),GR=REDUCED?3:6;
+  if(in3){S3(w,'lunge',{px:ix,ms:170,prep:.04,zoom:.1});window.Savas3D?.play(w,'shellspin',{ms:170+GR*165+60,spins:GR+2,height:.04})}
+  else{wa(p,[{transform:`translateX(${ix}px) scale(.8)`},{transform:`translateX(${ix}px) scale(.8) rotate(${d*360*(GR+2)}deg)`}],{duration:170+GR*165,easing:'linear'})}
+  await sleep(170);
+  for(let k=0;k<GR;k++){
+    n++;const c=k%2?GC:TC;
+    comboHit(l,n,'Kabuk Matkabı',c);
+    SFX.slice(k%3);if(!(k%2))SFX.hit();
+    if(!S3(l,'vfxSparks',{color:c,n:14,speed:3.6,yf:.45}))sparksAt(l,c,8);
+    window.Savas3D?.play(l,'hit',{ms:150,color:'#c8f5b0'});
+    spShake(l,.14+k*.02);buzz(14);
+    await sleep(165);
+  }
+  if(in3)setT(w,'none');else setT(w,`translateX(${ix}px)`);
+  if(is3D(l))S3(l,'knockback',{power:.45,lift:.04,ms:380,color:'#c8f5b0'});
   await sleep(60);
   // 2 — SEKME DARBESİ: geri sekip yüksek yay çizer, dönerek tepesine iner
   SFX.whoosh();
@@ -2321,14 +2337,14 @@ async function turtleSpecial(w,l,{gap,pw,dmg,kozHit,showVerdict}){
     await wa(p,[{transform:curT(w)},{transform:`translateX(${d*(dist-pw*.3)}px) translateY(${-pw*.42}px) scale(.78) rotate(${d*360}deg)`,offset:.5,easing:EZ.out},{transform:`translateX(${d*dist}px) translateY(0) scale(1.12,.82) rotate(${d*720}deg)`,easing:EZ.in}],{duration:600});
     setT(w,`translateX(${d*dist}px)`);
   }
-  await hit(2,'Sekme Darbesi',{pow:.7,lift:.08,big:1,stop:75});
+  await hit(++n,'Sekme Darbesi',{pow:.7,lift:.08,big:1,stop:75});
   await sleep(60);
   // 3 — KABUK SAVURUŞU: alttan yukarı savurur, rakip havaya kalkar
   if(in3)window.Savas3D?.play(w,'lowstrike',{ms:440,windup:20});
   else wa(p,[{transform:curT(w)},{transform:`translateX(${d*(dist+pw*.06)}px) translateY(${pw*.04}px) rotate(${-d*12}deg) scale(1.08,.9)`,offset:.4},{transform:`translateX(${d*dist}px)`}],{duration:380});
   await sleep(REDUCED?60:200);
   SFX.slice(2);S3(l,'vfxX',{color:GC});
-  await hit(3,'Kabuk Savuruşu',{col:GC,pow:.9,lift:.38,big:1.05,stop:90});
+  await hit(++n,'Kabuk Savuruşu',{col:GC,pow:.9,lift:.38,big:1.05,stop:90});
   await sleep(140);
   // FİNAL — DEPREM: takla atarak yükselir, havada asılı kalır, tüm zırh ağırlığıyla çakılır
   SFX.whoosh();
@@ -2336,10 +2352,10 @@ async function turtleSpecial(w,l,{gap,pw,dmg,kozHit,showVerdict}){
   else wa(p,[{transform:curT(w)},{transform:`translateX(${d*dist*.92}px) translateY(${-pw*.6}px) scale(.8) rotate(${d*360}deg)`,offset:.5,easing:EZ.out},{transform:`translateX(${d*dist*.92}px) translateY(${-pw*.62}px) scale(.8) rotate(${d*360}deg)`,offset:.64},{transform:`translateX(${d*dist}px) translateY(0) scale(1.22,.74) rotate(${d*360}deg)`,offset:.78,easing:EZ.in},{transform:`translateX(${d*dist}px) scale(1.08,.86)`}],{duration:820});
   await sleep(REDUCED?200:640);
   SFX.slam();SFX.hit();
-  comboHit(l,4,'DEPREM!',GC);
+  comboHit(l,++n,'DEPREM!',GC);
   if(!S3(l,'vfxImpact',{color:GC,big:1.35})){fxBurst(l,GC);fxWave(l,TC)}
   S3(w,'vfxImpact',{color:TC,big:1.1});
-  if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');else critFx(l,'4x KOMBO!','Kabuk Fırtınası');
+  if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');else critFx(l,n+'x KOMBO!','Kabuk Fırtınası');
   shake();spShake(l,.65);buzz(kozHit?[90,40,170]:[80,40,150]);
   sparksAt(l,GC,34);
   await hitStop(kozHit?230:190);
