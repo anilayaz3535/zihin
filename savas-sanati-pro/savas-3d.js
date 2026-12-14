@@ -2590,6 +2590,10 @@ function tick(now) {
 const PERF_LOCK = /[?&]s3dnoperf\b/.test(location.search);
 function monitorPerf(ms, now) {
   if (!ms || PERF_LOCK) return;
+  // Vuruş/özel saldırı animasyonu sürerken (son play() çağrısından 2.5 sn) kısa süreli yük sayılmaz:
+  // aksi halde iPhone'da tek bir sinematik sekans kaliteyi sıfırlayıp maç ortasında 3B'yi kapatıyordu.
+  // Gerçekten yavaş cihaz, hamle seçme aralarındaki sakin karelerde yine tespit edilir.
+  if (now - (W3.actT || -1e9) < 2500) { W3.hitch = 0; return; }
   // Tekil uzun kareler (ilk vuruşta efekt shader derlemesi, GC, sekme dönüşü) kalite kararına katılmaz:
   // iOS'ta derleme takılmaları kaliteyi art arda düşürüp 3B'yi kapatıyordu. Sürekli yavaşlık (art arda
   // 10+ uzun kare) yine sayılır.
@@ -2743,6 +2747,7 @@ function burstPx(x, y, color, n = 18) {
 
 function play(side, name, options = {}) {
   const cmd = String(name || '').toLowerCase();
+  if (cmd !== 'idle') W3.actT = performance.now();
   const a = W3.actors[side];
   if (!a || !a.port || !a.port.isConnected || !active(side)) return false;
   const o = options || {};
