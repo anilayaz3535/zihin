@@ -1722,6 +1722,26 @@ function applyMotion(a, now) {
     a.root.position.set(dir * 0.07 * arc, 0.26 * arc, 0);
     a.root.rotation.set(0, a.baseYaw + dir * 0.36 * tuck, -dir * spinP * Math.PI * 2);
     a.root.scale.set(1 - 0.14 * tuck, 1 - 0.18 * tuck, 1 - 0.10 * tuck);
+  } else if (m.kind === 'shellSpin') {
+    // gerçek kabuk topu: büzülür, gövde merkezi etrafında birkaç tur döner (ayak ekseninde değil)
+    const tuck = p < 0.12 ? sstep(p / 0.12) : p > 0.88 ? sstep((1 - p) / 0.12) : 1;
+    const phi = -dir * m.spins * Math.PI * 2 * eInOut(clamp((p - 0.06) / 0.86, 0, 1));
+    const c = 0.4 * tuck, lift = m.height * Math.sin(Math.PI * p);
+    a.root.position.set(c * Math.sin(phi), c - c * Math.cos(phi) + lift, 0);
+    a.root.rotation.set(0, a.baseYaw + dir * 0.3 * tuck, phi);
+    a.root.scale.set(1 - 0.16 * tuck, 1 - 0.22 * tuck, 1 - 0.12 * tuck);
+  } else if (m.kind === 'groundPound') {
+    // çömel → takla atarak yüksel → havada asılı kal → hızla çakıl → inişte ezil
+    let y = 0, sy = 1, sx = 1, flip = 0, tuck = 0;
+    if (p < 0.12) { const q = p / 0.12; y = -0.06 * sstep(q); sy = 1 - 0.16 * sstep(q); sx = 1 + 0.08 * sstep(q); }
+    else if (p < 0.5) { const q = (p - 0.12) / 0.38; y = m.height * eOut(q); tuck = sstep(q * 2); flip = eInOut(q); }
+    else if (p < 0.64) { y = m.height * (1 + 0.04 * Math.sin(((p - 0.5) / 0.14) * Math.PI)); tuck = 1; flip = 1; }
+    else if (p < 0.78) { const q = (p - 0.64) / 0.14; y = m.height * (1 - eIn(q)); tuck = 1 - q; flip = 1; sy = 1 + 0.12 * q; sx = 1 - 0.06 * q; }
+    else { const q = (p - 0.78) / 0.22; const k = Math.sin(Math.PI * Math.min(1, q * 1.6)) * (1 - q); sy = 1 - 0.28 * k; sx = 1 + 0.16 * k; y = -0.02 * k; }
+    const phi = -dir * Math.PI * 2 * flip, c = 0.4 * tuck;
+    a.root.position.set(c * Math.sin(phi), y + c - c * Math.cos(phi), 0);
+    a.root.rotation.set(0, a.baseYaw, phi);
+    a.root.scale.set(sx * (1 - 0.12 * tuck), sy * (1 - 0.16 * tuck), sx * (1 - 0.1 * tuck));
   } else if (m.kind === 'bite') {
     const snap = p < 0.26 ? -0.07 * (p / 0.26) : p < 0.65 ? 0.16 * Math.sin(((p - 0.26) / 0.39) * Math.PI) : 0;
     const yDip = p < 0.26 ? -0.10 * (p / 0.26) : 0.09 * Math.sin(Math.PI * Math.max(0, (p - 0.26) / 0.74));
@@ -2752,6 +2772,16 @@ function play(side, name, options = {}) {
         startClip(a, 'jump', { loop: false, speed: o.speed ?? 1.85, fade: o.fade ?? 0.06, startTime: 0.28 });
         a.motion = { kind: 'shell', started: W3.sim, durationMs: o.ms ?? 820, returnToIdle: true };
       }, o.windup ?? 80);
+      return true;
+    case 'shellspin':
+      clearCombatPoses(a); a.state = 'shell';
+      startClip(a, 'jump', { loop: false, speed: o.speed ?? 1.85, fade: 0.05, startTime: 0.28 });
+      a.motion = { kind: 'shellSpin', started: W3.sim, durationMs: o.ms ?? 600, spins: o.spins ?? 2, height: o.height ?? 0.1, returnToIdle: true };
+      return true;
+    case 'groundpound':
+      clearCombatPoses(a); a.state = 'leapStrike';
+      startClip(a, 'jump', { loop: false, speed: o.speed ?? 1.5, fade: 0.05, startTime: 0.28 });
+      a.motion = { kind: 'groundPound', started: W3.sim, durationMs: o.ms ?? 820, height: o.height ?? 0.7, returnToIdle: true };
       return true;
     case 'bite':
       strike(a, () => {
