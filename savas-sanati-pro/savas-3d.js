@@ -2459,6 +2459,7 @@ function monitorPerf(ms, now) {
 let scanQueued = false;
 function scan() {
   scanQueued = false;
+  W3.scans = (W3.scans || 0) + 1;
   if (W3.state === 'failed') return;
   for (const side of ['p', 'e']) {
     const port = document.querySelector(side === 'p' ? '#fP .port.fig[data-ch]' : '#fE .port.fig[data-ch]');
@@ -2514,7 +2515,10 @@ function warmShaders() {
 function queueScan() {
   if (scanQueued) return;
   scanQueued = true;
-  requestAnimationFrame(scan);
+  // iOS indirme penceresi / arka plan sırasında rAF durabiliyor: zamanlayıcı yedeği taramanın kaçmasını önler
+  const run = () => { if (scanQueued) scan(); };
+  requestAnimationFrame(run);
+  setTimeout(run, 400);
 }
 
 /* ============================== genel arayüz ============================== */
@@ -2769,13 +2773,20 @@ function play(side, name, options = {}) {
   }
 }
 
+// bekçi: maç ekranı varken 3B hâlâ başlamamışsa (kaçmış tetik) yeniden dene
+setInterval(() => {
+  if (W3.state === 'off' && !document.hidden && document.querySelector('#fP .port.fig[data-ch]')) queueScan();
+}, 1500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) queueScan(); });
 new MutationObserver(queueScan).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ch'] });
 document.addEventListener('visibilitychange', () => { W3.lastNow = performance.now(); });
 window.addEventListener('resize', () => { W3.layoutSig = ''; queueScan(); }, { passive: true });
 if (/[?&]s3ddebug\b/.test(location.search)) window.__S3D = { W3, THREE, setPose, CHAR_CONFIG };
 function status() {
   return { state: W3.state, q: W3.quality, pr: W3.renderer ? W3.renderer.getPixelRatio() : 0,
-    ms: Math.round(W3.ema), retries: W3.retries || 0, shown: W3.shown };
+    ms: Math.round(W3.ema), retries: W3.retries || 0, shown: W3.shown, scans: W3.scans || 0,
+    ports: document.querySelectorAll('.fighter .port.fig[data-ch]').length,
+    actors: ['p', 'e'].filter(k => W3.actors[k]).length };
 }
-window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, status, version: '2.2.2' });
+window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, status, version: '2.2.3' });
 queueScan();
