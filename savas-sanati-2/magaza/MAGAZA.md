@@ -6,7 +6,7 @@ Bu klasör oyunu (bir üst klasördeki `index.html`) [Capacitor 9](https://capac
 |---|---|
 | Uygulama kimliği (bundle id / package) | `io.github.anilayaz3535.savassanati` (yayın öncesi App Store Connect ve Play Console kimlikleriyle eşleştir) |
 | Uygulama adı | Savaş Sanatı |
-| Sürüm | 8.9.6 |
+| Sürüm | 8.9.7 |
 | Yön | Yalnızca dikey |
 | Simge kaynağı | `icon-1024.png`, `assets/` |
 
