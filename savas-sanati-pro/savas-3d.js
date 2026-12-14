@@ -733,7 +733,7 @@ class Bloom {
       depthTest: false, depthWrite: false, toneMapped: false
     });
     this.comp = new THREE.ShaderMaterial({
-      uniforms: { tMap: { value: null }, uStr: { value: 0.72 } },
+      uniforms: { tMap: { value: null }, uStr: { value: 0.6 } },
       vertexShader: vs,
       fragmentShader: `uniform sampler2D tMap; uniform float uStr; varying vec2 vUv;
         void main(){ vec3 c = texture2D(tMap, vUv).rgb * uStr; c = c / (1.0 + c * 0.4); gl_FragColor = vec4(c, 1.0);
@@ -824,7 +824,7 @@ function bootStage() {
 
   // ışıklar: alacakaranlık orman ambiyansı + iki meşale + ay ışığı (arka kontur)
   const L = W3.lights;
-  L.hemi = new THREE.HemisphereLight(0xffe6c7, 0x172235, 0.95); // düz dolgu azaltıldı → form/doku gölgeleri okunur
+  L.hemi = new THREE.HemisphereLight(0xffe6c7, 0x172235, 0.78); // düz dolgu azaltıldı → form/doku gölgeleri okunur
   L.key = new THREE.DirectionalLight(0xffd9a6, 2.45); L.key.position.set(-3.2, 5, 5);
   L.key2 = new THREE.DirectionalLight(0xffb06a, 1.05); L.key2.position.set(3.6, 4.2, 3.8);
   L.moon = new THREE.DirectionalLight(0x86b8ff, 1.3); L.moon.position.set(0.4, 6, -4.5);
@@ -1251,7 +1251,16 @@ function patchMaterial(m, actor) {
           totalEmissiveRadiance += uKey * edge * smoothstep(0.05, 0.75, upN);
           // alt kontur: kaide rün renginde yansıma (bounce) — zemine bağlar
           totalEmissiveRadiance += uBounce * (dnN * 0.16 + edge * smoothstep(0.0, 0.7, dnN) * 0.55);
-        }`);
+        }`)
+      .replace('#include <opaque_fragment>', `
+        // netlik: ACES ton eşleme renkleri soldurup karakteri arka plana karıştırıyordu → hafif doygunluk +
+        // orta tonlarda kontrast (yalnız karakter malzemesinde; ek geçiş/bellek yok)
+        {
+          float lum = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+          outgoingLight = max(mix(vec3(lum), outgoingLight, 1.2), vec3(0.0));
+          outgoingLight *= pow(max(lum, 1e-4) / 0.18, 0.12);
+        }
+        #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => `savas3d-${cfg.tail ? 'tail' : 'notail'}`;
 }
@@ -1301,8 +1310,8 @@ function stylizeMaterials(actor) {
       // HD: aşırı mat yumuşatma kaldırıldı (zırh/kabuk çizgisi ve göz parlaması görünür), metal hâlâ sınırlı
       if ('roughness' in m) m.roughness = Math.min(1, Math.max(0.56, (m.roughness ?? 0.85) * 0.98));
       if ('metalness' in m) m.metalness = Math.min(0.3, (m.metalness ?? 0.15) * 0.75);
-      if ('envMapIntensity' in m) m.envMapIntensity = 0.55;
-      if (m.normalMap && m.normalScale) m.normalScale.multiplyScalar(1.35); // kürk/pul/zırh kabartması
+      if ('envMapIntensity' in m) m.envMapIntensity = 0.38; // gri ortam yansıması karakteri sisli gösteriyordu
+      if (m.normalMap && m.normalScale) m.normalScale.multiplyScalar(1.6); // kürk/pul/zırh kabartması
       for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) {
         const tx = m[key];
         if (!tx) continue;
@@ -1311,7 +1320,7 @@ function stylizeMaterials(actor) {
         tx.magFilter = THREE.LinearFilter;
         tx.needsUpdate = true;
       }
-      if (m.emissive) { m.emissive.copy(runeTint); m.emissiveIntensity = 0.16 * (actor.cfg.bounce ?? 1); }
+      if (m.emissive) { m.emissive.copy(runeTint); m.emissiveIntensity = 0.08 * (actor.cfg.bounce ?? 1); }
       if (m.color) m.color.multiplyScalar(1.06);
       if (m.isMeshStandardMaterial) patchMaterial(m, actor);
       m.needsUpdate = true;
@@ -1339,12 +1348,12 @@ function createActor(side, ch, port, gltf) {
     uni: {
       uTime: { value: 0 }, uTail: { value: new THREE.Vector4(t?.x ?? 0, t?.len ?? 1, 0, t?.freq ?? 0) },
       uTailY: { value: new THREE.Vector3(t?.y0 ?? 0, t?.y1 ?? 1, t?.wave ?? 3) }, uTailAmp: { value: t?.amp ?? 0 },
-      uRim: { value: new THREE.Color(cfg.rim) }, uRimStr: { value: 0.3 }, uFlash: { value: new THREE.Vector3() },
-      uBounce: { value: new THREE.Color(SIDE_COLOR[side]).multiplyScalar(0.35 * (cfg.bounce ?? 1)) },
-      uKey: { value: new THREE.Color(0xbcd2ff).multiplyScalar(0.34) },
+      uRim: { value: new THREE.Color(cfg.rim) }, uRimStr: { value: 0.2 }, uFlash: { value: new THREE.Vector3() },
+      uBounce: { value: new THREE.Color(SIDE_COLOR[side]).multiplyScalar(0.16 * (cfg.bounce ?? 1)) },
+      uKey: { value: new THREE.Color(0xbcd2ff).multiplyScalar(0.26) },
       uHandL: { value: new THREE.Vector4(0, 0, 0, -9) }, uHandR: { value: new THREE.Vector4(0, 0, 0, -9) },
       uFist: { value: new THREE.Vector2(1, 0.04) },
-      uSharp: { value: 0.55 }
+      uSharp: { value: 0.85 }
     }
   };
   const model = cloneSkinned(gltf.scene);
@@ -2430,7 +2439,7 @@ function updateActor(a, simDt, tSec) {
   const rim = a.uni.uRim.value, rs = a.uni.uRimStr;
   if (koz) { rim.set(0xffd36b); rs.value = 1.0 + 0.4 * Math.sin(tSec * 18); }
   else if (low) { rim.set(0xff3547); rs.value = 0.55 + (crit ? 0.55 : 0.35) * (0.5 + 0.5 * Math.sin(tSec * (crit ? 9 : 5.5))); }
-  else { rim.set(a.cfg.rim); rs.value = 0.3; }
+  else { rim.set(a.cfg.rim); rs.value = 0.2; } // netlik: kalın renkli kontur karakteri puslu gösteriyordu
   if (a.intro && introQ < 1) { a.flash = Math.max(a.flash, 1 - introQ); a.flashCol.copy(W3.peds[a.side].baseCol); }
   const f = a.flash * a.flash;
   a.uni.uFlash.value.set(a.flashCol.r * f * 0.9, a.flashCol.g * f * 0.9, a.flashCol.b * f * 0.9);
