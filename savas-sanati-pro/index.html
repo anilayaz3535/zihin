@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="9.2 (3B HD netlik)">
+<meta name="oyun-surum" content="9.2.1 (3B HD, iPhone kararlılık)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2863,6 +2863,11 @@ function placeLog(){
       const nv=Math.round(mb+(head-mb)*.5);st.style.setProperty('--vy',nv+'px');
       st.style.setProperty('--cy',Math.max(mb+30,nv)+'px');return;
     }
+    if(mb<=head+fh*.12){ // kısa ekran (tarayıcı çubuklu iPhone): tablo yine üstte, VS karakterlerin arasında kalır
+      st.style.setProperty('--mlt',mt+'px');if(!st.classList.contains('s3dlay'))st.classList.add('s3dlay');
+      const cy=parseFloat(st.style.getPropertyValue('--cy'))||0;
+      if(cy<mb+30)st.style.setProperty('--cy',(mb+30)+'px');return;
+    }
   }
   if(st.classList.contains('s3dlay'))st.classList.remove('s3dlay');
   if(hb+4+mh<=vy-rr-6){ // üst panelin altına sığıyor
@@ -3023,7 +3028,8 @@ function renderSettings(){
   $('[data-act="tgMuz"]').setAttribute('aria-pressed',PREF.muzik!==false);
   const mv=$('#setMuzVol');mv.value=PREF.muzVol??55;mv.disabled=PREF.muzik===false||!PREF.ses;
   $('#setSure').innerHTML=[[0,'Kapalı'],[15,'15 sn'],[10,'10 sn'],[5,'5 sn']].map(([v,t])=>`<button data-sure="${v}" aria-pressed="${(+PREF.sure||0)===v}">${t}</button>`).join('');
-  $('#setVer').textContent='Sürüm '+document.querySelector('meta[name="oyun-surum"]').content;
+  let s3='';try{const d=JSON.parse(localStorage.getItem('s3d-durum')||'null');if(d&&Date.now()-d.t<864e5)s3=' · 3B: '+d.r+(d.pr?' ('+d.pr+'x)':'')}catch(e){}
+  $('#setVer').textContent='Sürüm '+document.querySelector('meta[name="oyun-surum"]').content+s3;
 }
 function renderMenuLig(){const b=$('#ligChip');if(b){const T=TIERS[LIG.tier];b.textContent=T.ad;b.style.background=T.c+'55'}}
 

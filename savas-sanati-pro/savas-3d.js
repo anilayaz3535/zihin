@@ -714,6 +714,7 @@ function bootStage() {
   } catch (err) {
     W3.state = 'failed';
     console.warn('[Savaş Sanatı 3B] WebGL başlatılamadı; 2B görünüm korunuyor.', err);
+    noteState('WebGL başlatılamadı');
     return false;
   }
   W3.stage = stage;
@@ -725,13 +726,13 @@ function bootStage() {
   renderer.shadowMap.enabled = false;
   W3.coarse = matchMedia('(pointer: coarse)').matches;
   W3.maxAniso = Math.min(W3.coarse ? 8 : 16, renderer.capabilities.getMaxAnisotropy() || 1);
-  W3.quality = 3; // 3: HD (yerel DPR, piksel bütçesi içinde) → 2: DPR 2 → 1: 1.5 → 0: 1 ; FPS düşerse kademeli iner
+  W3.quality = W3.startQuality ?? 3; // 3: HD (yerel DPR, piksel bütçesi içinde) → 2: DPR 2 → 1: 1.5 → 0: 1 ; FPS düşerse kademeli iner
   applyQuality();
   const canvas = renderer.domElement;
   canvas.className = 'sava-3d-stage';
   canvas.setAttribute('aria-hidden', 'true');
   canvas.setAttribute('tabindex', '-1');
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); teardown('WebGL bağlamı kaybedildi'); }, false);
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); teardown('WebGL bağlamı kaybedildi', true); }, false);
   stage.insertBefore(canvas, stage.firstChild);
   W3.canvas = canvas;
 
@@ -810,9 +811,11 @@ function targetPixelRatio(w, h) {
   const dpr = window.devicePixelRatio || 1;
   const q = W3.quality;
   if (q >= 3) {
-    const budget = W3.coarse ? 3.2e6 : 4.6e6;           // cihaz piksel bütçesi (bloom + MSAA dahil güvenli)
+    // telefon/tablet: en çok 2x. 3x + MSAA, iOS uygulama içi tarayıcıların GPU bellek sınırını aşıp
+    // WebGL bağlamını düşürüyordu; 2x ile 3x arasındaki fark telefonda gözle ayırt edilmiyor.
+    if (W3.coarse) return Math.min(dpr, 2);
     const area = Math.max(1, (w || innerWidth) * (h || innerHeight));
-    if (area * dpr * dpr <= budget) return Math.min(dpr, 3);
+    if (area * dpr * dpr <= 4.6e6) return Math.min(dpr, 3);
     return Math.min(dpr, 2);
   }
   return Math.min(dpr, q === 2 ? 2 : q === 1 ? 1.5 : 1);
@@ -851,9 +854,21 @@ function applyQuality() {
   W3.layoutSig = '';
 }
 
-function teardown(reason) {
-  if (W3.state !== 'live') { W3.state = 'failed'; return; }
-  console.warn(`[Savaş Sanatı 3B] 2B yedeğe dönülüyor (${reason}).`);
+// 3B kapanma nedenini sakla (Ayarlar > Sürüm satırında gösterilir; gerçek cihaz teşhisi için)
+function noteState(reason) {
+  try {
+    localStorage.setItem('s3d-durum', JSON.stringify({ r: reason, q: W3.quality,
+      pr: W3.renderer ? W3.renderer.getPixelRatio() : 0, ema: Math.round(W3.ema), t: Date.now() }));
+  } catch (_) {}
+}
+
+// retry: GPU bağlamı düşerse (iOS uygulama içi tarayıcıda bellek baskısı, arka plana alma) kalıcı 2B yerine
+// sahne düşük kalitede yeniden kurulur; en çok 2 deneme.
+function teardown(reason, retry = false) {
+  if (W3.state !== 'live') { if (!retry) W3.state = 'failed'; return; }
+  const again = retry && (W3.retries = (W3.retries || 0) + 1) <= 2;
+  console.warn(`[Savaş Sanatı 3B] ${again ? '3B yeniden kuruluyor' : '2B yedeğe dönülüyor'} (${reason}).`);
+  noteState(reason + (again ? ' → yeniden kuruldu' : ''));
   W3.state = 'failed';
   for (const side of ['p', 'e']) {
     const a = W3.actors[side];
@@ -868,6 +883,14 @@ function teardown(reason) {
   W3.canvas?.remove();
   if (W3.raf) cancelAnimationFrame(W3.raf);
   W3.raf = 0;
+  if (!again) return;
+  // temiz yeniden kurulum: eski bağlama bağlı nesneleri bırak
+  try { W3.bgMat?.dispose(); W3.bgTex?.dispose(); W3.bg?.geometry.dispose(); } catch (_) {}
+  Object.assign(W3, { bg: null, bgMat: null, bgTex: null, bgReady: false, shown: false, layoutSig: '',
+    scene: null, renderer: null, canvas: null, fx: null, bloom: null, ambient: null,
+    loading: { p: '', e: '' }, actors: { p: null, e: null }, peds: {}, lights: {},
+    startQuality: Math.max(0, Math.min(W3.quality, 2) - 1), ema: 16, slowT: 0, state: 'off' });
+  setTimeout(queueScan, 700);
 }
 
 /* ============================== yerleşim: kamera çözümü + derinlikli arka plan ============================== */
@@ -2400,6 +2423,7 @@ function tick(now) {
 
   if (!W3.shown) {
     W3.shown = true;
+    noteState(W3.retries ? `açık (yeniden kurulum ${W3.retries})` : 'açık');
     W3.canvas.classList.add('on');
     st.classList.add('s3d');
   }
@@ -2417,8 +2441,8 @@ function monitorPerf(ms, now) {
     if (W3.slowT > 2200) {
       W3.slowT = 0;
       W3.grace = now + 2500;
-      if (W3.quality > 0) { W3.quality--; applyQuality(); console.info(`[Savaş Sanatı 3B] kalite düşürüldü -> ${W3.quality}`); }
-      else if (W3.ema > 52) teardown('düşük performans');
+      if (W3.quality > 0) { W3.quality--; applyQuality(); noteState(`açık, kalite düşürüldü → ${W3.quality}`); console.info(`[Savaş Sanatı 3B] kalite düşürüldü -> ${W3.quality}`); }
+      else if (W3.ema > 52) teardown(`düşük performans (${Math.round(W3.ema)} ms/kare)`);
     }
   } else W3.slowT = Math.max(0, W3.slowT - ms * 0.5);
 }
@@ -2728,5 +2752,5 @@ new MutationObserver(queueScan).observe(document.documentElement, { childList: t
 document.addEventListener('visibilitychange', () => { W3.lastNow = performance.now(); });
 window.addEventListener('resize', () => { W3.layoutSig = ''; queueScan(); }, { passive: true });
 if (/[?&]s3ddebug\b/.test(location.search)) window.__S3D = { W3, THREE, setPose, CHAR_CONFIG };
-window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, version: '2.2.0' });
+window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, version: '2.2.1' });
 queueScan();
