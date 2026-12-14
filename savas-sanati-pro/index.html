@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="9.3 (3B yükleme göstergesi)">
+<meta name="oyun-surum" content="9.4 (3B anında açılış)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -18,6 +18,10 @@
 <meta name="apple-mobile-web-app-title" content="Savaş Sanatı">
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="fonts/fonts.css">
+<!-- 3B: motor ve sahne kodu sayfa açılırken paralel insin (maç başında bekleme olmasın) -->
+<link rel="modulepreload" href="./vendor/savas3d-runtime.js">
+<link rel="modulepreload" href="./savas-3d.js">
+<link rel="preload" href="./img/arena-3d.jpg" as="image">
 <style>
 :root{
   color-scheme:dark;
@@ -375,6 +379,8 @@ img{display:block;max-width:100%}
 .sava-3d-stage{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none;opacity:0;transition:opacity .45s ease}
 .sava-3d-stage.on{opacity:1}
 #stage.s3d>.ff,#stage.s3d .fighter .rune,#stage.s3d>.ghost{display:none!important}
+/* 3B hemen gelecekse (modeller önceden indi) 2B figürü kısa süre gösterme: 2B→3B göz kırpması olmasın */
+#stage.s3d-wait .fighter .port.fig>img,#stage.s3d-wait .fighter .port.fig .art-layer,#stage.s3d-wait .fighter .port.fig::before{opacity:0!important;transition:none!important}
 /* 3B yükleme göstergesi */
 .s3d-load{position:absolute;left:50%;top:var(--s3dl,110px);transform:translate(-50%,-6px);z-index:6;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 10px;border-radius:999px;background:rgba(8,11,16,.8);border:1px solid rgba(243,182,73,.35);box-shadow:0 6px 18px rgba(0,0,0,.45);font:700 12px/1 var(--fb);color:#e9edf3;letter-spacing:.02em;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .s3d-load.on{opacity:1;transform:translate(-50%,0)}
