@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="8.9.2 (yeni arayüz + online yasak, lig puanı)">
+<meta name="oyun-surum" content="8.9.3 (arena kamerası)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -882,8 +882,15 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#
 .seg button[aria-pressed=true]{background:linear-gradient(180deg,#2b3a4d,#1b2736);color:#fff;border:1px solid rgba(239,198,111,.42);}
 .netcol,.nextm,.ligtop,.hsum div,.hrow,.frd div{background:linear-gradient(135deg,rgba(23,33,47,.96),rgba(12,18,27,.96));border-color:rgba(190,207,230,.14);box-shadow:0 8px 24px rgba(0,0,0,.18);}
 .joinrow input,.set input{background:#0b111a;border-color:rgba(190,207,230,.2);}
-#game{background:#080d14;}
-#game .stage{background-color:#101810;}
+/* Arena kamerası (8.9.3): arena görseli her zaman görünür; dikey ekranda kamera uzaklaşır, iki rün kaidesi de kadrajda kalır. */
+#game{background:#070b11;isolation:isolate;}
+#game::before,#game::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;pointer-events:none;background:var(--arena) center/cover no-repeat;}
+#game::before{display:none;}
+#game.far::before{display:block;filter:blur(16px) brightness(.4) saturate(.8);transform:scale(1.08);}
+#game.far::after{background-size:var(--bgs);background-position:var(--bgp);-webkit-mask-image:linear-gradient(180deg,transparent var(--m0),#000 var(--m1),#000 var(--m2),transparent var(--m3));mask-image:linear-gradient(180deg,transparent var(--m0),#000 var(--m1),#000 var(--m2),transparent var(--m3));}
+#game .stage{background:none;}
+#game.far .fighter{--w:var(--fw);}
+#game.far .mlog{top:var(--logy)!important;bottom:auto!important;}
 #game .stage::before{background:linear-gradient(180deg,rgba(5,9,15,.52),transparent 23%,transparent 66%,rgba(5,9,15,.46));}
 #game .stage::after{background:radial-gradient(ellipse at 50% 69%,transparent 23%,rgba(3,7,11,.22) 72%,rgba(3,7,11,.55));}
 .hc{padding:8px 10px 9px;border-radius:15px;background:linear-gradient(135deg,rgba(9,15,23,.83),rgba(9,14,21,.52));border:1px solid rgba(236,219,176,.2);box-shadow:0 10px 26px rgba(0,0,0,.3);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);}
@@ -961,7 +968,6 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#
 /* Küçük ekranlarda HUD ve kontroller arenaya daha fazla alan bırakır. */
 @media(max-width:760px){
   #game .stage{min-height:230px;}
-  #game .fighter{--w:clamp(108px,30vw,158px);}
   .hc{display:grid;grid-template-columns:38px minmax(0,1fr);gap:4px;width:calc(50% - 42px);padding:6px;align-items:start;}
   .hc.p .av{grid-column:1;grid-row:1;}
   .hc.p .inf{grid-column:2;grid-row:1;}
@@ -1666,9 +1672,23 @@ function setupArena(){
 const IMG_W=1344,IMG_H=756,CIRC=[[290,415],[1052,415]];
 function layout(){
   const g=$('#game'),st=$('#stage');if(!st||!st.clientWidth)return;
-  const GW=g.clientWidth,GH=g.clientHeight,sc=Math.max(GW/IMG_W,GH/IMG_H),ox=(GW-IMG_W*sc)/2,oy=(GH-IMG_H*sc)/2;
+  const GW=g.clientWidth,GH=g.clientHeight;
   const W=st.clientWidth,H=st.clientHeight,top0=st.offsetTop;
   const hud=Math.max($('#hP').offsetTop+$('#hP').offsetHeight,$('#tb').offsetHeight)+10;
+  // dikey ekran: kamera uzaklaşır, arena genişliği ekrana sığar, karakterler kaide boyunda olur
+  const far=GW<GH*.9;g.classList.toggle('far',far);
+  let sc=Math.max(GW/IMG_W,GH/IMG_H),ox=(GW-IMG_W*sc)/2,oy=(GH-IMG_H*sc)/2;
+  if(far){
+    sc=GW/1200;ox=(GW-IMG_W*sc)/2;
+    g.style.setProperty('--fw',Math.round(Math.max(64,Math.min(150,265*sc)))+'px');
+    const fh=$('#fP').offsetHeight,fw=$('#fP').offsetWidth;
+    let floor=Math.max(hud+fh+6,H*.6);floor=Math.min(floor,H-fw*.22-90);
+    oy=top0+floor-CIRC[0][1]*sc;
+    const bh=IMG_H*sc;
+    g.style.setProperty('--bgs',IMG_W*sc+'px '+bh+'px');g.style.setProperty('--bgp',ox+'px '+oy+'px');
+    g.style.setProperty('--m0',oy+'px');g.style.setProperty('--m1',(oy+bh*.2)+'px');g.style.setProperty('--m2',(oy+bh*.82)+'px');g.style.setProperty('--m3',(oy+bh)+'px');
+    const lg=$('#mlog');g.style.setProperty('--logy',Math.max(0,Math.min(oy-top0+bh*.9,H-(lg?lg.offsetHeight:70)-6))+'px');
+  }
   let vy=0,ftop=1e9;
   [['#fP',CIRC[0]],['#fE',CIRC[1]]].forEach(([id,[cx,cy]],i)=>{
     const f=$(id),fw=f.offsetWidth,fh=f.offsetHeight;
