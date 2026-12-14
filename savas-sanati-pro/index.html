@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="9.5.1 (3B modül yeniden deneme)">
+<meta name="oyun-surum" content="9.5.2 (3B ağ/bellek dayanıklılığı)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3061,8 +3061,10 @@ function renderSettings(){
     const st=$('#stage'),port=document.querySelector('#fP .port.fig[data-ch]');
     const S=window.Savas3D,s=S&&S.status?S.status():null;
     const missing=document.querySelectorAll('.fighter .port.fig[data-ch]:not(.has-3d)').length;
-    const need=gl2&&st&&port&&st.offsetParent!==null&&!(s&&s.state==='failed')&&(!s||!s.shown||missing>0);
+    const failed=!!(s&&s.state==='failed');
+    const need=gl2&&st&&port&&st.offsetParent!==null&&(failed||!s||!s.shown||missing>0);
     if(!need){if(el)el.classList.remove('on');t0=0;return}
+    if(failed&&t0&&performance.now()-t0>8000&&el&&el.dataset.f==='1'){el.classList.remove('on');return}
     if(!t0)t0=performance.now();
     if(!el){el=document.createElement('div');el.className='s3d-load';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.innerHTML='<i class="sp"></i><span class="tx"></span><b class="br"><em></em></b>'}
     if(el.parentNode!==st)st.appendChild(el);
@@ -3071,6 +3073,11 @@ function renderSettings(){
      const base=st.classList.contains('s3dlay')&&ml?ml.getBoundingClientRect().bottom:Math.max(hp?hp.getBoundingClientRect().bottom:0,tb?tb.getBoundingClientRect().bottom:0);
      el.style.setProperty('--s3dl',Math.round(base-sr.top+10)+'px')}
     const p=s?Math.round((s.prog||0)*100):0,slow=performance.now()-t0>20000;
+    if(failed){ // 3B kapandıysa nedenini birkaç saniye göster (teşhis için ekran görüntüsünde görünsün)
+      if(el.dataset.f!=='1'){el.dataset.f='1';t0=performance.now()}
+      let r='';try{r=(JSON.parse(localStorage.getItem('s3d-durum')||'null')||{}).r||''}catch(_){}
+      el.classList.remove('ind');el.querySelector('.tx').textContent='3B kapandı: '+(r||'bilinmiyor');el.classList.add('on');return}
+    el.dataset.f='';
     el.classList.toggle('ind',!S);
     el.querySelector('.tx').textContent=!S?'3B motoru yükleniyor…':(slow?'3B yavaş yükleniyor… %':'3B yükleniyor… %')+p;
     if(S)el.querySelector('em').style.transform='scaleX('+Math.max(.04,p/100)+')';
