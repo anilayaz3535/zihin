@@ -4,9 +4,9 @@ Bu klasör oyunu (bir üst klasördeki `index.html`) [Capacitor 9](https://capac
 
 | Ayar | Değer |
 |---|---|
-| Uygulama kimliği (bundle id / package) | `io.github.anilayaz3535.savassanati` (istersen `capacitor.config.json`'da değiştir, sonra platformları yeniden ekle) |
+| Uygulama kimliği (bundle id / package) | `io.github.anilayaz3535.savassanati` (yayın öncesi App Store Connect ve Play Console kimlikleriyle eşleştir) |
 | Uygulama adı | Savaş Sanatı |
-| Sürüm | 8.0.0 |
+| Sürüm | 8.9.2 |
 | Yön | Yalnızca dikey |
 | Simge kaynağı | `icon-1024.png`, `assets/` |
 
@@ -35,18 +35,18 @@ Yalnızca kopyalamak için `npm run hazirla`, ardından `npx cap sync`. (`npx ca
 1. Android Studio'da `android/` açılınca **Build → Generate Signed App Bundle** ile `.aab` üret. İmza anahtarını (keystore) güvenli bir yerde sakla; kaybedersen güncelleme yayınlayamazsın.
 2. `android/app/build.gradle` içinde her yayında `versionCode`'u 1 artır, `versionName`'i güncelle.
 3. Play Console → Uygulama oluştur → aşağıdaki metinleri ve görselleri gir → **Dahili test** ile başla, sonra **Üretim**.
-4. Kişisel hesaplarda Google, üretime çıkmadan önce en az 12 test kullanıcısıyla 14 günlük kapalı test istiyor.
+4. Yeni kişisel hesaplar ve belirli uygulamalar için test koşulları değişebilir; güncel şartları Play Console’da yayın tarihine yakın doğrula.
 
 ## 4. App Store
 
 1. Xcode'da `ios/App/App.xcodeproj`'u aç (Swift Package Manager bağımlılıkları kendiliğinden iner).
 2. **Signing & Capabilities**'de ekibini (Team) seç; bundle id App Store Connect'te açtığın uygulamayla aynı olmalı.
 3. **Product → Archive → Distribute App → App Store Connect** ile yükle; TestFlight'ta dene, sonra incelemeye gönder.
-4. `Info.plist`'e `ITSAppUsesNonExemptEncryption = false` (şifreleme beyanı) ve iPad için `UIRequiresFullScreen` eklendi.
+4. Dışa aktarma/şifreleme beyanını gerçek ağ özelliklerine göre tamamla. Arkadaş maçında PeerJS/WebRTC kullanıldığı için “şifreleme yok” seçeneğini doğrulamadan işaretleme; iPad desteğini ayrıca cihazda dene.
 
 ## 5. Mağaza metinleri
 
-**Ad:** Savaş Sanatı: Saldır Savun Tuzak  (30 karakter sınırı)
+**Mağaza adı:** Savaş Sanatı (App Store/Play Store alan sınırlarını yayın günü tekrar doğrula).
 
 **Kısa açıklama (Play, 80 karakter):** Rakibini oku, doğru hamleyi seç! 1v1 akıl düellosu, ligler ve arkadaş maçları.
 
@@ -66,7 +66,7 @@ Yalnızca kopyalamak için `npm run hazirla`, ardından `npx cap sync`. (`npx ca
 > • ÖĞRENEN YAPAY ZEKA: Rakip senin alışkanlıklarını öğrenir; aynı numara iki kez işlemez.
 > • Üç karakter, üç oyun tarzı: Kızıl Pençe (Avcı), Demir Kabuk (Muhafız), Gölge Tilki (Kurnaz).
 >
-> Hesap gerekmez, reklam yok, veri toplanmaz.
+> Hesap ve reklam yok. Lig ilerlemesi, istatistikler ve maç geçmişi cihazda saklanır. Arkadaş maçında oyuncu adı, seçilen karakter ve hamleler iki cihaz arasında aktarılır; bağlantı kurulumu için gereken teknik veriler (ör. IP/bağlantı kimliği) PeerJS sinyalleşme hizmetine görünür.
 
 **Anahtar kelimeler (App Store, 100 karakter):** strateji,düello,taş kağıt makas,akıl oyunu,1v1,arkadaş,lig,savaş,taktik,çok oyunculu
 
@@ -78,14 +78,14 @@ Yalnızca kopyalamak için `npm run hazirla`, ardından `npx cap sync`. (`npx ca
 
 ## 6. Formlar için hazır cevaplar
 
-- **Yaş derecelendirmesi:** Çizgi film / fantastik şiddet (hafif) → Play: PEGI 7 civarı; App Store: 9+.
-- **Veri güvenliği (Play) / Gizlilik etiketleri (App Store):** Veri toplanmıyor, paylaşılmıyor. Takip yok. (Oyun verileri yalnızca cihazda; arkadaş maçında hamleler ve oyuncu adı doğrudan karşı cihaza gider, sunucuda saklanmaz.)
+- **Yaş derecelendirmesi:** İçerik çizgi film tarzı, hafif fantastik çatışma içerir ve çevrimiçi arkadaş maçı sunar. Derecelendirmeyi her mağazanın güncel içerik anketini doğru doldurarak belirle; PEGI/Apple tahminlerini kesin sonuç gibi kullanma.
+- **Veri güvenliği / gizlilik etiketleri:** Hesap, reklam ve analiz yok; oyun ilerlemesi cihazda kalır. Bununla birlikte PeerJS’in `0.peerjs.com` sinyalleşme sunucusu teknik bağlantı verisini (IP/bağlantı kimliği) görebilir; oyuncu adı, karakter ve hamleler eşler arasında aktarılır. Mağaza formlarındaki “veri toplanmıyor/paylaşılmıyor” seçeneklerini SDK/ağ davranışını ve mağazanın güncel tanımlarını incelemeden işaretleme.
 - **Reklam içeriyor mu:** Hayır. **Uygulama içi satın alma:** Hayır.
-- **Hedef kitle:** 13+ öneririz (arkadaş maçı internet üzerinden bağlanıyor; çocuklara yönelik programlar ek şartlar getirir).
+- **Hedef kitle:** Her mağazanın güncel yaş derecelendirme ve hedef kitle anketini uygulamanın içeriği ve çevrimiçi arkadaş maçı özelliğine göre doğru doldur; bu yönerge sabit bir yaş derecesi belirlemez.
 
 ## 7. Ekran görüntüleri
 
-Gerekli boyutlar: iPhone 6.9" (1320×2868), iPad 13" (2064×2752, iPad destekleniyorsa), Play için en az 2 telefon görüntüsü (1080×1920 önerilir) ve 1024×500 öne çıkan görsel.
+Görsel boyutları ve desteklenen cihaz şablonları mağazaya göre değişebilir. Son arayüzden ekran görüntülerini yayın tarihinde App Store Connect ve Play Console’un güncel ölçülerine göre üret; bu klasördeki önizlemeler görsel onay içindir, doğrudan mağaza görseli sayılmaz.
 Önerilen sahneler: ana menü, savaş anı (koreografi), PERFECT ekranı, lig tablosu, arkadaşla oyna oda ekranı, maç geçmişi.
 
 ## 8. İncelemeye göndermeden önce kontrol
@@ -94,6 +94,10 @@ Gerekli boyutlar: iPhone 6.9" (1320×2868), iPad 13" (2064×2752, iPad desteklen
 - [ ] İki gerçek telefonla arkadaş maçı (Wi-Fi ve mobil veri)
 - [ ] Android geri tuşu: menüde uygulamadan çıkar, maçta "çıkmak istiyor musun" sorar
 - [ ] Uçak modunda yapay zeka ve lig maçı açılıyor
+- [ ] Küçük ve büyük iPhone/Android cihazlarında güvenli alan, dikey yön, metin ve dokunma hedefleri gerçek kurulumla deneniyor
+- [ ] Google Play veri güvenliği ve App Store gizlilik/şifreleme anketleri kullanılan PeerJS/WebRTC davranışıyla tutarlı dolduruluyor
+- [ ] Karakter görselleri, ikon, yazı tipleri ve müzik için dağıtım/telif kayıtları saklanıyor
+- [ ] Son `.aab` ve iOS arşivi imzalı üretim derlemesinde test ediliyor; bu ZIP mağazaya gönderilmiş bir uygulama değildir.
 - [ ] Ayarlar → Gizlilik politikası açılıyor
 - [ ] Apple'ın 4.2 "web sitesi sarmalayıcı" maddesine karşı: oyun tamamen çevrimdışı çalışıyor, yerel ilerleme ve lig sistemi var. İnceleme notuna bunu yaz.
 

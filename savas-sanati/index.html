@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Saldır • Savun • Tuzak</title>
+<title>Savaş Sanatı · Saldır • Savun • Tuzak</title>
 <meta name="claude:search" content="Saldır, Savun, Tuzak: 1v1, beş turluk sıra tabanlı akıl ve strateji oyunu. Oyuncu Kızıl Pençe, Demir Kabuk veya Gölge Tilki ile yapay zekaya karşı her tur Saldır, Savun ya da Tuzak seçer; Özel Koz ve Hamle Yasaklama ile rakibini alt etmeye çalışır. Arkadaşınla iki cihazda oda koduyla da oynanabilir. Gece ormanındaki rün çemberli bir arenada, can barları ve karakter kartlarıyla oynanır. Taş-kağıt-makas tarzı zihin oyunu.">
 <meta name="description" content="1v1, 5 turluk sıra tabanlı akıl ve strateji oyunu: Saldır, Savun, Tuzak.">
 <meta name="theme-color" content="#0a0e13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="8.9 (online yasak, lig puanı)">
+<meta name="oyun-surum" content="8.9.2 (8.9 online yasak + 8.9.1 arena)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -600,15 +600,25 @@ img{display:block;max-width:100%}
 .tkbar{height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
 .tkbar i{display:block;height:100%;background:var(--gold);animation:tkbar linear forwards}
 @keyframes tkbar{from{width:100%}to{width:0}}
-#game .fighter .port.fig.tkJ{animation:tkJump .75s cubic-bezier(.3,.7,.4,1)}
-#game .fighter .port.fig.tkD{animation:tkDuck .75s ease-out}
-#game .fighter.p .port.fig{--dx:1}#game .fighter.e .port.fig{--dx:-1}
-#game .fighter .port.fig.tkH{animation:tkAir .75s ease-in-out}
-#game .fighter .port.fig.tkL{animation:tkLow .75s ease-in-out}
-@keyframes tkJump{0%{transform:translateY(0)}35%{transform:translateY(-34%)}60%{transform:translateY(-30%)}100%{transform:translateY(0)}}
-@keyframes tkDuck{0%{transform:scaleY(1)}25%{transform:scaleY(.6) scaleX(1.08)}70%{transform:scaleY(.6) scaleX(1.08)}100%{transform:scaleY(1)}}
-@keyframes tkAir{0%{transform:translate(0,0)}30%{transform:translate(calc(var(--dx)*30%),-40%)}55%{transform:translate(calc(var(--dx)*110%),-8%)}100%{transform:translate(0,0)}}
-@keyframes tkLow{0%{transform:translate(0,0)}40%{transform:translate(calc(var(--dx)*110%),6%) scaleY(.82)}60%{transform:translate(calc(var(--dx)*110%),6%) scaleY(.82)}100%{transform:translate(0,0)}}
+ #game .fighter .port.fig.tkJ{animation:tkEvadeJump .88s cubic-bezier(.18,.82,.2,1) both}
+ #game .fighter .port.fig.tkD{animation:tkEvadeDuck .88s cubic-bezier(.2,.72,.22,1) both}
+#game .fighter.p .port.fig{--dx:1;--step-x:6%;--step-mid:3%}#game .fighter.e .port.fig{--dx:-1;--step-x:-6%;--step-mid:-3%}
+ #game .fighter .port.fig.footwork{animation:combatFootwork .88s ease-in-out infinite}
+ @keyframes combatFootwork{0%,100%{transform:translate(0,0) scale(1,1)}25%{transform:translate(var(--step-mid),-1%) scale(.99,1.015)}50%{transform:translate(var(--step-x),0) scale(1.015,.99)}75%{transform:translate(var(--step-mid),-.6%) scale(1.005,1.01)}}
+ #game .fighter .port.fig.tkH{animation:tkLeapStrike .88s cubic-bezier(.15,.9,.2,1) both}
+ #game .fighter .port.fig.tkL{animation:tkLowStrike .88s cubic-bezier(.15,.9,.2,1) both}
+ #game .fighter .port.fig.tkJ::before,#game .fighter .port.fig.tkH::before{animation:tkJumpShadow .88s ease-out both}
+ #game .fighter .port.fig.tkD::before,#game .fighter .port.fig.tkL::before{animation:tkDuckShadow .88s ease-out both}
+ #game .fighter .port.fig.tkJ img:not(.art-layer),#game .fighter .port.fig.tkD img:not(.art-layer){animation:brth 3.2s ease-in-out infinite,tkEvadeGlow .88s ease-out both}
+ #game .fighter .port.fig.tkH img:not(.art-layer),#game .fighter .port.fig.tkL img:not(.art-layer){animation:brth 3.2s ease-in-out infinite,tkStrikeGlow .88s ease-out both}
+ @keyframes tkEvadeJump{0%{transform:translate(0,0) scale(1,1)}16%{transform:translate(calc(var(--dx) * -5%),3%) scale(.96,.9)}42%{transform:translate(calc(var(--dx) * -11%),-54%) rotate(-4deg) scale(1.02,1)}61%{transform:translate(calc(var(--dx) * -11%),-48%) rotate(3deg) scale(1,1.02)}82%{transform:translate(calc(var(--dx) * -4%),1%) scale(1.06,.88)}100%{transform:translate(0,0) scale(1,1)}}
+ @keyframes tkEvadeDuck{0%,100%{transform:translate(0,0) scale(1,1)}20%{transform:translate(0,8%) scale(1.04,.78)}43%{transform:translate(calc(var(--dx) * -11%),13%) scale(1.08,.62)}69%{transform:translate(calc(var(--dx) * -11%),13%) scale(1.08,.62)}84%{transform:translate(0,-2%) scale(.96,1.08)}}
+ @keyframes tkLeapStrike{0%,100%{transform:translate(0,0) scale(1,1)}20%{transform:translate(0,8%) scale(.96,.88)}53%{transform:translate(calc(var(--dx) * 17%),-45%) rotate(-5deg) scale(1.04,1.02)}68%{transform:translate(calc(var(--dx) * 18%),-36%) rotate(4deg) scale(1.02,1)}84%{transform:translate(calc(var(--dx) * 5%),4%) scale(1.08,.86)}}
+ @keyframes tkLowStrike{0%,100%{transform:translate(0,0) scale(1,1)}22%{transform:translate(0,11%) scale(1.03,.72)}53%{transform:translate(calc(var(--dx) * 18%),13%) scale(1.12,.66)}72%{transform:translate(calc(var(--dx) * 18%),13%) scale(1.12,.66)}87%{transform:translate(calc(var(--dx) * 4%),-2%) scale(.96,1.08)}}
+ @keyframes tkJumpShadow{0%,100%{opacity:.82;transform:translateX(-50%) scale(1)}42%,61%{opacity:.36;transform:translate(-50%,380%) scale(.58,.62)}}
+ @keyframes tkDuckShadow{0%,100%{opacity:.82;transform:translateX(-50%) scale(1)}43%,69%{opacity:.68;transform:translate(-50%,-90%) scale(1.15,.8)}}
+ @keyframes tkEvadeGlow{0%,100%{filter:drop-shadow(0 0 1.5px rgba(0,0,0,.7)) drop-shadow(0 12px 14px rgba(0,0,0,.55)) drop-shadow(0 0 16px color-mix(in srgb,var(--side) 40%,transparent))}42%,61%{filter:brightness(1.16) saturate(1.18) drop-shadow(0 0 18px rgba(122,224,255,.85)) drop-shadow(0 0 30px rgba(65,177,255,.48))}}
+ @keyframes tkStrikeGlow{0%,100%{filter:drop-shadow(0 0 1.5px rgba(0,0,0,.7)) drop-shadow(0 12px 14px rgba(0,0,0,.55)) drop-shadow(0 0 16px color-mix(in srgb,var(--side) 40%,transparent))}48%,65%{filter:brightness(1.18) saturate(1.25) drop-shadow(0 0 18px rgba(255,194,95,.9)) drop-shadow(0 0 32px rgba(255,89,50,.52))}}
 .mlog .s .t{position:absolute;left:-5px;bottom:-5px;width:13px;height:13px;border-radius:50%;background:#0b0f15;border:1px solid rgba(255,255,255,.18);display:grid;place-items:center;color:#9aa5b4}
 .mlog .s .t svg{width:9px;height:9px}.mlog .s .t.h{color:#ff4d5e;border-color:#ff4d5e}
 .mlog .tr svg{width:10px;height:10px;vertical-align:-1px}
@@ -824,6 +834,209 @@ img{display:block;max-width:100%}
 .tg[aria-pressed=true]::after{transform:translateX(22px);background:var(--ok)}
 .set .ver{text-align:center;color:var(--dim);font-size:12.5px;margin:12px 0 0}
 .set .endbtns a.btn{text-decoration:none}
+
+/* ===== Savaş Sanatı · görsel kimlik ve savaş alanı yenilemesi 8.9 ===== */
+:root{
+  --bg:#080c13;--panel:#101722;--panel2:#192332;--line:#2a394d;--ink:#f4f0e7;--dim:#a7b0bd;
+  --gold:#efc66f;--p:#67d6ff;--e:#ffac57;--A:#ff6148;--D:#58c5ff;--T:#bd91ff;--ok:#70e6a4;--bad:#ff6573;
+}
+html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#070a10 100%);}
+#menu{isolation:isolate;overflow-y:auto;justify-content:safe center;padding-left:max(20px,var(--sl));padding-right:max(20px,var(--sr));}
+#menu .bgart{filter:saturate(.83) contrast(1.08);transform:scale(1.035);}
+#menu .bgart::after{background:linear-gradient(180deg,rgba(5,9,15,.46),rgba(5,9,15,.24) 25%,rgba(5,9,15,.74) 58%,#080c13 96%),radial-gradient(ellipse at 50% 44%,rgba(8,15,23,.08),rgba(4,7,12,.78) 78%);}
+#menu::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 43%,rgba(220,171,82,.11),transparent 44%);}
+#menu .corner{z-index:5;}
+.logo{display:grid;justify-items:center;gap:7px;margin:0 0 2px;letter-spacing:.035em;text-shadow:0 8px 28px rgba(0,0,0,.72);}
+.logo .brand-kicker{font:800 clamp(10px,2.8vw,13px)/1.2 var(--fb);letter-spacing:.34em;color:#cfb77f;text-shadow:0 1px 8px #000;}
+.logo .brand-title{font:900 clamp(32px,9.1vw,68px)/.98 var(--fd);white-space:nowrap;color:#fff4d2;letter-spacing:.035em;background:linear-gradient(180deg,#fff4cf 0%,#e9c978 55%,#b88739 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(35,20,4,.7)) drop-shadow(0 8px 16px rgba(0,0,0,.65));}
+.logo .brand-title em{font-style:normal;color:#f4dfaa;}
+.tagline{max-width:440px;margin:9px auto 21px;color:#e5e3df;font-size:clamp(14px,3.7vw,17px);text-shadow:0 2px 10px #000;}
+.trio{position:relative;gap:clamp(10px,3vw,18px);margin:3px 0 24px;padding-top:22px;}
+.trio::before{content:"ÜÇ SAVAŞÇI · ÜÇ FARKLI TAKTİK";position:absolute;top:0;left:50%;transform:translateX(-50%);white-space:nowrap;font:800 9px/1 var(--fb);letter-spacing:.2em;color:#d0c3a2;text-shadow:0 2px 7px #000;}
+.trio img{width:clamp(76px,20vw,112px);border-radius:22px;object-fit:cover;border:1px solid rgba(255,238,194,.32);box-shadow:0 12px 26px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.12);transition:transform .25s,box-shadow .25s;}
+.trio img:nth-child(1){border-color:#ff795b99;}.trio img:nth-child(2){border-color:#a6e09c99;}.trio img:nth-child(3){border-color:#c09aff99;}
+.stack{width:min(352px,100%);gap:10px;}
+.btn{min-height:54px;border-radius:15px;font-weight:800;letter-spacing:.01em;background:linear-gradient(180deg,#ffe098,#e6aa43);color:#241704;border:1px solid rgba(255,239,199,.58);box-shadow:0 3px 0 #8a5f23,0 10px 28px rgba(202,146,54,.18);transition:transform .16s,filter .16s,box-shadow .16s;}
+.btn:active:not(:disabled){transform:translateY(2px) scale(.99);box-shadow:0 1px 0 #8a5f23,0 4px 12px rgba(202,146,54,.18);}
+.btn.sec{background:linear-gradient(180deg,rgba(28,39,54,.96),rgba(13,19,28,.96));color:#f0eee9;border:1px solid rgba(190,207,230,.17);box-shadow:0 3px 0 #05080d,0 10px 24px rgba(0,0,0,.24);}
+.btn.sec:active{box-shadow:0 1px 0 #05080d;}
+.btn.lig{background:linear-gradient(180deg,#ffe7a2,#dfa23c);border-color:#fff0c0;}
+.stack .mini{gap:8px;}
+.stack .mini .btn{min-height:48px;border-radius:13px;font-size:13px;}
+.stats{color:#c1c6cc;text-shadow:0 2px 8px #000;}
+.ver{color:#9aa5b3;}
+.ib{border-radius:14px;background:rgba(12,18,27,.78);border:1px solid rgba(215,224,237,.18);box-shadow:0 6px 18px rgba(0,0,0,.27);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform .16s,background .16s,border-color .16s;}
+.ib:active{transform:scale(.95);background:#1c2a3b;}
+#select,#league,#history{background:linear-gradient(160deg,#0d1520,#080c13 72%);}
+#select .bgart,#league .bgart,#history .bgart{opacity:.24;filter:saturate(.55);}
+.selhead{padding:5px 0 3px;}
+.selhead h2{font-size:clamp(23px,5.7vw,34px);letter-spacing:.015em;color:#f6ebd1;text-shadow:0 2px 15px rgba(0,0,0,.55);}
+.lbl{color:#bdc5cf;letter-spacing:.04em;}
+.cc{position:relative;overflow:hidden;grid-template-columns:96px minmax(0,1fr);gap:14px;padding:12px;border-radius:20px;background:linear-gradient(135deg,rgba(25,35,49,.96),rgba(12,18,27,.96));border:1px solid rgba(183,197,215,.17);box-shadow:0 12px 28px rgba(0,0,0,.23);transition:transform .2s,border-color .2s,box-shadow .2s,background .2s;}
+.cc::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,color-mix(in srgb,var(--cc) 9%,transparent),transparent 48%);}
+.cc img{position:relative;z-index:1;width:96px;border:1px solid color-mix(in srgb,var(--cc) 52%,transparent);box-shadow:0 8px 18px rgba(0,0,0,.32);}
+.cc-copy{position:relative;z-index:1;}
+.cc h3{font-size:clamp(18px,4vw,21px);letter-spacing:.01em;}
+.cc .role{margin-top:4px;text-transform:uppercase;letter-spacing:.09em;font-size:10px;}
+.cc .sig{display:inline-flex;align-items:center;gap:6px;margin:3px 0 6px;padding:4px 8px;border-radius:999px;color:#e8d5a9;background:rgba(5,9,15,.56);border:1px solid color-mix(in srgb,var(--cc) 46%,transparent);font:800 9px/1.15 var(--fb);letter-spacing:.08em;}
+.cc .sig b{font-size:10px;color:var(--cc);letter-spacing:.025em;}
+.cc .sig-desc{margin:0 0 5px!important;color:#e0e4ea!important;font-size:12.5px!important;line-height:1.35!important;}
+.cc .passive{margin:0!important;color:#aeb8c4!important;font-size:12px!important;line-height:1.35!important;}
+.cc .passive b{color:#d9c999;}
+.cc .fav{margin-top:8px;background:color-mix(in srgb,var(--fc) 13%,transparent);font-size:11px;}
+.cc[aria-pressed=true]{transform:translateY(-2px);box-shadow:0 0 0 1px var(--cc),0 12px 28px color-mix(in srgb,var(--cc) 16%,transparent);}
+.oc{background:linear-gradient(180deg,#172333,#0e151f);border-color:rgba(200,214,232,.17);transition:transform .16s,border-color .16s;}
+.oc[aria-pressed=true]{border-color:#ffb96b;box-shadow:0 0 0 2px rgba(255,176,86,.12);}
+.seg{padding:4px;border-radius:13px;background:#0b111a;border-color:rgba(205,218,234,.15);}
+.seg button{border-radius:9px;}
+.seg button[aria-pressed=true]{background:linear-gradient(180deg,#2b3a4d,#1b2736);color:#fff;border:1px solid rgba(239,198,111,.42);}
+.netcol,.nextm,.ligtop,.hsum div,.hrow,.frd div{background:linear-gradient(135deg,rgba(23,33,47,.96),rgba(12,18,27,.96));border-color:rgba(190,207,230,.14);box-shadow:0 8px 24px rgba(0,0,0,.18);}
+.joinrow input,.set input{background:#0b111a;border-color:rgba(190,207,230,.2);}
+#game{background-color:#080d14;}
+#game .stage::before{background:radial-gradient(ellipse at 50% 72%,rgba(229,180,104,.17),transparent 42%),linear-gradient(180deg,rgba(5,9,15,.30),transparent 23%,transparent 67%,rgba(5,9,15,.32));}
+#game .stage::after{background:radial-gradient(ellipse at 50% 67%,transparent 25%,rgba(3,7,11,.12) 72%,rgba(3,7,11,.42));mix-blend-mode:normal;}
+#game .fighter .port.fig[data-ch=gt]{width:calc(var(--w)*1.50);height:calc(var(--w)*1.56);}
+#game .fighter .port.fig[data-ch=gt] img:not(.art-layer){filter:drop-shadow(0 0 1.5px rgba(0,0,0,.7)) drop-shadow(0 12px 14px rgba(0,0,0,.55)) drop-shadow(0 0 20px color-mix(in srgb,var(--side) 56%,transparent));}
+.hc{padding:8px 10px 9px;border-radius:15px;background:linear-gradient(135deg,rgba(9,15,23,.83),rgba(9,14,21,.52));border:1px solid rgba(236,219,176,.2);box-shadow:0 10px 26px rgba(0,0,0,.3);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);}
+.hc .av{width:clamp(46px,7.5vw,76px);border-radius:14px;padding:2px;background:linear-gradient(145deg,color-mix(in srgb,var(--side) 84%,white),color-mix(in srgb,var(--side) 24%,#151a22));box-shadow:0 0 20px color-mix(in srgb,var(--side) 22%,transparent);}
+.hc .av img{border-radius:11px;}
+.hc .hn{font-family:var(--fd);letter-spacing:.025em;}
+.hp{height:clamp(18px,2.5vw,28px);border:1px solid rgba(255,255,255,.2);border-radius:999px;clip-path:none!important;background:rgba(5,8,12,.88);box-shadow:inset 0 2px 6px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.24);}
+.hp i{border-radius:999px;}
+.hp .fill{background:linear-gradient(180deg,#ff8a73,#ec4739 55%,#a9212a);}
+.hc.e .hp .fill{background:linear-gradient(180deg,#ffd08a,#f59a42 55%,#ad5726);}
+.hp span{font-weight:800;}
+.chp{border-radius:999px;clip-path:none!important;backdrop-filter:blur(6px);}
+.tb{filter:drop-shadow(0 8px 15px rgba(0,0,0,.72));}
+.tb .shape{filter:drop-shadow(0 0 11px rgba(235,184,88,.16));}
+.tb .pips{gap:4px;}
+.tb .pip{border-radius:999px;}
+.fighter .rune .o{stroke-width:2;}
+.fighter .rune .t{stroke-width:5;opacity:.56;}
+.dock{background:linear-gradient(180deg,rgba(8,12,18,.03),rgba(7,11,17,.88) 17%,rgba(7,11,17,.98));border-top:1px solid rgba(227,203,153,.14);box-shadow:0 -16px 38px rgba(0,0,0,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+.caprow{margin-bottom:7px;}
+.cap{border-radius:10px;font-family:var(--fb);font-weight:700;background:linear-gradient(90deg,transparent,rgba(8,12,18,.82) 15%,rgba(8,12,18,.82) 85%,transparent);text-shadow:0 2px 8px #000;}
+.moves3{background:linear-gradient(180deg,rgba(20,29,41,.94),rgba(8,13,20,.98));border:1px solid rgba(230,197,130,.38);border-radius:18px;box-shadow:inset 0 1px rgba(255,255,255,.06),0 12px 28px rgba(0,0,0,.48);}
+.mb{border-radius:13px;border:1px solid color-mix(in srgb,var(--mc) 70%,white);box-shadow:inset 0 1px rgba(255,255,255,.16),inset 0 0 18px rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.22);}
+.mb[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 25px color-mix(in srgb,var(--mc) 76%,transparent);}
+.side{border-radius:14px!important;min-height:52px!important;}
+.side.yas{border:1px solid rgba(211,222,239,.24);background:linear-gradient(180deg,#475161,#252e3b);box-shadow:0 5px 15px rgba(0,0,0,.34);}
+.side.koz{border:1px solid #fff0c0;background:linear-gradient(180deg,#ffe49c,#e6a838);box-shadow:0 5px 17px rgba(217,159,56,.22);}
+#game .sheet{border:1px solid rgba(239,198,111,.45);border-radius:20px;background:linear-gradient(155deg,rgba(22,31,43,.97),rgba(9,14,21,.97));box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.06);backdrop-filter:blur(16px);}
+.ov{background:rgba(3,6,10,.8);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);}
+.card{border-radius:24px;background:linear-gradient(155deg,#172231,#0b1119 82%);border:1px solid rgba(221,197,145,.25);box-shadow:0 30px 90px rgba(0,0,0,.7),inset 0 1px rgba(255,255,255,.055);}
+.card h2{color:#f5e8cb;}
+.help h4{color:#f1cb79;}
+.lines li,.dt div,.ligres{background:rgba(25,36,51,.78);border-color:rgba(196,210,228,.14);border-radius:13px;}
+.hsum div{border-radius:15px;}
+.hrow{border-radius:16px;}
+.hrow[open]{border-color:rgba(239,198,111,.35);}
+.end .res.w{color:#f5d27b;text-shadow:0 0 35px rgba(243,182,73,.58);}
+/* Üç imza saldırısı: pençe çizgisi, kabuğa çekilip sıçrayış ve gölge ısırığı. */
+.fighter.art-act.art-kp .port.fig .art-layer.arm{animation:aslanPençeKol .58s cubic-bezier(.14,.82,.2,1) both!important;}
+.fighter.art-act.art-kp .port.fig .art-layer.claw{animation:aslanPençePençe .58s cubic-bezier(.12,.9,.2,1) both!important;}
+@keyframes aslanPençeKol{0%{transform:rotate(0) translateX(0) scaleX(var(--face));}24%{transform:rotate(-23deg) translate(-5%,-2%) scaleX(var(--face));}49%{transform:rotate(34deg) translate(11%,-5%) scaleX(var(--face));}68%{transform:rotate(12deg) translate(5%,1%) scaleX(var(--face));}100%{transform:rotate(0) translateX(0) scaleX(var(--face));}}
+@keyframes aslanPençePençe{0%{transform:rotate(0) scaleX(var(--face));}34%{transform:rotate(-18deg) translate(-3%,-2%) scaleX(var(--face));}57%{transform:rotate(31deg) translate(12%,-8%) scaleX(var(--face));}100%{transform:rotate(-2deg) scaleX(var(--face));}}
+.fighter.art-act.art-gt .port.fig .art-layer.head{animation:tilkiAtıl .5s cubic-bezier(.16,.8,.22,1) both!important;}
+.fighter.art-act.art-gt .port.fig .art-layer.jaw{animation:tilkiIsır .5s cubic-bezier(.16,.8,.22,1) both!important;}
+@keyframes tilkiAtıl{0%{transform:translateY(0) rotate(0) scaleX(var(--face));}34%{transform:translate(4%,-5%) rotate(-8deg) scaleX(var(--face));}62%{transform:translate(15%,2%) rotate(9deg) scaleX(var(--face));}100%{transform:translate(1%,0) rotate(0) scaleX(var(--face));}}
+@keyframes tilkiIsır{0%,30%{transform:translateY(0) rotate(0) scaleX(var(--face));}46%{transform:translate(3%,-1%) rotate(-10deg) scaleX(var(--face));}62%{transform:translate(10%,2%) rotate(13deg) scaleX(var(--face));}76%{transform:translate(5%,0) rotate(-6deg) scaleX(var(--face));}100%{transform:translate(0) rotate(0) scaleX(var(--face));}}
+.fighter.shell-charge .port.fig img:not(.art-layer){animation:kaplumbagaKabuğa .82s cubic-bezier(.2,.75,.2,1) both!important;}
+.fighter.shell-charge .port.fig .art-layer.head{animation:kaplumbagaKafa .52s ease-in both!important;}
+.fighter.shell-charge .port.fig .art-layer.arm,.fighter.shell-charge .port.fig .art-layer.arm2{animation:kaplumbagaUzuv .48s ease-in both!important;}
+.fighter.shell-charge .port.fig .art-layer.shell{animation:kaplumbagaKabuk .82s cubic-bezier(.16,.85,.2,1) both!important;}
+@keyframes kaplumbagaKabuğa{0%,16%{opacity:1;}38%{opacity:.66;}52%,84%{opacity:.06;}100%{opacity:1;}}
+@keyframes kaplumbagaKafa{0%,16%{opacity:1;transform:translateY(0) scaleX(var(--face));}64%,82%{opacity:0;transform:translateY(8%) scaleX(var(--face));}100%{opacity:1;transform:translateY(0) scaleX(var(--face));}}
+@keyframes kaplumbagaUzuv{0%,24%{opacity:1;}52%,83%{opacity:.08;}100%{opacity:1;}}
+@keyframes kaplumbagaKabuk{0%,22%{transform:scaleX(var(--face)) scale(1);}42%,70%{transform:scaleX(var(--face)) scale(1.19) rotate(8deg);}84%{transform:scaleX(var(--face)) scale(1.08) rotate(0);}100%{transform:scaleX(var(--face)) scale(1);}}
+@media(max-width:760px){
+  .cc{grid-template-columns:82px minmax(0,1fr);gap:11px;padding:10px;border-radius:17px;}
+  .cc img{width:82px;border-radius:12px;}
+  .cc .sig-desc,.cc .passive{font-size:11.5px!important;}
+  .hc{padding:6px 7px 7px;border-radius:12px;}
+  .hc .hn{font-size:clamp(10px,2.8vw,14px);letter-spacing:0;}
+  .hp{height:20px;}
+  .cap{font-size:clamp(12px,3.5vw,17px);}
+}
+@media(max-width:420px){
+  #menu{padding-top:calc(var(--st) + 58px);}
+}
+@media(max-width:380px){
+  .brand-title{font-size:clamp(30px,8.7vw,36px)!important;}
+  .cc{grid-template-columns:72px minmax(0,1fr);gap:9px;}
+  .cc img{width:72px;}
+  .cc .sig{font-size:8px;}
+  .cc .sig b{font-size:9px;}
+  .hc .av{width:34px;height:34px;}
+  .hc .hn{font:700 10px/1.3 var(--fb);letter-spacing:0;}
+  .hc .hn small{display:none;}
+}
+
+/* Küçük ekranlarda HUD ve kontroller arenaya daha fazla alan bırakır. */
+@media(max-width:760px){
+  #game .stage{min-height:230px;}
+  #game .fighter{--w:clamp(108px,30vw,158px);}
+  .hc{display:grid;grid-template-columns:38px minmax(0,1fr);gap:4px;width:calc(50% - 42px);padding:6px;align-items:start;}
+  .hc.p .av{grid-column:1;grid-row:1;}
+  .hc.p .inf{grid-column:2;grid-row:1;}
+  .hc.e{grid-template-columns:minmax(0,1fr) 38px;}
+  .hc.e .av{grid-column:2;grid-row:1;}
+  .hc.e .inf{grid-column:1;grid-row:1;}
+  .hc .av{width:38px;height:38px;}
+  .hc .inf{min-width:0;gap:4px;padding-top:0;}
+  .hc .hn{font-family:var(--fb);font-size:clamp(10px,3vw,13px);line-height:1.3;letter-spacing:0;}
+  .hc .hn small{display:none;}
+  .hc .hp,.hp{height:18px;}
+  .hc .hp span,.hc.e .hp span{padding:0 6px;font-size:11px;}
+  .hc .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;}
+  .hc .chp,.hc.e .chp{min-width:0;min-height:19px;justify-content:center;gap:3px;padding:2px 3px;font-size:0;}
+  .hc .chp svg{width:10px;height:10px;}
+  .hc .chp::after{font:700 9px/1 var(--fh);color:inherit;}
+  .hc .chp:nth-child(1)::after{content:"KOZ";}
+  .hc .chp:nth-child(2)::after{content:"YAS";}
+  .hc .chp:nth-child(3)::after{content:"KİL";}
+  .hc .chp:nth-child(4)::after{content:"UZT";}
+  .tb{width:clamp(58px,14vw,70px);}
+  .tb .pips{margin-top:1px;}
+  .mlog{top:auto!important;bottom:6px;padding:5px 7px;gap:3px 4px;}
+  .mlog .tr{display:none;}
+  .mlog .s{width:23px;height:23px;border-radius:7px;}
+  .mlog .h{font-size:8.5px;}
+  .mlog .l{font-size:9px;}
+  .dock{padding:4px 8px calc(var(--sb) + 8px);}
+  .dockin{gap:6px;}
+  .caprow{gap:5px;margin:0 auto 4px;}
+  .ib.sm{width:36px;height:36px;}
+  .cap{font-size:clamp(12px,3.4vw,16px);padding:4px 5px;line-height:1.1;}
+  .bar3{gap:6px;}
+  .moves3{padding:5px;gap:6px;}
+  .mb{min-height:74px;padding:5px 3px;gap:2px;}
+  .mb svg{width:clamp(26px,7vw,32px);height:clamp(26px,7vw,32px);}
+  .mb b{font-size:clamp(14px,4.2vw,18px);}
+  .side{min-height:46px!important;gap:6px;padding:5px 7px;}
+  .side svg{width:19px;height:19px;}
+}
+@media(max-width:380px){
+  .hc{width:calc(50% - 33px);grid-template-columns:34px minmax(0,1fr);gap:4px;}
+  .hc.e{grid-template-columns:minmax(0,1fr) 34px;}
+  .hc .av{width:34px;height:34px;}
+  .hc .hn{font-size:10px;line-height:1.3;}
+  .hc .chp,.hc.e .chp{min-height:18px;padding:2px;}
+  .hc .chp::after{font-size:8px;}
+  .moves3{padding:4px;gap:4px;}
+}
+@media(max-height:700px) and (max-width:760px){
+  #game .stage{min-height:205px;}
+  .dock{padding-top:3px;padding-bottom:calc(var(--sb) + 5px);}
+  .dockin{gap:4px;}
+  .caprow{margin-bottom:2px;}
+  .ib.sm{width:32px;height:32px;}
+  .moves3{padding:4px;gap:4px;}
+  .mb{min-height:62px;}
+  .side{min-height:44px!important;}
+  .cap{padding:3px;}
+}
+
 </style>
 </head>
 <body>
@@ -832,8 +1045,8 @@ img{display:block;max-width:100%}
 <section id="menu" class="scr on" aria-label="Ana menü">
   <div class="bgart"></div>
   <div class="corner"><button class="ib" data-act="sound" aria-label="Ses"></button></div>
-  <h1 class="logo"><span class="a">Saldır</span><span><i class="dot"></i></span><span class="d">Savun</span><span><i class="dot"></i></span><span class="t">Tuzak</span></h1>
-  <p class="tagline">1v1, 5 tur. Rakibinin aklını oku, doğru hamleyi seç, kozunu doğru anda oyna.</p>
+  <h1 class="logo"><span class="brand-kicker">ZİHİN · STRATEJİ · DÜELLO</span><span class="brand-title">SAVAŞ <em>SANATI</em></span></h1>
+  <p class="tagline">Saldır • Savun • Tuzak — rakibini oku, doğru anda karşılık ver.</p>
   <div class="trio">
     <img data-img="kp" alt="Kızıl Pençe">
     <img data-img="dk" alt="Demir Kabuk">
@@ -1046,9 +1259,9 @@ const MV={
 };
 const beaterOf=m=>MS.find(x=>MV[x].beats===m);
 const CH={
-  kp:{ad:'Kızıl Pençe',rol:'Avcı',img:IMG.kp,get fig(){return imgUrl('kpF')},c:'#ff6a4d',fav:'A',pas:'Saldır savunmayı kırdığında +10 ekstra hasar verir (35 hasar).'},
-  dk:{ad:'Demir Kabuk',rol:'Muhafız',img:IMG.dk,get fig(){return imgUrl('dkF')},c:'#8fd18a',fav:'D',pas:'Savun ile tuzak bozduğunda 20 hasar verir ve kendi canını +15 yeniler.'},
-  gt:{ad:'Gölge Tilki',rol:'Kurnaz',img:IMG.gt,get fig(){return imgUrl('gtF')},c:'#b48cff',fav:'T',pas:'Tuzak başarılı olunca 40 hasara ek olarak rakibin sonraki tur Saldır hamlesini kilitler.'}
+  kp:{ad:'Kızıl Pençe',rol:'Avcı',img:IMG.kp,get fig(){return imgUrl('kpF')},c:'#ff6a4d',fav:'A',imza:'Aslan Pençesi',imzaAciklama:'Üç hızlı pençe iziyle rakibini yakalar.',pas:'Saldır savunmayı kırdığında +10 ekstra hasar verir (35 hasar).'},
+  dk:{ad:'Demir Kabuk',rol:'Muhafız',img:IMG.dk,get fig(){return imgUrl('dkF')},c:'#8fd18a',fav:'D',imza:'Zırhlı Sıçrayış',imzaAciklama:'Zıplar, kabuğuna çekilir ve dönerken çarpar.',pas:'Savun ile tuzak bozduğunda 20 hasar verir ve kendi canını +15 yeniler.'},
+  gt:{ad:'Gölge Tilki',rol:'Kurnaz',img:IMG.gt,get fig(){return imgUrl('gtF')},c:'#b48cff',fav:'T',imza:'Gölge Isırığı',imzaAciklama:'Gölgeden sıçrayıp rakibini ani bir ısırıkla yakalar.',pas:'Tuzak başarılı olunca 40 hasara ek olarak rakibin sonraki tur Saldır hamlesini kilitler.'}
 };
 const CK=Object.keys(CH);
 const DIFF={
@@ -1412,8 +1625,9 @@ function renderSelect(){
   $('#chars').innerHTML=CK.map(k=>{const c=CH[k],f=MV[c.fav];return `
     <button class="cc" data-pc="${k}" aria-pressed="${PREF.pc===k}" style="--cc:${c.c};--fc:${f.c}">
       <img src="${c.img}" alt="">
-      <div><h3>${c.ad}</h3><div class="role">${c.rol}</div><p>${c.pas}</p>
-      <span class="fav">${ic(f.ic)}${f.ad} uzmanı</span></div>
+      <div class="cc-copy"><h3>${c.ad}</h3><div class="role">${c.rol}</div>
+      <span class="sig">İMZA SALDIRI <b>${c.imza}</b></span><p class="sig-desc">${c.imzaAciklama}</p>
+      <p class="passive"><b>Pasif:</b> ${c.pas}</p><span class="fav">${ic(f.ic)}${f.ad} uzmanı</span></div>
     </button>`}).join('');
   $('#opp').innerHTML=`<button class="oc" data-ec="rnd" aria-pressed="${PREF.ec==='rnd'}"><span class="rnd">?</span>Rastgele</button>`+
     CK.map(k=>`<button class="oc" data-ec="${k}" aria-pressed="${PREF.ec===k}"><img src="${CH[k].img}" alt="">${CH[k].ad}</button>`).join('');
@@ -1475,6 +1689,9 @@ function layout(){
     let x=ox+cx*sc,y=oy+cy*sc-top0;
     x=Math.max(fw*.62+6,Math.min(W-fw*.62-6,x));
     x=i?Math.max(x,W/2+fw/2+18):Math.min(x,W/2-fw/2-18);
+    const inward=Math.min(W*.075,fw*.22);
+    x=i?x-inward:x+inward;
+    x=Math.max(fw*.62+6,Math.min(W-fw*.62-6,x));
     y=Math.max(y,hud+fh);y=Math.min(y,H-fw*.22);
     f.style.setProperty('--x',x+'px');f.style.setProperty('--y',y+'px');
     const port=f.querySelector('.port');if(port)vy=y-fh+port.offsetTop+port.offsetHeight/2;
@@ -1630,12 +1847,14 @@ async function play(){
   let usedBan=S.myBan;if(usedBan&&!NET.on)S.ban.p=false;
   let em,ek;
   S.mode='busy';
+  const footwork=on=>['p','e'].forEach(s=>portOf(s)?.classList.toggle('footwork',on));
+  footwork(true);
   if(NET.on){
     const g=NET.g,r=S.round;
     S.waitTxt='Rakibin hamlesi bekleniyor…';renderDock();banner(null);renderFighter('p');setThinking(true);$('#center').classList.add('busy');
     netSend({t:'move',g,r,m:pm,k:pk,gb:S.gotBan||null});
     const o=await netWait('move',r);
-    if(!NET.on||g!==NET.g)return;
+    if(!NET.on||g!==NET.g){footwork(false);return}
     // yasağım rakip hamlesini seçmeden önce ulaştıysa geçerli; geç kaldıysa hakkım geri verilir
     if(usedBan){
       if(o.gb===usedBan)S.ban.p=false;
@@ -1662,6 +1881,7 @@ async function play(){
   setPick('p',pm,pk);setPick('e',em,ek);
   renderFighter('e');
   await sleep(550);
+  footwork(false);
   const r=resolve(pm,em,pk,ek,S.pc,S.ec);
   const before={p:S.hp.p,e:S.hp.e};
   await impact(r,pm,em);
@@ -1848,9 +2068,9 @@ function fxClaw(s){
 function fxShellHit(s){return fxAt('shellhit',s,'',900)}
 function signatureFx(w,l){
   const key=(w==='p'?S.pc:S.ec);
-  if(key==='kp'){fxClaw(l);tag(w,'PENÇE DARBESİ','#ff5b3a')}
-  else if(key==='gt'){fxBite(l);tag(w,'ISIRIK DARBESİ','#ff9b3d')}
-  else if(key==='dk'){fxShellHit(l);tag(w,'KABUK DARBESİ','#8fd18a')}
+  if(key==='kp'){fxClaw(l);tag(w,'ASLAN PENÇESİ','#ff5b3a')}
+  else if(key==='gt'){fxBite(l);tag(w,'GÖLGE ISIRIĞI','#b48cff')}
+  else if(key==='dk'){fxShellHit(l);tag(w,'KABUK ÇARPMASI','#8fd18a')}
 }
 function articulatedStrike(s,ms=520){
   const f=portOf(s)?.parentElement;if(!f)return;
@@ -1862,15 +2082,19 @@ function articulatedStrike(s,ms=520){
   f._artTimer=setTimeout(()=>f.classList.remove('art-act','art-'+key),ms+80);
 }
 async function shellBash(s,dist,pw){
-  const d=dirOf(s),p=portOf(s);
-  articulatedStrike(s,680);
+  const d=dirOf(s),p=portOf(s),f=p.parentElement;
+  f.classList.add('shell-charge');
+  articulatedStrike(s,820);
   await wa(p,[
     {transform:'none',offset:0},
-    {transform:`translateY(${-pw*.2}px) scale(.62,.62) rotate(${d*12}deg)`,offset:.26,easing:EZ.in},
-    {transform:`translateX(${d*dist*.82}px) translateY(${-pw*.28}px) scale(.78,.78) rotate(${d*250}deg)`,offset:.72,easing:EZ.out},
-    {transform:`translateX(${d*dist}px) translateY(0) scale(1.08,.86) rotate(${d*360}deg)`,offset:1,easing:EZ.back}
-  ],{duration:620});
+    {transform:`translateY(${pw*.045}px) scale(.92,1.08) rotate(${d*3}deg)`,offset:.14,easing:EZ.in},
+    {transform:`translateY(${-pw*.30}px) scale(.74,.74) rotate(${d*10}deg)`,offset:.36,easing:EZ.out},
+    {transform:`translateY(${-pw*.23}px) scale(.58,.58) rotate(${d*24}deg)`,offset:.52,easing:EZ.inOut},
+    {transform:`translateX(${d*dist*.78}px) translateY(${-pw*.16}px) scale(.76,.76) rotate(${d*330}deg)`,offset:.82,easing:EZ.out},
+    {transform:`translateX(${d*dist}px) translateY(0) scale(1.12,.80) rotate(${d*360}deg)`,offset:1,easing:EZ.back}
+  ],{duration:820});
   setT(s,`translateX(${d*dist}px) scale(1.08,.86)`);
+  f.classList.remove('shell-charge');
 }
 async function teleport(s,toX){
   const p=portOf(s);
@@ -2860,11 +3084,11 @@ function vRiser(c,t,dur,v){
   s.connect(f).connect(g).connect(MUS.inp);s.start(t);s.stop(t+dur+.1);
 }
 function vHook(c,t,m,d,v){
-  const f=c.createBiquadFilter(),g=c.createGain();f.type='lowpass';f.Q.value=3;
-  f.frequency.setValueAtTime(5200,t);f.frequency.exponentialRampToValueAtTime(1600,t+Math.max(.1,d));
+  const f=c.createBiquadFilter(),g=c.createGain();f.type='lowpass';f.Q.value=1.8;
+  f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(1250,t+Math.max(.1,d));
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.setValueAtTime(v*.8,t+d*.6);g.gain.exponentialRampToValueAtTime(.0001,t+d+.12);
   f.connect(g);g.connect(MUS.inp);g.connect(MUS.dly);
-  for(const [ty,iv,dt,a] of [['square',0,-12,.6],['sawtooth',0,12,.6],['square',12,0,.25]]){
+  for(const [ty,iv,dt,a] of [['triangle',0,-3,.62],['triangle',0,3,.62],['sine',12,0,.2]]){
     const o=c.createOscillator(),og=c.createGain();o.type=ty;o.frequency.value=mf(m+iv);o.detune.value=dt;og.gain.value=a;o.connect(og).connect(f);o.start(t);o.stop(t+d+.15)}
 }
 function vChord(c,t,notes,d,v){ // pompalanan supersaw akor
@@ -2919,51 +3143,52 @@ function vFall(c,t,dur,v){ // "serbest düşüş": aşağı kayan ses + gürült
 }
 // Fa minör: Fm - Db - Ab - Eb
 const CH4=[[53,56,60],[49,53,56],[56,60,63],[51,55,58]],RT4=[41,37,44,39];
-// inen ("düşen") hook [adım, nota, süre]
+// Özgün kısa tema motifi [adım, nota, süre]; oyun içinde gerçek zamanlı sentezlenir.
 const HOOK=[
-  [[0,72,2],[2,75,2],[4,77,4],[8,75,2],[10,72,2],[12,70,2],[14,68,2]],
-  [[0,68,3],[3,70,1],[4,72,4],[8,70,2],[10,68,2],[12,65,4]],
-  [[0,72,2],[2,75,2],[4,80,4],[8,79,2],[10,77,2],[12,75,2],[14,72,2]],
-  [[0,70,3],[3,72,1],[4,74,2],[6,75,2],[8,70,8]]
+  [[0,72,2],[3,75,1],[4,77,2],[7,75,1],[8,72,2],[12,70,2],[14,68,2]],
+  [[0,70,2],[4,68,2],[8,65,3],[12,68,2],[14,70,2]],
+  [[0,72,1],[2,75,1],[4,80,2],[8,77,2],[10,75,2],[12,72,2],[14,70,2]],
+  [[0,68,2],[2,70,2],[4,72,2],[8,70,2],[10,68,2],[12,65,4]]
 ];
 const ARP=[0,1,2,1,2,1,0,2];
 const THEMES={
-  // menü: 100 bpm melodik giriş: piyano arpeji, pad, yarım tempo ritim, 8 ölçüde bir hook
-  menu:{bpm:100,chords:CH4,
+  // Menü: hafif piyano, yumuşak synth pad ve düşük tempolu özgün motif.
+  menu:{bpm:92,chords:CH4,
     play(c,s,t,spb,bar,ch,intense){
       const i=bar%4,sec=bar%16,a=CH4[i];
-      if(s===0)vPad(c,t,a,spb*16,.018);
-      if(s%2===0)vPiano(c,t,a[ARP[(s/2)%8]]+12,.06);
-      if(s===0)vSBass(c,t,RT4[i]-12,spb*7,.1);
-      if(sec>=4){if(s===0||s===10)vKick(c,t,.38);if(s===8)vClap(c,t,.14);if(s%4===2)vHat(c,t,.03)}
-      if(sec>=8)for(const [p,m,d] of HOOK[i])if(p===s)vHook(c,t,m,d*spb,.04);
+      if(s===0)vPad(c,t,a,spb*16,.022);
+      if(s%4===0)vArp(c,t,a[ARP[(s/4)%8]]+24,.032);
+      if(s===0)vSBass(c,t,RT4[i]-12,spb*7,.075);
+      if(sec>=4){if(s===0||s===10)vKick(c,t,.28);if(s===8)vClap(c,t,.075);if(s%4===2)vHat(c,t,.018)}
+      if(sec>=8)for(const [p,m,d] of HOOK[i])if(p===s)vHook(c,t,m,d*spb,.028);
     }},
-  // savaş: 140 bpm; DROP (8 ölçü, wobble + hook) → piyano ARA (4) → YÜKSELİŞ (4, sonunda serbest düşüş) → DROP
-  battle:{bpm:118,chords:CH4,
+  // Savaş: dengeli sinematik ritim, yumuşak bas, belirgin tema ve kısa nefes araları.
+  battle:{bpm:108,chords:CH4,
     play(c,s,t,spb,bar,ch,intense){
-      const i=bar%4,sec=bar%16,a=CH4[i],r=RT4[i],drop=sec<8||intense,brk=!drop&&sec<12,build=!drop&&sec>=12;
-      if(drop){
-        if(s===0||s===7||s===10||(bar%2===1&&s===15)||(intense&&s===13))vKick(c,t,.62);
-        if(s===4||s===12){vSnare(c,t,.3);vClap(c,t,.18)}
-        vHat(c,t,[.05,.015,.03,.02][s%4]*(intense?1.4:1),s===6||s===14);
-        if(s%4===0){const cyc=[4,2,4,1][s/4],q=intense?Math.max(.5,cyc/2):cyc;vWob(c,t,r,spb*4,spb*q,.13,s===12&&bar%2===1)}
-        if(s===0)vPad(c,t,a.map(m=>m+12),spb*16,.01);
-        for(const [p,m,d] of HOOK[i])if(p===s)vSwoop(c,t,m,d*spb,.042);
-        if(sec===0&&s===0)vCrash(c,t,.12);
+      const i=bar%4,sec=bar%16,a=CH4[i],r=RT4[i],pulse=sec<8||intense,brk=!pulse&&sec<12,build=!pulse&&sec>=12;
+      if(pulse){
+        if(s===0||s===8||(intense&&s===12))vKick(c,t,.42);
+        if(s===4||s===12)vTom(c,t,r+12,.11);
+        if(s===12)vClap(c,t,.07);
+        vHat(c,t,[.026,.012,.02,.014][s%4]*(intense?1.18:1),s===14);
+        if(s%4===0)vSBass(c,t,r-12,spb*3,.065);
+        if(s===0)vPad(c,t,a.map(m=>m+12),spb*16,.014);
+        for(const [p,m,d] of HOOK[i])if(p===s)vHook(c,t,m,d*spb,.026);
+        if(sec===0&&s===0)vCrash(c,t,.07);
       }else if(brk){
-        if(s===0)vPad(c,t,a,spb*16,.014);
-        if(s%2===0)vPiano(c,t,a[ARP[(s/2)%8]]+12,.04);
-        for(const [p,m,d] of HOOK[i])if(p===s)vPiano(c,t,m,.05);
-        if(s===0)vSBass(c,t,r-12,spb*12,.09);
+        if(s===0)vPad(c,t,a,spb*16,.016);
+        if(s%4===0)vPiano(c,t,a[ARP[(s/4)%8]]+12,.032);
+        for(const [p,m,d] of HOOK[i])if(p===s)vPiano(c,t,m,.035);
+        if(s===0)vSBass(c,t,r-12,spb*12,.055);
       }else if(build){
         const n=sec-12;
-        if(s===0)vPad(c,t,a.map(m=>m+12),spb*16,.012+n*.004);
-        if(s%4===0&&!(n===3&&s>=8))vKick(c,t,.42);
+        if(s===0)vPad(c,t,a.map(m=>m+12),spb*16,.013+n*.003);
+        if(s%4===0)vKick(c,t,.26+n*.04);
         const every=n<2?4:n<3?2:1;
-        if(s%every===0&&!(n===3&&s>=8))vSnare(c,t,.08+n*.04+s*.004);
-        if(s%2===0&&!(n===3&&s>=8))vPiano(c,t,a[ARP[(s/2)%8]]+24,.03);
-        if(n===0&&s===0)vRiser(c,t,spb*56,.12);
-        if(n===3&&s===8)vFall(c,t,spb*8,.06);
+        if(s%every===0)vTom(c,t,r+12,.06+n*.025);
+        if(s%2===0)vArp(c,t,a[ARP[(s/2)%8]]+24,.018);
+        if(n===0&&s===0)vRiser(c,t,spb*56,.055);
+        if(n===3&&s===8)vTom(c,t,r+19,.16);
       }
     }}
 };
