@@ -17,7 +17,7 @@
  */
 /* Motor dinamik yüklenir: index.html başarısız indirmede bu modülü ?r=N ile yeniden ister; aynı ek motora da
    geçer, böylece tarayıcının önbelleğe aldığı "başarısız" kayıt yerine gerçekten yeniden indirilir. */
-const { THREE, GLTFLoader, cloneSkinned } = await import('./vendor/savas3d-runtime.js' + new URL(import.meta.url).search);
+const { THREE, GLTFLoader, cloneSkinned } = await import('./vendor/savas3d-runtime.js' + (new URL(import.meta.url).searchParams.get('r') ? '?r=' + new URL(import.meta.url).searchParams.get('r') : ''));
 if (window.Savas3D) throw new Error('3B modülü zaten yüklü'); // paralel yeniden denemenin fazlası
 
 /* ============================== sabitler ============================== */
