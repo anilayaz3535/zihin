@@ -888,7 +888,7 @@ function teardown(reason, retry = false) {
   try { W3.bgMat?.dispose(); W3.bgTex?.dispose(); W3.bg?.geometry.dispose(); } catch (_) {}
   Object.assign(W3, { bg: null, bgMat: null, bgTex: null, bgReady: false, shown: false, layoutSig: '',
     scene: null, renderer: null, canvas: null, fx: null, bloom: null, ambient: null,
-    loading: { p: '', e: '' }, actors: { p: null, e: null }, peds: {}, lights: {},
+    loading: { p: '', e: '' }, actors: { p: null, e: null }, peds: {}, lights: {}, warmed: false,
     startQuality: Math.max(0, Math.min(W3.quality, 2) - 1), ema: 16, slowT: 0, state: 'off' });
   setTimeout(queueScan, 700);
 }
@@ -2434,6 +2434,14 @@ function tick(now) {
 const PERF_LOCK = /[?&]s3dnoperf\b/.test(location.search);
 function monitorPerf(ms, now) {
   if (!ms || PERF_LOCK) return;
+  // Tekil uzun kareler (ilk vuruşta efekt shader derlemesi, GC, sekme dönüşü) kalite kararına katılmaz:
+  // iOS'ta derleme takılmaları kaliteyi art arda düşürüp 3B'yi kapatıyordu. Sürekli yavaşlık (art arda
+  // 10+ uzun kare) yine sayılır.
+  if (ms > 110) {
+    W3.hitch = (W3.hitch || 0) + 1;
+    if (W3.hitch < 10) return;
+    ms = 110;
+  } else W3.hitch = 0;
   W3.ema = W3.ema * 0.93 + ms * 0.07;
   if (now < W3.grace) return;
   if (W3.ema > 24) {
@@ -2480,6 +2488,10 @@ function scan() {
       if (W3.actors[side] && W3.actors[side].ch === ch) return;
       try {
         W3.actors[side] = createActor(side, ch, cur, gltf);
+        // tüm shader'ları (karakter + gizli efekt havuzları) maç başında bir kez derle:
+        // aksi halde iOS'ta ilk çatışmada efekt shader'ları derlenirken oyun donuyordu
+        if (W3.actors.p && W3.actors.e && !W3.warmed) warmShaders();
+        W3.grace = Math.max(W3.grace, performance.now() + 3000);
         if (W3.shown) cur.classList.add('has-3d');
       } catch (err) {
         console.warn(`[Savaş Sanatı 3B] ${ch} sahneye alınamadı; 2B görünüm korunuyor.`, err);
@@ -2489,6 +2501,15 @@ function scan() {
       console.warn(`[Savaş Sanatı 3B] ${ch} modeli yüklenemedi; 2B görünüm korunuyor.`, err);
     });
   }
+}
+function warmShaders() {
+  W3.warmed = true;
+  const hidden = [];
+  try {
+    W3.scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && !o.visible) { hidden.push(o); o.visible = true; } });
+    W3.renderer.compile(W3.scene, W3.camera);
+  } catch (err) { console.info('[Savaş Sanatı 3B] shader ön derleme atlandı', err); }
+  for (const o of hidden) o.visible = false;
 }
 function queueScan() {
   if (scanQueued) return;
@@ -2752,5 +2773,9 @@ new MutationObserver(queueScan).observe(document.documentElement, { childList: t
 document.addEventListener('visibilitychange', () => { W3.lastNow = performance.now(); });
 window.addEventListener('resize', () => { W3.layoutSig = ''; queueScan(); }, { passive: true });
 if (/[?&]s3ddebug\b/.test(location.search)) window.__S3D = { W3, THREE, setPose, CHAR_CONFIG };
-window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, version: '2.2.1' });
+function status() {
+  return { state: W3.state, q: W3.quality, pr: W3.renderer ? W3.renderer.getPixelRatio() : 0,
+    ms: Math.round(W3.ema), retries: W3.retries || 0, shown: W3.shown };
+}
+window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, status, version: '2.2.2' });
 queueScan();
