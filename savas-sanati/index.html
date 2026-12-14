@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="8.8.2 (Kilitle + Tur Uzat)">
+<meta name="oyun-surum" content="8.9 (online yasak, lig puanı)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1547,8 +1547,8 @@ function moveSub(m){
 }
 // alt çubuk: solda YASAKLA, ortada üç hamle, sağda ÖZEL KOZ (dokunulan hamle hemen oynanır)
 function barHTML(locked){
-  return `<div class="bar3${NET.on?' noyas':''}">
-    ${NET.on?'':`<div class="yaswrap"><button class="side yas" data-act="yasak" aria-pressed="${!!S.myBan||S.mode==='ban'}" ${S.ban.p&&!locked?'':'disabled'}>${ic('lock')}<span>${S.myBan?'Yasak: '+MV[S.myBan].ad:'Yasakla'}<small>${S.ban.p?(S.myBan?'Kaldırmak için dokun':'Maçta 1 kez'):'Kullanıldı'}</small></span></button>${S.mode==='ban'?`<div class="banpop" role="dialog" aria-label="Yasaklanacak hamle"><p>Rakibin hangi hamlesi yasak?</p><div class="bp3">${MS.map(m=>`<button data-banmv="${m}" style="--mc:${MV[m].c}" ${S.bans.e.has(m)?'disabled':''}>${ic(MV[m].ic)}<b>${MV[m].ad}</b></button>`).join('')}</div></div>`:''}</div>`}
+  return `<div class="bar3">
+    ${`<div class="yaswrap"><button class="side yas" data-act="yasak" aria-pressed="${!!S.myBan||S.mode==='ban'}" ${S.ban.p&&!locked?'':'disabled'}>${ic('lock')}<span>${S.myBan?'Yasak: '+MV[S.myBan].ad:'Yasakla'}<small>${S.ban.p?(S.myBan?(NET.on?'Rakibe gönderildi':'Kaldırmak için dokun'):'Maçta 1 kez'):'Kullanıldı'}</small></span></button>${S.mode==='ban'?`<div class="banpop" role="dialog" aria-label="Yasaklanacak hamle"><p>Rakibin hangi hamlesi yasak?</p><div class="bp3">${MS.map(m=>`<button data-banmv="${m}" style="--mc:${MV[m].c}" ${S.bans.e.has(m)?'disabled':''}>${ic(MV[m].ic)}<b>${MV[m].ad}</b></button>`).join('')}</div></div>`:''}</div>`}
     <div class="moves3">${MS.map((m,i)=>{const off=S.bans.p.has(m),why=S.src.p[m]==='lock'?'Kilitli':'Yasaklı';return `
       <button class="mb${S.kozOn&&!off?' kz':''}${off?' blocked':''}" data-mb="${m}" style="--mc:${MV[m].c}" aria-pressed="${locked&&S.sel===m}" ${off||locked?'disabled':''}>
         <span class="key">${i+1}</span>${ic(MV[m].ic)}<b>${MV[m].ad}</b><small>${moveSub(m)}</small>
@@ -1605,12 +1605,12 @@ async function startRound(){
   if(S.lockNext.p){S.bans.p.add('A');S.src.p.A='lock'}
   if(S.lockNext.e){S.bans.e.add('A');S.src.e.A='lock'}
   S.lockNext={p:false,e:false};
-  S.sel=null;S.kozOn=false;S.kilitOn=false;S.myBan=null;S.aiBan=null;S.mode='pick';
+  S.sel=null;S.kozOn=false;S.kilitOn=false;S.myBan=null;S.aiBan=null;S.gotBan=null;S.mode='pick';
   setPick('p',null);setPick('e',null);
   $('#verdict').classList.remove('on');$('#center').classList.remove('busy');
   banner(null);
   renderHUD();renderFighter('p');renderFighter('e');
-  if(NET.on){if(S.ban.p||S.ban.e){netBanStart();return}}
+  if(NET.on){}
   else{const b=aiBanDecide();
   if(b){
     S.ban.e=false;S.bans.p.add(b);S.src.p[b]='ban';S.aiBan=b;
@@ -1619,6 +1619,7 @@ async function startRound(){
   }}
   const a=allowed('p');if(a.length===1)S.sel=a[0];
   renderDock();tmrStart('pick');
+  if(NET.on)netBanApply();
 }
 async function play(){
   if(S.busy||S.mode!=='pick')return;
@@ -1626,15 +1627,20 @@ async function play(){
   S.busy=true;tmrStop();const timedOut=!!S.timedOut;S.timedOut=false;
   const pm=S.sel,pk=S.kozOn;
   if(pk)S.koz.p=false;
-  const usedBan=S.myBan;if(usedBan)S.ban.p=false;
+  let usedBan=S.myBan;if(usedBan&&!NET.on)S.ban.p=false;
   let em,ek;
   S.mode='busy';
   if(NET.on){
     const g=NET.g,r=S.round;
     S.waitTxt='Rakibin hamlesi bekleniyor…';renderDock();banner(null);renderFighter('p');setThinking(true);$('#center').classList.add('busy');
-    netSend({t:'move',g,r,m:pm,k:pk});
+    netSend({t:'move',g,r,m:pm,k:pk,gb:S.gotBan||null});
     const o=await netWait('move',r);
     if(!NET.on||g!==NET.g)return;
+    // yasağım rakip hamlesini seçmeden önce ulaştıysa geçerli; geç kaldıysa hakkım geri verilir
+    if(usedBan){
+      if(o.gb===usedBan)S.ban.p=false;
+      else{S.bans.e.delete(usedBan);delete S.src.e[usedBan];S.myBan=null;usedBan=null;banner('Yasağın geç kaldı: rakip hamlesini önceden seçmişti. Yasak hakkın geri verildi.');setTimeout(()=>banner(null),2600)}
+    }
     const eA=allowed('e');em=eA.includes(o.m)?o.m:eA[0];ek=!!o.k&&S.koz.e;
     S.waitTxt='Hamleler açılıyor…';renderDock();
   }else{
@@ -2145,7 +2151,7 @@ function endMatch(){
     ${S.perfect?'<div class="pfb">★ PERFECT</div>':''}
     <div class="res ${res}">${res==='w'?'Zafer':res==='l'?'Yenilgi':'Berabere'}</div>
     <p class="why">${why}</p>
-    ${LR?`<div class="ligres">Lig: <b>+${LR.pts} puan</b>${S.perfect?' (Perfect bonusu dahil)':''} · Sıran: <b>${LR.before}. → ${LR.seasonEnd?LIG.summary.rank:LR.after}.</b>${LR.seasonEnd?`<br><b>Sezon bitti!</b> ${esc(LIG.summary.msg)}`:''}</div>`:''}
+    ${LR?`<div class="ligres">Lig: <b>${LR.pts>0?'+':''}${LR.pts} puan</b>${S.perfect?' (Perfect bonusu dahil)':''} · Sıran: <b>${LR.before}. → ${LR.seasonEnd?LIG.summary.rank:LR.after}.</b>${LR.seasonEnd?`<br><b>Sezon bitti!</b> ${esc(LIG.summary.msg)}`:''}</div>`:''}
     <div class="vsrow">
       <div class="f${res==='l'?' lost':''}" style="--side:var(--p);--cc:${cp.c}"><img src="${cp.img}" alt=""><b>${cp.ad}</b><div class="hpn">${p}<small> can</small></div></div>
       <div class="vs" style="position:static">VS</div>
@@ -2257,6 +2263,7 @@ function onNet(o){
   if(o.t==='welcome'&&NET.role==='guest'&&!NET.started){if(!CH[o.ch])return;NET.oppChar=o.ch;NET.oppName=cleanName(o.ad)||'Arkadaş';clearTimeout(NET.joinTimer);netStart();return}
   if(o.t==='bye'){netLost(true);return}
   if(o.t==='rematch'){NET.rematch.opp=true;netRematchCheck();return}
+  if(o.t==='nb'){if(o.g===NET.g&&MS.includes(o.m)){NET.pban={r:o.r,m:o.m};netBanApply()}return}
   if(o.t!=='ban'&&o.t!=='move'&&o.t!=='tk'&&o.t!=='uz')return;
   const key=o.t+':'+o.g+':'+o.r;
   if(NET.waiters[key]){const f=NET.waiters[key];delete NET.waiters[key];f(o)}else NET.inbox[key]=o;
@@ -2304,6 +2311,16 @@ function roomView(st,msg){
   else h=`<h2>${st==='lost'?'Bağlantı koptu':'Bağlanılamadı'}</h2><p>${msg}</p>
     <div class="endbtns">${st==='error'?'<button class="btn" data-act="netRetry">Tekrar dene</button>':''}<button class="btn sec" data-act="netQuit">${st==='lost'?'Ana menü':'Geri'}</button></div>`;
   $('#roomCard').innerHTML=h;openOv('ovRoom');
+}
+// online yasak: rakip yasağı gönderdiğinde, ben hamlemi henüz seçmemişsem geçerli olur
+function netBanApply(){
+  const b=NET.pban;if(!b||!S||b.r>S.round)return; // sonraki tura ait: o tur başlayınca uygulanır
+  NET.pban=null;
+  if(b.r<S.round||S.busy||!(S.mode==='pick'||S.mode==='ban')||!S.ban.e||S.bans.p.has(b.m))return;
+  S.ban.e=false;S.bans.p.add(b.m);S.src.p[b.m]='ban';S.aiBan=b.m;S.gotBan=b.m;
+  const a=allowed('p');if(S.sel&&!a.includes(S.sel))S.sel=null;if(a.length===1)S.sel=a[0];
+  renderFighter('p');renderFighter('e');renderDock();
+  SFX.ban();buzz(30);banner(`Rakip bu tur <b>${MV[b.m].ad}</b> hamleni yasakladı!`);setTimeout(()=>banner(null),2600);
 }
 function netBanStart(){
   const g=NET.g,r=S.round;
@@ -2378,7 +2395,9 @@ document.addEventListener('click',e=>{
   if(t.dataset.netban){netBanChoose(t.dataset.netban==='none'?null:t.dataset.netban);return}
   if(S&&S.mode==='ban'&&!t.dataset.banmv&&t.dataset.act!=='yasak'&&!t.closest('.banpop')){S.mode='pick';renderDock();return}
   if(t.dataset.banmv&&S&&S.mode==='ban'){
-    const m=t.dataset.banmv;S.myBan=m;S.bans.e.add(m);S.src.e[m]='ban';S.mode='pick';SFX.ban();renderDock();return}
+    const m=t.dataset.banmv;if(!S.ban.p||S.bans.e.has(m))return;S.myBan=m;S.bans.e.add(m);S.src.e[m]='ban';S.mode='pick';SFX.ban();
+    if(NET.on)netSend({t:'nb',g:NET.g,r:S.round,m});
+    renderDock();return}
   switch(a){
     case 'sound':PREF.ses=!PREF.ses;savePref();paintIcons();SFX.tap();musSync();break;
     case 'toSelect':SFX.tap();SEL='ai';INVITE=null;renderSelect();show('select');break;
@@ -2409,6 +2428,7 @@ document.addEventListener('click',e=>{
     case 'yasak':
       if(S.mode==='ban'){S.mode='pick';SFX.tap();renderDock();break}
       if(!S.ban.p||S.mode!=='pick')break;
+      if(NET.on&&S.myBan)break; // online: gönderilen yasak geri alınamaz
       if(S.myBan){S.bans.e.delete(S.myBan);delete S.src.e[S.myBan];S.myBan=null;SFX.tap();renderDock()}
       else{S.mode='ban';SFX.tap();renderDock()}
       break;
@@ -2594,7 +2614,7 @@ const TIERS=[
   {ad:'Platin',c:'#5fe0c9',sk:[.5,.74]},{ad:'Elmas',c:'#7cb8ff',sk:[.62,.86]},{ad:'Efsane',c:'#ff6a8a',sk:[.74,.97]}
 ];
 const BOTN=['Kara Kartal','Sessiz Ok','Demir Yumruk','Gece Avcısı','Fırtına','Kızıl Rüzgâr','Taş Kalkan','Gölge Adım','Bozkurt','Yıldırım','Akıncı','Çelik Pençe','Sinsi Tilki','Dağ Aslanı','Kum Fırtınası','Buz Kalbi','Ateş Böceği','Usta Hamle','Kurnaz Kedi','Son Hamle','Tuzakçı','Kalkan Ustası','Rün Bekçisi','Ay Işığı','Kara Duman','Şimşek','Kartal Göz','Yalnız Kurt','Pusu Ustası','Gök Börü','Bilge Baykuş','Kaya','Gümüş Ok','Altın Pençe','Zehir','Sis','Toz Bulutu','Mavi Alev','Deli Rüzgâr','Sabırlı Taş'];
-const SEASON_N=10,PROMO=3,RELEG=3,PTS={w:3,d:1,l:0},PERFECT_BONUS=1;
+const SEASON_N=10,PROMO=3,RELEG=3,PTS={w:3,d:0,l:-3},PERFECT_BONUS=1;
 const skillDiff=sk=>sk<.42?'kolay':sk<.66?'normal':'zor';
 function newSeason(tier,num,keep){
   const T=TIERS[tier],used=new Set(),rows=[];
@@ -2672,7 +2692,7 @@ function renderLeague(){
         <td class="nm"><span><img src="${CH[r.ch].img}" alt=""><em>${esc(r.me?myName()+' (Sen)':r.ad)}</em></span></td><td>${r.O}</td><td>${r.G}</td><td>${r.B}</td><td>${r.M}</td>
         <td><span class="form">${r.form.map(f=>`<i class="${f}"></i>`).join('')}</span></td><td>${r.P}</td></tr>`).join('')}
     </tbody></table>
-    <p class="ligkey">${LIG.tier<TIERS.length-1?'<span class="u">■</span> İlk 3 üst lige çıkar · ':''}${LIG.tier>0?'<span class="x">■</span> Son 3 alt lige düşer · ':''}Galibiyet 3 · Beraberlik 1 · Perfect +1 puan</p>
+    <p class="ligkey">${LIG.tier<TIERS.length-1?'<span class="u">■</span> İlk 3 üst lige çıkar · ':''}${LIG.tier>0?'<span class="x">■</span> Son 3 alt lige düşer · ':''}Galibiyet +3 · Beraberlik 0 · Mağlubiyet −3 · Perfect +1 puan</p>
     <div class="ladder">${TIERS.map((t,i)=>`<span class="${i===LIG.tier?'on':''}" style="--tc:${t.c}">${t.ad}</span>`).join('')}</div>
     <p class="ligkey">Kariyer: ${LIG.career.w}G · ${LIG.career.d}B · ${LIG.career.l}M · ${LIG.career.perfect} Perfect · En iyi lig: ${TIERS[LIG.best||0].ad}</p>`;
 }

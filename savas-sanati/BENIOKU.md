@@ -65,3 +65,4 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 8.8: Özel güçler eklendi: Kilitle ve Tur Uzat. Maç başında seçim yok, ikisi de herkeste hazır. Yapay zeka Kilitle'yi nakavt edebileceği anda, son turda ya da maç sonuna doğru kullanır.
 8.8.1: Yasakla düğmesine dokununca hemen üstünde Saldır/Savun/Tuzak seçenekleri açılıyor, seçince kapanıyor. Tur Uzat artık ekranda büyük bir düğmeyle soruluyor; güç simgelerinin yanında yazıları da görünüyor.
 8.8.2: Karakter ve arena görsellerinin küçük ön izlemeleri sayfaya gömüldü. Yavaş bağlantıda karakterler anında görünür, net görseller inince kendiliğinden yerine geçer.
+8.9: Arkadaşla oyna modunda Yasakla, lig ve yapay zeka maçlarındaki gibi düğme ile açılan menüden kullanılıyor; yasak rakip hamlesini seçmeden önce ulaşırsa geçerli, geç kalırsa hak geri verilir. Lig puanları: galibiyet +3, beraberlik 0, mağlubiyet −3 (Perfect +1).
