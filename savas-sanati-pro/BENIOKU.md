@@ -30,9 +30,9 @@ App Store / Google Play paketi ve mağaza metinleri: `magaza/MAGAZA.md`.
 - **Uygulama kabuğu:** Android geri tuşu desteği, PNG simgeler, dikey yön, çevrimdışı önbellek.
 
 ## Kurallar
-- Saldır → Savun'u kırar: 25 · Savun → Tuzak'ı bozar: 20 · Tuzak → Saldır'ı yakalar: 40
+- Saldır → Savun'u kırar: 25 · Savun → Tuzak'ı bozar: 20 · Tuzak → Saldır'ı yakalar: 25
 - Saldır/Saldır: ikisine 20 · Savun/Savun ve Tuzak/Tuzak: 0
-- Kızıl Pençe: kırılan savunmaya +10 (35) · Demir Kabuk: tuzak bozunca +15 can · Gölge Tilki: başarılı tuzağa +10 (50)
+- Kızıl Pençe: kırılan savunmaya +10 (35) · Demir Kabuk: tuzak bozunca +15 can · Gölge Tilki: başarılı tuzağa +10 (35)
 - Özel saldırılar (9.7): Kızıl Pençe saldırıda kazanınca "Aslan Pençesi" (kükreme + 3 pençe kombosu + yere çakılma), Demir Kabuk savunmada kazanınca "Kabuk Fırtınası" (10x kombo: kabuk topu, rakibin içinde dönen kabuk matkabı, sekme darbesi, kabuk savuruşu, deprem çöküşü; ekranda HIT sayacı), Gölge Tilki tuzakta kazanınca "Gölge Isırığı" (3 ışınlanma kesiği + ısırık). Sadece görseldir; hasar kuralları değişmedi.
 - 3B görüntü kalitesi otomatik düşürülmez (9.7.1): yavaşlıkta kalite azaltılmaz, 3B kapatılmaz; WebGL bağlamı düşerse aynı kalitede yeniden kurulur.
 - Kilitle gücü yalnız zıpla/eğil takibinde kullanılır; normal turda hamle kilitlenmez
@@ -40,7 +40,7 @@ App Store / Google Play paketi ve mağaza metinleri: `magaza/MAGAZA.md`.
 - Özel güçler (her oyuncuda, maçta 1 kez): Kilitle — takipte saldırırken basılır, rakip kaçamaz, 10 hasar kesin. Tur Uzat — 5. tur sonunda canca gerideysen (nakavt değilse) "1 Tur Uzat" düğmesi çıkar, basarsan maç 1 tur uzar.
 - Takip saldırısı: turu kazanan saldırır, kaybeden savunur; ikisi de 3 sn içinde Zıpla ya da Eğil seçer. Aynı hareket: saldıran 10 hasar verir. Farklı hareket: savunan kaçar, kimse hasar almaz. Saldıran hiç hasar almaz.
 
-Not: Tuzak hasarı ilk pakette 50 (2x) idi; Tuzak baskın kaldığı için 40'a indirildi.
+Not: Tuzak hasarı ilk pakette 50 (2x) idi; Tuzak baskın kaldığı için 40'a, 9.9'da karakter dengesi için 25'e indirildi. Artık üç uzman hamlesi de 35 fark açar: Kızıl Pençe Saldır 35 · Demir Kabuk Savun 20 + 15 can · Gölge Tilki Tuzak 35.
 
 ## Geliştirici notu
 Yerel test için kendi PeerJS sunucusu `?peer=127.0.0.1:9000` parametresiyle verilebilir.
