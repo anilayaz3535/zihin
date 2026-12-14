@@ -44,6 +44,8 @@ const CHAR_CONFIG = {
   dk: {
     url: new URL('./models/demir-kabuk-animation-core-loopfix.glb', import.meta.url).href,
     height: 0.94, widthScale: 1.05, screenH: 1.48, rim: 0x98e08c, idleSpeed: 1.0, breath: 1.35,
+    bounce: 0.5, // geniş, parlak kabuk kaide ışığını fazla topluyor: alt yansıma yarıya
+
     tail: null,
     trail: { a: 0xeaffd8, b: 0x3fbf5a, stripes: 0, width: 0.24, hand: 'lead' },
     stance: { crouch: 0.06, spineLean: 0.15, headPitch: -0.09, lArmForward: 0.9, lArmOut: 0.28, lElbowBend: 1.12,
@@ -1117,7 +1119,7 @@ function stylizeMaterials(actor) {
       if ('roughness' in m) m.roughness = Math.max(0.74, (m.roughness ?? 0.85) * 1.15);
       if ('metalness' in m) m.metalness = Math.min(0.22, (m.metalness ?? 0.15) * 0.55);
       if ('envMapIntensity' in m) m.envMapIntensity = 0.65;
-      if (m.emissive) { m.emissive.copy(runeTint); m.emissiveIntensity = 0.16; }
+      if (m.emissive) { m.emissive.copy(runeTint); m.emissiveIntensity = 0.16 * (actor.cfg.bounce ?? 1); }
       if (m.color) m.color.multiplyScalar(1.06);
       if (m.isMeshStandardMaterial) patchMaterial(m, actor);
       m.needsUpdate = true;
@@ -1146,7 +1148,7 @@ function createActor(side, ch, port, gltf) {
       uTime: { value: 0 }, uTail: { value: new THREE.Vector4(t?.x ?? 0, t?.len ?? 1, 0, t?.freq ?? 0) },
       uTailY: { value: new THREE.Vector3(t?.y0 ?? 0, t?.y1 ?? 1, t?.wave ?? 3) }, uTailAmp: { value: t?.amp ?? 0 },
       uRim: { value: new THREE.Color(cfg.rim) }, uRimStr: { value: 0.3 }, uFlash: { value: new THREE.Vector3() },
-      uBounce: { value: new THREE.Color(SIDE_COLOR[side]).multiplyScalar(0.35) },
+      uBounce: { value: new THREE.Color(SIDE_COLOR[side]).multiplyScalar(0.35 * (cfg.bounce ?? 1)) },
       uKey: { value: new THREE.Color(0xbcd2ff).multiplyScalar(0.34) },
       uHandL: { value: new THREE.Vector4(0, 0, 0, -9) }, uHandR: { value: new THREE.Vector4(0, 0, 0, -9) },
       uFist: { value: new THREE.Vector2(1, 0.04) }
@@ -2303,7 +2305,8 @@ function tick(now) {
     const P = W3.peds[side];
     P.boost = Math.max(0, P.boost - realDt * 1.6);
     const pulse = 0.85 + 0.15 * Math.sin(now * 0.0024 + (side === 'e' ? 1.7 : 0));
-    P.light.intensity = (P.baseI || 2) * (pulse + P.boost * 0.9);
+    const lm = W3.actors[side]?.cfg.bounce ?? 1; // kaide ışığının karaktere vuran payı (Demir Kabuk'ta kısık)
+    P.light.intensity = (P.baseI || 2) * (pulse * (0.35 + 0.65 * lm) + P.boost * 0.9);
     const ru = P.rune.material.uniforms;
     ru.uA.value = (0.42 + 0.12 * Math.sin(now * 0.0021 + (side === 'e' ? 2 : 0))) + P.boost * 0.5;
     ru.uRot.value = now * 0.00018 * (side === 'p' ? 1 : -1);
