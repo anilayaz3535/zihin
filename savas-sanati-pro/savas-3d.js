@@ -32,7 +32,7 @@ const AXIS_Z = new THREE.Vector3(0, 0, 1);
 
 const CHAR_CONFIG = {
   kp: {
-    url: new URL('./models/kizil-pence-animation-core-loopfix.glb', import.meta.url).href,
+    url: new URL('./models/kizil-pence-animation-core-loopfix.glb', import.meta.url).href, bytes: 1498080,
     height: 1.04, widthScale: 1.04, screenH: 1.65, rim: 0xff7040, idleSpeed: 1.12, breath: 2.55,
     tail: { x: 0.045, len: 0.32, y0: 0.26, y1: 0.54, amp: 0.04, freq: 1.9, wave: 3.0 },
     trail: { a: 0xffe2a6, b: 0xff2a10, stripes: 1, width: 0.20, hand: 'lead' },
@@ -42,7 +42,7 @@ const CHAR_CONFIG = {
       handFlex: 0.5, lTwist: -1.2, rTwist: -1.2 }
   },
   dk: {
-    url: new URL('./models/demir-kabuk-animation-core-loopfix.glb', import.meta.url).href,
+    url: new URL('./models/demir-kabuk-animation-core-loopfix.glb', import.meta.url).href, bytes: 1189600,
     height: 0.94, widthScale: 1.05, screenH: 1.48, rim: 0x98e08c, idleSpeed: 1.0, breath: 1.35,
     bounce: 0.5, // geniş, parlak kabuk kaide ışığını fazla topluyor: alt yansıma yarıya
 
@@ -53,7 +53,7 @@ const CHAR_CONFIG = {
       handFlex: 0.45, lTwist: -1.0, rTwist: -1.0 }
   },
   gt: {
-    url: new URL('./models/golge-tilki-animation-core-loopfix.glb', import.meta.url).href,
+    url: new URL('./models/golge-tilki-animation-core-loopfix.glb', import.meta.url).href, bytes: 1295008,
     height: 1.05, widthScale: 0.91, screenH: 1.61, rim: 0xc096ff, idleSpeed: 1.18, breath: 2.9,
     tail: { x: 0.05, len: 0.43, y0: 0.13, y1: 0.54, amp: 0.058, freq: 2.4, wave: 2.6 },
     trail: { a: 0xf3eeff, b: 0x8a4dff, stripes: 0, width: 0.11, hand: 'rear' },
@@ -103,6 +103,56 @@ const W3 = {
   fx: null, bloom: null, quality: 2, ema: 16, slowT: 0, grace: 0, shown: false
 };
 
+/* Kalıcı varlık önbelleği (Cache API): modeller ve arena ilk açılışta telefona kaydedilir, sonraki her
+   açılışta ağa gitmeden anında yüklenir. Anahtar sürümlüdür: ASSET_V artınca eski kayıtlar silinir.
+   Yalnız 3B varlıkları saklanır (HTML/JS değil) → eski sürüm sayfa takılması riski yok. */
+const ASSET_V = '1';
+const ASSET_CACHE = 'savas3d-varlik-v' + ASSET_V;
+let assetCacheP = null;
+function assetCache() {
+  if (!assetCacheP) {
+    assetCacheP = (async () => {
+      try {
+        if (!window.caches || !window.isSecureContext) return null;
+        for (const k of await caches.keys()) if (k.startsWith('savas3d-varlik-') && k !== ASSET_CACHE) caches.delete(k);
+        return await caches.open(ASSET_CACHE);
+      } catch (_) { return null; }
+    })();
+  }
+  return assetCacheP;
+}
+async function fetchAsset(url, bytes, onProg) {
+  const cache = await assetCache();
+  if (cache) {
+    try {
+      const hit = await cache.match(url);
+      if (hit) { const b = await hit.arrayBuffer(); if (b.byteLength) { W3.cacheHits = (W3.cacheHits || 0) + 1; onProg?.(1); return b; } }
+    } catch (_) {}
+  }
+  const res = await fetch(url, { credentials: 'same-origin' });
+  if (!res.ok) throw new Error(`${url.split('/').pop()} ${res.status}`);
+  let buf;
+  if (res.body && res.body.getReader) {
+    const total = bytes || +res.headers.get('content-length') || 0;
+    const rd = res.body.getReader(), parts = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      parts.push(value); got += value.length;
+      if (total) onProg?.(Math.min(0.99, got / total));
+    }
+    const out = new Uint8Array(got);
+    let o = 0;
+    for (const part of parts) { out.set(part, o); o += part.length; }
+    buf = out.buffer;
+  } else buf = await res.arrayBuffer();
+  if (cache) {
+    try { await cache.put(url, new Response(buf.slice(0), { headers: { 'Content-Type': res.headers.get('content-type') || 'application/octet-stream' } })); } catch (_) {}
+  }
+  return buf;
+}
+
 const templatePromises = new Map();
 function loadTemplate(ch) {
   const cfg = CHAR_CONFIG[ch];
@@ -110,10 +160,10 @@ function loadTemplate(ch) {
   if (!templatePromises.has(ch)) {
     const pr = (W3.prog = W3.prog || {});
     pr[ch] = 0;
-    templatePromises.set(ch, new Promise((resolve, reject) => new GLTFLoader().load(cfg.url,
-      g => { pr[ch] = 1; resolve(g); },
-      e => { if (e && e.total > 0) pr[ch] = Math.min(0.99, e.loaded / e.total); else if (e && e.loaded) pr[ch] = Math.min(0.9, (pr[ch] || 0) + 0.02); },
-      err => { delete pr[ch]; templatePromises.delete(ch); reject(err); })));
+    templatePromises.set(ch, fetchAsset(cfg.url, cfg.bytes, f => { pr[ch] = Math.max(pr[ch] || 0, Math.min(0.99, f)); })
+      .then(buf => new Promise((resolve, reject) => new GLTFLoader().parse(buf, '', resolve, reject)))
+      .then(g => { pr[ch] = 1; return g; })
+      .catch(err => { delete pr[ch]; templatePromises.delete(ch); throw err; }));
   }
   return templatePromises.get(ch);
 }
@@ -792,7 +842,13 @@ function bootStage() {
   try { W3.bloom = new Bloom(renderer); } catch (_) { W3.bloom = null; }
 
   // arena dokusu
-  new THREE.TextureLoader().load(ARENA.url, tex => {
+  // arena: kalıcı önbellekten (yoksa ağdan indirip kaydeder) → blob URL ile doku
+  fetchAsset(ARENA.url, 0).then(buf => {
+    const u = URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' }));
+    new THREE.TextureLoader().load(u, tex => { URL.revokeObjectURL(u); onArena(tex); }, undefined, err => { URL.revokeObjectURL(u); arenaFail(err); });
+  }).catch(arenaFail);
+  function arenaFail(err) { console.warn('[Savaş Sanatı 3B] arena dokusu yüklenemedi; 2B görünüm korunuyor.', err); teardown('arena'); }
+  function onArena(tex) {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
     tex.anisotropy = W3.maxAniso;
@@ -801,7 +857,7 @@ function bootStage() {
     W3.bgTex = tex;
     W3.bgReady = true;
     W3.layoutSig = '';
-  }, undefined, err => { console.warn('[Savaş Sanatı 3B] arena dokusu yüklenemedi; 2B görünüm korunuyor.', err); teardown('arena'); });
+  }
 
   W3.state = 'live';
   W3.lastNow = performance.now();
@@ -2816,7 +2872,7 @@ function loadProgress() {
 }
 function status() {
   return { state: W3.state, q: W3.quality, pr: W3.renderer ? W3.renderer.getPixelRatio() : 0,
-    ms: Math.round(W3.ema), retries: W3.retries || 0, shown: W3.shown, scans: W3.scans || 0, prog: loadProgress(),
+    ms: Math.round(W3.ema), retries: W3.retries || 0, shown: W3.shown, scans: W3.scans || 0, cache: W3.cacheHits || 0, prog: loadProgress(),
     ports: document.querySelectorAll('.fighter .port.fig[data-ch]').length,
     actors: ['p', 'e'].filter(k => W3.actors[k]).length };
 }
@@ -2832,7 +2888,7 @@ function preloadAll() {
   const first = order.slice(0, 2).map(c => loadTemplate(c).catch(() => {}));
   Promise.all(first).then(() => { for (const c of order.slice(2)) loadTemplate(c).catch(() => {}); });
 }
-window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, status, preload: preloadAll, version: '2.4.0' });
+window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, status, preload: preloadAll, version: '2.5.0' });
 queueScan();
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', preloadAll, { once: true });
 else preloadAll();

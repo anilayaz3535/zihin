@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="9.4 (3B anında açılış)">
+<meta name="oyun-surum" content="9.5 (3B kalıcı önbellek)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -21,7 +21,6 @@
 <!-- 3B: motor ve sahne kodu sayfa açılırken paralel insin (maç başında bekleme olmasın) -->
 <link rel="modulepreload" href="./vendor/savas3d-runtime.js">
 <link rel="modulepreload" href="./savas-3d.js">
-<link rel="preload" href="./img/arena-3d.jpg" as="image">
 <style>
 :root{
   color-scheme:dark;
@@ -3048,7 +3047,7 @@ function renderSettings(){
   let s3='';try{
     const S=window.Savas3D,st=S&&S.status?S.status():null,d=JSON.parse(localStorage.getItem('s3d-durum')||'null'),h=JSON.parse(localStorage.getItem('s3d-hata')||'null');
     let gl2=false;try{gl2=!!document.createElement('canvas').getContext('webgl2')}catch(_){}
-    s3=' · 3B: '+(!S?'modül yüklenmedi':st?st.state+(st.pr?' '+st.pr+'x':'')+(st.ms?' '+st.ms+'ms':'')+(st.scans!=null?' t'+st.scans+'/k'+st.actors:''):'?')+' · WebGL2: '+(gl2?'var':'YOK');
+    s3=' · 3B: '+(!S?'modül yüklenmedi':st?st.state+(st.pr?' '+st.pr+'x':'')+(st.ms?' '+st.ms+'ms':'')+(st.scans!=null?' t'+st.scans+'/k'+st.actors+'/ö'+(st.cache||0):''):'?')+' · WebGL2: '+(gl2?'var':'YOK');
     if(d&&Date.now()-d.t<864e5)s3+=' · son: '+d.r;
     if(h&&Date.now()-h.t<864e5)s3+=' · hata: '+h.m+' ('+h.f+')';
   }catch(e){}
@@ -3115,7 +3114,7 @@ if(new URLSearchParams(location.search).has('kt'))window.__kt={impact,resolve,se
   });
   // eski çevrimdışı önbelleği kaldır (bazı iPhone'larda boş beyaz sayfaya yol açıyordu)
   if('serviceWorker' in navigator&&!window.Capacitor)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});
-  if(window.caches&&!window.Capacitor)caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});
+  if(window.caches&&!window.Capacitor)caches.keys().then(ks=>ks.forEach(k=>{if(!k.startsWith('savas3d-varlik-'))caches.delete(k)})).catch(()=>{});
 }
 // ---- arka plan müziği: Web Audio ile üretilir (dosya yok, telif yok) ----
 const MUS={timer:null,theme:null,want:'menu',bus:null,inp:null,step:0,next:0,bar:0,on:false};
