@@ -32,7 +32,7 @@ App Store / Google Play paketi ve mağaza metinleri: `magaza/MAGAZA.md`.
 ## Kurallar
 - Saldır → Savun'u kırar: 25 · Savun → Tuzak'ı bozar: 20 · Tuzak → Saldır'ı yakalar: 40
 - Saldır/Saldır: ikisine 20 · Savun/Savun ve Tuzak/Tuzak: 0
-- Kızıl Pençe: kırılan savunmaya +10 (35) · Demir Kabuk: tuzak bozunca +15 can · Gölge Tilki: başarılı tuzakta gölgeden sıçrar (40 hasar)
+- Kızıl Pençe: kırılan savunmaya +10 (35) · Demir Kabuk: tuzak bozunca +15 can · Gölge Tilki: başarılı tuzağa +10 (50)
 - Kilitle gücü yalnız zıpla/eğil takibinde kullanılır; normal turda hamle kilitlenmez
 - Özel Koz: kazanılan tura +15
 - Özel güçler (her oyuncuda, maçta 1 kez): Kilitle — takipte saldırırken basılır, rakip kaçamaz, 10 hasar kesin. Tur Uzat — 5. tur sonunda canca gerideysen (nakavt değilse) "1 Tur Uzat" düğmesi çıkar, basarsan maç 1 tur uzar.
