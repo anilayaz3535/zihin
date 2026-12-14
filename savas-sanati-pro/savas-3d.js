@@ -808,7 +808,7 @@ function bootStage() {
   renderer.shadowMap.enabled = false;
   W3.coarse = matchMedia('(pointer: coarse)').matches;
   W3.maxAniso = Math.min(W3.coarse ? 8 : 16, renderer.capabilities.getMaxAnisotropy() || 1);
-  W3.quality = W3.startQuality ?? 3; // 3: HD (yerel DPR, piksel bütçesi içinde) → 2: DPR 2 → 1: 1.5 → 0: 1 ; FPS düşerse kademeli iner
+  W3.quality = W3.startQuality ?? 3; // 3: HD (yerel DPR, piksel bütçesi içinde) → 2: DPR 2 → 1: 1.5 → 0: 1 ; kalite otomatik düşürülmez
   applyQuality();
   const canvas = renderer.domElement;
   canvas.className = 'sava-3d-stage';
@@ -961,7 +961,7 @@ function noteState(reason) {
 }
 
 // retry: GPU bağlamı düşerse (iOS uygulama içi tarayıcıda bellek baskısı, arka plana alma) kalıcı 2B yerine
-// sahne düşük kalitede yeniden kurulur; en çok 2 deneme.
+// sahne AYNI kalitede yeniden kurulur; en çok 2 deneme.
 function teardown(reason, retry = false) {
   if (W3.state !== 'live') { if (!retry) W3.state = 'failed'; return; }
   const again = retry && (W3.retries = (W3.retries || 0) + 1) <= 2;
@@ -988,7 +988,7 @@ function teardown(reason, retry = false) {
   Object.assign(W3, { bg: null, bgMat: null, bgTex: null, bgReady: false, shown: false, layoutSig: '',
     scene: null, renderer: null, canvas: null, fx: null, bloom: null, ambient: null,
     loading: { p: '', e: '' }, actors: { p: null, e: null }, peds: {}, lights: {}, warmed: false,
-    startQuality: Math.max(0, Math.min(W3.quality, 2) - 1), ema: 16, slowT: 0, state: 'off' });
+    startQuality: W3.quality, ema: 16, slowT: 0, state: 'off' });
   setTimeout(queueScan, 700);
 }
 
@@ -2589,26 +2589,10 @@ function tick(now) {
 
 const PERF_LOCK = /[?&]s3dnoperf\b/.test(location.search);
 function monitorPerf(ms, now) {
-  if (!ms || PERF_LOCK) return;
-  // Tekil uzun kareler (ilk vuruşta efekt shader derlemesi, GC, sekme dönüşü) kalite kararına katılmaz:
-  // iOS'ta derleme takılmaları kaliteyi art arda düşürüp 3B'yi kapatıyordu. Sürekli yavaşlık (art arda
-  // 10+ uzun kare) yine sayılır.
-  if (ms > 110) {
-    W3.hitch = (W3.hitch || 0) + 1;
-    if (W3.hitch < 10) return;
-    ms = 110;
-  } else W3.hitch = 0;
+  // Kullanıcı kararı: görüntü kalitesi ASLA otomatik düşürülmez ve yavaşlık yüzünden 3B kapatılmaz.
+  // Kare süresi yalnızca Ayarlar'daki tanı satırı için ölçülür (tekil uzun kareler ortalamaya katılmaz).
+  if (!ms || PERF_LOCK || ms > 110) return;
   W3.ema = W3.ema * 0.93 + ms * 0.07;
-  if (now < W3.grace) return;
-  if (W3.ema > 24) {
-    W3.slowT += ms;
-    if (W3.slowT > 2200) {
-      W3.slowT = 0;
-      W3.grace = now + 2500;
-      if (W3.quality > 0) { W3.quality--; applyQuality(); noteState(`açık, kalite düşürüldü → ${W3.quality}`); console.info(`[Savaş Sanatı 3B] kalite düşürüldü -> ${W3.quality}`); }
-      else if (W3.ema > 52) teardown(`düşük performans (${Math.round(W3.ema)} ms/kare)`);
-    }
-  } else W3.slowT = Math.max(0, W3.slowT - ms * 0.5);
 }
 
 /* ============================== tarama / bağlama ============================== */
