@@ -1390,7 +1390,8 @@ function createActor(side, ch, port, gltf) {
 /* ============================== eşyalar (10.0) ==============================
    Oyun sayfası karakter kutusuna data-gear="kilic,migfer,zirh,pelerin" yazar; burada eşyalar kemiklere takılır
    (silah sağ ele, miğfer başa, zırh göğüse, omuzluklar üst kollara). Pelerin gerçek kumaş gibi simüle edilir.
-   Modeller koddan üretilir: dövme çelik kesitli bıçak, dokulu deri/ahşap/bronz yüzeyler, perçinler, kabartmalar.
+   Şövalye takımı: cilalı çelik, altın kakma ve zambak armaları, mavi deri kabzalar, ışıyan mavi mücevherler,
+   beyaz tüy sorguçlu kanatlı miğfer, armalı kraliyet mavisi pelerin. Modeller koddan üretilir.
    Ölçüler bağlama (bind) pozundaki köşe noktalarından ölçülür; üç karakterin farklı gövdesine oturur. */
 const GEAR_IDS = ['kilic', 'balta', 'cekic', 'migfer', 'zirh', 'pelerin'];
 
@@ -1500,20 +1501,22 @@ function gearTextures() {
     g.lineWidth = 6; g.beginPath(); g.arc(128, 128, 112, 0, Math.PI * 2); g.stroke();
   });
   T.rune = gearTexture(rune, true);
-  // pelerin kumaşı: kadife kırmızı dokuma + işlemeli altın etek ve yan şeritler (v=1 etek)
+  // armalı zambak (fleur-de-lis): sağ yarı eğrileri; tuval ve geometri ortak kullanır
+  // pelerin kumaşı: kraliyet mavisi dokuma, altın işlemeli etek/yan şeritler, sırtta altın zambak arması (v=1 yaka)
   const cloth = gearCanvas(512, (g, n, R) => {
-    g.fillStyle = '#8e1420'; g.fillRect(0, 0, n, n);
-    for (let y = 0; y < n; y += 2) { g.fillStyle = `rgba(0,0,0,${0.05 + R() * 0.05})`; g.fillRect(0, y, n, 1); }
-    for (let x = 0; x < n; x += 2) { g.fillStyle = `rgba(255,120,120,${0.02 + R() * 0.04})`; g.fillRect(x, 0, 1, n); }
-    speckle(g, n, R, 2500, ['#5e0a12', '#b8323e'], [0.5, 1.6]);
+    const bg = g.createLinearGradient(0, 0, 0, n); bg.addColorStop(0, '#1a3684'); bg.addColorStop(1, '#122a6a');
+    g.fillStyle = bg; g.fillRect(0, 0, n, n);
+    for (let y = 0; y < n; y += 2) { g.fillStyle = `rgba(0,0,20,${0.05 + R() * 0.05})`; g.fillRect(0, y, n, 1); }
+    for (let x = 0; x < n; x += 2) { g.fillStyle = `rgba(140,170,255,${0.02 + R() * 0.04})`; g.fillRect(x, 0, 1, n); }
+    speckle(g, n, R, 2500, ['#0c1c4c', '#3554a8'], [0.5, 1.6]);
     const band = (x, y, w, h, horiz) => {
-      g.fillStyle = '#3a0a10'; g.fillRect(x, y, w, h);
-      g.fillStyle = '#c8962e'; const t = Math.max(2, Math.min(w, h) * 0.12);
+      g.fillStyle = '#0d1a44'; g.fillRect(x, y, w, h);
+      g.fillStyle = '#d8a63a'; const t = Math.max(2, Math.min(w, h) * 0.12);
       if (horiz) { g.fillRect(x, y + t, w, t * 0.6); g.fillRect(x, y + h - t * 1.6, w, t * 0.6); }
       else { g.fillRect(x + t, y, t * 0.6, h); g.fillRect(x + w - t * 1.6, y, t * 0.6, h); }
-      g.strokeStyle = '#e8bb52'; g.lineWidth = Math.max(1.5, t * 0.45);
+      g.strokeStyle = '#f0c85a'; g.lineWidth = Math.max(1.5, t * 0.45);
       const L = horiz ? w : h, S = horiz ? h : w, step = S * 0.9;
-      for (let s = 0; s < L; s += step) { // baklava ve kıvrım işlemesi
+      for (let s = 0; s < L; s += step) {
         g.beginPath();
         if (horiz) { const cx = x + s + step / 2, cy = y + h / 2; g.moveTo(cx - step * 0.32, cy); g.lineTo(cx, cy - S * 0.22); g.lineTo(cx + step * 0.32, cy); g.lineTo(cx, cy + S * 0.22); g.closePath(); }
         else { const cy = y + s + step / 2, cx = x + w / 2; g.moveTo(cx, cy - step * 0.32); g.lineTo(cx + S * 0.22, cy); g.lineTo(cx, cy + step * 0.32); g.lineTo(cx - S * 0.22, cy); g.closePath(); }
@@ -1522,36 +1525,76 @@ function gearTextures() {
     };
     band(0, n * 0.9, n, n * 0.1, true);
     band(0, 0, n * 0.05, n * 0.9, false); band(n * 0.95, 0, n * 0.05, n * 0.9, false);
+    // sırt arması: kalkan içinde altın zambak (tuval y aşağı; v=1 yaka => üstte)
+    g.save(); g.translate(n / 2, n * 0.4);
+    const sw = n * 0.16;
+    g.beginPath(); g.moveTo(-sw, -sw * 1.1); g.lineTo(sw, -sw * 1.1); g.lineTo(sw, sw * 0.2); g.quadraticCurveTo(sw, sw * 1.0, 0, sw * 1.45); g.quadraticCurveTo(-sw, sw * 1.0, -sw, sw * 0.2); g.closePath();
+    g.fillStyle = '#0d1a44'; g.fill(); g.lineWidth = n * 0.012; g.strokeStyle = '#e8b84a'; g.stroke();
+    g.scale(sw * 0.85, -sw * 0.85); g.translate(0, -0.35);
+    const fp = fleurPts(10); g.beginPath(); fp.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
+    const fg = g.createLinearGradient(0, 1, 0, -0.4); fg.addColorStop(0, '#ffe08a'); fg.addColorStop(1, '#c48a24');
+    g.fillStyle = fg; g.fill(); g.lineWidth = 0.03; g.strokeStyle = '#7a5210'; g.stroke();
+    g.restore();
   }, 71);
   T.cloth = gearTexture(cloth, true);
-  // at kılı sorguç: boyuna tüy telleri
-  const hair = gearCanvas(256, (g, n, R) => {
-    g.fillStyle = '#9a1622'; g.fillRect(0, 0, n, n);
-    for (let i = 0; i < 900; i++) { g.globalAlpha = 0.2 + R() * 0.5; g.fillStyle = R() < 0.5 ? '#5a0810' : '#d84050'; g.fillRect(R() * n, 0, 0.7 + R() * 1.2, n); }
-    g.globalAlpha = 1;
+  // sorguç tüyü: beyaz telekler, uçlara doğru mavi (u: uzunluk, v: genişlik)
+  const plume = gearCanvas(256, (g, n, R) => {
+    const gr = g.createLinearGradient(0, 0, n, 0); gr.addColorStop(0, '#f4f6fb'); gr.addColorStop(0.72, '#e6ecf8'); gr.addColorStop(1, '#3d64c8');
+    g.fillStyle = gr; g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 1400; i++) { const x = R() * n, y = R() * n; g.globalAlpha = 0.15 + R() * 0.35; g.strokeStyle = R() < 0.5 ? '#9aa6c0' : '#ffffff'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 10 + R() * 8, y + (y < n / 2 ? -1 : 1) * (6 + R() * 6)); g.stroke(); }
+    g.globalAlpha = 1; g.fillStyle = 'rgba(120,130,150,.5)'; g.fillRect(0, n / 2 - 1.5, n, 3); // sap
   }, 83);
-  T.hair = gearTexture(hair, true);
+  T.plume = gearTexture(plume, true);
+  // mavi deri kabza
+  const grip = gearCanvas(256, (g, n, R) => {
+    g.fillStyle = '#1e3270'; g.fillRect(0, 0, n, n);
+    speckle(g, n, R, 3000, ['#0e1a40', '#3450a0', '#162860'], [0.6, 2]);
+    g.save(); g.translate(n / 2, n / 2); g.rotate(-0.35); g.translate(-n, -n);
+    for (let y = 0; y < n * 2; y += n / 6) {
+      const gr = g.createLinearGradient(0, y, 0, y + n / 6);
+      gr.addColorStop(0, 'rgba(4,8,24,.75)'); gr.addColorStop(0.18, 'rgba(120,150,230,.3)'); gr.addColorStop(0.6, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(4,8,24,.55)');
+      g.fillStyle = gr; g.fillRect(0, y, n * 2, n / 6);
+    }
+    g.restore();
+  }, 43);
+  T.grip = gearTexture(grip, true);
   W3.gearTex = T;
   return T;
+}
+// zambak: yarım eğri örneklenip aynalanır; birim yükseklik (y: -0.4..1)
+function fleurPts(k = 8) {
+  const segs = [[[0, 1], [0.2, 0.62], [0.1, 0.28]], [[0.1, 0.28], [0.3, 0.58], [0.56, 0.62]], [[0.56, 0.62], [0.8, 0.6], [0.7, 0.38]], [[0.7, 0.38], [0.62, 0.22], [0.36, 0.2]],
+    [[0.36, 0.2], [0.36, 0.2], [0.36, 0.12]], [[0.36, 0.12], [0.36, 0.04], [0.36, 0.04]], [[0.36, 0.04], [0.14, 0.04], [0.14, 0.04]], [[0.14, 0.04], [0.22, -0.2], [0.36, -0.36]], [[0.36, -0.36], [0.12, -0.32], [0, -0.16]]];
+  const R = [];
+  for (const [a, c, b] of segs) for (let i = (R.length ? 1 : 0); i <= k; i++) { const t = i / k, u = 1 - t; R.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]); }
+  const Lh = R.slice(1, -1).reverse().map(([x, y]) => [-x, y]);
+  return R.concat(Lh);
+}
+function fleurGeo(size, depth) {
+  const sh = new THREE.Shape(); fleurPts(8).forEach(([x, y], i) => i ? sh.lineTo(x * size, y * size) : sh.moveTo(x * size, y * size));
+  const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: depth * 0.5, bevelSize: size * 0.025, bevelSegments: 2, curveSegments: 6 });
+  return geo;
 }
 function gearMats() {
   if (W3.gearMats) return W3.gearMats;
   const T = gearTextures();
-  const met = (color, rough, extra = {}) => new THREE.MeshStandardMaterial({ color, metalness: 0.88, roughness: rough, envMapIntensity: 1.9, map: T.grime, roughnessMap: T.metal, bumpMap: T.metal, bumpScale: 0.6, ...extra });
+  // cilalı şövalye çeliği: ayna gibi, ince fırça izleri; altın: parlak kakma
+  const plate = (color, rough) => new THREE.MeshStandardMaterial({ color, metalness: 1, roughness: rough, envMapIntensity: 3.2, roughnessMap: T.metal, bumpMap: T.metal, bumpScale: 0.1 });
+  const glow = (color) => { const m = new THREE.MeshBasicMaterial({ color, toneMapped: false }); m.userData.glow = true; return m; };
   W3.gearMats = {
-    steel: met(0xf2f5fa, 0.24),
-    iron: met(0xc4ccd6, 0.36),
-    dark: met(0x7a828e, 0.44),
-    edge: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.88, roughness: 0.3, envMapIntensity: 1.9, map: T.edge, roughnessMap: T.metal, bumpMap: T.metal, bumpScale: 0.5 }),
-    bronze: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.9, roughness: 0.38, envMapIntensity: 1.7, map: T.bronze, roughnessMap: T.metal, bumpMap: T.metal, bumpScale: 0.6 }),
-    gold: met(0xf0c46a, 0.26),
-    leather: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.72, map: T.leather, bumpMap: T.leather, bumpScale: 2.2 }),
-    wood: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.66, map: T.wood, bumpMap: T.wood, bumpScale: 1.6 }),
-    gem: new THREE.MeshPhysicalMaterial({ color: 0xc0102a, metalness: 0, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0x3a0008 }),
-    rune: new THREE.MeshStandardMaterial({ color: 0x1c1726, metalness: 0.3, roughness: 0.55, emissive: 0xa77bff, emissiveMap: T.rune, emissiveIntensity: 2.4 }),
-    hair: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.82, map: T.hair, side: THREE.DoubleSide }),
-    cape: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: T.cloth, roughness: 0.82, metalness: 0, sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0xff6a72), side: THREE.FrontSide }),
-    lining: new THREE.MeshStandardMaterial({ color: 0x2c0b12, roughness: 0.9, metalness: 0, side: THREE.BackSide })
+    steel: plate(0xd4dbe6, 0.34),
+    iron: plate(0xc8d0dc, 0.36),
+    dark: plate(0x7c879a, 0.4),
+    edge: plate(0xe6ebf2, 0.28),
+    bronze: plate(0xf3c266, 0.3),
+    gold: plate(0xffcf70, 0.28),
+    leather: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.62, map: T.grip, bumpMap: T.grip, bumpScale: 2.2 }),
+    wood: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.55, map: T.wood, bumpMap: T.wood, bumpScale: 1.4 }),
+    gem: new THREE.MeshPhysicalMaterial({ color: 0x2f6bff, metalness: 0, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.03, emissive: 0x1a48ff, emissiveIntensity: 0.9 }),
+    gemGlow: glow(0x6f9dff),
+    plume: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.75, map: T.plume, side: THREE.DoubleSide }),
+    cape: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: T.cloth, roughness: 0.8, metalness: 0, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color(0x8fb0ff), side: THREE.FrontSide }),
+    lining: new THREE.MeshStandardMaterial({ color: 0x8a6420, roughness: 0.55, metalness: 0.2, side: THREE.BackSide })
   };
   return W3.gearMats;
 }
@@ -1606,121 +1649,158 @@ function rivets(parent, pts, r, mat) {
 // dövme bıçak: elmas kesit + oluk, sivri uç
 function bladeGeo(len, w0, th, y0) {
   const N = 16, pos = [], uv = [], idx = [];
-  const prof = t => { // kesit noktaları (x, z) — üst yüz, sonra alt yüz
+  const prof = t => {
     let w = w0 * (1 - 0.22 * t); if (t > 0.82) w *= Math.max(0.02, (1 - t) / 0.18);
     const f = t < 0.7 ? 1 : Math.max(0, 1 - (t - 0.7) / 0.12), d = th * (1 - 0.35 * t);
     const top = [[w, 0], [w * 0.55, d * 0.8], [w * 0.22, d], [0, d * (1 - 0.45 * f)], [-w * 0.22, d], [-w * 0.55, d * 0.8], [-w, 0]];
     return top.concat(top.slice(1, -1).reverse().map(([x, z]) => [x, -z]));
   };
   const K = prof(0).length;
-  for (let i = 0; i <= N; i++) {
-    const t = i / N, y = y0 + len * t, P = prof(t);
-    P.forEach(([x, z], k) => { pos.push(x, y, z); uv.push(k / K, t * 3); });
-  }
-  for (let i = 0; i < N; i++) for (let k = 0; k < K; k++) {
-    const a = i * K + k, b = i * K + (k + 1) % K, c = a + K, d = b + K;
-    idx.push(a, c, b, b, c, d);
-  }
+  for (let i = 0; i <= N; i++) { const t = i / N, y = y0 + len * t, P = prof(t); P.forEach(([x, z], k) => { pos.push(x, y, z); uv.push(k / K, t * 3); }); }
+  for (let i = 0; i < N; i++) for (let k = 0; k < K; k++) { const a = i * K + k, b = i * K + (k + 1) % K, c = a + K, d = b + K; idx.push(a, c, b, b, c, d); }
   let geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
-  geo = geo.toNonIndexed(); geo.computeVertexNormals(); // keskin dövme yüzleri
+  geo = geo.toNonIndexed(); geo.computeVertexNormals();
   return geo;
 }
+// ışıyan mavi mücevher (parıltı katmanında)
+function gemAt(g, M, r, pos, scl) { const m = mesh(new THREE.SphereGeometry(r, 18, 12), M.gem, g, pos, null, scl); m.layers.enable(BLOOM_LAYER); return m; }
 function gearWeapon(id, L, M) {
   const g = new THREE.Group();
   if (id === 'kilic') {
-    mesh(wrapLathe(0.0125, -0.055, 0.052, 7, L), M.leather, g);
-    mesh(lathe([[0, -0.098], [0.012, -0.097], [0.021, -0.089], [0.024, -0.078], [0.02, -0.067], [0.011, -0.061], [0.009, -0.054]], L), M.gold, g);
-    for (const sz of [-1, 1]) mesh(new THREE.SphereGeometry(0.0075 * L, 14, 10), M.gem, g, [0, -0.079 * L, sz * 0.019 * L], null, [1, 1, 0.55]);
-    // haç siperi: uçları bıçağa doğru kıvrılan, kenarları yuvarlatılmış bronz çubuk
-    const sh = new THREE.Shape(), gw = 0.082, gh = 0.011;
-    sh.moveTo(-gw, 0.004); sh.quadraticCurveTo(-gw * 0.55, -gh * 0.9, 0, -gh); sh.quadraticCurveTo(gw * 0.55, -gh * 0.9, gw, 0.004);
-    sh.quadraticCurveTo(gw * 1.12, 0.02, gw * 0.98, 0.026); sh.quadraticCurveTo(gw * 0.6, gh * 0.55, 0, gh); sh.quadraticCurveTo(-gw * 0.6, gh * 0.55, -gw * 0.98, 0.026);
-    sh.quadraticCurveTo(-gw * 1.12, 0.02, -gw, 0.004);
-    const cg = new THREE.ExtrudeGeometry(sh, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.0035, bevelSegments: 3, curveSegments: 14 });
-    cg.translate(0, 0, -0.007); cg.scale(L, L, L); planarUV(cg, 'x', 'y', 6 / L);
-    mesh(cg, M.bronze, g, [0, 0.064 * L, 0]);
-    for (const sx of [-1, 1]) mesh(new THREE.SphereGeometry(0.0085 * L, 14, 10), M.gold, g, [sx * 0.083 * L, 0.088 * L, 0]);
-    mesh(lathe([[0.012, -0.012], [0.017, -0.006], [0.017, 0.006], [0.012, 0.012]], L, 4), M.bronze, g, [0, 0.064 * L, 0], [0, Math.PI / 4, 0], [1.25, 1, 0.75]);
-    for (const sz of [-1, 1]) mesh(new THREE.SphereGeometry(0.0062 * L, 14, 10), M.gem, g, [0, 0.064 * L, sz * 0.0135 * L], null, [1, 1, 0.5]);
-    mesh(bladeGeo(0.46 * L, 0.021 * L, 0.0058 * L, 0.074 * L), M.steel, g);
-  } else if (id === 'balta') {
-    mesh(lathe([[0, -0.1], [0.012, -0.1], [0.0145, -0.085], [0.0135, 0.1], [0.0122, 0.3], [0.0132, 0.43], [0, 0.435]], L, 18), M.wood, g);
-    mesh(wrapLathe(0.0158, -0.075, 0.035, 6, L), M.leather, g);
-    mesh(lathe([[0, -0.112], [0.012, -0.112], [0.017, -0.104], [0.0165, -0.094], [0.014, -0.09]], L, 18), M.bronze, g);
-    for (const y of [0.05, 0.27]) mesh(new THREE.TorusGeometry(0.0145 * L, 0.0028 * L, 8, 24), M.bronze, g, [0, y * L, 0], [Math.PI / 2, 0, 0]);
-    // sakallı balta başı: sapa yakın kalın, ağza doğru incelen dövme demir
-    const sh = new THREE.Shape();
-    sh.moveTo(0.012, 0.038); sh.lineTo(0.045, 0.04);
-    sh.quadraticCurveTo(0.1, 0.05, 0.145, 0.088);
-    sh.quadraticCurveTo(0.188, 0.02, 0.172, -0.05);
-    sh.quadraticCurveTo(0.158, -0.105, 0.128, -0.128);
-    sh.quadraticCurveTo(0.098, -0.09, 0.06, -0.05);
-    sh.quadraticCurveTo(0.04, -0.038, 0.012, -0.038); sh.lineTo(0.012, 0.038);
-    const hg = new THREE.ExtrudeGeometry(sh, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 2, curveSegments: 18 });
-    hg.translate(0, 0, -0.009);
-    { const p = hg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), k = THREE.MathUtils.clamp((x - 0.04) / 0.14, 0, 1); p.setZ(i, p.getZ(i) * (1 - 0.86 * k * k * (3 - 2 * k))); } hg.computeVertexNormals(); }
-    planarUV(hg, 'x', 'y', 1 / 0.18, 0, 0.5); hg.scale(L, L, L);
-    mesh(hg, M.edge, g, [0, 0.355 * L, 0]);
-    mesh(lathe([[0.0168, -0.044], [0.021, -0.04], [0.022, 0.04], [0.0168, 0.044]], L, 20), M.dark, g, [0, 0.355 * L, 0]);
-    rivets(g, [[new THREE.Vector3(0.024 * L, 0.355 * L, 0.012 * L), new THREE.Vector3(0.4, 0, 1)], [new THREE.Vector3(0.024 * L, 0.355 * L, -0.012 * L), new THREE.Vector3(0.4, 0, -1)]], 0.005 * L, M.bronze);
-    mesh(new THREE.ConeGeometry(0.014 * L, 0.05 * L, 4), M.dark, g, [-0.042 * L, 0.355 * L, 0], [0, Math.PI / 4, Math.PI / 2], [1, 1, 0.6]);
-  } else {
-    mesh(lathe([[0, -0.1], [0.011, -0.1], [0.012, 0.34], [0.0175, 0.355], [0, 0.36]], L, 16), M.dark, g);
-    mesh(wrapLathe(0.0152, -0.08, 0.04, 6, L), M.leather, g);
-    mesh(lathe([[0, -0.13], [0.006, -0.128], [0.017, -0.105], [0.016, -0.095], [0.012, -0.09]], L, 8), M.bronze, g);
-    for (const sx of [-1, 1]) mesh(roundedBox(0.008 * L, 0.07 * L, 0.03 * L, 0.003 * L, 2), M.bronze, g, [sx * 0.0125 * L, 0.33 * L, 0]);
-    const hy = 0.405 * L, head = new THREE.Group(); head.position.y = hy; g.add(head);
-    mesh(roundedBox(0.13 * L, 0.088 * L, 0.088 * L, 0.012 * L), M.iron, head);
+    // şövalye uzun kılıcı: mavi deri kabza, tekerlek topuz, düz haç siper, ayna cilalı bıçak
+    mesh(wrapLathe(0.0118, -0.06, 0.05, 8, L), M.leather, g);
+    mesh(lathe([[0.009, -0.062], [0.0135, -0.064], [0.0125, -0.07], [0.007, -0.072]], L, 20), M.gold, g);
+    mesh(lathe([[0.009, 0.048], [0.0135, 0.05], [0.0125, 0.056], [0.008, 0.058]], L, 20), M.gold, g);
+    const pm = mesh(new THREE.CylinderGeometry(0.021 * L, 0.021 * L, 0.012 * L, 28), M.gold, g, [0, -0.086 * L, 0], [Math.PI / 2, 0, 0]);
+    mesh(new THREE.TorusGeometry(0.019 * L, 0.0035 * L, 8, 28), M.gold, g, [0, -0.086 * L, 0], null, [1, 1, 1.6]);
+    for (const sz of [-1, 1]) gemAt(g, M, 0.0085 * L, [0, -0.086 * L, sz * 0.0055 * L], [1, 1, 0.5]);
+    mesh(new THREE.ConeGeometry(0.006 * L, 0.012 * L, 12), M.gold, g, [0, -0.111 * L, 0], [Math.PI, 0, 0]);
+    pm.userData.k = 1;
+    // haç siper: incelen kollar, uçlarda üçlü yonca
+    const gy = 0.064 * L;
+    mesh(lathe([[0.004, -0.095], [0.0085, -0.07], [0.0095, -0.02], [0.012, 0], [0.0095, 0.02], [0.0085, 0.07], [0.004, 0.095]], L, 12), M.gold, g, [0, gy, 0], [0, 0, Math.PI / 2], [1, 1, 0.8]);
     for (const sx of [-1, 1]) {
-      mesh(new THREE.CylinderGeometry(0.056 * L, 0.05 * L, 0.03 * L, 8, 1), M.dark, head, [sx * 0.074 * L, 0, 0], [0, 0, -sx * Math.PI / 2]).rotateY(Math.PI / 8);
-      mesh(new THREE.CylinderGeometry(0.046 * L, 0.052 * L, 0.008 * L, 8, 1), M.iron, head, [sx * 0.092 * L, 0, 0], [0, 0, -sx * Math.PI / 2]).rotateY(Math.PI / 8);
-      mesh(roundedBox(0.012 * L, 0.096 * L, 0.096 * L, 0.004 * L, 2), M.bronze, head, [sx * 0.042 * L, 0, 0]);
+      for (const [dx, dy] of [[0.004, 0.012], [0.016, 0], [0.004, -0.012]]) mesh(new THREE.SphereGeometry(0.0075 * L, 14, 10), M.gold, g, [sx * (0.095 + dx) * L, gy + dy * L, 0], null, [1, 1, 0.7]);
+    }
+    mesh(roundedBox(0.03 * L, 0.03 * L, 0.016 * L, 0.006 * L, 3), M.gold, g, [0, gy, 0], [0, 0, Math.PI / 4]);
+    for (const sz of [-1, 1]) gemAt(g, M, 0.0075 * L, [0, gy, sz * 0.0075 * L], [1, 1, 0.45]);
+    mesh(bladeGeo(0.43 * L, 0.02 * L, 0.0056 * L, 0.074 * L), M.steel, g);
+    // bıçak kökünde altın zambak kakma (iki yüz)
+    for (const sz of [-1, 1]) { const f = mesh(fleurGeo(0.026 * L, 0.0008 * L), M.gold, g, [0, 0.088 * L, sz * 0.0052 * L], [0, sz < 0 ? Math.PI : 0, 0]); f.scale.set(0.7, 1, 1); }
+  } else if (id === 'balta') {
+    // şövalye savaş baltası: cilalı sakallı baş, altın kakma sırt, mavi sargılı sap
+    mesh(lathe([[0, -0.1], [0.012, -0.1], [0.0142, -0.085], [0.0134, 0.1], [0.0122, 0.3], [0.013, 0.43], [0, 0.435]], L, 18), M.wood, g);
+    mesh(wrapLathe(0.0156, -0.075, 0.04, 6, L), M.leather, g);
+    mesh(wrapLathe(0.0148, 0.16, 0.22, 3, L), M.leather, g);
+    mesh(lathe([[0, -0.118], [0.009, -0.118], [0.017, -0.106], [0.016, -0.095], [0.0135, -0.09]], L, 20), M.gold, g);
+    gemAt(g, M, 0.006 * L, [0, -0.12 * L, 0]);
+    for (const y of [0.048, 0.15, 0.232, 0.3]) mesh(new THREE.TorusGeometry(0.0142 * L, 0.0026 * L, 8, 24), M.gold, g, [0, y * L, 0], [Math.PI / 2, 0, 0]);
+    const sh = new THREE.Shape();
+    sh.moveTo(0.012, 0.036); sh.lineTo(0.05, 0.036);
+    sh.quadraticCurveTo(0.1, 0.048, 0.138, 0.085);
+    sh.quadraticCurveTo(0.176, 0.02, 0.164, -0.045);
+    sh.quadraticCurveTo(0.15, -0.098, 0.122, -0.12);
+    sh.quadraticCurveTo(0.094, -0.085, 0.06, -0.048);
+    sh.quadraticCurveTo(0.04, -0.036, 0.012, -0.036); sh.lineTo(0.012, 0.036);
+    const hg = new THREE.ExtrudeGeometry(sh, { depth: 0.016, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 3, curveSegments: 22 });
+    hg.translate(0, 0, -0.008);
+    { const p = hg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), k = THREE.MathUtils.clamp((x - 0.04) / 0.13, 0, 1); p.setZ(i, p.getZ(i) * (1 - 0.85 * k * k * (3 - 2 * k))); } hg.computeVertexNormals(); }
+    hg.scale(L, L, L);
+    const hy = 0.355 * L;
+    mesh(hg, M.steel, g, [0, hy, 0]);
+    // altın kenar şeridi (sırt boyunca) ve yüzlerde zambak
+    const tr = new THREE.CatmullRomCurve3([[0.05, 0.034], [0.1, 0.046], [0.136, 0.08]].map(([x, y]) => new THREE.Vector3(x * L, hy + y * L, 0)));
+    mesh(new THREE.TubeGeometry(tr, 16, 0.004 * L, 8), M.gold, g, null, null, [1, 1, 2.2]);
+    const tb = new THREE.CatmullRomCurve3([[0.06, -0.046], [0.094, -0.083], [0.12, -0.116]].map(([x, y]) => new THREE.Vector3(x * L, hy + y * L, 0)));
+    mesh(new THREE.TubeGeometry(tb, 16, 0.004 * L, 8), M.gold, g, null, null, [1, 1, 2.2]);
+    for (const sz of [-1, 1]) mesh(fleurGeo(0.032 * L, 0.001 * L), M.gold, g, [0.075 * L, hy - 0.012 * L, sz * 0.0105 * L], [0, sz < 0 ? Math.PI : 0, 0]);
+    mesh(lathe([[0.0165, -0.044], [0.0205, -0.04], [0.0215, 0.04], [0.0165, 0.044]], L, 20), M.gold, g, [0, hy, 0]);
+    mesh(new THREE.ConeGeometry(0.012 * L, 0.05 * L, 4), M.steel, g, [-0.04 * L, hy, 0], [0, Math.PI / 4, Math.PI / 2], [1, 1, 0.6]);
+    mesh(new THREE.ConeGeometry(0.008 * L, 0.04 * L, 4), M.steel, g, [0, 0.455 * L, 0], [0, Math.PI / 4, 0]);
+  } else {
+    // şövalye savaş çekici: çelik sap, altın bantlar, sekizgen yüzler, iki yanda altın zambak arması
+    mesh(lathe([[0, -0.1], [0.0105, -0.1], [0.0115, 0.34], [0.016, 0.355], [0, 0.36]], L, 16), M.dark, g);
+    mesh(wrapLathe(0.015, -0.08, 0.04, 6, L), M.leather, g);
+    mesh(lathe([[0, -0.13], [0.006, -0.128], [0.017, -0.106], [0.016, -0.095], [0.012, -0.09]], L, 8), M.gold, g);
+    gemAt(g, M, 0.006 * L, [0, -0.133 * L, 0]);
+    for (const y of [0.05, 0.2]) mesh(new THREE.TorusGeometry(0.0125 * L, 0.0028 * L, 8, 22), M.gold, g, [0, y * L, 0], [Math.PI / 2, 0, 0]);
+    for (const sx of [-1, 1]) mesh(roundedBox(0.007 * L, 0.07 * L, 0.028 * L, 0.003 * L, 2), M.gold, g, [sx * 0.012 * L, 0.33 * L, 0]);
+    const hy = 0.4 * L, head = new THREE.Group(); head.position.y = hy; g.add(head);
+    mesh(roundedBox(0.12 * L, 0.08 * L, 0.08 * L, 0.012 * L), M.iron, head);
+    for (const sx of [-1, 1]) {
+      mesh(new THREE.CylinderGeometry(0.05 * L, 0.045 * L, 0.028 * L, 8, 1), M.dark, head, [sx * 0.068 * L, 0, 0], [0, 0, -sx * Math.PI / 2]).rotateY(Math.PI / 8);
+      mesh(new THREE.CylinderGeometry(0.042 * L, 0.047 * L, 0.008 * L, 8, 1), M.steel, head, [sx * 0.085 * L, 0, 0], [0, 0, -sx * Math.PI / 2]).rotateY(Math.PI / 8);
+      mesh(roundedBox(0.01 * L, 0.088 * L, 0.088 * L, 0.004 * L, 2), M.gold, head, [sx * 0.04 * L, 0, 0]);
     }
     for (const sz of [-1, 1]) {
-      mesh(new THREE.PlaneGeometry(0.06 * L, 0.06 * L), M.rune, head, [0, 0, sz * 0.0445 * L], [0, sz < 0 ? Math.PI : 0, 0]);
-      mesh(new THREE.TorusGeometry(0.031 * L, 0.0035 * L, 6, 20), M.gold, head, [0, 0, sz * 0.0445 * L]);
+      mesh(fleurGeo(0.048 * L, 0.0015 * L), M.gold, head, [0, -0.012 * L, sz * 0.0405 * L], [0, sz < 0 ? Math.PI : 0, 0]);
+      gemAt(head, M, 0.0055 * L, [0, 0.008 * L, sz * 0.043 * L], [1, 1, 0.5]);
     }
-    mesh(new THREE.ConeGeometry(0.016 * L, 0.055 * L, 4), M.dark, head, [0, 0.07 * L, 0], [0, Math.PI / 4, 0]);
+    mesh(new THREE.ConeGeometry(0.014 * L, 0.055 * L, 4), M.steel, head, [0, 0.065 * L, 0], [0, Math.PI / 4, 0]);
   }
   g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   return g;
 }
 
-/* ---------- miğfer (kanonik: ileri +Z, yukarı +Y; birim yarıçap) ---------- */
+/* ---------- şövalye miğferi (kanonik: ileri +Z, yukarı +Y; birim yarıçap): açık yüzlü, kanatlı, tüy sorguçlu ---------- */
+const _rbX = new THREE.Vector3(1, 0, 0);
+function ribbonGeo(curve, w0, w1, n, twist) {
+  const pos = [], uv = [], idx = [], P = curve.getSpacedPoints(n), side = new THREE.Vector3();
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, tg = curve.getTangentAt(Math.min(0.999, t)), w = (w0 + (w1 - w0) * t) * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.95)) ** 0.5;
+    side.crossVectors(tg, _rbX).normalize().applyAxisAngle(tg, twist * t);
+    pos.push(P[i].x - side.x * w, P[i].y - side.y * w, P[i].z - side.z * w, P[i].x + side.x * w, P[i].y + side.y * w, P[i].z + side.z * w);
+    uv.push(t, 0, t, 1);
+    if (i < n) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+}
 function helmetGroup(M, ears) {
   const g = new THREE.Group();
-  // kubbe: hafif sivri tepe, alnı saran bant, öne ve yanlara açılan kenar
-  mesh(lathe([[0, 1.04], [0.18, 1.02], [0.42, 0.93], [0.64, 0.78], [0.82, 0.58], [0.94, 0.36], [1.0, 0.12], [1.01, -0.05], [1.04, -0.14], [1.09, -0.19], [1.06, -0.21]], 1, 44), M.bronze, g).material.side = THREE.DoubleSide;
-  mesh(lathe([[1.0, -0.02], [1.045, 0.0], [1.05, 0.12], [1.005, 0.15]], 1, 44), M.gold, g);
-  const rv = []; for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, n = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); rv.push([n.clone().multiplyScalar(1.05).setY(0.065), n]); }
-  rivets(g, rv, 0.035, M.gold);
-  // tepe sırtı ve burun koruyucu
-  const ridge = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.62, 0.84), new THREE.Vector3(0, 0.98, 0.32), new THREE.Vector3(0, 1.06, -0.2), new THREE.Vector3(0, 0.86, -0.66), new THREE.Vector3(0, 0.55, -0.88)]), 24, 0.06, 8);
-  mesh(ridge, M.gold, g);
-  const ns = new THREE.Shape(); ns.moveTo(-0.09, 0.1); ns.lineTo(0.09, 0.1); ns.lineTo(0.06, -0.42); ns.quadraticCurveTo(0, -0.5, -0.06, -0.42); ns.lineTo(-0.09, 0.1);
-  const ng = new THREE.ExtrudeGeometry(ns, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2 }); planarUV(ng, 'x', 'y', 1);
-  mesh(ng, M.bronze, g, [0, 0, 1.02], [-0.12, 0, 0]);
-  // yanak koruyucular (kulaklı karakterlerde kulağı kapatmayacak kadar alçak)
+  mesh(lathe([[0, 1.0], [0.2, 0.985], [0.45, 0.9], [0.68, 0.74], [0.86, 0.52], [0.97, 0.27], [1.02, 0.04], [1.04, -0.1]], 1, 48), M.steel, g).material.side = THREE.DoubleSide;
+  // enselik: arkada aşağı ve dışa açılan plaka
+  const ng = new THREE.SphereGeometry(1.05, 28, 8, Math.PI * 1.08, Math.PI * 0.84, Math.PI * 0.52, Math.PI * 0.2), np = ng.attributes.position;
+  for (let i = 0; i < np.count; i++) { const y = np.getY(i), k = 1 + Math.max(0, -y - 0.05) * 0.45; np.setX(i, np.getX(i) * k); np.setZ(i, np.getZ(i) * k); }
+  ng.computeVertexNormals(); mesh(ng, M.steel, g).material.side = THREE.DoubleSide;
+  const nb = []; for (let i = 0; i <= 20; i++) { const ph = Math.PI * 1.08 + Math.PI * 0.84 * i / 20, th = Math.PI * 0.72, r = 1.05 * (1 + (Math.cos(th) * -1.05 - 0.05) * 0.45); nb.push(new THREE.Vector3(-Math.cos(ph) * Math.sin(th) * r, Math.cos(th) * 1.05, Math.sin(ph) * Math.sin(th) * r)); }
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(nb), 30, 0.03, 8), M.gold, g);
+  // altın alın bandı, perçinler, tepe sırtı
+  mesh(lathe([[1.03, -0.13], [1.068, -0.11], [1.074, 0.03], [1.036, 0.06]], 1, 48), M.gold, g);
+  const rv = []; for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, n = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); rv.push([n.clone().multiplyScalar(1.074).setY(-0.04), n]); }
+  rivets(g, rv, 0.03, M.steel);
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.5, 0.88), new THREE.Vector3(0, 0.88, 0.5), new THREE.Vector3(0, 1.02, 0), new THREE.Vector3(0, 0.88, -0.5), new THREE.Vector3(0, 0.55, -0.85)]), 30, 0.035, 8), M.gold, g);
+  for (const s of [-1, 1]) mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(s * 0.62, 0.62, 0.62), new THREE.Vector3(s * 0.4, 0.92, 0.32), new THREE.Vector3(s * 0.2, 1.0, 0)].map(v => v.normalize().multiplyScalar(1.01))), 20, 0.022, 6), M.gold, g);
+  // alında altın zambak + mücevher
+  const fl = mesh(fleurGeo(0.3, 0.02), M.gold, g, [0, 0.12, 1.02], [-0.32, 0, 0]);
+  gemAt(g, M, 0.055, [0, 0.03, 1.09], [1, 1, 0.6]);
+  // şakaklarda altın kanatlar: geriye ve yukarı süzülen dört tüy
+  for (const s of [-1, 1]) {
+    const wg = new THREE.Group(); wg.position.set(s * 1.03, -0.02, 0.18); wg.rotation.y = Math.PI / 2; wg.rotation.x = 0; g.add(wg);
+    for (let k = 0; k < 4; k++) {
+      const len = 0.8 - k * 0.12, ang = 0.7 - k * 0.2, w = 0.09 - k * 0.01, sh = new THREE.Shape();
+      const tx = Math.cos(ang) * len, ty = Math.sin(ang) * len, nx = -Math.sin(ang) * w, ny = Math.cos(ang) * w;
+      sh.moveTo(0, 0); sh.quadraticCurveTo(tx * 0.5 + nx * 1.6, ty * 0.5 + ny * 1.6, tx, ty); sh.quadraticCurveTo(tx * 0.55 - nx * 0.6, ty * 0.55 - ny * 0.6, 0, -0.02);
+      const fg = new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 2, curveSegments: 10 });
+      mesh(fg, M.gold, wg, [0, 0, s * k * 0.012 - 0.01]);
+    }
+  }
+  // yanak plakaları (kulaklı karakterde kısa)
   for (const s of [-1, 1]) {
     const cg = new THREE.SphereGeometry(1.06, 16, 8, Math.PI / 2 + s * 0.62 - 0.36, 0.72, Math.PI * 0.53, Math.PI * (ears ? 0.17 : 0.22));
-    mesh(cg, M.bronze, g).material.side = THREE.DoubleSide;
+    mesh(cg, M.steel, g).material.side = THREE.DoubleSide;
   }
-  // at kılı sorguç: kat kat, dalgalı kenarlı tüy yaprakları
-  for (let k = 0; k < 4; k++) {
-    const sh = new THREE.Shape(), R = gearRng(91 + k), N = 22, pts = [];
-    for (let i = 0; i <= N; i++) {
-      const t = i / N, a = -0.95 + t * 2.15, base = new THREE.Vector2(Math.sin(a) * 1.02, Math.cos(a) * 1.02 + 0.06);
-      const h = (0.26 + 0.34 * Math.sin(Math.PI * Math.min(1, t * 1.05)) ** 0.6) * (1 - 0.12 * k) + (R() - 0.5) * 0.05;
-      pts.push([base, new THREE.Vector2(Math.sin(a) * (1.02 + h), Math.cos(a) * (1.02 + h) + 0.06 + h * 0.15)]);
-    }
-    sh.moveTo(pts[0][0].x, pts[0][0].y); pts.forEach(([b]) => sh.lineTo(b.x, b.y));
-    for (let i = N; i >= 0; i--) sh.lineTo(pts[i][1].x, pts[i][1].y);
-    const pg = new THREE.ShapeGeometry(sh, 2); planarUV(pg, 'x', 'y', 1.6);
-    const m = mesh(pg, M.hair, g, [(k - 1.5) * 0.035, 0, 0], [0, -Math.PI / 2, 0]);
-    m.scale.setScalar(1 - k * 0.03);
+  // tüy sorguç: tepeden geriye akan beyaz-mavi tüyler
+  const so = new THREE.Vector3(0, 0.86, -0.5);
+  mesh(lathe([[0.05, -0.04], [0.075, 0.0], [0.07, 0.12], [0.05, 0.16]], 1, 16), M.gold, g, [so.x, so.y, so.z], [-0.6, 0, 0]);
+  for (let k = 0; k < 11; k++) {
+    const sx = (k - 5) * 0.04, R = gearRng(97 + k), lift = 0.42 + R() * 0.16, back = 1.25 + R() * 0.35;
+    const c = new THREE.CatmullRomCurve3([so.clone().add(new THREE.Vector3(sx * 0.5, 0.08, -0.03)), new THREE.Vector3(sx * 1.4, so.y + lift, so.z - back * 0.35), new THREE.Vector3(sx * 2.2, so.y + lift * 0.75, so.z - back * 0.75), new THREE.Vector3(sx * 2.6, so.y + lift * 0.1 - 0.12, so.z - back)]);
+    mesh(ribbonGeo(c, 0.13, 0.08, 18, (k - 5) * 0.12), M.plume, g);
   }
   g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   return g;
@@ -1759,11 +1839,11 @@ function cuirassGroup(M, rx, hy, fd) {
     const lg = new THREE.CylinderGeometry(rx * 0.93 * rr, rx * 0.9 * rr, hy * 0.26, 30, 1, true, -Math.PI * 0.62, Math.PI * 1.24);
     const lm = mesh(lg, M.dark, g, [0, y, 0], null, [1, 1, (fd * 0.95 * rr) / (rx * 0.93 * rr)]); lm.material.side = THREE.DoubleSide;
     const tp = []; for (let i = 0; i <= 24; i++) { const a = -Math.PI * 0.62 + Math.PI * 1.24 * i / 24; tp.push(new THREE.Vector3(Math.sin(a) * rx * 0.9 * rr, y - hy * 0.13, Math.cos(a) * fd * 0.93 * rr)); }
-    trim(tp, tr * 0.9, M.bronze);
+    trim(tp, tr * 0.9, M.gold);
   }
-  // amblem: altın aslan başı yerine rünlü madalyon
-  mesh(new THREE.CylinderGeometry(hy * 0.17, hy * 0.17, hy * 0.035, 24), M.gold, g, [0, hy * 0.1, fd * 1.06], [Math.PI / 2, 0, 0]);
-  mesh(new THREE.CircleGeometry(hy * 0.12, 24), M.rune, g, [0, hy * 0.1, fd * 1.06 + hy * 0.019]);
+  // göğüs arması: altın zambak ve mavi mücevher
+  mesh(fleurGeo(hy * 0.42, hy * 0.02), M.gold, g, [0, -hy * 0.05, fd * 1.075], [-0.2, 0, 0]);
+  gemAt(g, M, hy * 0.05, [0, -hy * 0.06, fd * 1.11], [1, 1, 0.6]);
   g.traverse(o => { if (o.isMesh || o.isInstancedMesh) o.frustumCulled = false; });
   return g;
 }
@@ -1774,7 +1854,7 @@ function pauldronGroup(M, r) {
     const rr = r * (1 - k * 0.12), y = -k * r * 0.26;
     const dome = mesh(new THREE.SphereGeometry(rr, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), k ? M.dark : M.iron, g, [0, y, 0], null, [1.08, 0.66, 1]);
     dome.material.side = THREE.DoubleSide;
-    mesh(new THREE.TorusGeometry(rr, rr * 0.06, 6, 26), M.bronze, g, [0, y, 0], [Math.PI / 2, 0, 0], [1.08, 1, 1]);
+    mesh(new THREE.TorusGeometry(rr, rr * 0.06, 6, 26), M.gold, g, [0, y, 0], [Math.PI / 2, 0, 0], [1.08, 1, 1]);
   }
   const rv = []; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, n = new THREE.Vector3(Math.sin(a), 0.5, Math.cos(a)).normalize(); rv.push([new THREE.Vector3(Math.sin(a) * r * 1.0, r * 0.18, Math.cos(a) * r * 0.93), n]); }
   rivets(g, rv, r * 0.07, M.gold);
@@ -1948,7 +2028,7 @@ function weaponAim(a) {
   const hq = new THREE.Quaternion(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
   w.parent.matrixWorld.decompose(t1, hq, t2);
   const fwd = new THREE.Vector3(1, 0, 0).transformDirection(a.model.matrixWorld); fwd.y = 0; fwd.normalize();
-  const d = new THREE.Vector3(0, 1, 0).multiplyScalar(Math.cos(0.42)).addScaledVector(fwd, Math.sin(0.42)).normalize();
+  const d = new THREE.Vector3(0, 1, 0).multiplyScalar(Math.cos(0.7)).addScaledVector(fwd, Math.sin(0.7)).normalize();
   const side = fwd.clone().addScaledVector(d, -fwd.dot(d)).normalize();
   const z = new THREE.Vector3().crossVectors(side, d);
   const qd = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, d, z));
@@ -1976,10 +2056,10 @@ function gearBuild(a) {
       const hb = st.head.box, sz = hb.getSize(new THREE.Vector3());
       const r = sz.z * 0.5 * (a.ch === 'dk' ? 0.86 : 0.9);
       const g = helmetGroup(M, a.ch !== 'dk');
-      g.scale.set(r, r * 0.95, r * 1.1);
+      g.scale.set(r * 0.93, r * 0.86, r * 1.05);
       g.rotation.y = fwdRot;
       if (a.ch === 'dk') g.position.set((hb.min.x + hb.max.x) / 2 - sz.x * 0.08, hb.max.y - r * 0.62, hd.z);
-      else g.position.set(hd.x + r * 0.2, hd.y + r * 0.98, hd.z);
+      else g.position.set(hd.x + r * 0.2, hd.y + r * (a.ch === 'gt' ? 1.16 : 1.08), hd.z);
       gearMount(a, 'Head', g);
     } else if (id === 'zirh') {
       const sp = bp.Spine02 || bp.Spine01, nk = bp.NeckTwist01 || bp.Head, sl = st.slice;
@@ -2006,7 +2086,7 @@ function gearBuild(a) {
       const pins = [];
       for (let i = 0; i < CAPE_C; i++) { const ph = -1.45 + 2.9 * i / (CAPE_C - 1); pins.push(new THREE.Vector3(sp.x - bd * Math.cos(ph), top - 0.02 * L * Math.abs(ph), sp.z + rt * Math.sin(ph))); }
       // yaka: iğne noktaları boyunca kalın altın kordon + iki broş
-      const collar = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pins), 24, 0.011 * L, 8), M.gold); collar.frustumCulled = false; holder.add(collar);
+      const collar = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pins), 24, 0.007 * L, 8), M.gold); collar.frustumCulled = false; holder.add(collar);
       for (const p of [pins[0], pins[CAPE_C - 1]]) {
         const b = new THREE.Group(); b.position.copy(p);
         mesh(new THREE.CylinderGeometry(0.02 * L, 0.02 * L, 0.006 * L, 20), M.gold, b, null, [0, 0, Math.PI / 2]);
