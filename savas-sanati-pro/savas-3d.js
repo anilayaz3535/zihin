@@ -1381,9 +1381,241 @@ function createActor(side, ch, port, gltf) {
     if (ev.action === a.oneShot) { a.oneShot = null; startIdle(a, 0.16); }
   });
   placeActorScale(a);
+  applyGear(a);
   startIdle(a, 0);
   beginIntro(a);
   return a;
+}
+
+/* ============================== eşyalar (10.0) ==============================
+   Oyun sayfası karakter kutusuna data-gear="kilic,migfer,zirh,pelerin" yazar; burada prosedürel 3B eşya
+   kemiklere takılır (silah sağ ele, miğfer başa, zırh ve pelerin göğüs kemiğine). Ölçüler bağlama (bind)
+   pozundaki köşe noktalarından ölçülür, böylece üç karakterin farklı gövdesine oturur. */
+const GEAR_IDS = ['kilic', 'balta', 'cekic', 'migfer', 'zirh', 'pelerin'];
+function gearMats() {
+  if (W3.gearMats) return W3.gearMats;
+  const S = (color, metalness, roughness, extra = {}) => new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra });
+  W3.gearMats = {
+    steel: S(0xdfe6ee, 0.9, 0.22), dark: S(0x3a3f4a, 0.75, 0.38), gold: S(0xe2b54a, 0.95, 0.28),
+    bronze: S(0xc9893f, 0.9, 0.32), wood: S(0x6b4325, 0.1, 0.72), leather: S(0x4a2c1a, 0.15, 0.6),
+    iron: S(0x9aa8b8, 0.85, 0.34), rune: S(0x6f4cff, 0.4, 0.3, { emissive: 0x7a5cff, emissiveIntensity: 1.6 }),
+    cape: S(0xb51f2c, 0.05, 0.78, { side: THREE.DoubleSide }), capeIn: S(0x2a0c12, 0.05, 0.85, { side: THREE.BackSide }),
+    edge: S(0xf4f8ff, 1, 0.12)
+  };
+  return W3.gearMats;
+}
+// bağlama pozunda kemik bölgelerinin model uzayındaki ölçüleri
+function gearStats(a) {
+  if (a.gearStat) return a.gearStat;
+  const meshes = [];
+  a.model.traverse(o => { if (o.isSkinnedMesh && o.skeleton) meshes.push(o); });
+  if (!meshes.length) return null;
+  const want = { head: ['Head'], chest: ['Spine02', 'Spine01'], hand: ['R_Hand'], fore: ['R_Forearm'], neck: ['NeckTwist01', 'Neck'] };
+  const acc = {}; for (const k in want) acc[k] = { box: new THREE.Box3(), c: new THREE.Vector3(), n: 0 };
+  const all = new THREE.Box3(), v = new THREE.Vector3();
+  for (const mesh of meshes) {
+    const g = mesh.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    if (!pos || !si || !sw) continue;
+    const names = mesh.skeleton.bones.map(b => b.name);
+    const idx = {}; for (const k in want) idx[k] = want[k].map(n => names.indexOf(n)).filter(i => i >= 0);
+    for (let j = 0; j < pos.count; j++) {
+      v.fromBufferAttribute(pos, j).applyMatrix4(mesh.bindMatrix);
+      all.expandByPoint(v);
+      for (const k in want) {
+        let wt = 0;
+        for (let c = 0; c < 4; c++) if (idx[k].includes(si.getComponent(j, c))) wt += sw.getComponent(j, c);
+        if (wt >= 0.5) { acc[k].box.expandByPoint(v); acc[k].c.add(v); acc[k].n++; }
+      }
+    }
+  }
+  for (const k in acc) if (acc[k].n) acc[k].c.divideScalar(acc[k].n);
+  const H = all.max.y - all.min.y;
+  // kemiklerin bağlama pozundaki yerleri (model uzayı)
+  const bp = {}, sk0 = meshes[0].skeleton, m4 = new THREE.Matrix4();
+  sk0.bones.forEach((bn, i) => { bp[bn.name] = new THREE.Vector3().setFromMatrixPosition(m4.copy(sk0.boneInverses[i]).invert()); });
+  // göğüs kesiti: omurga hizasında gövdenin ön (göğüs) ve arka (sırt/kabuk) yüzeyi
+  const sp = bp.Spine02 || bp.Spine01, nk = bp.NeckTwist01 || bp.Head;
+  const halfW = bp.L_Upperarm && bp.R_Upperarm ? Math.abs(bp.R_Upperarm.z - bp.L_Upperarm.z) / 2 : 0.1 * H;
+  const slice = { front: -Infinity, back: Infinity, y0: sp ? sp.y - 0.02 * H : 0, y1: nk ? nk.y - 0.01 * H : 0 };
+  if (sp && nk) for (const mesh of meshes) {
+    const pos = mesh.geometry.attributes.position; if (!pos) continue;
+    for (let j = 0; j < pos.count; j++) {
+      v.fromBufferAttribute(pos, j).applyMatrix4(mesh.bindMatrix);
+      if (v.y < slice.y0 || v.y > slice.y1 || Math.abs(v.z - sp.z) > halfW * 0.55) continue;
+      if (v.x > slice.front) slice.front = v.x;
+      if (v.x < slice.back) slice.back = v.x;
+    }
+  }
+  a.gearStat = { H, all, ...acc, mesh: meshes[0], bp, halfW, slice };
+  if (/geardbg/.test(location.search)) { window.__W3 = W3; window.__T3 = THREE; }
+  if (/geardbg/.test(location.search)) (window.__gs = window.__gs || {})[a.ch] = { H, all: [all.min.toArray(), all.max.toArray()], bp: Object.fromEntries(Object.entries(bp).filter(([k]) => /Head|Neck|Spine|Hip|Pelvis|Upperarm|Clav|Hand|Forearm|Thigh|Waist/.test(k)).map(([k, v]) => [k, v.toArray().map(x => +x.toFixed(3))])), chest: [acc.chest.box.min.toArray(), acc.chest.box.max.toArray(), acc.chest.n], halfW, slice, head: [acc.head.box.min.toArray(), acc.head.box.max.toArray()], hand: acc.hand.c.toArray() };
+  return a.gearStat;
+}
+// model uzayında kurulan eşyayı bir kemiğe bağla (bağlama pozunda tam yerine oturur, sonra kemikle hareket eder)
+function gearMount(a, boneName, obj) {
+  const st = a.gearStat, sk = st.mesh.skeleton;
+  const i = sk.bones.findIndex(b => b.name === boneName);
+  if (i < 0) return false;
+  const holder = new THREE.Group();
+  holder.matrixAutoUpdate = false;
+  holder.matrix.copy(sk.boneInverses[i]);
+  holder.add(obj);
+  holder.userData.gear = true;
+  sk.bones[i].add(holder);
+  a.gearObjs.push(holder);
+  return true;
+}
+function gearWeapon(id, L, M) {
+  const g = new THREE.Group();
+  const cyl = (r, h, m, y) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 10), m); o.position.y = y; g.add(o); return o; };
+  if (id === 'kilic') {
+    cyl(0.013 * L, 0.11 * L, M.leather, 0);
+    const pm = new THREE.Mesh(new THREE.SphereGeometry(0.02 * L, 10, 8), M.gold); pm.position.y = -0.065 * L; g.add(pm);
+    const gd = new THREE.Mesh(new THREE.BoxGeometry(0.14 * L, 0.022 * L, 0.03 * L), M.gold); gd.position.y = 0.064 * L; g.add(gd);
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(0.038 * L, 0.36 * L, 0.009 * L), M.steel); bl.position.y = 0.255 * L; g.add(bl);
+    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0, 0.027 * L, 0.06 * L, 4, 1), M.steel);
+    tip.scale.z = 0.24; tip.rotation.y = Math.PI / 4; tip.position.y = 0.465 * L; g.add(tip);
+    const fu = new THREE.Mesh(new THREE.BoxGeometry(0.008 * L, 0.3 * L, 0.011 * L), M.edge); fu.position.y = 0.235 * L; g.add(fu);
+  } else if (id === 'balta') {
+    cyl(0.014 * L, 0.48 * L, M.wood, 0.14 * L);
+    cyl(0.017 * L, 0.05 * L, M.leather, -0.02 * L);
+    const sh = new THREE.Shape();
+    sh.moveTo(0, -0.045 * L); sh.lineTo(0.06 * L, -0.06 * L);
+    sh.quadraticCurveTo(0.17 * L, -0.1 * L, 0.2 * L, -0.11 * L);
+    sh.quadraticCurveTo(0.24 * L, 0.0, 0.2 * L, 0.11 * L);
+    sh.quadraticCurveTo(0.17 * L, 0.1 * L, 0.06 * L, 0.06 * L);
+    sh.lineTo(0, 0.045 * L); sh.lineTo(0, -0.045 * L);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.02 * L, bevelEnabled: true, bevelThickness: 0.006 * L, bevelSize: 0.006 * L, bevelSegments: 1, curveSegments: 10 });
+    geo.translate(0, 0, -0.01 * L);
+    const hd = new THREE.Mesh(geo, M.iron); hd.position.y = 0.32 * L; hd.scale.setScalar(0.82); g.add(hd);
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.06 * L, 0.05 * L, 0.04 * L), M.dark); bk.position.set(-0.025 * L, 0.32 * L, 0); g.add(bk);
+  } else {
+    cyl(0.016 * L, 0.46 * L, M.dark, 0.13 * L);
+    cyl(0.02 * L, 0.06 * L, M.leather, -0.02 * L);
+    const hd = new THREE.Mesh(new THREE.BoxGeometry(0.2 * L, 0.11 * L, 0.11 * L), M.iron); hd.position.y = 0.37 * L; g.add(hd);
+    for (const sx of [-1, 1]) {
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.03 * L, 0.13 * L, 0.13 * L), M.gold); cap.position.set(sx * 0.105 * L, 0.37 * L, 0); g.add(cap);
+    }
+    const rn = new THREE.Mesh(new THREE.BoxGeometry(0.1 * L, 0.035 * L, 0.115 * L), M.rune); rn.position.y = 0.37 * L; g.add(rn);
+  }
+  return g;
+}
+function gearBuild(a) {
+  const st = gearStats(a);
+  if (!st || !(st.H > 0)) return;
+  const M = gearMats(), L = st.H, ids = (a.gearKey || '').split(',').filter(x => GEAR_IDS.includes(x));
+  for (const id of ids) {
+    // model uzayı: ileri +X, yukarı +Y, sağ +Z (bağlama pozu). Gövde eşyaları ileri +Z kabulüyle kurulup Y'de 90° döndürülür.
+    const bp = st.bp, fwdRot = Math.PI / 2;
+    if (id === 'kilic' || id === 'balta' || id === 'cekic') {
+      if (!st.hand.n) continue;
+      // tutuş: yumruğun ortası; sap ön kol eksenine dik ve başparmak yönünde (bağlama pozunda ileri)
+      const w = gearWeapon(id, L, M);
+      const arm = st.hand.c.clone().sub(bp.R_Forearm || st.chest.c).normalize();
+      const up = new THREE.Vector3(1, 0, 0).addScaledVector(arm, -arm.x).normalize();
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), up);
+      // balta/çekiç başı parmak eklemleri yönüne (kol ekseni boyunca dışarı)
+      const side = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+      const tw = new THREE.Quaternion().setFromAxisAngle(up, Math.atan2(side.clone().cross(arm).dot(up), side.dot(arm)));
+      w.quaternion.copy(tw.multiply(q));
+      w.position.copy(st.hand.c).addScaledVector(arm, -0.01 * L);
+      if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.weaponAimAt = (W3.sim || 0) + 900; }
+    } else if (id === 'migfer') {
+      const hd = bp.Head;
+      if (!hd || !st.head.n) continue;
+      const hb = st.head.box, sz = hb.getSize(new THREE.Vector3());
+      const r = sz.z * 0.5 * (a.ch === 'dk' ? 0.86 : 0.92);
+      const g = new THREE.Group();
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(r, 22, 11, 0, Math.PI * 2, 0, Math.PI * 0.56), M.bronze);
+      dome.scale.set(1, 0.95, 1.12); g.add(dome);
+      const rimY = Math.cos(Math.PI * 0.56) * r * 0.95;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(r * Math.sin(Math.PI * 0.56) * 1.01, r * 0.07, 8, 30), M.gold);
+      rim.rotation.x = Math.PI / 2; rim.position.y = rimY; rim.scale.y = 1.12; g.add(rim);
+      const ridge = new THREE.Mesh(new THREE.BoxGeometry(r * 0.16, r * 0.26, r * 2.1), M.gold); ridge.position.y = r * 0.86; g.add(ridge);
+      const plume = new THREE.Mesh(new THREE.BoxGeometry(r * 0.1, r * 0.4, r * 1.7), M.cape); plume.position.set(0, r * 1.1, -r * 0.15); g.add(plume);
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(r * 0.17, r * 0.55, r * 0.09), M.gold); nose.position.set(0, rimY - r * 0.2, r * 1.1); g.add(nose);
+      g.rotation.y = fwdRot;
+      // kaplumbağanın kulağı yok: kafa kutusunun tepesine oturt; kedi/tilkide kulaklar kutuyu yükselttiği için kemikten ölç
+      if (a.ch === 'dk') g.position.set((hb.min.x + hb.max.x) / 2 - sz.x * 0.08, hb.max.y - r * 0.62, hd.z);
+      else g.position.set(hd.x + r * 0.2, hd.y + r * 1.0, hd.z);
+      gearMount(a, 'Head', g);
+    } else if (id === 'zirh' || id === 'pelerin') {
+      const sp = bp.Spine02 || bp.Spine01, nk = bp.NeckTwist01 || bp.Head, sl = st.slice;
+      if (!sp || !nk || !isFinite(sl.front)) continue;
+      const g = new THREE.Group(), hw = st.halfW, top = nk.y, bot = (bp.Spine01 || sp).y - 0.03 * L;
+      if (id === 'zirh') {
+        // göğüs plakası: gövdenin önünü saran yarım elipsoit + kemer + amblem; omuzluklar üst kola takılır
+        const h = (top - bot), cy = bot + h * 0.5, fd = (sl.front - sp.x) * 1.12 + 0.01 * L, rx = hw * 0.98;
+        const geo = new THREE.SphereGeometry(1, 26, 14, 0, Math.PI, Math.PI * 0.12, Math.PI * 0.8);
+        const plate = new THREE.Mesh(geo, M.iron); plate.scale.set(rx, h * 0.62, fd); g.add(plate);
+        const inner = new THREE.Mesh(geo, M.innerDark || (M.innerDark = new THREE.MeshStandardMaterial({ color: 0x23262d, metalness: 0.5, roughness: 0.6, side: THREE.BackSide })));
+        inner.scale.set(rx * 0.99, h * 0.62, fd * 0.99); g.add(inner);
+        const belt = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 6, 28, Math.PI), M.gold);
+        belt.rotation.set(Math.PI / 2, 0, 0); belt.scale.set(rx * 0.97, fd * 0.97, rx); belt.position.y = -h * 0.3; g.add(belt);
+        const emb = new THREE.Mesh(new THREE.CircleGeometry(h * 0.13, 6), M.gold); emb.position.set(0, h * 0.08, fd * 1.0); g.add(emb);
+        const gem = new THREE.Mesh(new THREE.SphereGeometry(h * 0.05, 10, 8), M.rune); gem.position.set(0, h * 0.08, fd * 1.03); g.add(gem);
+        g.rotation.y = fwdRot;
+        g.position.set(sp.x, cy, sp.z);
+        gearMount(a, 'Spine02', g) || gearMount(a, 'Spine01', g);
+        for (const [bn, sz] of [['L_Upperarm', -1], ['R_Upperarm', 1]]) {
+          const ua = bp[bn]; if (!ua) continue;
+          const r = hw * (a.ch === 'dk' ? 0.36 : 0.44), pad = new THREE.Group();
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 9, 0, Math.PI * 2, 0, Math.PI * 0.5), M.iron);
+          dome.scale.set(1.05, 0.72, 1); pad.add(dome);
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.1, 6, 18), M.gold); rim.rotation.x = Math.PI / 2; rim.scale.set(1.05, 1, 1); pad.add(rim);
+          pad.position.set(ua.x, ua.y + r * 0.15, ua.z + sz * r * 0.35);
+          pad.rotation.x = -sz * 0.35;
+          gearMount(a, bn, pad);
+        }
+      } else {
+        // pelerin: omuzdan dize uzanan, sırtı saran kumaş; hafifçe sallanır
+        const bd = (sp.x - sl.back) * (a.ch === 'dk' ? 1.1 : 1.18) + 0.012 * L, rt = hw * (a.ch === 'dk' ? 1.08 : 1.12);
+        const tY = top - 0.01 * L, len = Math.max(0.3 * L, tY - (st.all.min.y + (a.ch === 'dk' ? 0.1 : 0.22) * L));
+        const geo = new THREE.CylinderGeometry(1, 1.55, 1, 22, 8, true, Math.PI * 0.55, Math.PI * 0.9);
+        geo.translate(0, -0.5, 0);
+        const cl = new THREE.Mesh(geo, M.cape), ci = new THREE.Mesh(geo, M.capeIn);
+        cl.scale.set(rt, len, bd); ci.scale.set(rt * 0.99, len, bd * 0.99);
+        const sw = new THREE.Group(); sw.add(cl, ci); g.add(sw);
+        for (const sx of [-1, 1]) { // omuz tokaları
+          const b = new THREE.Mesh(new THREE.SphereGeometry(rt * 0.13, 10, 8), M.gold); b.position.set(sx * rt * 0.92, -0.01 * L, -bd * 0.2); g.add(b);
+        }
+        g.rotation.y = fwdRot;
+        g.position.set(sp.x, tY, sp.z);
+        a.capeSwing = sw;
+        gearMount(a, 'Spine02', g) || gearMount(a, 'Spine01', g);
+      }
+    }
+  }
+}
+// silahın tutuş açısı: ilk gard pozunda bıçak yukarı ve hafif rakibe doğru, balta/çekiç başı ileri bakacak şekilde
+// bir kez ayarlanır; sonra elle birlikte döner (vuruşlarda doğal savrulur)
+const _capeQ1 = new THREE.Quaternion(), _capeQ2 = new THREE.Quaternion(), _capeQ3 = new THREE.Quaternion(), _capeM = new THREE.Matrix4();
+const _capeV1 = new THREE.Vector3(), _capeV2 = new THREE.Vector3(), _capeV3 = new THREE.Vector3(), _capeAx = new THREE.Vector3(1, 0, 0);
+function weaponAim(a) {
+  const w = a.weaponObj; if (!w || !w.parent) return;
+  a.anchor.updateMatrixWorld(true);
+  const hq = new THREE.Quaternion(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
+  w.parent.matrixWorld.decompose(t1, hq, t2);
+  const fwd = new THREE.Vector3(1, 0, 0).transformDirection(a.model.matrixWorld); fwd.y = 0; fwd.normalize();
+  const d = new THREE.Vector3(0, 1, 0).multiplyScalar(Math.cos(0.42)).addScaledVector(fwd, Math.sin(0.42)).normalize();
+  const side = fwd.clone().addScaledVector(d, -fwd.dot(d)).normalize();
+  const z = new THREE.Vector3().crossVectors(side, d);
+  const qd = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, d, z));
+  w.quaternion.copy(hq.invert().multiply(qd));
+}
+function gearClear(a) {
+  for (const h of a.gearObjs || []) {
+    h.parent?.remove(h);
+    h.traverse(o => { if (o.isMesh) { o.geometry?.dispose(); if (o.material && !Object.values(W3.gearMats || {}).includes(o.material)) o.material.dispose(); } });
+  }
+  a.gearObjs = []; a.capeSwing = null; a.weaponObj = null;
+}
+function applyGear(a) {
+  const key = (a.port && a.port.dataset.gear) || '';
+  if (a.gearKey === key && a.gearObjs) return;
+  gearClear(a);
+  a.gearKey = key;
+  if (key) try { gearBuild(a); } catch (err) { console.warn('[Savaş Sanatı 3B] eşya takılamadı', err); gearClear(a); }
 }
 
 function mkPose(inRate, outRate) { return { w: 0, target: 0, inRate, outRate }; }
@@ -1401,6 +1633,7 @@ function disposeActor(a) {
   try {
     a.mixer?.stopAllAction();
     a.mixer?.uncacheRoot(a.root);
+    gearClear(a);
     W3.scene?.remove(a.anchor);
     for (const m of a.materials || []) m.dispose();
     for (const tr of a.trails) tr.done = true;
@@ -2493,6 +2726,24 @@ function updateActor(a, simDt, tSec) {
   a.anchor.scale.set(s * T.sx, s * T.sy * (0.02 + 0.98 * introS), s * T.sx);
   applyMotion(a, W3.sim);
   applyPoses(a, simDt || 1 / 600, tSec);
+  if (a.capeSwing) { // pelerin: yerçekimiyle hep aşağı sarkar (gövde eğilse de), sakin salınır; yuvarlanmada toplanır
+    const k = a.motion && a.motion.kind, roll = k === 'shell' || k === 'shellSpin' || k === 'groundPound';
+    a.capeFold = damp(a.capeFold ?? 1, roll ? 0 : 1, roll ? 30 : 8, simDt || 1 / 600);
+    const sw = a.capeSwing;
+    sw.visible = a.capeFold > 0.06;
+    if (sw.visible) try {
+      a.anchor.updateMatrixWorld(true);
+      const qP = _capeQ1, t1 = _capeV1, t2 = _capeV2;
+      sw.parent.matrixWorld.decompose(t1, qP, t2);
+      const fwd = t1.set(1, 0, 0).transformDirection(a.model.matrixWorld); fwd.y = 0; fwd.normalize();
+      const up = t2.set(0, 1, 0), right = _capeV3.crossVectors(up, fwd);
+      _capeQ2.setFromRotationMatrix(_capeM.makeBasis(right, up, fwd));
+      _capeQ3.setFromAxisAngle(_capeAx, (0.12 + 0.05 * Math.sin(tSec * 2.1 + a.phase)) * a.capeFold);
+      sw.quaternion.copy(qP.invert().multiply(_capeQ2).multiply(_capeQ3));
+      sw.scale.set(0.75 + 0.25 * a.capeFold, Math.max(0.05, a.capeFold), 1);
+    } catch (_) {}
+  }
+  if (a.weaponObj && a.weaponAimAt && W3.sim >= a.weaponAimAt) { a.weaponAimAt = 0; try { weaponAim(a); } catch (_) {} }
   // malzeme uniformları
   a.uni.uTime.value = tSec + a.phase;
   // yumruk: beklerken sıkılı; Kızıl Pençe vuruşta pençelerini açar, yenilgide eller gevşer
@@ -2636,6 +2887,7 @@ function scan() {
         resetActor(a);
         if (W3.shown) port.classList.add('has-3d');
       }
+      applyGear(a);
       continue;
     }
     if (a) { a.port.classList.remove('has-3d'); disposeActor(a); }
@@ -2968,7 +3220,7 @@ setInterval(() => {
 }, 1500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) queueScan(); });
 // boyamadan önce (mikro görev) 2B figür gizlensin → tek kare bile 2B görünmesin
-new MutationObserver(() => { try { holdForReady(); } catch (_) {} queueScan(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ch'] });
+new MutationObserver(() => { try { holdForReady(); } catch (_) {} queueScan(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ch', 'data-gear'] });
 document.addEventListener('visibilitychange', () => { W3.lastNow = performance.now(); });
 window.addEventListener('resize', () => { W3.layoutSig = ''; queueScan(); }, { passive: true });
 if (/[?&]s3ddebug\b/.test(location.search)) window.__S3D = { W3, THREE, setPose, CHAR_CONFIG };
