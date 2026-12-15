@@ -1434,7 +1434,17 @@ function loadGearAsset(id) {
       let tex = null; g?.scene.traverse(o => { if (!tex && o.isMesh && o.material?.map) tex = o.material.map; });
       return tex ? { tex } : null;
     })();
-  } else pr = gearGLB(base + id + '.glb').then(g => (g ? { scene: g.scene } : null));
+  } else pr = (async () => {
+    // önce koddan kurulan model (models/gear/<id>.js, build…(THREE) dışa aktarır; tutuş noktası orijinde), yoksa GLB
+    if (await gearHas(id + '.js')) {
+      const m = await import(base + id + '.js');
+      const fn = Object.values(m).find(f => typeof f === 'function');
+      const g = fn && fn(THREE);
+      if (g && g.isObject3D) return { scene: g, origin: true };
+    }
+    const g = await gearGLB(base + id + '.glb');
+    return g ? { scene: g.scene } : null;
+  })();
   pr = pr.catch(err => { console.warn('[Savaş Sanatı 3B] eşya modeli yüklenemedi', id, err); return null; });
   gearAsset.set(id, pr);
   return pr;
@@ -1448,7 +1458,13 @@ async function gearGLB(url) {
 // modelin kopyasını ölçüp hazırlar: gölge, çerçeve dışı kırpma kapalı, sınır kutusu
 function gearClone(asset) {
   const o = asset.scene.clone(true);
-  o.traverse(m => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = true; } });
+  o.traverse(m => {
+    if (!m.isMesh) return;
+    m.frustumCulled = false; m.castShadow = true;
+    // metal yüzeyler arenanın ortam yansımasını güçlü alsın (aksi halde donuk/plastik görünür)
+    const mt = m.material;
+    if (mt && !mt.userData.gearTuned && mt.metalness >= 0.5) { mt.envMapIntensity = 2.8; mt.userData.gearTuned = true; }
+  });
   o.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(o);
   return { o, box, size: box.getSize(new THREE.Vector3()), c: box.getCenter(new THREE.Vector3()) };
@@ -1644,7 +1660,7 @@ function gearBuild(a, assets) {
       if (!st.hand.n || !A.scene) continue;
       const { o, box, size, c } = gearClone(A), s = (F.len * L) / Math.max(1e-6, size.y);
       // tutuş noktası orijine: sapın alt ucundan grip oranı kadar yukarı
-      o.position.set(-c.x, -(box.min.y + size.y * F.grip), -c.z);
+      if (A.origin) o.position.set(0, 0, 0); else o.position.set(-c.x, -(box.min.y + size.y * F.grip), -c.z);
       const w = new THREE.Group(), inner = new THREE.Group(); inner.scale.setScalar(s); inner.add(o); w.add(inner);
       const arm = st.hand.c.clone().sub(bp.R_Forearm || st.chest.c).normalize();
       w.position.copy(st.hand.c).addScaledVector(arm, -0.01 * L);
