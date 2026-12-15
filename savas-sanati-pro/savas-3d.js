@@ -1592,7 +1592,7 @@ function gearStats(a) {
       for (const k in want) {
         let wt = 0;
         for (let c = 0; c < 4; c++) if (idx[k].includes(si.getComponent(j, c))) wt += sw.getComponent(j, c);
-        if (wt >= 0.5) { acc[k].box.expandByPoint(v); acc[k].c.add(v); acc[k].n++; }
+        if (wt >= 0.5) { acc[k].box.expandByPoint(v); acc[k].c.add(v); acc[k].n++; if (k === 'hand') (acc.hand.pts = acc.hand.pts || []).push(v.x, v.y, v.z); }
       }
     }
   }
@@ -1614,10 +1614,57 @@ function gearStats(a) {
       if (v.x < slice.back) slice.back = v.x;
     }
   }
-  a.gearStat = { H, all, ...acc, mesh: meshes[0], bp, halfW, slice };
+  const grip = handFrame(acc.hand.pts, bp.R_Hand, H);
+  delete acc.hand.pts;
+  a.gearStat = { H, all, ...acc, mesh: meshes[0], bp, halfW, slice, grip };
   if (/geardbg/.test(location.search)) { window.__W3 = W3; window.__T3 = THREE; }
   if (/geardbg/.test(location.search)) (window.__gs = window.__gs || {})[a.ch] = { H, all: [all.min.toArray(), all.max.toArray()], bp: Object.fromEntries(Object.entries(bp).filter(([k]) => /Head|Neck|Spine|Hip|Pelvis|Upperarm|Clav|Hand|Forearm|Thigh|Waist/.test(k)).map(([k, v]) => [k, v.toArray().map(x => +x.toFixed(3))])), chest: [acc.chest.box.min.toArray(), acc.chest.box.max.toArray(), acc.chest.n], halfW, slice, head: [acc.head.box.min.toArray(), acc.head.box.max.toArray()], hand: acc.hand.c.toArray() };
   return a.gearStat;
+}
+// avuç çerçevesi (bağlama pozu): parmak yönü, avuç içi normali, başparmak yönü ve sapın oturacağı nokta.
+// El modellerinde parmak kemiği yok; sap avucun ortasına, avuç içine yaslanır ve elle birlikte hareket eder.
+function handFrame(pts, hb, H) {
+  if (!pts || pts.length < 30 || !hb) return null;
+  const n = pts.length / 3, m = new THREE.Vector3();
+  for (let i = 0; i < pts.length; i += 3) m.x += pts[i], m.y += pts[i + 1], m.z += pts[i + 2];
+  m.divideScalar(n);
+  const C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (let i = 0; i < pts.length; i += 3) {
+    const d = [pts[i] - m.x, pts[i + 1] - m.y, pts[i + 2] - m.z];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) C[r][c] += d[r] * d[c] / n;
+  }
+  // Jacobi: simetrik 3x3 özvektörler
+  const V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  for (let it = 0; it < 30; it++) {
+    let p = 0, q = 1;
+    if (Math.abs(C[0][2]) > Math.abs(C[p][q])) { p = 0; q = 2; }
+    if (Math.abs(C[1][2]) > Math.abs(C[p][q])) { p = 1; q = 2; }
+    if (Math.abs(C[p][q]) < 1e-12) break;
+    const th = 0.5 * Math.atan2(2 * C[p][q], C[q][q] - C[p][p]), co = Math.cos(th), si = Math.sin(th);
+    for (let k = 0; k < 3; k++) { const a = C[k][p], b = C[k][q]; C[k][p] = co * a - si * b; C[k][q] = si * a + co * b; }
+    for (let k = 0; k < 3; k++) { const a = C[p][k], b = C[q][k]; C[p][k] = co * a - si * b; C[q][k] = si * a + co * b; }
+    for (let k = 0; k < 3; k++) { const a = V[k][p], b = V[k][q]; V[k][p] = co * a - si * b; V[k][q] = si * a + co * b; }
+  }
+  let lo = 0; for (let k = 1; k < 3; k++) if (C[k][k] < C[lo][lo]) lo = k;
+  const nrm = new THREE.Vector3(V[0][lo], V[1][lo], V[2][lo]).normalize();
+  if (nrm.y > 0) nrm.negate();                                  // avuç içi: bağlama pozunda aşağı bakar
+  const fing = m.clone().sub(hb); fing.addScaledVector(nrm, -fing.dot(nrm)).normalize(); // bilekten parmaklara
+  const thumb = new THREE.Vector3().crossVectors(nrm, fing).normalize();
+  if (thumb.x < 0) thumb.negate();                              // başparmak tarafı: bağlama pozunda ileri (+X)
+  // avucun orta bandı (bilekle parmak kökleri arası) ve avuç içi yüzeyi
+  let len = 0; for (let i = 0; i < pts.length; i += 3) len = Math.max(len, (pts[i] - hb.x) * fing.x + (pts[i + 1] - hb.y) * fing.y + (pts[i + 2] - hb.z) * fing.z);
+  const pc = new THREE.Vector3(); let pn = 0, hi = -Infinity;
+  for (let i = 0; i < pts.length; i += 3) {
+    const dx = pts[i] - hb.x, dy = pts[i + 1] - hb.y, dz = pts[i + 2] - hb.z;
+    const t = dx * fing.x + dy * fing.y + dz * fing.z;
+    if (t < len * 0.2 || t > len * 0.6) continue;
+    pc.x += pts[i]; pc.y += pts[i + 1]; pc.z += pts[i + 2]; pn++;
+    hi = Math.max(hi, dx * nrm.x + dy * nrm.y + dz * nrm.z);
+  }
+  if (!pn) return null;
+  pc.divideScalar(pn);
+  // palm: avuç ortasından avuç içi yüzeyine uzaklık (normal boyunca)
+  return { c: pc, fing, nrm, thumb, len, palm: hi - pc.clone().sub(hb).dot(nrm) };
 }
 // model uzayında kurulan eşyayı bir kemiğe bağla (bağlama pozunda tam yerine oturur, sonra kemikle hareket eder)
 function gearMount(a, boneName, obj) {
@@ -1635,9 +1682,23 @@ function gearMount(a, boneName, obj) {
 }
 // silahın tutuş açısı: ilk gard pozunda bıçak yukarı ve hafif rakibe doğru, balta/çekiç başı ileri bakacak şekilde
 // bir kez ayarlanır; sonra elle birlikte döner (vuruşlarda doğal savrulur)
+// sapı avuçta tutan yön: bıçak başparmak ekseninde (sg: hangi uçtan çıkacağı), biraz parmaklara doğru eğik
+function gripOrient(w, G, sg) {
+  const up = G.thumb.clone().multiplyScalar(sg).multiplyScalar(Math.cos(0.45)).addScaledVector(G.fing, Math.sin(0.45)).normalize();
+  const x = G.fing.clone().addScaledVector(up, -G.fing.dot(up)).normalize();
+  w.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, new THREE.Vector3().crossVectors(x, up)));
+}
 function weaponAim(a) {
   const w = a.weaponObj; if (!w || !w.parent) return;
   a.anchor.updateMatrixWorld(true);
+  if (w.userData.grip) {
+    // ilk gard pozunda bıçağın yukarı ve rakibe doğru çıkacağı ucu seç (sap avuçta kalır)
+    const fwd = new THREE.Vector3(1, 0, 0).transformDirection(a.model.matrixWorld); fwd.y = 0; fwd.normalize();
+    const want = new THREE.Vector3(0, 1, 0).multiplyScalar(Math.cos(0.7)).addScaledVector(fwd, Math.sin(0.7));
+    const score = sg => { gripOrient(w, w.userData.grip, sg); w.updateMatrixWorld(true); return new THREE.Vector3(0, 1, 0).transformDirection(w.matrixWorld).dot(want); };
+    gripOrient(w, w.userData.grip, score(1) >= score(-1) ? 1 : -1);
+    return;
+  }
   const hq = new THREE.Quaternion(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
   w.parent.matrixWorld.decompose(t1, hq, t2);
   const fwd = new THREE.Vector3(1, 0, 0).transformDirection(a.model.matrixWorld); fwd.y = 0; fwd.normalize();
@@ -1662,9 +1723,18 @@ function gearBuild(a, assets) {
       // tutuş noktası orijine: sapın alt ucundan grip oranı kadar yukarı
       if (A.origin) o.position.set(0, 0, 0); else o.position.set(-c.x, -(box.min.y + size.y * F.grip), -c.z);
       const w = new THREE.Group(), inner = new THREE.Group(); inner.scale.setScalar(s); inner.add(o); w.add(inner);
-      const arm = st.hand.c.clone().sub(bp.R_Forearm || st.chest.c).normalize();
-      w.position.copy(st.hand.c).addScaledVector(arm, -0.01 * L);
-      if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.weaponAimAt = (W3.sim || 0) + 900; }
+      const G = st.grip;
+      if (G) {
+        // sap avuç içine yaslanır: bıçak başparmak yönünde, ağzı parmak yönünde, yassı yüzü avuca bakar
+        w.position.copy(G.c).addScaledVector(G.nrm, G.palm + (F.gr ?? 0.012) * L);
+        w.userData.grip = G;
+        gripOrient(w, G, 1);
+        if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.weaponAimAt = (W3.sim || 0) + 900; }
+      } else {
+        const arm = st.hand.c.clone().sub(bp.R_Forearm || st.chest.c).normalize();
+        w.position.copy(st.hand.c).addScaledVector(arm, -0.01 * L);
+        if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.weaponAimAt = (W3.sim || 0) + 900; }
+      }
     } else if (id === 'migfer') {
       const hd = bp.Head; if (!hd || !st.head.n || !A.scene) continue;
       const hb = st.head.box, hs = hb.getSize(new THREE.Vector3()), off = (F.ch && F.ch[a.ch]) || {};
