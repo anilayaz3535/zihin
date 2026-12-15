@@ -1691,18 +1691,12 @@ function gripOrient(w, G, sg) {
 function weaponAim(a) {
   const w = a.weaponObj; if (!w || !w.parent) return;
   a.anchor.updateMatrixWorld(true);
-  if (w.userData.grip) {
-    // ilk gard pozunda bıçağın yukarı ve rakibe doğru çıkacağı ucu seç (sap avuçta kalır)
-    const fwd = new THREE.Vector3(1, 0, 0).transformDirection(a.model.matrixWorld); fwd.y = 0; fwd.normalize();
-    const want = new THREE.Vector3(0, 1, 0).multiplyScalar(Math.cos(0.7)).addScaledVector(fwd, Math.sin(0.7));
-    const score = sg => { gripOrient(w, w.userData.grip, sg); w.updateMatrixWorld(true); return new THREE.Vector3(0, 1, 0).transformDirection(w.matrixWorld).dot(want); };
-    gripOrient(w, w.userData.grip, score(1) >= score(-1) ? 1 : -1);
-    return;
-  }
+
   const hq = new THREE.Quaternion(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
   w.parent.matrixWorld.decompose(t1, hq, t2);
   const fwd = new THREE.Vector3(1, 0, 0).transformDirection(a.model.matrixWorld); fwd.y = 0; fwd.normalize();
-  const d = new THREE.Vector3(0, 1, 0).multiplyScalar(Math.cos(0.7)).addScaledVector(fwd, Math.sin(0.7)).normalize();
+  const tilt = w.userData.grip ? 0.95 : 0.7;
+  const d = new THREE.Vector3(0, 1, 0).multiplyScalar(Math.cos(tilt)).addScaledVector(fwd, Math.sin(tilt)).normalize();
   const side = fwd.clone().addScaledVector(d, -fwd.dot(d)).normalize();
   const z = new THREE.Vector3().crossVectors(side, d);
   const qd = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, d, z));
@@ -1726,7 +1720,8 @@ function gearBuild(a, assets) {
       const G = st.grip;
       if (G) {
         // sap avuç içine yaslanır: bıçak başparmak yönünde, ağzı parmak yönünde, yassı yüzü avuca bakar
-        w.position.copy(G.c).addScaledVector(G.nrm, G.palm + (F.gr ?? 0.012) * L);
+        // sap yumruğun ortasından geçer; açı ilk gard pozunda dünyaya göre ayarlanır (bıçak yukarı, hafif rakibe)
+        w.position.copy(G.c).addScaledVector(G.nrm, G.palm * (F.gp ?? 0.5));
         w.userData.grip = G;
         gripOrient(w, G, 1);
         if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.weaponAimAt = (W3.sim || 0) + 900; }
