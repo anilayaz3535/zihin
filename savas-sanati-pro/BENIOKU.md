@@ -15,7 +15,7 @@ App Store / Google Play paketi ve mağaza metinleri: `magaza/MAGAZA.md`.
 - **Arkadaşınla oyna (2 cihaz):** Oda kur → 4 haneli kod. Arkadaş kodu girer ya da `?room=1234` bağlantısına dokunur. Oda ekranında WhatsApp ile davet ve bağlantı kopyalama var; maç sonunda Rövanş.
   - Cihazlar PeerJS'in ücretsiz genel eşleştirme sunucusuyla (0.peerjs.com) birbirini bulur, sonra WebRTC ile doğrudan konuşur. Hesap ya da anahtar gerekmez.
   - Her iki cihaz aynı kural motorunu çalıştırır; ağdan yalnızca seçimler (yasak, hamle, koz) gider.
-  - Bu modda yasaklar tur başındaki "yasak evresinde" iki oyuncu da karar verince birlikte açılır.
+  - Yasakla ve Özel Koz Lig'deki gibi alt çubuktadır (9.9.3). Yasakla'ya dokununca rakibin hangi hamlesini yasaklayacağın açılır (Vazgeç ile kapanır). Yasak rakibe hemen gider; rakip hamlesini önceden seçmişse yasak sayılmaz ve hak geri verilir. Rakip hamlesini seçtiyse Yasakla "Rakip seçti" diye kapanır.
   - Bazı kurumsal/okul ağları ve nadiren mobil operatörler doğrudan bağlantıyı engelleyebilir; o durumda başka bir ağla (ör. Wi-Fi yerine mobil veri) denenmeli.
 
 - **Lig (botlarla):** Bronz, Gümüş, Altın, Platin, Elmas, Efsane. Her sezon 10 oyuncu (sen + 9 bot), her rakiple 1 maç. Galibiyet 3, beraberlik 1 puan, Perfect +1. İlk 3 yükselir, son 3 düşer. Bot gücü lige göre artar (yapay zeka zorluğu buna göre seçilir). Maçı yarıda bırakmak ya da uygulamayı kapatmak mağlubiyet sayılır.
