@@ -1400,7 +1400,7 @@ const GEAR_IDS = ['kilic', 'balta', 'cekic', 'migfer', 'zirh', 'pelerin'];
    GEAR_FIT her eşyanın oturma ayarıdır; modeller gelince göz kararıyla ince ayarlanır. */
 const GEAR_FIT = {
   kilic: { len: 0.56, grip: 0.12 },
-  balta: { len: 0.56, grip: 0.14 },
+  balta: { len: 0.56, grip: 0.14, tilt: -0.5, gp: 0.7 },
   cekic: { len: 0.56, grip: 0.14 },
   migfer: { w: 1.12, top: 0.02, ch: { gt: { dy: 0.03 }, kp: { dy: 0.02 } } },
   zirh: { w: 1.18 }
@@ -1695,7 +1695,7 @@ function weaponAim(a) {
   const hq = new THREE.Quaternion(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
   w.parent.matrixWorld.decompose(t1, hq, t2);
   const fwd = new THREE.Vector3(1, 0, 0).transformDirection(a.model.matrixWorld); fwd.y = 0; fwd.normalize();
-  const tilt = w.userData.grip ? 0.95 : 0.7;
+  const tilt = w.userData.grip ? (w.userData.tilt ?? 0.95) : 0.7;
   const d = new THREE.Vector3(0, 1, 0).multiplyScalar(Math.cos(tilt)).addScaledVector(fwd, Math.sin(tilt)).normalize();
   const side = fwd.clone().addScaledVector(d, -fwd.dot(d)).normalize();
   const z = new THREE.Vector3().crossVectors(side, d);
@@ -1722,7 +1722,7 @@ function gearBuild(a, assets) {
         // sap avuç içine yaslanır: bıçak başparmak yönünde, ağzı parmak yönünde, yassı yüzü avuca bakar
         // sap yumruğun ortasından geçer; açı ilk gard pozunda dünyaya göre ayarlanır (bıçak yukarı, hafif rakibe)
         w.position.copy(G.c).addScaledVector(G.nrm, G.palm * (F.gp ?? 0.5));
-        w.userData.grip = G;
+        w.userData.grip = G; if (F.tilt != null) w.userData.tilt = F.tilt;
         gripOrient(w, G, 1);
         if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.weaponAimAt = (W3.sim || 0) + 900; }
       } else {
