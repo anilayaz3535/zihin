@@ -67,6 +67,8 @@ const CHAR_CONFIG = {
 };
 
 // Tripo bipedleri yaw=0'da +X'e bakar. 3/4 savaş profili: oyuncu sağa, rakip sola, ikisi de hafif kameraya.
+// silah tutan kolun gard pozu (karaktere özel stance.armed ile değiştirilebilir)
+const ARMED = { fwd: 0.45, out: 0.3, bend: 1.05, tw: -1.2, flex: 0.3 };
 const BASE_YAW = { p: -0.62, e: -(Math.PI - 0.62) };
 
 /* ============================== yardımcılar ============================== */
@@ -1399,8 +1401,8 @@ const GEAR_IDS = ['kilic', 'balta', 'cekic', 'migfer', 'zirh', 'pelerin'];
    Pelerin: models/gear/pelerin.png|jpg kumaş dokusu (yoksa pelerin.glb içindeki ilk doku) kumaş simülasyonuna giydirilir.
    GEAR_FIT her eşyanın oturma ayarıdır; modeller gelince göz kararıyla ince ayarlanır. */
 const GEAR_FIT = {
-  kilic: { len: 0.56, grip: 0.12 },
-  balta: { len: 0.56, grip: 0.14, tilt: -0.5, gp: 0.7 },
+  kilic: { len: 0.56, grip: 0.12, ch: { gt: { tilt: 1.15 } } },
+  balta: { len: 0.56, grip: 0.14, tilt: -0.3, lat: 0.5, gp: 0.7, ch: { dk: { tilt: 0.3, lat: 0.5 } } },
   cekic: { len: 0.56, grip: 0.14 },
   migfer: { w: 1.12, top: 0.02, ch: { gt: { dy: 0.03 }, kp: { dy: 0.02 } } },
   zirh: { w: 1.18 }
@@ -1697,6 +1699,12 @@ function weaponAim(a) {
   const fwd = new THREE.Vector3(1, 0, 0).transformDirection(a.model.matrixWorld); fwd.y = 0; fwd.normalize();
   const tilt = w.userData.grip ? (w.userData.tilt ?? 0.95) : 0.7;
   const d = new THREE.Vector3(0, 1, 0).multiplyScalar(Math.cos(tilt)).addScaledVector(fwd, Math.sin(tilt)).normalize();
+  // yana açılma: sap gövdenin sağ dışına doğru yatar, baş ve gövdeyle kesişmez
+  const lat = w.userData.lat || 0;
+  if (lat) {
+    const rgt = new THREE.Vector3(0, 0, 1).transformDirection(a.model.matrixWorld); rgt.y = 0; rgt.normalize();
+    d.multiplyScalar(Math.cos(lat)).addScaledVector(rgt, Math.sin(lat)).normalize();
+  }
   const side = fwd.clone().addScaledVector(d, -fwd.dot(d)).normalize();
   const z = new THREE.Vector3().crossVectors(side, d);
   const qd = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, d, z));
@@ -1722,9 +1730,10 @@ function gearBuild(a, assets) {
         // sap avuç içine yaslanır: bıçak başparmak yönünde, ağzı parmak yönünde, yassı yüzü avuca bakar
         // sap yumruğun ortasından geçer; açı ilk gard pozunda dünyaya göre ayarlanır (bıçak yukarı, hafif rakibe)
         w.position.copy(G.c).addScaledVector(G.nrm, G.palm * (F.gp ?? 0.5));
-        w.userData.grip = G; if (F.tilt != null) w.userData.tilt = F.tilt;
+        const Fc = (F.ch && F.ch[a.ch]) || {}, tl = Fc.tilt ?? F.tilt, la = Fc.lat ?? F.lat;
+        w.userData.grip = G; if (tl != null) w.userData.tilt = tl; if (la) w.userData.lat = la;
         gripOrient(w, G, 1);
-        if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.weaponAimAt = (W3.sim || 0) + 900; }
+        if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.armed = id; a.weaponAimAt = (W3.sim || 0) + 900; }
       } else {
         const arm = st.hand.c.clone().sub(bp.R_Forearm || st.chest.c).normalize();
         w.position.copy(st.hand.c).addScaledVector(arm, -0.01 * L);
@@ -1765,7 +1774,7 @@ function gearClear(a) {
     h.parent?.remove(h); // modeller ortak şablondan kopyalanır: geometri atılmaz
   }
   if (a.cape) { W3.scene?.remove(a.cape.grp); a.cape.geo.dispose(); a.cape = null; }
-  a.gearObjs = []; a.weaponObj = null;
+  a.gearObjs = []; a.weaponObj = null; a.armed = null;
 }
 function applyGear(a) {
   const key = (a.port && a.port.dataset.gear) || '';
@@ -1919,19 +1928,22 @@ function applyPoses(a, dt, t) {
     R(fLeg.ca, AXIS_Z, -(st.kneeBend + 0.10) * w);
     R(bLeg.th, AXIS_Z, -(st.stride * 0.65) * w);
     R(bLeg.ca, AXIS_Z, -(st.kneeBend * 0.72) * w);
-    R(lead.up, AXIS_Z, (st.lArmForward + breath * 0.04) * w);
-    R(lead.up, AXIS_X, lead.out * st.lArmOut * w);
-    R(lead.fo, AXIS_Z, (st.lElbowBend + breath * 0.03) * w);
-    R(lead.fo, AXIS_Y, sf * (st.lTwist ?? 0.28) * w);
-    R(rear.up, AXIS_Z, (st.rArmForward - breath * 0.03) * w);
-    R(rear.up, AXIS_X, rear.out * st.rArmOut * w);
-    R(rear.fo, AXIS_Z, (st.rElbowBend + breath * 0.04) * w);
-    R(rear.fo, AXIS_Y, -sf * (st.rTwist ?? 0.34) * w);
+    // silahlıyken silah tutan sağ kol (oyuncuda arka, rakipte ön kol) kendi gard pozunu alır:
+    // yumruk çeneden indirilip göğsün önüne ve hafif yana alınır, silah yüzü ve gövdeyi kesmez
+    const arm = a.armed ? (st.armed || ARMED) : null;
+    const LP = arm && sf < 0 ? arm : { fwd: st.lArmForward, out: st.lArmOut, bend: st.lElbowBend, tw: st.lTwist ?? 0.28, flex: st.handFlex };
+    const RP = arm && sf > 0 ? arm : { fwd: st.rArmForward, out: st.rArmOut, bend: st.rElbowBend, tw: st.rTwist ?? 0.34, flex: (st.handFlex || 0) * 0.8 };
+    R(lead.up, AXIS_Z, (LP.fwd + breath * 0.04) * w);
+    R(lead.up, AXIS_X, lead.out * LP.out * w);
+    R(lead.fo, AXIS_Z, (LP.bend + breath * 0.03) * w);
+    R(lead.fo, AXIS_Y, sf * LP.tw * w);
+    R(rear.up, AXIS_Z, (RP.fwd - breath * 0.03) * w);
+    R(rear.up, AXIS_X, rear.out * RP.out * w);
+    R(rear.fo, AXIS_Z, (RP.bend + breath * 0.04) * w);
+    R(rear.fo, AXIS_Y, -sf * RP.tw * w);
     // bilek: yumruk boğumları rakibe dönük, el ayası saklı (açık el hissi yok)
-    if (st.handFlex) {
-      R(lead.ha, AXIS_Z, (st.handFlex + breath * 0.02) * w);
-      R(rear.ha, AXIS_Z, (st.handFlex * 0.8 - breath * 0.02) * w);
-    }
+    if (LP.flex) R(lead.ha, AXIS_Z, (LP.flex + breath * 0.02) * w);
+    if (RP.flex) R(rear.ha, AXIS_Z, (RP.flex - breath * 0.02) * w);
     if (st.clavIn) { R(lead.cl, AXIS_Z, st.clavIn * w); R(rear.cl, AXIS_Z, st.clavIn * 0.7 * w); }
 
     // imza duruşları
@@ -1977,8 +1989,11 @@ function applyPoses(a, dt, t) {
     R(b.head, AXIS_Z, -(a.ch === 'dk' ? 0.34 : 0.12) * w);
     R(fLeg.th, AXIS_Z, 0.24 * w); R(fLeg.ca, AXIS_Z, -0.36 * w);
     R(bLeg.th, AXIS_Z, -0.16 * w); R(bLeg.ca, AXIS_Z, -0.30 * w);
-    R(lead.up, AXIS_Z, 1.30 * w); R(lead.up, AXIS_X, -lead.out * 0.62 * w); R(lead.fo, AXIS_Z, 1.75 * w);
-    R(rear.up, AXIS_Z, 1.12 * w); R(rear.up, AXIS_X, -rear.out * 0.70 * w); R(rear.fo, AXIS_Z, 1.95 * w);
+    // silahlıyken silah kolu çapraz siperle yüze çekilmez: yumruk göğüs önünde, dirsek dışa açık kalır
+    const gL = a.armed && sf < 0 ? [0.9, 0.25, 1.15] : [1.30, -0.62, 1.75];
+    const gR = a.armed && sf > 0 ? [0.9, 0.25, 1.15] : [1.12, -0.70, 1.95];
+    R(lead.up, AXIS_Z, gL[0] * w); R(lead.up, AXIS_X, lead.out * gL[1] * w); R(lead.fo, AXIS_Z, gL[2] * w);
+    R(rear.up, AXIS_Z, gR[0] * w); R(rear.up, AXIS_X, rear.out * gR[1] * w); R(rear.fo, AXIS_Z, gR[2] * w);
   }
 
   // tuzak hazırlığı: alçak, yaylanmış
