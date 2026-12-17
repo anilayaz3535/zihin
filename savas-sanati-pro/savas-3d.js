@@ -77,7 +77,7 @@ const ARMED_W = {
   // kılıçla siper (oyuncu): kol öne uzanır, dik bıçak yüzün önünü kapatmaz
   kilic_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, cekic_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 },
   balta_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, mizrak_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, cift_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, asa_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 },
-  simsek_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 } };
+  simsek_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, gurz_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 } };
 function armedPose(a, guard) {
   if (!a.armed) return null;
   const st = a.cfg.stance;
@@ -1423,7 +1423,7 @@ function createActor(side, ch, port, gltf) {
    (silah sağ ele, miğfer başa, zırh göğse). Pelerin gerçek kumaş gibi simüle edilir.
    Modeller models/gear/ klasöründeki GLB dosyalarından yüklenir; dosya yoksa o eşya 3B'de gösterilmez.
    Ölçüler bağlama (bind) pozundaki köşe noktalarından ölçülür; üç karakterin farklı gövdesine oturur. */
-const GEAR_IDS = ['kilic', 'balta', 'cekic', 'mizrak', 'cift', 'asa', 'simsek', 'migfer', 'zirh', 'pelerin'];
+const GEAR_IDS = ['kilic', 'balta', 'cekic', 'mizrak', 'cift', 'asa', 'simsek', 'gurz', 'migfer', 'zirh', 'pelerin'];
 
 /* ---------- eşya modelleri: models/gear/<id>.glb (yoksa 3B'de takılmaz; 2B rozet ve bonus çalışır) ----------
    Beklenen dışa aktarım: Y yukarı, ön yüz +Z (glTF varsayılanı), merkezde. Silahlar dik: sap aşağıda, uç yukarıda.
@@ -1457,6 +1457,10 @@ const GEAR_FIT = {
   simsek: { len: 0.55, grip: 0.27, axis: true, fist: true, hold: { kp: [0.13, 0.2], gt: [0.13, 0.2] }, tilt: 0.5,
     side: { p: { tilt: 0.6, guard: { tilt: 0.85 } } }, guard: { tilt: 0.08 }, sword: { victory: { tilt: 0.1 }, stunned: { tilt: 2.4 }, defeat: { tilt: 2.5 }, trap: { tilt: 1.15 }, tip: 0.73, trail: [0.38, 0.7], bolt: 0.27 },
     cs: { dkp: { tilt: 0.85, guard: { tilt: 1.28 }, trap: { tilt: 1.45 } }, gtp: { tilt: 0.85, guard: { tilt: 1.08 }, trap: { tilt: 1.3 } } } },
+  // Kristal Gürz (gurz.glb): dikenli küre, mor kristaller; üzerinde mor enerji dolaşır (BOLTS.gurz)
+  gurz: { len: 0.55, grip: 0.27, axis: true, fist: true, hold: { kp: [0.13, 0.2], gt: [0.13, 0.2] }, tilt: 0.5,
+    side: { p: { tilt: 0.6, guard: { tilt: 0.85 } } }, guard: { tilt: 0.08 }, sword: { victory: { tilt: 0.1 }, stunned: { tilt: 2.4 }, defeat: { tilt: 2.5 }, trap: { tilt: 1.15 }, tip: 0.73, trail: [0.38, 0.7], bolt: 0.27 },
+    cs: { dkp: { tilt: 0.85, guard: { tilt: 1.2 }, trap: { tilt: 1.4 } }, gtp: { tilt: 0.8, guard: { tilt: 1.05 }, trap: { tilt: 1.25 } } } },
   migfer: { w: 1.12, top: 0.02, ch: { gt: { dy: 0.03 }, kp: { dy: 0.02 } } },
   zirh: { w: 1.18 }
 };
@@ -1827,9 +1831,11 @@ function swordStep(a, dt) {
     w.updateWorldMatrix(false, false);
   }
 }
-/* ---------- Şimşek Çekici: silahın üzerinde dolaşan canlı şimşekler ---------- */
+/* ---------- Şimşek Çekici ve Kristal Gürz: silahın üzerinde dolaşan canlı ışıklar ---------- */
 // uçlar model ölçüsünde (boy = 1, y alttan); out: gövdeden dışarı kabarma, z2: kameraya bakan yüze geçer
-const BOLTS = [
+// p: yanma olasılığı, slow: yenilenme yavaşlığı, halo/core: renkler
+const BOLTS = {
+  simsek: { p: 0.72, slow: 1, halo: [0.01, 0.2, 1.0], core: [0.12, 0.52, 1.0], list: [
   { a: [0.236, 0.76, 0], b: [0.2, 0.872, -0.07], j: 0.05, out: 0.055 },
   { a: [0.236, 0.75, 0.01], b: [0.205, 0.65, 0.07], j: 0.05, out: 0.05 },
   { a: [0.236, 0.77, 0], b: [0.225, 0.80, 0.1], j: 0.06, out: 0.06 },
@@ -1838,27 +1844,39 @@ const BOLTS = [
   { a: [0.03, 0.875, 0.03], b: [0, 0.965, 0], j: 0.01, out: 0.035, ax: 'y' },
   { a: [0.05, 0.63, 0.02], b: [0.036, 0.47, 0.02], j: 0.012, out: 0.03, ax: 'y' },
   { a: [-0.06, 0.1, 0.03], b: [0.01, 0.03, 0], j: 0.012, out: 0.025, ax: 'y' }
-];
+  ] },
+  gurz: { p: 0.6, slow: 1.5, halo: [0.42, 0.02, 1.0], core: [0.78, 0.3, 1.0], list: [
+  { a: [0.228, 0.76, 0], b: [0.13, 0.865, 0.1], j: 0.025, out: 0.03 },
+  { a: [0.228, 0.755, 0], b: [0.14, 0.65, 0.09], j: 0.025, out: 0.03 },
+  { a: [0.005, 0.975, 0], b: [0.11, 0.885, 0.06], j: 0.02, out: 0.02 },
+  { a: [0.005, 0.975, 0], b: [-0.1, 0.885, -0.05], j: 0.02, out: 0.02 },
+  { a: [-0.08, 0.8, 0.16], b: [0.09, 0.7, 0.16], j: 0.035, out: 0.02, z2: 1 },
+  { a: [-0.215, 0.76, 0], b: [-0.14, 0.87, 0.05], j: 0.02, out: 0.03 },
+  { a: [0.045, 0.53, 0.02], b: [0.03, 0.42, 0.02], j: 0.01, out: 0.025, ax: 'y' },
+  { a: [-0.05, 0.075, 0.02], b: [0.005, 0.015, 0], j: 0.01, out: 0.02, ax: 'y' }
+  ] }
+};
 const BOLT_N = 9, _bt = { c: new THREE.Vector3(), m: new THREE.Matrix4(), t: new THREE.Vector3(), v: new THREE.Vector3(), s: new THREE.Vector3(), p: new THREE.Vector3() };
-function boltMake(w) {
-  const n = BOLTS.length * BOLT_N, g = new THREE.BufferGeometry(), ix = [], side = new Float32Array(n * 2);
+function boltMake(w, id) {
+  const set = BOLTS[id], list = set.list, n = list.length * BOLT_N, g = new THREE.BufferGeometry(), ix = [], side = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) { side[i * 2] = -1; side[i * 2 + 1] = 1; if (i % BOLT_N) { const o = i * 2; ix.push(o - 2, o - 1, o, o - 1, o + 1, o); } }
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3).setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('aI', new THREE.BufferAttribute(new Float32Array(n * 2), 1).setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('aV', new THREE.BufferAttribute(side, 1)); g.setIndex(ix);
   const mat = additive(new THREE.ShaderMaterial({
+    uniforms: { uHalo: { value: new THREE.Vector3(...set.halo) }, uCore: { value: new THREE.Vector3(...set.core) } },
     vertexShader: 'attribute float aV; attribute float aI; varying float vV; varying float vI; void main(){ vV = aV; vI = aI; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying float vV; varying float vI;
+    fragmentShader: `varying float vV; varying float vI; uniform vec3 uHalo; uniform vec3 uCore;
       void main(){
         float c = max(0.0, 1.0 - abs(vV)), core = smoothstep(0.62, 0.86, c), halo = c * c;
-        vec3 col = vec3(0.01, 0.2, 1.0) * halo * 1.2 + vec3(0.12, 0.52, 1.0) * core * 0.9;
+        vec3 col = uHalo * halo * 1.2 + uCore * core * 0.9;
         gl_FragColor = vec4(col, clamp((halo * 0.6 + core) * vI, 0.0, 1.0));
         ${OUT_GLSL}
       }`, side: THREE.DoubleSide }));
   const mesh = new THREE.Mesh(g, mat);
   mesh.frustumCulled = false; mesh.renderOrder = 22; mesh.castShadow = false; mesh.layers.enable(BLOOM_LAYER);
   w.add(mesh);
-  w.userData.boltFx = { mesh, b: BOLTS.map((_, i) => ({ t0: -1e9, ms: 0, k: 0, pts: Array.from({ length: BOLT_N }, () => new THREE.Vector3()), i })) };
+  w.userData.boltFx = { mesh, set, b: list.map((_, i) => ({ t0: -1e9, ms: 0, k: 0, pts: Array.from({ length: BOLT_N }, () => new THREE.Vector3()), i })) };
 }
 function boltStep(a) {
   const w = a.weaponObj, S = swordOf(a), B = w && w.userData.boltFx;
@@ -1868,10 +1886,10 @@ function boltStep(a) {
   _bt.c.copy(W3.camera.position).applyMatrix4(_bt.m.copy(w.matrixWorld).invert()).divideScalar(h); _bt.c.y += S.bolt; // kamera, silah uzayında
   const zs = _bt.c.z < 0 ? -1 : 1;
   for (const b of B.b) {
-    const D = BOLTS[b.i];
+    const D = B.set.list[b.i];
     if (now - b.t0 > b.ms || now < b.t0) { // yeni kırık yol
-      b.t0 = now; b.ms = (REDUCED ? 900 : hot ? 95 : 150) + R() * 120;
-      b.k = W3.quality < 1 && b.i % 2 ? 0 : R() < (hot ? 0.95 : 0.72) ? 0.6 + 0.4 * R() : 0;
+      b.t0 = now; b.ms = ((REDUCED ? 900 : hot ? 95 : 150) + R() * 120) * B.set.slow;
+      b.k = W3.quality < 1 && b.i % 2 ? 0 : R() < (hot ? 0.95 : B.set.p) ? 0.6 + 0.4 * R() : 0;
       const j = () => (R() - 0.5) * 2 * D.j, z = D.z2 ? zs : 1, A = [D.a[0] + j() * 0.6, D.a[1] + j() * 0.6, D.a[2] * z + (D.z2 ? 0 : j() * 0.6)], C = [D.b[0] + j() * 0.5, D.b[1] + j() * 0.5, D.b[2] * z + (D.z2 ? 0 : j())];
       for (let i = 0; i < BOLT_N; i++) {
         const u = i / (BOLT_N - 1), e = Math.sin(Math.PI * u), x = A[0] + (C[0] - A[0]) * u, y = A[1] + (C[1] - A[1]) * u, zz = A[2] + (C[2] - A[2]) * u;
@@ -1902,7 +1920,7 @@ function gearBuild(a, assets) {
   for (const id in assets) {
     const A = assets[id], F = GEAR_FIT[id] || {};
     if (!A) continue;
-    if (id === 'kilic' || id === 'balta' || id === 'cekic' || id === 'mizrak' || id === 'cift' || id === 'asa' || id === 'simsek') {
+    if (id === 'kilic' || id === 'balta' || id === 'cekic' || id === 'mizrak' || id === 'cift' || id === 'asa' || id === 'simsek' || id === 'gurz') {
       if (!st.hand.n || !A.scene) continue;
       const { o, box, size, c } = gearClone(A), s = (F.len * L) / Math.max(1e-6, size.y);
       // tutuş noktası orijine: sapın alt ucundan grip oranı kadar yukarı
@@ -1923,7 +1941,7 @@ function gearBuild(a, assets) {
         w.userData.grip = G; if (tl != null) w.userData.tilt = tl; if (la) w.userData.lat = la; if (Fc.guard || F.guard) w.userData.guardAim = Fc.guard || F.guard;
         if (F.sword) w.userData.sword = { ...F.sword, ...(Fc.trap ? { trap: Fc.trap } : {}), h: F.len * L };
         gripOrient(w, G, 1);
-        if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.armed = id; a.weaponAimAt = (W3.sim || 0) + 1; if (F.sword && F.sword.bolt) boltMake(w); }
+        if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.armed = id; a.weaponAimAt = (W3.sim || 0) + 1; if (F.sword && F.sword.bolt) boltMake(w, id); }
       } else {
         const arm = st.hand.c.clone().sub(bp.R_Forearm || st.chest.c).normalize();
         w.position.copy(st.hand.c).addScaledVector(arm, -0.01 * L);
@@ -3637,7 +3655,7 @@ function preloadAll() {
     const ids = new Set(), rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } };
     const ay = rd('sst-ayar'), eq = (rd('sst-cuzdan').eq || {})[ay.pc || 'kp'] || {};
     if (GEAR_IDS.includes(eq.silah)) ids.add(eq.silah);        // oyuncunun kuşandığı
-    if (ay.diff !== 'kolay') ids.add(ay.diff === 'zor' ? 'cekic' : 'kilic'); // yapay zekanın kuşandığı
+    if (ay.diff !== 'kolay') ids.add(ay.diff === 'zor' ? 'cift' : 'balta'); // yapay zekanın kuşandığı
     ids.forEach(id => loadGearAsset(id));
   }).catch(() => {});
 }
