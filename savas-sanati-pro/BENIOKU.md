@@ -153,3 +153,8 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 - Saldır/Saldır beraberliğinde iki silah da zırha iner, hasar yoktur (kural aynı).
 
 10.9.1: **Ligde hızlı rakip.** Arama en çok 6 sn (bir oyuncuya bağlanılıyorsa 9 sn) sürer, sonra bot rakiple maç başlar. Eşleşme sunucusuna ulaşılamasa da lig oynanır.
+
+10.10: **Bot ligi, kaydet ve devam et, oyun içi ayarlar.**
+- **Lig tablosu:** Online Lig açılınca ilk ekranda görünür. 6 ligin her birinde 9 bot var (`BOT_AD`, kayıt `sst-ligBot`); oyuncu kendi liginde 10. kişidir. Botlar oyuncu maç yaptıkça ve 45 dakikada bir maç yapar, LP'leri liglerinin sınırında kalır. Bot rakip tablodan, oyuncuya yakın sıralardan seçilir ve sonuç ona da işlenir. Tablo yalnızca bu cihazdadır.
+- **Kayıt:** Yapay zeka ve bot lig maçları her tur başında ve tur sonunda kaydedilir (`sst-kayit-ai`, `sst-kayit-lig`), maç bitince silinir. Kayıtlı bot lig maçını bırakıp yeni rakip aramak mağlubiyet sayılır. Gerçek oyuncuyla oynanan maç kaydedilemez.
+- **Oyun içi ayarlar:** Dişli düğmesi ses, müzik, titreşim ile Kaydet, Menüye dön ve Oyundan çık seçeneklerini açar. Tur oynanırken çıkılırsa tur bitince çıkılır. Tarayıcı sekmeyi kapatmaya izin vermezse kapanış ekranı gösterilir.
