@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="10.7 (sallanan zincirli topuz, yeni silah güçleri, online lig)">
+<meta name="oyun-surum" content="10.8 (ateş topuzu, sallanan zincirler, online lig)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1314,7 +1314,7 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#
     <ul>
       <li><b>Online Lig:</b> rastgele bir gerçek oyuncuyla eşleşirsin. Galibiyet <b>+15 coin</b>, beraberlik 0, yenilgi <b>−15 coin</b>. Rütben lig puanıyla (LP) yükselir: Bronz → Gümüş → Altın → Platin → Elmas → Efsane.</li>
       <li><b>Çıkan kaybeder:</b> maçtan çıkan ya da bağlantısı kopup 30 saniye içinde dönmeyen oyuncu mağlup sayılır; kalan oyuncu kazanır.</li>
-      <li><b>Mağaza:</b> dokuz silah var: Balta +2, Mızrak +3, Kılıç +5, Çift Uçlu Mızrak +6, Savaş Çekici +7, Kristal Asa +8, Kristal Gürz +9, Zincirli Topuz +10, Şimşek Çekici +10. Işıklı silahlar sade olanlardan güçlüdür. Kuşandığın silah, kazandığın turda verdiğin hasarı artırır. Her karaktere ayrı silah kuşandırılır ve tüm modlarda geçerlidir; yapay zeka da zorluğa göre silah kuşanır (Normal: Kılıç, Zor: Çekiç).</li>
+      <li><b>Mağaza:</b> on silah var: Balta +2, Mızrak +3, Kılıç +5, Çift Uçlu Mızrak +6, Savaş Çekici +7, Kristal Asa +8, Kristal Gürz +9, Zincirli Topuz +10, Ateş Topuzu +10, Şimşek Çekici +10. Işıklı silahlar sade olanlardan güçlüdür. Kuşandığın silah, kazandığın turda verdiğin hasarı artırır. Her karaktere ayrı silah kuşandırılır ve tüm modlarda geçerlidir; yapay zeka da zorluğa göre silah kuşanır (Normal: Kılıç, Zor: Çekiç).</li>
       <li>Yapay zeka ve arkadaş maçlarında coin kazanılmaz.</li>
     </ul>
     <h4>Arkadaşınla oyna</h4>
@@ -1446,6 +1446,7 @@ const IC={
   simsek:'<path d="M4 20l7-7"/><path d="M9 8l5-5 6 6-5 5z"/><path d="M20 14l-3 3.500h3.500L17.500 21.500"/>',
   gurz:'<circle cx="15.500" cy="8.500" r="3.800"/><path d="M4 20l8.700-8.700"/><path d="M15.500 4.700V2M15.500 15v-2.700M19.300 8.500H22M18.200 5.800l1.900-1.900M18.200 11.200l1.900 1.900M12.800 5.800l-1.900-1.900"/>',
   topuz:'<path d="M3.500 20.500 9 11"/><path d="M9.500 9.500c0-5 8-6 8.500-.5"/><circle cx="17.500" cy="14.500" r="3.200"/><path d="M17.500 20v-2.300M22.500 14.500h-1.800M14.300 14.500h-1.800M21 18l-1.200-1.200M14 18l1.200-1.200"/>',
+  ates:'<path d="M3.500 20.500 9 11"/><path d="M9.500 9.500c0-5 8-6 8.500-.5"/><path d="M17.500 9.500c.5 2 3.500 3.200 3.500 6.200a3.500 3.500 0 0 1-7 0c0-1.600.8-2.400 1.500-3.400.4.900.8 1.200 1.300 1.300.4-1.300.1-2.700.7-4.100z"/>',
   migfer:'<path d="M4 15a8 8 0 0 1 16 0v3H4z"/><path d="M12 7V3"/><path d="M9 15h6v5H9z"/>',
   zirh:'<path d="M7 3 4 6v13l8 2 8-2V6l-3-3-5 2z"/><path d="M12 5v16"/><path d="M8 10h8"/>',
   pelerin:'<path d="M8 3h8l1 4 3 14H4L7 7z"/><path d="M9 3c1 2 5 2 6 0"/>',
@@ -1480,10 +1481,11 @@ const GEAR={
   asa:{ad:'Kristal Asa',slot:'silah',atk:8,fiyat:500,c:'#a58bff',d:'Kristal küreli, altın boynuzlu asa'},
   simsek:{ad:'Şimşek Çekici',slot:'silah',atk:10,fiyat:600,c:'#38b6ff',d:'Üzerinde şimşekler çakan rünlü dev çekiç'},
   gurz:{ad:'Kristal Gürz',slot:'silah',atk:9,fiyat:650,c:'#b14dff',d:'Mor kristallerle parlayan dikenli gürz'},
-  topuz:{ad:'Zincirli Topuz',slot:'silah',atk:10,fiyat:650,c:'#39c6ff',d:'Zinciri sallanan, rünleri parlayan dikenli top'}
+  topuz:{ad:'Zincirli Topuz',slot:'silah',atk:10,fiyat:650,c:'#39c6ff',d:'Zinciri sallanan, rünleri parlayan dikenli top'},
+  ates:{ad:'Ateş Topuzu',slot:'silah',atk:10,fiyat:650,c:'#ff7a2c',d:'Zinciri sallanan, alev alan lav rünlü top'}
 };
-// güç sırası: sade silahlar (balta, mızrak) < ışıklılar (kılıç, çift uçlu, çekiç) < en parlaklar (asa, gürz, topuz, şimşek)
-const GEAR_ORDER=['balta','mizrak','kilic','cift','cekic','asa','gurz','topuz','simsek'];
+// güç sırası: sade silahlar (balta, mızrak) < ışıklılar (kılıç, çift uçlu, çekiç) < en parlaklar (asa, gürz, topuzlar, şimşek)
+const GEAR_ORDER=['balta','mizrak','kilic','cift','cekic','asa','gurz','topuz','ates','simsek'];
 // tüm eşya ve aksesuarlar ücretsiz: mağazada coin harcamadan alınır (bonuslar aynı)
 for(const id in GEAR)GEAR[id].fiyat=0;
 const SLOTS=[['silah','Silah']];
@@ -2896,7 +2898,7 @@ function renderEndBtns(){
 const NET_ID='sst-oda-v1-';
 const NET={};
 let SEL='ai',INVITE=null;
-const NET_V=9; // 10.7: zincirli topuz; farklı eşyalı eski sürümle eşleşme reddedilir (hasarlar iki tarafta aynı kalsın)
+const NET_V=10; // 10.8: ateş topuzu; farklı eşyalı eski sürümle eşleşme reddedilir (hasarlar iki tarafta aynı kalsın)
 function netFresh(){Object.assign(NET,{on:false,started:false,peer:null,conn:null,role:null,code:null,g:0,inbox:{},waiters:{},oppChar:null,oppEq:{},rematch:{me:false,opp:false},joinTimer:null,lt:null,helloT:null,kind:'net',mid:null,hostId:null,slot:0,search:null,onFull:null,rc:null,out:[],lastRx:0})}
 netFresh();
 function peerOpts(){
@@ -3269,7 +3271,7 @@ function buildHelp(){
     ${arrow(240,205,100,205,'bozar · 20',170,232,'#f3b649')}
     ${arrow(72,150,135,52,'yakalar · 25',70,92,'#f3b649')}
     ${node(170,40,'A')}${node(290,190,'D')}${node(50,190,'T')}`;
-  const rows=[['Saldır, Savun\'u kırar','25'],['Savun, Tuzak\'ı bozar','20'],['Tuzak, Saldır\'ı yakalar','25'],['Saldır ile Saldır','0'],['Savun ile Savun','0'],['Tuzak ile Tuzak','0'],['Özel Koz ile kazanılan tur','+15'],['Silah (Balta / Mızrak / Kılıç / Çift Uçlu Mızrak / Çekiç / Asa / Gürz / Zincirli Topuz / Şimşek Çekici)','+2 / +3 / +5 / +6 / +7 / +8 / +9 / +10 / +10']];
+  const rows=[['Saldır, Savun\'u kırar','25'],['Savun, Tuzak\'ı bozar','20'],['Tuzak, Saldır\'ı yakalar','25'],['Saldır ile Saldır','0'],['Savun ile Savun','0'],['Tuzak ile Tuzak','0'],['Özel Koz ile kazanılan tur','+15'],['Silah (Balta / Mızrak / Kılıç / Çift Uçlu Mızrak / Çekiç / Asa / Gürz / Zincirli Topuz, Ateş Topuzu, Şimşek Çekici)','+2 / +3 / +5 / +6 / +7 / +8 / +9 / +10']];
   $('#dt').innerHTML=rows.map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
   $('#hcs').innerHTML=CK.map(k=>`<div class="hc" style="--cc:${CH[k].c}"><img src="${CH[k].img}" alt=""><p style="margin:0"><b>${CH[k].ad}</b> (${CH[k].rol}): ${CH[k].pas}</p></div>`).join('');
 }

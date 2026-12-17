@@ -77,7 +77,7 @@ const ARMED_W = {
   // kılıçla siper (oyuncu): kol öne uzanır, dik bıçak yüzün önünü kapatmaz
   kilic_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, cekic_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 },
   balta_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, mizrak_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, cift_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, asa_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 },
-  simsek_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, gurz_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, topuz_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 } };
+  simsek_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, gurz_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, topuz_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, ates_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 } };
 function armedPose(a, guard) {
   if (!a.armed) return null;
   const st = a.cfg.stance;
@@ -444,7 +444,7 @@ function orbMaterial() {
 /* ============================== GPU partikülleri ============================== */
 // Tüm hareket köşe gölgelendiricisinde analitik hesaplanır; CPU yalnızca doğum anında tek bir yuvaya yazar.
 class GPUParticles {
-  constructor({ max = 256, mode = 'soft', gravity = [0, -6, 0], drag = 1.2, streak = 0, grow = 0, normal = false }) {
+  constructor({ max = 256, mode = 'soft', gravity = [0, -6, 0], drag = 1.2, streak = 0, grow = 0, normal = false, side = THREE.DoubleSide }) { // gölgelendirici kareyi ters çevirir: çift yüz olmazsa hiç görünmez
     this.max = max;
     this.cursor = 0;
     const base = new THREE.PlaneGeometry(1, 1);
@@ -461,6 +461,8 @@ class GPUParticles {
     g.instanceCount = max;
     const shapeGLSL = mode === 'streak'
       ? 'float a = pow(max(0.0, 1.0 - abs(vUv.x - 0.5) * 2.0), 1.4) * smoothstep(0.0, 0.7, vUv.y) * (1.0 - smoothstep(0.85, 1.0, vUv.y)); vec3 col = mix(vCol, vec3(1.0), a * a * 0.7) * 1.8;'
+      : mode === 'flame' // alev dili: altı yuvarlak, yukarı (hareket yönünde) incelir; beyaza kaçmaz
+        ? 'vec2 q = vUv - 0.5; float w = 0.5 * (1.0 - smoothstep(-0.1, 0.5, q.y) * 0.85); float r = length(vec2(q.x / max(w, 0.04), (q.y + 0.08) * 1.9)); float a = pow(max(0.0, 1.0 - r), 1.15); vec3 col = vCol * (0.75 + 0.9 * a);'
       : mode === 'smoke'
         ? 'float r = length(vUv - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - r), 1.6) * 0.55; vec3 col = vCol;'
         : 'float r = length(vUv - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - r), 2.2); vec3 col = mix(vCol, vec3(1.0), a * 0.5) * 1.7;';
@@ -493,7 +495,7 @@ class GPUParticles {
         }`,
       fragmentShader: `varying vec2 vUv; varying vec3 vCol; varying float vA;
         void main(){ ${shapeGLSL} gl_FragColor = vec4(col, clamp(a * vA, 0.0, 1.0)); ${OUT_GLSL} }`,
-      transparent: true, depthWrite: false,
+      side, transparent: true, depthWrite: false,
       blending: normal ? THREE.NormalBlending : THREE.AdditiveBlending
     });
     this.mesh = new THREE.Mesh(g, this.mat);
@@ -701,6 +703,7 @@ class FXSystem {
       if (!alive) { try { e.end && e.end(); } catch (_) {} this.list.splice(i, 1); }
     }
     this.sparks.update(); this.embers.update(); this.smoke.update();
+    if (this.flame) { this.flame.update(); this.flameS.update(); }
     const L = this.lightT;
     if (L.t0 >= 0) {
       const q = (now - L.t0) / L.ms;
@@ -1423,7 +1426,7 @@ function createActor(side, ch, port, gltf) {
    (silah sağ ele, miğfer başa, zırh göğse). Pelerin gerçek kumaş gibi simüle edilir.
    Modeller models/gear/ klasöründeki GLB dosyalarından yüklenir; dosya yoksa o eşya 3B'de gösterilmez.
    Ölçüler bağlama (bind) pozundaki köşe noktalarından ölçülür; üç karakterin farklı gövdesine oturur. */
-const GEAR_IDS = ['kilic', 'balta', 'cekic', 'mizrak', 'cift', 'asa', 'simsek', 'gurz', 'topuz', 'migfer', 'zirh', 'pelerin'];
+const GEAR_IDS = ['kilic', 'balta', 'cekic', 'mizrak', 'cift', 'asa', 'simsek', 'gurz', 'topuz', 'ates', 'migfer', 'zirh', 'pelerin'];
 
 /* ---------- eşya modelleri: models/gear/<id>.glb (yoksa 3B'de takılmaz; 2B rozet ve bonus çalışır) ----------
    Beklenen dışa aktarım: Y yukarı, ön yüz +Z (glTF varsayılanı), merkezde. Silahlar dik: sap aşağıda, uç yukarıda.
@@ -1467,6 +1470,7 @@ const GEAR_FIT = {
   migfer: { w: 1.12, top: 0.02, ch: { gt: { dy: 0.03 }, kp: { dy: 0.02 } } },
   zirh: { w: 1.18 }
 };
+GEAR_FIT.ates = GEAR_FIT.topuz; // Ateş Topuzu (ates.glb): aynı ölçü ve fizik, görünüşü FLAIL_STYLE.ates
 const gearAsset = new Map();
 // models/gear/liste.json: mevcut dosyaların listesi (ör. ["kilic.glb","pelerin.png"]); boş 404 istekleri olmasın diye
 let gearList = null;
@@ -1947,15 +1951,19 @@ function flailLinkGeo() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); g.setIndex(I);
   return g;
 }
-const FLAIL_LIGHT = { halo: [0.0, 0.17, 0.75], core: [0.12, 0.55, 1.0] };
-function flailMake(a, ball) {
-  const grp = new THREE.Group(), bg = new THREE.Group(), n = FL.n;
-  const mat = new THREE.MeshStandardMaterial({ color: 0x4d586a, metalness: 0.62, roughness: 0.5, envMapIntensity: 1.5, emissive: 0x03101e });
+// görünüş: zincir metali, dolaşan ışığın rengi; fire: topun çevresinde alev ve kıvılcım
+const FLAIL_STYLE = {
+  topuz: { color: 0x4d586a, emissive: 0x03101e, light: { halo: [0.0, 0.17, 0.75], core: [0.12, 0.55, 1.0] }, slow: 1, p: 0.68 },
+  ates: { color: 0x6a3a22, emissive: 0x220a02, light: { halo: [0.9, 0.17, 0.0], core: [1.0, 0.5, 0.06] }, slow: 1.6, p: 0.55, fire: true, trail: { a: 0xfff0b4, b: 0xff4408 } }
+};
+function flailMake(a, ball, id) {
+  const st = FLAIL_STYLE[id] || FLAIL_STYLE.topuz, grp = new THREE.Group(), bg = new THREE.Group(), n = FL.n;
+  const mat = new THREE.MeshStandardMaterial({ color: st.color, metalness: 0.62, roughness: 0.5, envMapIntensity: 1.5, emissive: st.emissive });
   const links = new THREE.InstancedMesh(flailLinkGeo(), mat, n + 2);
   links.frustumCulled = false; links.castShadow = true; bg.add(ball);
-  const mesh = boltMesh(FLAIL_LIGHT, 5); grp.add(bg, links, mesh); W3.scene.add(grp);
+  const mesh = boltMesh(st.light, 5); grp.add(bg, links, mesh); W3.scene.add(grp);
   const V = () => Array.from({ length: n + 2 }, () => new THREE.Vector3());
-  a.flail = { grp, bg, links, n, x: V(), o: V(), eye: new THREE.Vector3(), u: 0, ready: false, spin: 0, th: 0, fx: { mesh }, b: [0, 1, 2, 3, 4].map(i => ({ i, t0: -1e9, ms: 0, k: 0, j: [], A: new THREE.Vector3(), C: new THREE.Vector3(), pts: Array.from({ length: BOLT_N }, () => new THREE.Vector3()) })) };
+  a.flail = { st, grp, bg, links, n, em: 0, eo: new THREE.Vector3(), x: V(), o: V(), eye: new THREE.Vector3(), u: 0, ready: false, spin: 0, th: 0, fx: { mesh }, b: [0, 1, 2, 3, 4].map(i => ({ i, t0: -1e9, ms: 0, k: 0, j: [], A: new THREE.Vector3(), C: new THREE.Vector3(), pts: Array.from({ length: BOLT_N }, () => new THREE.Vector3()) })) };
 }
 function flailDrop(a) {
   const f = a.flail; if (!f) return;
@@ -2040,13 +2048,38 @@ function flailStep(a, dt, tSec) {
   }
   f.links.instanceMatrix.needsUpdate = true;
   flailLight(a, f, u, win || wind || tw || a.oneShot);
+  if (f.st.fire && dt > 0) flailFire(a, f, u, dt, win || wind || tw || a.oneShot);
 }
-// zincir boyunca ve topun üstünde dolaşan mavi ışık
+// alev: topun üstünden yükselen sıcak parçacıklar, hızlanınca arkada kıvılcım izi
+const _ff = { p: new THREE.Vector3(), v: new THREE.Vector3(), d: new THREE.Vector3(), c: new THREE.Color() };
+function flailFire(a, f, u, dt, hot) {
+  const fx = W3.fx; if (!fx) return;
+  if (!fx.flame) { // gölgelendirici kareyi ters çevirdiği için çift yüz şart, yoksa hiç görünmez
+    fx.flame = new GPUParticles({ max: 420, mode: 'flame', gravity: [0, 2.2, 0], drag: 1.4, streak: 0.085, grow: -0.6, side: THREE.DoubleSide });
+    fx.flameS = new GPUParticles({ max: 160, mode: 'streak', gravity: [0, -5, 0], drag: 2, streak: 0.04, side: THREE.DoubleSide });
+    W3.scene.add(fx.flame.mesh, fx.flameS.mesh);
+  }
+  const X = f.x[f.n + 1], R = Math.random, sp = _ff.d.subVectors(X, f.eo).length() / dt; if (sp > 60 * u) { f.eo.copy(X); return; }
+  const rate = (REDUCED ? 20 : W3.quality < 1 ? 40 : 84) + (hot ? 130 : 0) * Math.min(1, sp / (9 * u)), dim = a.pose.defeat.w > 0.3 ? 0.4 : 1;
+  f.em = Math.min(10, f.em + rate * dim * dt);
+  while (f.em >= 1) {
+    f.em--; const t = R(), th = R() * 6.283, y = R() * 1.55 - 0.55, r = Math.sqrt(Math.max(0, 1 - y * y));
+    _ff.p.copy(f.eo).addScaledVector(_ff.d, t); // iki kare arasında eşit dağılsın
+    _ff.p.x += Math.cos(th) * r * FL.R * u * 0.95; _ff.p.y += y * FL.R * u * 0.9; _ff.p.z += Math.sin(th) * r * FL.R * u * 0.95;
+    _ff.v.copy(_ff.d).multiplyScalar(0.12 / dt); _ff.v.x += (R() - 0.5) * 0.5 * u; _ff.v.z += (R() - 0.5) * 0.4 * u; _ff.v.y += (1.0 + R() * 1.1) * u;
+    const k = R(); if (k < 0.28) _ff.c.setRGB(1, 0.5, 0.07); else if (k < 0.72) _ff.c.setRGB(1, 0.22, 0.015); else _ff.c.setRGB(0.75, 0.06, 0.004);
+    fx.flame.emit(_ff.p, _ff.v, 0.24 + R() * 0.28, (0.1 + R() * 0.1) * u, _ff.c, 0.56);
+    if (hot && R() < 0.16) { _ff.v.x += (R() - 0.5) * 3 * u; _ff.v.y += R() * 1.5 * u; _ff.v.z += (R() - 0.5) * 2 * u; fx.flameS.emit(_ff.p, _ff.v, 0.3 + R() * 0.3, 0.03 * u, _ff.c); }
+    if (R() < 0.09) { const i = 1 + Math.floor(R() * f.n); _ff.p.copy(f.x[i]); _ff.v.set((R() - 0.5) * 0.4 * u, (0.6 + R() * 0.6) * u, (R() - 0.5) * 0.3 * u); fx.flame.emit(_ff.p, _ff.v, 0.35 + R() * 0.3, 0.05 * u, _ff.c.setRGB(1, 0.4, 0.04), 0.8); }
+  }
+  f.eo.copy(X);
+}
+// zincir boyunca ve topun üstünde dolaşan ışık
 function flailLight(a, f, u, hot) {
   const now = W3.sim || 0, R = Math.random, cam = W3.camera.position, dim = a.pose.defeat.w > 0.3 ? 0.45 : 1, X = f.x[f.n + 1];
   for (const b of f.b) {
     if (now - b.t0 > b.ms || now < b.t0) {
-      b.t0 = now; b.ms = (REDUCED ? 900 : hot ? 100 : 170) + R() * 130; b.k = W3.quality < 1 && b.i % 2 ? 0 : R() < (hot ? 0.95 : 0.68) ? 0.6 + 0.4 * R() : 0;
+      b.t0 = now; b.ms = ((REDUCED ? 900 : hot ? 100 : 170) + R() * 130) * f.st.slow; b.k = W3.quality < 1 && b.i % 2 ? 0 : R() < (hot ? 0.95 : f.st.p) ? 0.6 + 0.4 * R() : 0;
       b.j = Array.from({ length: BOLT_N }, () => [(R() - 0.5) * 2, (R() - 0.5) * 2, (R() - 0.5) * 2]);
       b.A.set(R() - 0.5, R() - 0.5, R() - 0.5).normalize(); b.C.set(R() - 0.5, R() - 0.5, R() - 0.5).normalize().lerp(b.A, 0.35).normalize(); b.lo = R() * 0.35;
     }
@@ -2069,7 +2102,7 @@ function gearBuild(a, assets) {
   for (const id in assets) {
     const A = assets[id], F = GEAR_FIT[id] || {};
     if (!A) continue;
-    if (id === 'kilic' || id === 'balta' || id === 'cekic' || id === 'mizrak' || id === 'cift' || id === 'asa' || id === 'simsek' || id === 'gurz' || id === 'topuz') {
+    if (id === 'kilic' || id === 'balta' || id === 'cekic' || id === 'mizrak' || id === 'cift' || id === 'asa' || id === 'simsek' || id === 'gurz' || id === 'topuz' || id === 'ates') {
       if (!st.hand.n || !A.scene) continue;
       const { o, box, size, c } = gearClone(A), ball = F.flail ? o.getObjectByName('top') : null, s = (F.len * L) / (F.flail ? 1 : Math.max(1e-6, size.y));
       if (ball) ball.parent.remove(ball);
@@ -2091,7 +2124,7 @@ function gearBuild(a, assets) {
         w.userData.grip = G; if (tl != null) w.userData.tilt = tl; if (la) w.userData.lat = la; if (Fc.guard || F.guard) w.userData.guardAim = Fc.guard || F.guard;
         if (F.sword) w.userData.sword = { ...F.sword, ...(Fc.trap ? { trap: Fc.trap } : {}), h: F.len * L };
         gripOrient(w, G, 1);
-        if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.armed = id; a.weaponAimAt = (W3.sim || 0) + 1; if (F.sword && F.sword.bolt) boltMake(w, id); if (ball) flailMake(a, ball); }
+        if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.armed = id; a.weaponAimAt = (W3.sim || 0) + 1; if (F.sword && F.sword.bolt) boltMake(w, id); if (ball) flailMake(a, ball, id); }
       } else {
         const arm = st.hand.c.clone().sub(bp.R_Forearm || st.chest.c).normalize();
         w.position.copy(st.hand.c).addScaledVector(arm, -0.01 * L);
@@ -2727,7 +2760,7 @@ function spawnHandTrail(a, ms = 360, key = 'trail') {
   const fx = W3.fx;
   if (!fx || !a.bones) return;
   if (key === 'trail' && swordOf(a) && swordOf(a).trail2) spawnHandTrail(a, ms, 'trail2'); // çift uçlu silah: iki iz
-  const tc = a.cfg.trail;
+  const tc = (a.flail && a.flail.st.trail) ? { ...a.cfg.trail, ...a.flail.st.trail } : a.cfg.trail;
   const { lead, rear } = limbs(a);
   const bone = (tc.hand === 'rear' ? rear.ha : lead.ha) || (tc.hand === 'rear' ? rear.fo : lead.fo);
   if (!bone) return;
