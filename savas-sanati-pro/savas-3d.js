@@ -77,7 +77,7 @@ const ARMED_W = {
   // kılıçla siper (oyuncu): kol öne uzanır, dik bıçak yüzün önünü kapatmaz
   kilic_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, cekic_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 },
   balta_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, mizrak_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, cift_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, asa_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 },
-  simsek_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, gurz_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 } };
+  simsek_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, gurz_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, topuz_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 } };
 function armedPose(a, guard) {
   if (!a.armed) return null;
   const st = a.cfg.stance;
@@ -1423,7 +1423,7 @@ function createActor(side, ch, port, gltf) {
    (silah sağ ele, miğfer başa, zırh göğse). Pelerin gerçek kumaş gibi simüle edilir.
    Modeller models/gear/ klasöründeki GLB dosyalarından yüklenir; dosya yoksa o eşya 3B'de gösterilmez.
    Ölçüler bağlama (bind) pozundaki köşe noktalarından ölçülür; üç karakterin farklı gövdesine oturur. */
-const GEAR_IDS = ['kilic', 'balta', 'cekic', 'mizrak', 'cift', 'asa', 'simsek', 'gurz', 'migfer', 'zirh', 'pelerin'];
+const GEAR_IDS = ['kilic', 'balta', 'cekic', 'mizrak', 'cift', 'asa', 'simsek', 'gurz', 'topuz', 'migfer', 'zirh', 'pelerin'];
 
 /* ---------- eşya modelleri: models/gear/<id>.glb (yoksa 3B'de takılmaz; 2B rozet ve bonus çalışır) ----------
    Beklenen dışa aktarım: Y yukarı, ön yüz +Z (glTF varsayılanı), merkezde. Silahlar dik: sap aşağıda, uç yukarıda.
@@ -1461,6 +1461,9 @@ const GEAR_FIT = {
   gurz: { len: 0.55, grip: 0.27, axis: true, fist: true, hold: { kp: [0.13, 0.2], gt: [0.13, 0.2] }, tilt: 0.5,
     side: { p: { tilt: 0.6, guard: { tilt: 0.85 } } }, guard: { tilt: 0.08 }, sword: { victory: { tilt: 0.1 }, stunned: { tilt: 2.4 }, defeat: { tilt: 2.5 }, trap: { tilt: 1.15 }, tip: 0.73, trail: [0.38, 0.7], bolt: 0.27 },
     cs: { dkp: { tilt: 0.85, guard: { tilt: 1.2 }, trap: { tilt: 1.4 } }, gtp: { tilt: 0.8, guard: { tilt: 1.05 }, trap: { tilt: 1.25 } } } },
+  // Zincirli Topuz (topuz.glb: 'sap' + 'top' iki ayrı parça): zincir ve top fizikle sallanır (flailStep)
+  topuz: { len: 0.4, grip: 0.32, axis: true, flail: true, fist: true, hold: { kp: [0.13, 0.2], gt: [0.13, 0.2] }, tilt: 0.8,
+    side: { p: { tilt: 0.8, guard: { tilt: 1.0 } } }, guard: { tilt: 0.7 }, sword: { victory: { tilt: 0.05 }, stunned: { tilt: 2.2 }, defeat: { tilt: 2.3 }, trap: { tilt: 1.2 }, tip: 0.72, trail: [0, 1] } },
   migfer: { w: 1.12, top: 0.02, ch: { gt: { dy: 0.03 }, kp: { dy: 0.02 } } },
   zirh: { w: 1.18 }
 };
@@ -1805,7 +1808,8 @@ const _sw = { g: new THREE.Vector3(), s: new THREE.Vector3(), d: new THREE.Vecto
 const swordOf = a => (a.weaponObj && a.weaponObj.userData.sword) || null;
 // kılıcın kabzadan uca doğru `at` uzaklığındaki noktası (dünya uzayı; at: kılıç boyunun oranı)
 function bladePoint(a, at, out) {
-  const w = a.weaponObj, S = w.userData.sword;
+  const w = a.weaponObj, S = w.userData.sword, f = a.flail;
+  if (f && f.ready) { const b = f.x[f.n + 1], e = f.x[f.n]; return out.copy(b).sub(e).normalize().multiplyScalar((at * 1.9 - 0.75) * FL.R * f.u).add(b); } // topuzda iz topu izler
   return out.set(0, at * S.h, 0).applyMatrix4(w.matrixWorld);
 }
 // her karede: elle dönen asıl açı (q0) saklanır; uç zeminin altına inerse bıçak zemine yaslanır
@@ -1857,8 +1861,8 @@ const BOLTS = {
   ] }
 };
 const BOLT_N = 9, _bt = { c: new THREE.Vector3(), m: new THREE.Matrix4(), t: new THREE.Vector3(), v: new THREE.Vector3(), s: new THREE.Vector3(), p: new THREE.Vector3() };
-function boltMake(w, id) {
-  const set = BOLTS[id], list = set.list, n = list.length * BOLT_N, g = new THREE.BufferGeometry(), ix = [], side = new Float32Array(n * 2);
+function boltMesh(set, count) {
+  const list = { length: count }, n = list.length * BOLT_N, g = new THREE.BufferGeometry(), ix = [], side = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) { side[i * 2] = -1; side[i * 2 + 1] = 1; if (i % BOLT_N) { const o = i * 2; ix.push(o - 2, o - 1, o, o - 1, o + 1, o); } }
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3).setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('aI', new THREE.BufferAttribute(new Float32Array(n * 2), 1).setUsage(THREE.DynamicDrawUsage));
@@ -1875,8 +1879,24 @@ function boltMake(w, id) {
       }`, side: THREE.DoubleSide }));
   const mesh = new THREE.Mesh(g, mat);
   mesh.frustumCulled = false; mesh.renderOrder = 22; mesh.castShadow = false; mesh.layers.enable(BLOOM_LAYER);
+  return mesh;
+}
+function boltMake(w, id) {
+  const set = BOLTS[id], list = set.list, mesh = boltMesh(set, list.length);
   w.add(mesh);
   w.userData.boltFx = { mesh, set, b: list.map((_, i) => ({ t0: -1e9, ms: 0, k: 0, pts: Array.from({ length: BOLT_N }, () => new THREE.Vector3()), i })) };
+}
+// kırık yolu kameraya dönük ince şerit olarak yazar (h: ölçek, yo: y kayması)
+function boltRibbon(B, k, pts, cam, wd, I, h = 1, yo = 0) {
+  const pos = B.mesh.geometry.attributes.position, aI = B.mesh.geometry.attributes.aI;
+  for (let i = 0; i < BOLT_N; i++) {
+    const P = pts[i], o = (k * BOLT_N + i) * 2;
+    _bt.t.copy(pts[Math.min(BOLT_N - 1, i + 1)]).sub(pts[Math.max(0, i - 1)]);
+    _bt.s.crossVectors(_bt.t, _bt.p.copy(cam).sub(P)).normalize().multiplyScalar(wd * (1 - 0.55 * Math.abs(i / (BOLT_N - 1) * 2 - 1)));
+    const y = P.y - yo;
+    pos.setXYZ(o, (P.x - _bt.s.x) * h, (y - _bt.s.y) * h, (P.z - _bt.s.z) * h); pos.setXYZ(o + 1, (P.x + _bt.s.x) * h, (y + _bt.s.y) * h, (P.z + _bt.s.z) * h);
+    aI.setX(o, I); aI.setX(o + 1, I);
+  }
 }
 function boltStep(a) {
   const w = a.weaponObj, S = swordOf(a), B = w && w.userData.boltFx;
@@ -1900,16 +1920,145 @@ function boltStep(a) {
       }
     }
     const q = clamp((now - b.t0) / b.ms, 0, 1), I = b.k * dim * (hot ? 1.25 : 0.9) * (REDUCED ? Math.sin(Math.PI * q) : 1 - 0.75 * q * q), wd = (hot ? 0.026 : 0.02) * (1 - 0.35 * q);
-    for (let i = 0; i < BOLT_N; i++) {
-      const P = b.pts[i], o = (b.i * BOLT_N + i) * 2;
-      _bt.t.copy(b.pts[Math.min(BOLT_N - 1, i + 1)]).sub(b.pts[Math.max(0, i - 1)]);
-      _bt.s.crossVectors(_bt.t, _bt.p.copy(_bt.c).sub(P)).normalize().multiplyScalar(wd * (1 - 0.55 * Math.abs(i / (BOLT_N - 1) * 2 - 1)));
-      const y = P.y - S.bolt;
-      pos.setXYZ(o, (P.x - _bt.s.x) * h, (y - _bt.s.y) * h, (P.z - _bt.s.z) * h); pos.setXYZ(o + 1, (P.x + _bt.s.x) * h, (y + _bt.s.y) * h, (P.z + _bt.s.z) * h);
-      aI.setX(o, I); aI.setX(o + 1, I);
-    }
+    boltRibbon(B, b.i, b.pts, _bt.c, wd, I, h, S.bolt);
   }
   pos.needsUpdate = true; aI.needsUpdate = true;
+}
+/* ---------- Zincirli Topuz: halka halka zincir ve ağır top (verlet, dünya uzayında) ---------- */
+// ölçüler sap boyuna göre (sap = 1). p: halka aralığı, r: tel kalınlığı, w: halka yarı eni, eye: sap ucundaki göz, be: top merkezi → göz
+const FL = { n: 6, p: 0.094, r: 0.0145, w: 0.036, eye: 0.048, be: 0.279, R: 0.2, Rs: 0.285 };
+const FL_BODY = { kp: 0.15, gt: 0.13, dk: 0.25 };
+const _fl = { e: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), d: new THREE.Vector3(), n: new THREE.Vector3(), b: new THREE.Vector3(), m: new THREE.Matrix4(), c: new THREE.Vector3(), t: new THREE.Vector3(), k: new THREE.Vector3(), ax: new THREE.Vector3(), g: new THREE.Vector3() };
+function flailLinkGeo() {
+  const { p, r, w } = FL, h = p / 2 + r - w, per = 4 * h + 2 * Math.PI * w, arc = Math.PI * w;
+  class Link extends THREE.Curve { // uzun kenarları düz, uçları yarım daire
+    getPoint(t, out = new THREE.Vector3()) {
+      let d = t * per;
+      if (d < 2 * h) return out.set(w, -h + d, 0); d -= 2 * h;
+      if (d < arc) return out.set(w * Math.cos(d / w), h + w * Math.sin(d / w), 0); d -= arc;
+      if (d < 2 * h) return out.set(-w, h - d, 0); d -= 2 * h;
+      return out.set(-w * Math.cos(d / w), -h - w * Math.sin(d / w), 0);
+    }
+  }
+  const parts = [new THREE.TubeGeometry(new Link(), 30, r, 7, true)];
+  for (const x of [w, -w]) { const b = new THREE.TorusGeometry(r * 1.05, r * 0.3, 4, 9); b.rotateX(Math.PI / 2); b.translate(x, 0, 0); parts.push(b); } // orta bilezik
+  const P = [], N = [], I = []; let o = 0;
+  for (const g of parts) { P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for (const i of g.index.array) I.push(i + o); o += g.attributes.position.count; g.dispose(); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); g.setIndex(I);
+  return g;
+}
+const FLAIL_LIGHT = { halo: [0.0, 0.17, 0.75], core: [0.12, 0.55, 1.0] };
+function flailMake(a, ball) {
+  const grp = new THREE.Group(), bg = new THREE.Group(), n = FL.n;
+  const mat = new THREE.MeshStandardMaterial({ color: 0x4d586a, metalness: 0.62, roughness: 0.5, envMapIntensity: 1.5, emissive: 0x03101e });
+  const links = new THREE.InstancedMesh(flailLinkGeo(), mat, n + 2);
+  links.frustumCulled = false; links.castShadow = true; bg.add(ball);
+  const mesh = boltMesh(FLAIL_LIGHT, 5); grp.add(bg, links, mesh); W3.scene.add(grp);
+  const V = () => Array.from({ length: n + 2 }, () => new THREE.Vector3());
+  a.flail = { grp, bg, links, n, x: V(), o: V(), eye: new THREE.Vector3(), u: 0, ready: false, spin: 0, th: 0, fx: { mesh }, b: [0, 1, 2, 3, 4].map(i => ({ i, t0: -1e9, ms: 0, k: 0, j: [], A: new THREE.Vector3(), C: new THREE.Vector3(), pts: Array.from({ length: BOLT_N }, () => new THREE.Vector3()) })) };
+}
+function flailDrop(a) {
+  const f = a.flail; if (!f) return;
+  W3.scene?.remove(f.grp); f.links.geometry.dispose(); f.links.material.dispose(); f.links.dispose(); f.fx.mesh.geometry.dispose(); f.fx.mesh.material.dispose(); a.flail = null;
+}
+// gövdeden (dikey silindir) dışarı it; ball: sekme payı
+function flailPush(x, o, act, rad, bounce) {
+  const H = act.worldH, c = act.anchor.position; const yf = (x.y - c.y) / H; if (yf > 1.06) return false;
+  const R = (FL_BODY[act.ch] || 0.15) * H * (yf > 0.8 ? 0.8 : 1) + rad * (yf > 0.94 ? Math.max(0, (1.06 - yf) / 0.12) : 1), dx = x.x - c.x, dz = x.z - c.z, d = Math.hypot(dx, dz); if (d >= R) return false;
+  const nx = d > 1e-5 ? dx / d : act.dir, nz = d > 1e-5 ? dz / d : 0, vn = (x.x - o.x) * nx + (x.z - o.z) * nz;
+  x.x = c.x + nx * R; x.z = c.z + nz * R; // normal hız sıfırlanır, payı kadar geri seker
+  const v2 = (x.x - o.x) * nx + (x.z - o.z) * nz, want = vn < 0 ? -bounce * vn : vn; o.x += nx * (v2 - want); o.z += nz * (v2 - want);
+  return true;
+}
+function flailStep(a, dt, tSec) {
+  const f = a.flail, w = a.weaponObj, S = swordOf(a); if (!w || !w.parent || !S) return;
+  f.grp.visible = W3.shown !== false && a.anchor.visible !== false;
+  const x = f.x, o = f.o, n = f.n, B = n + 1, H = a.worldH, E = _fl.e;
+  w.updateWorldMatrix(true, false); w.matrixWorld.decompose(_fl.t, _fl.q, _fl.s);
+  const u = S.h * _fl.s.x, seg = FL.p * u, arm = FL.be * u, full = seg * n + arm, rest = i => (i === n ? arm : seg);
+  E.set(0, (1 + FL.eye - GEAR_FIT.topuz.grip) * S.h, 0).applyMatrix4(w.matrixWorld);
+  const opp = W3.actors[a.side === 'p' ? 'e' : 'p'], R = FL.R * u, Rs = FL.Rs * u, floor = Rs * 0.82;
+  if (!f.ready || Math.abs(u - f.u) > 0.2 * u || f.eye.distanceTo(E) > full * 1.3) { // ilk kurulum ya da ışınlanma: zincir dümdüz sarkar
+    for (let i = 0; i <= B; i++) { x[i].set(E.x + a.dir * 0.02 * H * i / B, E.y - (i === B ? full : seg * i), E.z); if (x[i].y < floor) { x[i].x += a.dir * (floor - x[i].y) * 0.8; x[i].y = floor; } o[i].copy(x[i]); }
+    f.eye.copy(E); f.ready = true;
+  }
+  f.u = u;
+  const P = a.pose, win = P.victory.w > 0.35 ? 1 : 0, wind = !win && P.windup.w > 0.25 ? 1 : 0, now = W3.sim || 0;
+  // beklerken gösteri: birkaç saniyede bir topu önünde iki tur çevirir
+  const calm = !REDUCED && a.state === 'idle' && !a.oneShot && !win && !wind && P.guard.w < 0.2 && P.trapReady.w < 0.2 && P.stunned.w < 0.2 && P.defeat.w < 0.2 && P.hit.w < 0.1;
+  if (!calm || !f.nx || now < f.nx - 9000) f.nx = now + 1500 + Math.random() * 2200;
+  const tw = calm && now > f.nx ? 1 : 0; if (tw && now > f.nx + 1500) f.nx = now + 2600 + Math.random() * 2600;
+  f.spin = damp(f.spin, win || wind || tw, win ? 2.2 : tw ? 5 : wind ? 9 : 4, dt || 1 / 600);
+  if (dt > 0) {
+    const N = Math.min(20, Math.max(1, Math.ceil(dt * 480))), h = dt / N, g = -8.2 * H * h * h, kb = Math.exp(-(a.oneShot || win || wind || tw ? 0.6 : 1.25) * h), kl = Math.exp(-3 * h), vmax = (a.oneShot || win || wind || tw ? 16 : 3.1) * H * h; // saldırı dışında top savrulup dolanmaz, çabuk durulur
+    for (let k = 1; k <= N; k++) {
+      _fl.g.lerpVectors(f.eye, E, k / N);
+      if (calm && !tw) { const w0 = 4.6 * (tSec + (k / N - 1) * dt) + (a.phase || 0); x[B].x += Math.sin(w0) * 1.5 * H * h * h; x[B].z += Math.cos(w0 * 0.93) * 1.15 * H * h * h; } // beklerken hafif salınım
+      for (let i = 1; i <= B; i++) {
+        const X = x[i], O = o[i], d = i === B ? kb : kl; _fl.d.subVectors(X, O).multiplyScalar(d); { const L = _fl.d.length(); if (L > vmax) _fl.d.multiplyScalar(vmax / L); } O.copy(X); X.add(_fl.d); X.y += g;
+      }
+      if (f.spin > 0.02 && (win || wind || tw)) { // savurma: top hedef çember üzerinde hızlanır (zaferde baş üstünde yatay, kurulurken yanda dikey)
+        f.th += h * (win ? 9.5 : tw ? 9 : 15); const c = Math.cos(f.th), q = Math.sin(f.th), r = full * 0.93;
+        if (win) _fl.c.set(c * r, full * 0.1, q * r * 0.8); else if (tw) _fl.c.set(a.dir * c * r * 0.28, q * r * 0.92, c * r * 0.95); else _fl.c.set(-a.dir * c * r * 0.75, q * r * 0.75, 0.2 * full);
+        _fl.c.add(_fl.g); x[B].addScaledVector(_fl.c.sub(x[B]), f.spin * (win ? 70 : 110) * h * h * 8);
+      } else f.th = win ? f.th : tw ? f.th : -1.4; // dönüş alttan başlar
+      x[0].copy(_fl.g); o[0].copy(_fl.g);
+      for (let it = 0; it < 7; it++) {
+        for (let i = 0; i < B; i++) {
+          const A = x[i], C = x[i + 1], l = rest(i), d = _fl.d.subVectors(C, A), m = d.length() || 1e-6, wa = i === 0 ? 0 : 1, wb = i + 1 === B ? 0.07 : 1, e = (m - l) / m / (wa + wb);
+          A.addScaledVector(d, e * wa); C.addScaledVector(d, -e * wb);
+        }
+      }
+      { const d = _fl.d.subVectors(x[B], x[0]), m = d.length(); if (m > full) x[B].addScaledVector(d, (full - m) / m); }
+      // zemin, gövdeler, sap ve rakibin topu
+      const X = x[B], O = o[B];
+      if (X.y < floor) { X.y = floor; O.y = X.y + (O.y - X.y) * 0.25; O.x += (X.x - O.x) * Math.min(1, 7 * h); O.z += (X.z - O.z) * Math.min(1, 7 * h); }
+      for (let i = 1; i < B; i++) if (x[i].y < FL.r * u * 1.6) x[i].y = FL.r * u * 1.6;
+      if (!win) {
+        flailPush(X, O, a, R * 0.95, 0);
+        if (opp && opp.anchor && opp.worldH) flailPush(X, O, opp, a.oneShot ? R * 0.2 : R * 0.9, 0.3);
+        _fl.ax.set(0, 1, 0).applyQuaternion(_fl.q); _fl.k.subVectors(X, _fl.t); const t = clamp(_fl.k.dot(_fl.ax), -0.3 * u, 0.66 * u); _fl.k.addScaledVector(_fl.ax, -t); const m = _fl.k.length(), min = R * 1.18;
+        if (m < min) X.addScaledVector(_fl.k, (min - m) / (m || 1e-6));
+      }
+      const F = opp && opp.flail; if (F && F.ready) { const Y = F.x[F.n + 1], d = _fl.d.subVectors(X, Y), m = d.length(), min = R + FL.R * F.u; if (m < min && m > 1e-6) { X.addScaledVector(d, (min - m) / m * 0.5); Y.addScaledVector(d, -(min - m) / m * 0.5); } }
+    }
+    f.eye.copy(E);
+  } else { _fl.d.subVectors(E, f.eye); if (_fl.d.lengthSq() > 0) { for (let i = 0; i <= B; i++) { x[i].add(_fl.d); o[i].add(_fl.d); } f.eye.copy(E); } }
+  // halkalar: her biri öncekine 90° dönük
+  const nrm = _fl.n.set(1, 0, 0).applyQuaternion(_fl.q), Yh = _fl.ax.set(0, 1, 0).applyQuaternion(_fl.q), put = (k, c, y, nx) => {
+    _fl.b.crossVectors(nx, y); _fl.m.makeBasis(nx, y, _fl.b).scale(_fl.s.set(u, u, u)).setPosition(c); f.links.setMatrixAt(k, _fl.m);
+  };
+  put(0, _fl.c.copy(E).addScaledVector(Yh, -seg / 2), Yh, nrm);
+  for (let i = 0; i <= n; i++) {
+    const d = _fl.d.subVectors(x[i + 1], x[i]).normalize(); nrm.addScaledVector(d, -nrm.dot(d)); if (nrm.lengthSq() < 1e-6) nrm.set(d.y, -d.x, 0.01); nrm.normalize();
+    const nx = i % 2 ? _fl.k.copy(nrm) : _fl.k.crossVectors(d, nrm);
+    if (i < n) put(i + 1, _fl.c.addVectors(x[i], x[i + 1]).multiplyScalar(0.5), d, nx);
+    else { // topun gözü ve top
+      d.negate(); _fl.c.copy(x[n]).addScaledVector(d, -seg / 2); _fl.b.crossVectors(nx, d); put(n + 1, _fl.c, d, nx);
+      _fl.m.makeBasis(nx, d, _fl.b); f.bg.quaternion.setFromRotationMatrix(_fl.m); f.bg.position.copy(x[B]); f.bg.scale.setScalar(u);
+    }
+  }
+  f.links.instanceMatrix.needsUpdate = true;
+  flailLight(a, f, u, win || wind || tw || a.oneShot);
+}
+// zincir boyunca ve topun üstünde dolaşan mavi ışık
+function flailLight(a, f, u, hot) {
+  const now = W3.sim || 0, R = Math.random, cam = W3.camera.position, dim = a.pose.defeat.w > 0.3 ? 0.45 : 1, X = f.x[f.n + 1];
+  for (const b of f.b) {
+    if (now - b.t0 > b.ms || now < b.t0) {
+      b.t0 = now; b.ms = (REDUCED ? 900 : hot ? 100 : 170) + R() * 130; b.k = W3.quality < 1 && b.i % 2 ? 0 : R() < (hot ? 0.95 : 0.68) ? 0.6 + 0.4 * R() : 0;
+      b.j = Array.from({ length: BOLT_N }, () => [(R() - 0.5) * 2, (R() - 0.5) * 2, (R() - 0.5) * 2]);
+      b.A.set(R() - 0.5, R() - 0.5, R() - 0.5).normalize(); b.C.set(R() - 0.5, R() - 0.5, R() - 0.5).normalize().lerp(b.A, 0.35).normalize(); b.lo = R() * 0.35;
+    }
+    for (let i = 0; i < BOLT_N; i++) {
+      const t = i / (BOLT_N - 1), p = b.pts[i], j = b.j[i], e = Math.sin(Math.PI * t);
+      if (b.i < 2) { const q = (b.lo + t * 0.65) * f.n, k = Math.min(f.n - 1, Math.floor(q)); p.lerpVectors(f.x[k], f.x[k + 1], q - k); const z = u * (0.022 + 0.034 * e); p.x += j[0] * z; p.y += j[1] * z; p.z += j[2] * z; }
+      else { p.lerpVectors(b.A, b.C, t).normalize().multiplyScalar(u * FL.R * (1.06 + 0.22 * e + 0.1 * j[0])); p.x += j[1] * 0.02 * u; p.y += j[2] * 0.02 * u; p.add(X); }
+    }
+    const q = clamp((now - b.t0) / b.ms, 0, 1), I = b.k * dim * (hot ? 1.25 : 0.9) * (REDUCED ? Math.sin(Math.PI * q) : 1 - 0.75 * q * q);
+    boltRibbon(f.fx, b.i, b.pts, cam, u * (hot ? 0.03 : 0.023) * (1 - 0.35 * q), I);
+  }
+  f.fx.mesh.geometry.attributes.position.needsUpdate = true; f.fx.mesh.geometry.attributes.aI.needsUpdate = true;
 }
 /* ---------- eşyaları karaktere tak ---------- */
 function gearBuild(a, assets) {
@@ -1920,11 +2069,12 @@ function gearBuild(a, assets) {
   for (const id in assets) {
     const A = assets[id], F = GEAR_FIT[id] || {};
     if (!A) continue;
-    if (id === 'kilic' || id === 'balta' || id === 'cekic' || id === 'mizrak' || id === 'cift' || id === 'asa' || id === 'simsek' || id === 'gurz') {
+    if (id === 'kilic' || id === 'balta' || id === 'cekic' || id === 'mizrak' || id === 'cift' || id === 'asa' || id === 'simsek' || id === 'gurz' || id === 'topuz') {
       if (!st.hand.n || !A.scene) continue;
-      const { o, box, size, c } = gearClone(A), s = (F.len * L) / Math.max(1e-6, size.y);
+      const { o, box, size, c } = gearClone(A), ball = F.flail ? o.getObjectByName('top') : null, s = (F.len * L) / (F.flail ? 1 : Math.max(1e-6, size.y));
+      if (ball) ball.parent.remove(ball);
       // tutuş noktası orijine: sapın alt ucundan grip oranı kadar yukarı
-      if (A.origin) o.position.set(0, 0, 0); else o.position.set(F.axis ? 0 : -c.x, -(box.min.y + size.y * F.grip), F.axis ? 0 : -c.z); // axis: başı simetrik olmayan çekiçte sap tam elin ortasından geçer
+      if (A.origin || F.flail) o.position.set(0, 0, 0); else o.position.set(F.axis ? 0 : -c.x, -(box.min.y + size.y * F.grip), F.axis ? 0 : -c.z); // axis: başı simetrik olmayan çekiçte sap tam elin ortasından geçer
       const w = new THREE.Group(), inner = new THREE.Group(); inner.scale.setScalar(s); inner.add(o); w.add(inner);
       const G = st.grip;
       if (G) {
@@ -1941,7 +2091,7 @@ function gearBuild(a, assets) {
         w.userData.grip = G; if (tl != null) w.userData.tilt = tl; if (la) w.userData.lat = la; if (Fc.guard || F.guard) w.userData.guardAim = Fc.guard || F.guard;
         if (F.sword) w.userData.sword = { ...F.sword, ...(Fc.trap ? { trap: Fc.trap } : {}), h: F.len * L };
         gripOrient(w, G, 1);
-        if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.armed = id; a.weaponAimAt = (W3.sim || 0) + 1; if (F.sword && F.sword.bolt) boltMake(w, id); }
+        if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.armed = id; a.weaponAimAt = (W3.sim || 0) + 1; if (F.sword && F.sword.bolt) boltMake(w, id); if (ball) flailMake(a, ball); }
       } else {
         const arm = st.hand.c.clone().sub(bp.R_Forearm || st.chest.c).normalize();
         w.position.copy(st.hand.c).addScaledVector(arm, -0.01 * L);
@@ -1982,6 +2132,7 @@ function gearClear(a) {
     h.parent?.remove(h); // modeller ortak şablondan kopyalanır: geometri atılmaz
   }
   if (a.cape) { W3.scene?.remove(a.cape.grp); a.cape.geo.dispose(); a.cape = null; }
+  flailDrop(a);
   { const B = a.weaponObj && a.weaponObj.userData.boltFx; if (B) { B.mesh.geometry.dispose(); B.mesh.material.dispose(); } }
   a.gearObjs = []; a.weaponObj = null; a.armed = null;
 }
@@ -3143,6 +3294,7 @@ function updateActor(a, simDt, tSec) {
     try { weaponAim(a, 1 - Math.exp(-6 * (simDt || 1 / 600))); } catch (_) {}
   }
   if (swordOf(a)) { try { swordStep(a, simDt || 1 / 600); boltStep(a); } catch (_) {} }
+  if (a.flail) { try { flailStep(a, simDt, tSec); } catch (err) { console.warn('[Savaş Sanatı 3B] zincir', err); flailDrop(a); } }
   // malzeme uniformları
   a.uni.uTime.value = tSec + a.phase;
   // yumruk: beklerken sıkılı; Kızıl Pençe vuruşta pençelerini açar, yenilgide eller gevşer
