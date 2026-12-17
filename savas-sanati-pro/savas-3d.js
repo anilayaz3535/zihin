@@ -76,7 +76,7 @@ const ARMED = { fwd: 0.45, out: 0.3, bend: 1.05, tw: -1.2, flex: 0.3 };
 const ARMED_W = {
   // kılıçla siper (oyuncu): kol öne uzanır, dik bıçak yüzün önünü kapatmaz
   kilic_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, cekic_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 },
-  balta_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 } };
+  balta_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, mizrak_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, cift_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, asa_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 } };
 function armedPose(a, guard) {
   if (!a.armed) return null;
   const st = a.cfg.stance;
@@ -271,7 +271,7 @@ function ribbonMaterial() {
         float d = uProg - vU;
         if (d < 0.0) discard;
         float tail = 1.0 - smoothstep(0.0, uTail, d);
-        float ac = 1.0 - abs(vV);
+        float ac = max(0.0, 1.0 - abs(vV)); // kenarda eksiye düşerse pow() NaN verir, bloom bunu koyu kareye büyütür
         float core = pow(ac, 3.0);
         float soft = pow(ac, 0.9);
         float taper = mix(sin(3.14159 * clamp(vU, 0.0, 1.0)), pow(clamp(vU, 0.0, 1.0), 0.7), uTrail);
@@ -370,7 +370,7 @@ function shieldMaterial() {
       }
       void main(){
         vec3 n = normalize(vN); vec3 v = normalize(vV);
-        float fr = pow(1.0 - abs(dot(n, v)), 2.2);
+        float fr = pow(max(0.0, 1.0 - abs(dot(n, v))), 2.2);
         vec2 uv = vec2(atan(vP.x, vP.z) * 2.6, vP.y * 2.9) * 2.4;
         float hx = hexLine(uv);
         float rp = ripple(uHit0) + ripple(uHit1);
@@ -393,7 +393,7 @@ function pillarMaterial() {
       void main(){
         float fy = 1.0 - vUv.y;
         float streak = 0.35 + 0.65 * pow(abs(sin(vUv.x * 31.4159 + uTime * 2.5)), 6.0);
-        float a = pow(fy, 2.2) * streak * uA * smoothstep(0.0, 0.06, vUv.y + 0.02);
+        float a = pow(max(0.0, fy), 2.2) * streak * uA * smoothstep(0.0, 0.06, vUv.y + 0.02);
         gl_FragColor = vec4(uCol, clamp(a, 0.0, 1.0));
         ${OUT_GLSL}
       }`,
@@ -431,7 +431,7 @@ function orbMaterial() {
         vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform vec3 uCol; uniform float uA; uniform float uTime; varying vec3 vN; varying vec3 vV; varying vec3 vP;
       void main(){
-        float fr = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.5);
+        float fr = pow(max(0.0, 1.0 - abs(dot(normalize(vN), normalize(vV)))), 1.5);
         float sw = 0.5 + 0.5 * sin(vP.x * 9.0 + uTime * 13.0) * sin(vP.y * 7.0 - uTime * 9.0);
         vec3 col = mix(vec3(1.0), uCol, fr) * (1.4 + sw * 0.9);
         gl_FragColor = vec4(col, clamp((0.5 + fr * 0.7) * uA, 0.0, 1.0));
@@ -459,7 +459,7 @@ class GPUParticles {
     g.setAttribute('aLife', this.aLife); g.setAttribute('aCol', this.aCol);
     g.instanceCount = max;
     const shapeGLSL = mode === 'streak'
-      ? 'float a = pow(1.0 - abs(vUv.x - 0.5) * 2.0, 1.4) * smoothstep(0.0, 0.7, vUv.y) * (1.0 - smoothstep(0.85, 1.0, vUv.y)); vec3 col = mix(vCol, vec3(1.0), a * a * 0.7) * 1.8;'
+      ? 'float a = pow(max(0.0, 1.0 - abs(vUv.x - 0.5) * 2.0), 1.4) * smoothstep(0.0, 0.7, vUv.y) * (1.0 - smoothstep(0.85, 1.0, vUv.y)); vec3 col = mix(vCol, vec3(1.0), a * a * 0.7) * 1.8;'
       : mode === 'smoke'
         ? 'float r = length(vUv - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - r), 1.6) * 0.55; vec3 col = vCol;'
         : 'float r = length(vUv - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - r), 2.2); vec3 col = mix(vCol, vec3(1.0), a * 0.5) * 1.7;';
@@ -1422,7 +1422,7 @@ function createActor(side, ch, port, gltf) {
    (silah sağ ele, miğfer başa, zırh göğse). Pelerin gerçek kumaş gibi simüle edilir.
    Modeller models/gear/ klasöründeki GLB dosyalarından yüklenir; dosya yoksa o eşya 3B'de gösterilmez.
    Ölçüler bağlama (bind) pozundaki köşe noktalarından ölçülür; üç karakterin farklı gövdesine oturur. */
-const GEAR_IDS = ['kilic', 'balta', 'cekic', 'migfer', 'zirh', 'pelerin'];
+const GEAR_IDS = ['kilic', 'balta', 'cekic', 'mizrak', 'cift', 'asa', 'migfer', 'zirh', 'pelerin'];
 
 /* ---------- eşya modelleri: models/gear/<id>.glb (yoksa 3B'de takılmaz; 2B rozet ve bonus çalışır) ----------
    Beklenen dışa aktarım: Y yukarı, ön yüz +Z (glTF varsayılanı), merkezde. Silahlar dik: sap aşağıda, uç yukarıda.
@@ -1440,6 +1440,18 @@ const GEAR_FIT = {
   // Kor Rünlü Savaş Çekici (cekic.glb): +X = çekicin ağır yüzü (rakibe bakar), −X = sivri gaga
   cekic: { len: 0.54, grip: 0.24, fist: true, hold: { kp: [0.13, 0.2], gt: [0.13, 0.2] }, tilt: 0.5,
     side: { p: { tilt: 0.6, guard: { tilt: 0.85 } } }, guard: { tilt: 0.08 }, sword: { victory: { tilt: 0.1 }, stunned: { tilt: 2.4 }, defeat: { tilt: 2.5 }, trap: { tilt: 1.15 }, tip: 0.76, trail: [0.4, 0.72] } },
+  // Şimşek Mızrağı (mizrak.glb): uzun sap, ortaya yakın tutulur; uç yukarıda, rakibin başının üstünden geçer
+  mizrak: { len: 0.95, grip: 0.31, fist: true, hold: { kp: [0.13, 0.2], gt: [0.13, 0.2] }, tilt: 0.32,
+    side: { p: { tilt: 0.38, guard: { tilt: 0.7 } } }, guard: { tilt: 0.12 }, sword: { victory: { tilt: 0.1 }, stunned: { tilt: 2.0 }, defeat: { tilt: 2.3 }, trap: { tilt: 0.75 }, tip: 0.69, trail: [0.36, 0.7] } },
+  // Çift Uçlu Mızrak (cift.glb): iki ucu da bıçak, tam ortadan tutulur. butt: alt ucun kabzaya uzaklığı (o da zemine gömülmez),
+  // trail2: alt bıçağın vuruş izi
+  cift: { len: 1.05, grip: 0.48, fist: true, hold: { kp: [0.13, 0.2], gt: [0.13, 0.2] }, tilt: 0.5,
+    side: { p: { tilt: 0.55, guard: { tilt: 0.85 } } }, guard: { tilt: 0.3 }, sword: { victory: { tilt: 0.3 }, stunned: { tilt: 2.0 }, defeat: { tilt: 2.1 }, trap: { tilt: 0.95 },
+      tip: 0.52, butt: 0.48, trail: [0.2, 0.52], trail2: [-0.17, -0.47] } },
+  // Kristal Asa (asa.glb): deri sargısından tutulur, kristal küre yukarıda
+  asa: { len: 0.86, grip: 0.355, fist: true, hold: { kp: [0.13, 0.2], gt: [0.13, 0.2] }, tilt: 0.32,
+    side: { p: { tilt: 0.4, guard: { tilt: 0.75 } } }, guard: { tilt: 0.14 }, sword: { victory: { tilt: 0.12 }, stunned: { tilt: 2.0 }, defeat: { tilt: 2.2 }, trap: { tilt: 0.85 },
+      tip: 0.645, butt: 0.355, trail: [0.32, 0.64] } },
   migfer: { w: 1.12, top: 0.02, ch: { gt: { dy: 0.03 }, kp: { dy: 0.02 } } },
   zirh: { w: 1.18 }
 };
@@ -1798,8 +1810,9 @@ function swordStep(a, dt) {
   w.matrixWorld.decompose(_sw.g, _sw.q, _sw.s);
   const L = S.tip * S.h * _sw.s.y, floor = 0.012 * a.worldH;
   _sw.d.set(0, 1, 0).applyQuaternion(_sw.q);
-  if (_sw.g.y + _sw.d.y * L < floor) {
-    const ny = clamp((floor - _sw.g.y) / L, -0.98, 0.98);
+  const B = (S.butt || 0) * S.h * _sw.s.y, up = _sw.g.y + _sw.d.y * L < floor, dn = !up && B && _sw.g.y - _sw.d.y * B < floor;
+  if (up || dn) { // üst uç ya da (çift uçlu silahta) alt uç zeminin altında
+    const ny = clamp(up ? (floor - _sw.g.y) / L : (_sw.g.y - floor) / B, -0.98, 0.98);
     _sw.n.set(_sw.d.x, 0, _sw.d.z);
     if (_sw.n.lengthSq() < 1e-4) _sw.n.set(a.dir, 0, 0.25);
     _sw.n.normalize().multiplyScalar(Math.sqrt(1 - ny * ny)); _sw.n.y = ny;
@@ -1818,7 +1831,7 @@ function gearBuild(a, assets) {
   for (const id in assets) {
     const A = assets[id], F = GEAR_FIT[id] || {};
     if (!A) continue;
-    if (id === 'kilic' || id === 'balta' || id === 'cekic') {
+    if (id === 'kilic' || id === 'balta' || id === 'cekic' || id === 'mizrak' || id === 'cift' || id === 'asa') {
       if (!st.hand.n || !A.scene) continue;
       const { o, box, size, c } = gearClone(A), s = (F.len * L) / Math.max(1e-6, size.y);
       // tutuş noktası orijine: sapın alt ucundan grip oranı kadar yukarı
@@ -2469,9 +2482,10 @@ function spawnArc(pts, { colA, colB, width, stripes = 0, sweepMs = 150, fadeMs =
   });
 }
 
-function spawnHandTrail(a, ms = 360) {
+function spawnHandTrail(a, ms = 360, key = 'trail') {
   const fx = W3.fx;
   if (!fx || !a.bones) return;
+  if (key === 'trail' && swordOf(a) && swordOf(a).trail2) spawnHandTrail(a, ms, 'trail2'); // çift uçlu silah: iki iz
   const tc = a.cfg.trail;
   const { lead, rear } = limbs(a);
   const bone = (tc.hand === 'rear' ? rear.ha : lead.ha) || (tc.hand === 'rear' ? rear.fo : lead.fo);
@@ -2492,9 +2506,9 @@ function spawnHandTrail(a, ms = 360) {
       const e = now - this.t0;
       if (blade) {
         const S = swordOf(a);
-        if (!S) return false;
+        if (!S || !S[key]) return false;
         if (e < ms) {
-          const lo = bladePoint(a, S.trail[0], new THREE.Vector3()), hi = bladePoint(a, S.trail[1], new THREE.Vector3());
+          const lo = bladePoint(a, S[key][0], new THREE.Vector3()), hi = bladePoint(a, S[key][1], new THREE.Vector3());
           lo.z += 0.02 * W3.rest.U; hi.z += 0.02 * W3.rest.U;
           const last = blade[blade.length - 1];
           if (!last || last.hi.distanceToSquared(hi) > 1e-5) blade.push({ lo, hi });

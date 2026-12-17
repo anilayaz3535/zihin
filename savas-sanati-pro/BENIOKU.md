@@ -21,7 +21,7 @@ App Store / Google Play paketi ve mağaza metinleri: `magaza/MAGAZA.md`.
 - **Online Lig (10.0):** Rastgele gerçek bir oyuncuyla eşleşilir (sunucu yok: PeerJS üzerinde `sst-lig-v1-N` yuvaları; boş yuvayı alan bekler, dolu yuvada bekleyene bağlanılır). "Rakip aranıyor" ekranında iptal var; 60 sn sonra yapay zekaya karşı oynama önerilir (coin kazanılmaz). Rütbe lig puanıyla (LP): Bronz 0 · Gümüş 100 · Altın 250 · Platin 450 · Elmas 700 · Efsane 1000. Galibiyet +20 LP (Perfect +5), beraberlik +5, yenilgi −15. Eski bot ligindeki rütbe ve kariyer korunur, bot tablosu kaldırıldı.
   - **Coin:** başlangıç 150. Yalnızca online ligde: galibiyet +15, beraberlik 0, yenilgi −15 (0'ın altına inmez). Yapay zeka ve arkadaş maçlarında coin yok.
   - **Çıkan kaybeder:** maçtan çıkan (ya da sayfayı kapatıp yenileyen) −15, kalan +15. Bağlantı koparsa 30 sn yeniden bağlanma denenir (üstte geri sayım); dönmezse kopan taraf kaybeder (sunucu bağlantısı açık ve sayfası arka plana alınmamış taraf kazanır).
-- **Mağaza (10.1):** Üç silah vardır ve hepsi ücretsizdir: Kılıç +2, Balta +4, Savaş Çekici +6. Silah, kazandığın turda verdiğin hasarı artırır. Silahlar hesaba aittir, her karaktere ayrı kuşandırılır ve tüm modlarda geçerlidir. Yapay zeka zorluğa göre kuşanır (Normal: Kılıç, Zor: Çekiç). Arkadaş/online maçlarda donanım el sıkışmada değiş tokuş edilir; eski sürümle eşleşme reddedilir. 3B'de eşyalar `models/gear/` klasöründeki modellerden yüklenip karakterin kemiklerine takılır (silah sağ ele, miğfer başa, zırh göğse; pelerin dokusu kumaş simülasyonuyla sırttan sarkar). Her eşya ya kodla kurulan bir model (`models/gear/<id>.js`, ör. eski `balta.js`) ya da GLB dosyasıdır: `kilic.glb`, `balta.glb`, `cekic.glb`, `migfer.glb`, `zirh.glb`, `pelerin.png` (ya da `pelerin.glb`); eklenen her dosya `models/gear/liste.json` listesine yazılır. Model yoksa o eşya 3B'de gösterilmez; 2B'de karakterin altında rozet olarak görünür.
+- **Mağaza (10.4):** Altı silah vardır ve hepsi ücretsizdir: Kılıç +2, Balta +4, Savaş Çekici +6, Çift Uçlu Mızrak +7, Mızrak +8, Kristal Asa +9. Silah, kazandığın turda verdiğin hasarı artırır. Silahlar hesaba aittir, her karaktere ayrı kuşandırılır ve tüm modlarda geçerlidir. Yapay zeka zorluğa göre kuşanır (Normal: Kılıç, Zor: Çekiç). Arkadaş/online maçlarda donanım el sıkışmada değiş tokuş edilir; eski sürümle eşleşme reddedilir. 3B'de eşyalar `models/gear/` klasöründeki modellerden yüklenip karakterin kemiklerine takılır (silah sağ ele, miğfer başa, zırh göğse; pelerin dokusu kumaş simülasyonuyla sırttan sarkar). Her eşya ya kodla kurulan bir model (`models/gear/<id>.js`, ör. eski `balta.js`) ya da GLB dosyasıdır: `kilic.glb`, `balta.glb`, `cekic.glb`, `migfer.glb`, `zirh.glb`, `pelerin.png` (ya da `pelerin.glb`); eklenen her dosya `models/gear/liste.json` listesine yazılır. Model yoksa o eşya 3B'de gösterilmez; 2B'de karakterin altında rozet olarak görünür.
 - **Maç geçmişi:** Arkadaş, lig ve yapay zeka maçları tur tur hamleleriyle kaydedilir (son 200 maç). Arkadaşlara karşı galibiyet/mağlubiyet özeti.
 
 ## Profesyonel özellikler (8.0)
@@ -102,3 +102,18 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 - Mağazada yalnız kılıç, balta ve çekiç var. Pelerin, miğfer ve zırh kaldırıldı; eski kayıtlarda varsa yok sayılır, coin ve silahlar korunur.
 - Mağaza ekranı artık aşağı kayar (önceden küçük ekranda alttaki eşyalara ulaşılamıyordu).
 - `NET_V` 3 oldu: hasarlar iki tarafta aynı kalsın diye eski sürümle online eşleşme reddedilir.
+
+10.2: **Şövalye Mızrağı** (+8) oyuna ve mağazaya eklendi (`models/gear/mizrak.glb`, 9.000 üçgen, 0,74 MB).
+- Orijinal modelde bıçağın arkasında kalan katı kıvrım (ışık halkasının yanlış çevrilmiş hali) temizlendi.
+- `NET_V` 4 oldu: mızrağı tanımayan eski sürümle online eşleşme reddedilir.
+- Mağazada silahlar ikişerli dizilir; karakter ve silahlar aynı ekranda görünür.
+
+10.3: **Çift Uçlu Mızrak** (+7) oyuna ve mağazaya eklendi (`models/gear/cift.glb`, 10.000 üçgen, 0,79 MB).
+- Tam ortasından tutulur; vuruşta iki bıçaktan ayrı ayrı ışık izi çıkar (`GEAR_FIT.cift` içindeki `trail` ve `trail2`). Alt bıçak da zemine gömülmez (`butt`).
+- Vuruş anında ara sıra görünen koyu kare düzeltildi: ışık izinin gölgelendiricisi kenarda tanımsız sayı üretiyordu.
+- `NET_V` 5 oldu: çift uçlu mızrağı tanımayan eski sürümle online eşleşme reddedilir.
+
+10.4: **Kristal Asa** (+9) oyuna ve mağazaya eklendi (`models/gear/asa.glb`, 10.000 üçgen, 0,71 MB).
+- Kristal küre ve tahtadaki damarlar kendi ışığını verir (ışıma dokusu).
+- Orijinal modelde kürenin önünden geçen katı mavi tel (ışık halkasının yanlış çevrilmiş hali) çıkarıldı.
+- `NET_V` 6 oldu: asayı tanımayan eski sürümle online eşleşme reddedilir.
