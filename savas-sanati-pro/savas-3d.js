@@ -76,7 +76,9 @@ const ARMED = { fwd: 0.45, out: 0.3, bend: 1.05, tw: -1.2, flex: 0.3 };
 const ARMED_W = { balta: { fwd: 0.35, out: 0.7, bend: 1.2, tw: -1.2, flex: 0.3 },
   balta_p: { fwd: 0.8, out: 0.3, bend: 0.8, tw: -1.2, flex: 0.3 },
   // siperde baş öne iner: yumruk göbek önüne iner, balta ileri-yukarı kalkan gibi tutulur
-  balta_p_g: { fwd: 0.5, out: 0.45, bend: 0.55 } };
+  balta_p_g: { fwd: 0.5, out: 0.45, bend: 0.55 },
+  // kılıçla siper (oyuncu): kol öne uzanır, dik bıçak yüzün önünü kapatmaz
+  kilic_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 } };
 function armedPose(a, guard) {
   if (!a.armed) return null;
   const st = a.cfg.stance;
@@ -125,7 +127,7 @@ const W3 = {
 /* Kalıcı varlık önbelleği (Cache API): modeller ve arena ilk açılışta telefona kaydedilir, sonraki her
    açılışta ağa gitmeden anında yüklenir. Anahtar sürümlüdür: ASSET_V artınca eski kayıtlar silinir.
    Yalnız 3B varlıkları saklanır (HTML/JS değil) → eski sürüm sayfa takılması riski yok. */
-const ASSET_V = '1';
+const ASSET_V = '2'; // 2: Gölge Tilki kuyruk düzeltmesi (eski model telefonda takılı kalmasın)
 const ASSET_CACHE = 'savas3d-varlik-v' + ASSET_V;
 let assetCacheP = null;
 // Ne olursa olsun takılmasın: iOS'ta Cache API ve ağ istekleri bazen ne başarılı ne hatalı olur, sonsuza dek
@@ -614,6 +616,20 @@ class Ribbon {
       const o = i * 6;
       this.pos[o] = _v1.x - _v4.x * w; this.pos[o + 1] = _v1.y - _v4.y * w; this.pos[o + 2] = _v1.z - _v4.z * w;
       this.pos[o + 3] = _v1.x + _v4.x * w; this.pos[o + 4] = _v1.y + _v4.y * w; this.pos[o + 5] = _v1.z + _v4.z * w;
+    }
+    this.attr.needsUpdate = true;
+  }
+  // bıçak izi: şeridin iki kenarı kılıcın alt ve uç noktalarının geçtiği yoldur (Catmull-Rom ile yumuşatılır)
+  buildBlade(h) {
+    const m = h.length, seg = this.seg, at = (k, i, c) => h[i < 0 ? 0 : i >= m ? m - 1 : i][k][c];
+    if (m < 2) return;
+    for (let i = 0; i <= seg; i++) {
+      const u = i / seg, f = u * (m - 1), j = Math.min(m - 2, Math.floor(f)), t = f - j, t2 = t * t, t3 = t2 * t;
+      const cr = (k, c) => 0.5 * (2 * at(k, j, c) + (at(k, j + 1, c) - at(k, j - 1, c)) * t
+        + (2 * at(k, j - 1, c) - 5 * at(k, j, c) + 4 * at(k, j + 1, c) - at(k, j + 2, c)) * t2
+        + (3 * at(k, j, c) - at(k, j - 1, c) - 3 * at(k, j + 1, c) + at(k, j + 2, c)) * t3);
+      const o = i * 6, g = 0.55 * (1 - u); // kuyrukta uca doğru incelir
+      ['x', 'y', 'z'].forEach((c, n) => { const a = cr('lo', c), b = cr('hi', c); this.pos[o + n] = a + (b - a) * g; this.pos[o + 3 + n] = b; });
     }
     this.attr.needsUpdate = true;
   }
@@ -1415,7 +1431,11 @@ const GEAR_IDS = ['kilic', 'balta', 'cekic', 'migfer', 'zirh', 'pelerin'];
    Pelerin: models/gear/pelerin.png|jpg kumaş dokusu (yoksa pelerin.glb içindeki ilk doku) kumaş simülasyonuna giydirilir.
    GEAR_FIT her eşyanın oturma ayarıdır; modeller gelince göz kararıyla ince ayarlanır. */
 const GEAR_FIT = {
-  kilic: { len: 0.56, grip: 0.12, tilt: 0.8, cs: { gte: { tilt: 1.0 } } },
+  // Kanatlı Rün Kılıcı (kilic.glb): grip = kabzanın ortası (alttan oran). sword: duruma göre bıçak açısı
+  // (rad: 0 = dik yukarı, π/2 = rakibe yatay) ve bıçak boyunca iz; bıçak hiçbir pozda zemine gömülmez.
+  // hold: kabzanın yumruk içinde bileğe ve el sırtına doğru kayması (el boyunun oranı), parmaklar kabzayı sarar
+  kilic: { len: 0.6, grip: 0.185, fist: true, hold: { kp: [0.13, 0.2], gt: [0.13, 0.2] }, tilt: 0.55, cs: { gte: { tilt: 0.7 }, kpe: { tilt: 0.5 } },
+    side: { p: { guard: { tilt: 0.78 } } }, guard: { tilt: 0.32 }, sword: { victory: { tilt: 0.12 }, stunned: { tilt: 2.4 }, trap: { tilt: 0.95 }, tip: 0.815, trail: [0.34, 0.84] } },
   balta: { len: 0.56, grip: 0.14, fist: true, tilt: -0.15, lat: 0.35, gp: 0.7, side: { p: { tilt: 0.05, lat: -0.15, guard: { tilt: 1.05, lat: 0 } } } },
   cekic: { len: 0.56, grip: 0.14 },
   migfer: { w: 1.12, top: 0.02, ch: { gt: { dy: 0.03 }, kp: { dy: 0.02 } } },
@@ -1734,14 +1754,14 @@ function gripOrient(w, G, sg) {
 const _wa = { hq: new THREE.Quaternion(), qd: new THREE.Quaternion(), t1: new THREE.Vector3(), t2: new THREE.Vector3(),
   fwd: new THREE.Vector3(), rgt: new THREE.Vector3(), d: new THREE.Vector3(), side: new THREE.Vector3(), z: new THREE.Vector3(), m: new THREE.Matrix4() };
 // k = 1: anında oturt; k < 1: hedef açıya yumuşak yaklaş (beklemede her karede, gard pozundan bağımsız tutarlı açı)
-function weaponAim(a, k = 1) {
+function weaponAim(a, k = 1, aim = null) {
   const w = a.weaponObj; if (!w || !w.parent) return;
   const V = _wa;
   w.parent.updateWorldMatrix(true, false);
   w.parent.matrixWorld.decompose(V.t1, V.hq, V.t2);
   V.fwd.set(1, 0, 0).transformDirection(a.model.matrixWorld); V.fwd.y = 0; V.fwd.normalize();
   // siperde gövde öne eğilip baş iner: varsa silahın siper açısı kullanılır (sap yüzün önüne düşmez)
-  const gd = a.pose.guard.w > 0.5 && w.userData.guardAim;
+  const gd = aim || (a.pose.guard.w > 0.5 && w.userData.guardAim);
   const tilt = gd ? gd.tilt : w.userData.grip ? (w.userData.tilt ?? 0.95) : 0.7;
   V.d.set(0, Math.cos(tilt), 0).addScaledVector(V.fwd, Math.sin(tilt)).normalize();
   // yana açılma: sap gövdenin sağ dışına (+) ya da içine/arkasına (−) yatar, baş ve gövdeyle kesişmez
@@ -1755,6 +1775,37 @@ function weaponAim(a, k = 1) {
   V.qd.setFromRotationMatrix(V.m.makeBasis(V.side, V.d, V.z));
   V.hq.invert().multiply(V.qd);
   if (k >= 1) w.quaternion.copy(V.hq); else w.quaternion.slerp(V.hq, k);
+}
+/* ---------- kılıç: bıçak yönü, zemin sınırı ve bıçak izi ---------- */
+const _sw = { g: new THREE.Vector3(), s: new THREE.Vector3(), d: new THREE.Vector3(), n: new THREE.Vector3(),
+  q: new THREE.Quaternion(), r: new THREE.Quaternion(), pq: new THREE.Quaternion() };
+const swordOf = a => (a.weaponObj && a.weaponObj.userData.sword) || null;
+// kılıcın kabzadan uca doğru `at` uzaklığındaki noktası (dünya uzayı; at: kılıç boyunun oranı)
+function bladePoint(a, at, out) {
+  const w = a.weaponObj, S = w.userData.sword;
+  return out.set(0, at * S.h, 0).applyMatrix4(w.matrixWorld);
+}
+// her karede: elle dönen asıl açı (q0) saklanır; uç zeminin altına inerse bıçak zemine yaslanır
+function swordStep(a, dt) {
+  const w = a.weaponObj, S = swordOf(a);
+  if (!S || !w.parent || a.weaponAimAt) return;
+  const P = a.pose, aim = P.victory.w > 0.25 ? S.victory : P.stunned.w > 0.4 ? S.stunned : P.trapReady.w > 0.4 && a.dir > 0 && a.state === 'idle' ? S.trap : null;
+  if (aim) weaponAim(a, 1 - Math.exp(-9 * dt), aim);
+  (S.q0 || (S.q0 = new THREE.Quaternion())).copy(w.quaternion);
+  w.updateWorldMatrix(true, false);
+  w.matrixWorld.decompose(_sw.g, _sw.q, _sw.s);
+  const L = S.tip * S.h * _sw.s.y, floor = 0.012 * a.worldH;
+  _sw.d.set(0, 1, 0).applyQuaternion(_sw.q);
+  if (_sw.g.y + _sw.d.y * L < floor) {
+    const ny = clamp((floor - _sw.g.y) / L, -0.98, 0.98);
+    _sw.n.set(_sw.d.x, 0, _sw.d.z);
+    if (_sw.n.lengthSq() < 1e-4) _sw.n.set(a.dir, 0, 0.25);
+    _sw.n.normalize().multiplyScalar(Math.sqrt(1 - ny * ny)); _sw.n.y = ny;
+    _sw.q.premultiply(_sw.r.setFromUnitVectors(_sw.d, _sw.n));
+    w.parent.matrixWorld.decompose(_sw.g, _sw.pq, _sw.s);
+    w.quaternion.copy(_sw.pq.invert().multiply(_sw.q));
+    w.updateWorldMatrix(false, false);
+  }
 }
 /* ---------- eşyaları karaktere tak ---------- */
 function gearBuild(a, assets) {
@@ -1779,9 +1830,12 @@ function gearBuild(a, assets) {
         if (fc) {
           // sap, gölgelendiricinin kapattığı yumruğun gerçek ortasından geçer (havada/kaymış durmaz)
           w.position.copy(fc);
+          const ho = F.hold && F.hold[a.ch];
+          if (ho) w.position.addScaledVector(G.fing, -ho[0] * G.len).addScaledVector(G.nrm, -ho[1] * G.len);
         } else w.position.copy(G.c).addScaledVector(G.nrm, G.palm * (((F.side && F.side[a.side]) || {}).gp ?? F.gp ?? 0.5));
         const Fc = { ...((F.ch && F.ch[a.ch]) || {}), ...((F.side && F.side[a.side]) || {}), ...((F.cs && F.cs[a.ch + a.side]) || {}) }, tl = Fc.tilt ?? F.tilt, la = Fc.lat ?? F.lat;
         w.userData.grip = G; if (tl != null) w.userData.tilt = tl; if (la) w.userData.lat = la; if (Fc.guard || F.guard) w.userData.guardAim = Fc.guard || F.guard;
+        if (F.sword) w.userData.sword = { ...F.sword, h: F.len * L };
         gripOrient(w, G, 1);
         if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.armed = id; a.weaponAimAt = (W3.sim || 0) + 1; }
       } else {
@@ -2085,8 +2139,10 @@ function applyPoses(a, dt, t) {
       R(lead.up, AXIS_Z, 1.1 * w); R(lead.up, AXIS_X, lead.out * 1.15 * w); R(lead.fo, AXIS_Z, 1.9 * w);
       R(rear.up, AXIS_Z, 1.0 * w); R(rear.up, AXIS_X, rear.out * 1.15 * w); R(rear.fo, AXIS_Z, 1.9 * w);
     } else {
-      R(lead.up, AXIS_Z, (2.6 + pump * 0.2) * w); R(lead.up, AXIS_X, lead.out * 0.2 * w); R(lead.fo, AXIS_Z, 0.35 * w);
-      R(rear.up, AXIS_Z, 0.45 * w); R(rear.up, AXIS_X, rear.out * 0.55 * w); R(rear.fo, AXIS_Z, 1.5 * w);
+      // kılıç varsa havaya kalkan kol her zaman kılıcı tutan sağ koldur
+      const swR = swordOf(a) && sf > 0, hi = swR ? rear : lead, lo = swR ? lead : rear;
+      R(hi.up, AXIS_Z, (2.6 + pump * 0.2) * w); R(hi.up, AXIS_X, hi.out * 0.2 * w); R(hi.fo, AXIS_Z, 0.35 * w);
+      R(lo.up, AXIS_Z, 0.45 * w); R(lo.up, AXIS_X, lo.out * 0.55 * w); R(lo.fo, AXIS_Z, 1.5 * w);
     }
     R(fLeg.th, AXIS_Z, 0.18 * w); R(bLeg.th, AXIS_Z, -0.2 * w);
   }
@@ -2422,7 +2478,8 @@ function spawnHandTrail(a, ms = 360) {
   const U = rb.mat.uniforms;
   U.uColA.value.set(tc.a); U.uColB.value.set(tc.b);
   U.uStripes.value = tc.stripes; U.uBright.value = 1.9; U.uTrail.value = 1; U.uTail.value = 1; U.uProg.value = 1; U.uFade.value = 1;
-  const hist = [];
+  const hist = [], blade = swordOf(a) ? [] : null;
+  if (blade) U.uStripes.value = 0; // kılıçta pençe çizgileri yerine tek, geniş bıçak izi
   const tr = { done: false };
   a.trails.push(tr);
   const width = tc.width * W3.rest.U * 0.5;
@@ -2431,6 +2488,20 @@ function spawnHandTrail(a, ms = 360) {
     update(p, now) {
       if (tr.done) return false;
       const e = now - this.t0;
+      if (blade) {
+        const S = swordOf(a);
+        if (!S) return false;
+        if (e < ms) {
+          const lo = bladePoint(a, S.trail[0], new THREE.Vector3()), hi = bladePoint(a, S.trail[1], new THREE.Vector3());
+          lo.z += 0.02 * W3.rest.U; hi.z += 0.02 * W3.rest.U;
+          const last = blade[blade.length - 1];
+          if (!last || last.hi.distanceToSquared(hi) > 1e-5) blade.push({ lo, hi });
+          if (blade.length > 18) blade.shift();
+        } else if (blade.length > 3) blade.shift();
+        if (blade.length >= 3) { rb.buildBlade(blade); rb.mesh.visible = true; }
+        U.uFade.value = e < ms ? 1 : 1 - (e - ms) / 220;
+        return true;
+      }
       if (e < ms) {
         const wp = bone.getWorldPosition(new THREE.Vector3());
         wp.z += 0.04 * W3.rest.U;
@@ -2959,15 +3030,18 @@ function updateActor(a, simDt, tSec) {
   applyMotion(a, W3.sim);
   applyPoses(a, simDt || 1 / 600, tSec);
   if (a.cape) { try { a.anchor.updateMatrixWorld(true); capeStep(a, simDt, tSec); } catch (err) { console.warn('[Savaş Sanatı 3B] pelerin', err); W3.scene.remove(a.cape.grp); a.cape = null; } }
+  { const S = swordOf(a); if (S && S.q0) a.weaponObj.quaternion.copy(S.q0); } // zemin düzeltmesi birikmesin
   if (a.weaponObj && a.weaponAimAt && W3.sim >= a.weaponAimAt) { a.weaponAimAt = 0; try { weaponAim(a); } catch (_) {} }
   else if (a.weaponObj && !a.weaponAimAt && a.state === 'idle' && (a.stanceWeight > 0.85 || a.pose.guard.w > 0.5) && a.pose.windup.w < 0.05 && a.pose.hit.w < 0.05) {
     // beklemede silah hedef gard açısına yumuşakça döner; vuruş/savunma sırasında ele bağlı kalıp doğal savrulur
     try { weaponAim(a, 1 - Math.exp(-6 * (simDt || 1 / 600))); } catch (_) {}
   }
+  if (swordOf(a)) { try { swordStep(a, simDt || 1 / 600); } catch (_) {} }
   // malzeme uniformları
   a.uni.uTime.value = tSec + a.phase;
   // yumruk: beklerken sıkılı; Kızıl Pençe vuruşta pençelerini açar, yenilgide eller gevşer
-  const fistTo = a.pose.defeat.w > 0.5 ? 0.35 : (a.ch === 'kp' && a.oneShot) ? 0.2 : 1;
+  // kılıç tutarken yumruk hep kapalı kalır (kabza elden kaymış görünmez)
+  const fistTo = swordOf(a) ? 1 : a.pose.defeat.w > 0.5 ? 0.35 : (a.ch === 'kp' && a.oneShot) ? 0.2 : 1;
   a.uni.uFist.value.x = damp(a.uni.uFist.value.x, fistTo, 12, simDt || 1 / 600);
   a.flash = Math.max(0, a.flash - simDt * 4.5);
   const low = a.port?.parentElement?.classList.contains('low');
@@ -3470,7 +3544,8 @@ function preloadAll() {
   try { pref = JSON.parse(localStorage.getItem('sst-ayar') || '{}') || {}; } catch (_) {}
   const order = [pref.pc, pref.ec, ...Object.keys(CHAR_CONFIG)].filter((c, i, a) => CHAR_CONFIG[c] && a.indexOf(c) === i);
   // yalnız kayıtlı oyuncu + rakip: üçüncü modeli de çözmek iPhone'da ~50 MB fazladan bellek demekti
-  for (const c of order.slice(0, 2)) loadTemplate(c).catch(() => {});
+  // kılıç modeli de menüdeyken hazırlanır: maç başında elde gecikmeli belirmesin
+  Promise.all(order.slice(0, 2).map(c => loadTemplate(c).catch(() => {}))).then(() => loadGearAsset('kilic')).catch(() => {});
 }
 window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, status, preload: preloadAll, version: '2.5.0' });
 queueScan();
