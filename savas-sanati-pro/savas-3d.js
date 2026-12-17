@@ -73,12 +73,10 @@ const CHAR_CONFIG = {
 const ARMED = { fwd: 0.45, out: 0.3, bend: 1.05, tw: -1.2, flex: 0.3 };
 // silaha özel kol pozu: balta ağır ve uzun saplı, yumruk omuz önünde ve dışta, sap yukarı-dışa
 // oyuncu tarafında silah eli kameraya yakın arka eldir: yumruk öne uzatılır, sap yüzün önünden geçmez
-const ARMED_W = { balta: { fwd: 0.35, out: 0.7, bend: 1.2, tw: -1.2, flex: 0.3 },
-  balta_p: { fwd: 0.8, out: 0.3, bend: 0.8, tw: -1.2, flex: 0.3 },
-  // siperde baş öne iner: yumruk göbek önüne iner, balta ileri-yukarı kalkan gibi tutulur
-  balta_p_g: { fwd: 0.5, out: 0.45, bend: 0.55 },
+const ARMED_W = {
   // kılıçla siper (oyuncu): kol öne uzanır, dik bıçak yüzün önünü kapatmaz
-  kilic_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 } };
+  kilic_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 }, cekic_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 },
+  balta_p_g: { fwd: 1.05, out: 0.3, bend: 0.5 } };
 function armedPose(a, guard) {
   if (!a.armed) return null;
   const st = a.cfg.stance;
@@ -1435,9 +1433,13 @@ const GEAR_FIT = {
   // (rad: 0 = dik yukarı, π/2 = rakibe yatay) ve bıçak boyunca iz; bıçak hiçbir pozda zemine gömülmez.
   // hold: kabzanın yumruk içinde bileğe ve el sırtına doğru kayması (el boyunun oranı), parmaklar kabzayı sarar
   kilic: { len: 0.6, grip: 0.185, fist: true, hold: { kp: [0.13, 0.2], gt: [0.13, 0.2] }, tilt: 0.55, cs: { gte: { tilt: 0.7 }, kpe: { tilt: 0.5 } },
-    side: { p: { guard: { tilt: 0.78 } } }, guard: { tilt: 0.32 }, sword: { victory: { tilt: 0.12 }, stunned: { tilt: 2.4 }, trap: { tilt: 0.95 }, tip: 0.815, trail: [0.34, 0.84] } },
-  balta: { len: 0.56, grip: 0.14, fist: true, tilt: -0.15, lat: 0.35, gp: 0.7, side: { p: { tilt: 0.05, lat: -0.15, guard: { tilt: 1.05, lat: 0 } } } },
-  cekic: { len: 0.56, grip: 0.14 },
+    side: { p: { guard: { tilt: 0.78 } } }, guard: { tilt: 0.32 }, sword: { victory: { tilt: 0.12 }, stunned: { tilt: 2.4 }, defeat: { tilt: 2.5 }, trap: { tilt: 0.95 }, tip: 0.815, trail: [0.34, 0.84] } },
+// Buz Rünlü Savaş Baltası (balta.glb): çift ağızlı, +X = büyük ağız
+  balta: { len: 0.56, grip: 0.19, fist: true, hold: { kp: [0.13, 0.2], gt: [0.13, 0.2] }, tilt: 0.5,
+    side: { p: { tilt: 0.6, guard: { tilt: 0.85 } } }, guard: { tilt: 0.08 }, sword: { victory: { tilt: 0.1 }, stunned: { tilt: 2.4 }, defeat: { tilt: 2.5 }, trap: { tilt: 1.15 }, tip: 0.81, trail: [0.4, 0.78] } },
+  // Kor Rünlü Savaş Çekici (cekic.glb): +X = çekicin ağır yüzü (rakibe bakar), −X = sivri gaga
+  cekic: { len: 0.54, grip: 0.24, fist: true, hold: { kp: [0.13, 0.2], gt: [0.13, 0.2] }, tilt: 0.5,
+    side: { p: { tilt: 0.6, guard: { tilt: 0.85 } } }, guard: { tilt: 0.08 }, sword: { victory: { tilt: 0.1 }, stunned: { tilt: 2.4 }, defeat: { tilt: 2.5 }, trap: { tilt: 1.15 }, tip: 0.76, trail: [0.4, 0.72] } },
   migfer: { w: 1.12, top: 0.02, ch: { gt: { dy: 0.03 }, kp: { dy: 0.02 } } },
   zirh: { w: 1.18 }
 };
@@ -1789,7 +1791,7 @@ function bladePoint(a, at, out) {
 function swordStep(a, dt) {
   const w = a.weaponObj, S = swordOf(a);
   if (!S || !w.parent || a.weaponAimAt) return;
-  const P = a.pose, aim = P.victory.w > 0.25 ? S.victory : P.stunned.w > 0.4 ? S.stunned : P.trapReady.w > 0.4 && a.dir > 0 && a.state === 'idle' ? S.trap : null;
+  const P = a.pose, aim = P.victory.w > 0.25 ? S.victory : P.stunned.w > 0.4 ? S.stunned : P.defeat.w > 0.3 && a.dir < 0 ? S.defeat: P.trapReady.w > 0.4 && a.dir > 0 && a.state === 'idle' ? S.trap : null;
   if (aim) weaponAim(a, 1 - Math.exp(-9 * dt), aim);
   (S.q0 || (S.q0 = new THREE.Quaternion())).copy(w.quaternion);
   w.updateWorldMatrix(true, false);
@@ -3544,8 +3546,14 @@ function preloadAll() {
   try { pref = JSON.parse(localStorage.getItem('sst-ayar') || '{}') || {}; } catch (_) {}
   const order = [pref.pc, pref.ec, ...Object.keys(CHAR_CONFIG)].filter((c, i, a) => CHAR_CONFIG[c] && a.indexOf(c) === i);
   // yalnız kayıtlı oyuncu + rakip: üçüncü modeli de çözmek iPhone'da ~50 MB fazladan bellek demekti
-  // kılıç modeli de menüdeyken hazırlanır: maç başında elde gecikmeli belirmesin
-  Promise.all(order.slice(0, 2).map(c => loadTemplate(c).catch(() => {}))).then(() => loadGearAsset('kilic')).catch(() => {});
+  // maçta görünecek silahlar da menüdeyken hazırlanır: maç başında elde gecikmeli belirmesin
+  Promise.all(order.slice(0, 2).map(c => loadTemplate(c).catch(() => {}))).then(() => {
+    const ids = new Set(), rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } };
+    const ay = rd('sst-ayar'), eq = (rd('sst-cuzdan').eq || {})[ay.pc || 'kp'] || {};
+    if (GEAR_IDS.includes(eq.silah)) ids.add(eq.silah);        // oyuncunun kuşandığı
+    if (ay.diff !== 'kolay') ids.add(ay.diff === 'zor' ? 'cekic' : 'kilic'); // yapay zekanın kuşandığı
+    ids.forEach(id => loadGearAsset(id));
+  }).catch(() => {});
 }
 window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, status, preload: preloadAll, version: '2.5.0' });
 queueScan();

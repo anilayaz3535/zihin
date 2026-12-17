@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="10.0.2 (yeni kılıç, kuyruk düzeltmesi, coin, mağaza, online lig)">
+<meta name="oyun-surum" content="10.1 (görselli mağaza, yeni balta ve çekiç, online lig)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1107,28 +1107,40 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#
 .coinpill{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(243,193,75,.14);border:1px solid rgba(243,193,75,.55);color:#ffe2a0;font-weight:800;font-size:16px;white-space:nowrap}
 .btn.sm{min-height:38px;padding:6px 12px;font-size:13.5px;border-radius:12px;gap:5px}
 .btn.sm svg{width:16px;height:16px}
-#shopBody{display:flex;flex-direction:column;gap:12px}
+/* 10.1: mağaza da kaydırılır (önceden küçük ekranda alttaki eşyalara ulaşılamıyordu) */
+#shop{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(var(--st) + 10px) 14px calc(var(--sb) + 24px)}
+#shop .selwrap{width:min(760px,100%);gap:12px}
+#shop .bgart{position:fixed}
+#shopBody{display:flex;flex-direction:column;gap:10px}
+#shopBody .shopch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#shopBody .shopch button{min-width:0;justify-content:center;padding:4px 6px 4px 4px;gap:5px;font-size:clamp(11.5px,3.3vw,15px);line-height:1.1;text-align:left}
+#shopBody .shopch img{width:30px;height:30px;flex:none}
 #shopBody .lbl small{font-weight:600;color:var(--dim);text-transform:none;letter-spacing:0}
-.dress{display:flex;gap:14px;align-items:center;padding:14px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--cc) 20%,var(--panel)),var(--panel));border:1px solid color-mix(in srgb,var(--cc) 45%,var(--line))}
-.doll{position:relative;width:116px;height:116px;flex:none}
-.doll img{width:100%;height:100%;object-fit:cover;border-radius:24px;border:2px solid var(--cc)}
-.doll .dg{position:absolute;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(8,10,18,.9);border:2px solid var(--gc);color:var(--gc);box-shadow:0 0 12px color-mix(in srgb,var(--gc) 55%,transparent)}
-.doll .dg svg{width:22px;height:22px}
-.doll .dg.silah{right:-12px;bottom:-8px}.doll .dg.bas{left:50%;top:-14px;transform:translateX(-50%)}.doll .dg.govde{left:-12px;bottom:-8px}.doll .dg.sirt{left:-12px;top:10px}
-.dinfo{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dress{display:flex;align-items:stretch;min-height:206px;border-radius:20px;overflow:hidden;background:radial-gradient(90% 80% at 72% 62%,color-mix(in srgb,var(--cc) 42%,transparent),transparent 70%),linear-gradient(135deg,color-mix(in srgb,var(--cc) 16%,var(--panel)),var(--panel));border:1px solid color-mix(in srgb,var(--cc) 45%,var(--line))}
+/* vitrin: karakter seçili silahı elinde tutarken görünür */
+.doll{position:relative;flex:1 1 58%;min-width:0;order:2;display:flex;align-items:flex-end;justify-content:center;padding:10px 6px 8px 0}
+.doll::after{content:"";position:absolute;left:12%;right:12%;bottom:8px;height:22px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);z-index:0}
+.doll img{position:relative;z-index:1;height:190px;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45));animation:dollIn .28s ease-out}
+@keyframes dollIn{from{opacity:.2;transform:translateY(6px)}to{opacity:1;transform:none}}
+.dinfo{flex:1 1 42%;display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0;padding:14px 0 14px 16px}
 .dinfo>b{font:900 22px/1.05 var(--fd)}.dinfo>small{color:var(--dim);font-weight:700;margin-top:-4px}
 .dst{display:flex;gap:6px;flex-wrap:wrap}
 .st{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:800;padding:2px 8px;border-radius:999px;width:max-content}
 .st svg{width:14px;height:14px}
 .st.a{color:#ffb070;background:rgba(255,138,61,.12);border:1px solid rgba(255,138,61,.5)}.st.d{color:#8fd0ff;background:rgba(74,163,255,.12);border:1px solid rgba(74,163,255,.5)}
-.slots{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--dim)}.slots b{color:#e9edf3}
+.slots{font-size:13px;line-height:1.35;color:var(--dim)}.slots b{display:block;color:#e9edf3;font-size:15px}
 .items{display:grid;gap:8px}
-.item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.item{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
 .item.on{border-color:var(--gc);background:linear-gradient(90deg,color-mix(in srgb,var(--gc) 16%,var(--panel)),var(--panel))}
-.item .gi{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;color:var(--gc);background:color-mix(in srgb,var(--gc) 13%,#0b0e16);border:1.5px solid color-mix(in srgb,var(--gc) 60%,transparent)}
-.item .gi svg{width:28px;height:28px}
+.item .gi{position:relative;width:112px;height:112px;flex:none;padding:6px;border-radius:14px;cursor:pointer;background:radial-gradient(closest-side,color-mix(in srgb,var(--gc) 38%,#0d1119),#0b0e16);border:1.5px solid color-mix(in srgb,var(--gc) 45%,transparent);transition:border-color .15s,box-shadow .15s}
+.item .gi img{width:100%;height:100%;display:block;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))}
+.item.on .gi{border-color:var(--gc);box-shadow:0 0 18px color-mix(in srgb,var(--gc) 45%,transparent)}
+.item .gi:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.item .tag{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;color:#9df0b4}
+.item .tag svg{width:14px;height:14px}
+.item .ar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
 .item .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.item .tx b{font:800 16px/1.1 var(--fh,inherit)}.item .tx small{color:var(--dim);font-size:12.5px}
+.item .tx b{font:800 17px/1.1 var(--fh,inherit)}.item .tx small{color:var(--dim);font-size:13px;line-height:1.3}
 .item .btn{flex:none}
 .item .btn.buy{background:linear-gradient(180deg,#ffd779,#e08a14);color:#2a1700}
 .ligeq{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--dim)}
@@ -1303,7 +1315,7 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#
     <ul>
       <li><b>Online Lig:</b> rastgele bir gerçek oyuncuyla eşleşirsin. Galibiyet <b>+15 coin</b>, beraberlik 0, yenilgi <b>−15 coin</b>. Rütben lig puanıyla (LP) yükselir: Bronz → Gümüş → Altın → Platin → Elmas → Efsane.</li>
       <li><b>Çıkan kaybeder:</b> maçtan çıkan ya da bağlantısı kopup 30 saniye içinde dönmeyen oyuncu mağlup sayılır; kalan oyuncu kazanır.</li>
-      <li><b>Mağaza:</b> silahlar (Kılıç +2, Balta +4, Savaş Çekici +6) kazandığın turda verdiğin hasarı artırır. Kıyafetler (Pelerin −1, Miğfer −2, Zırh −3) kaybettiğin turda aldığın hasarı azaltır. Eşyalar her karaktere ayrı giydirilir ve tüm modlarda geçerlidir; yapay zeka da zorluğa göre donanır.</li>
+      <li><b>Mağaza:</b> üç silah var: Kılıç +2, Balta +4, Savaş Çekici +6. Kuşandığın silah, kazandığın turda verdiğin hasarı artırır. Her karaktere ayrı silah kuşandırılır ve tüm modlarda geçerlidir; yapay zeka da zorluğa göre silah kuşanır (Normal: Kılıç, Zor: Çekiç).</li>
       <li>Yapay zeka ve arkadaş maçlarında coin kazanılmaz.</li>
     </ul>
     <h4>Arkadaşınla oyna</h4>
@@ -1433,6 +1445,7 @@ const IC={
   zirh:'<path d="M7 3 4 6v13l8 2 8-2V6l-3-3-5 2z"/><path d="M12 5v16"/><path d="M8 10h8"/>',
   pelerin:'<path d="M8 3h8l1 4 3 14H4L7 7z"/><path d="M9 3c1 2 5 2 6 0"/>',
   globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   chain:'<path d="M10 13a5 5 0 0 0 7.7.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.7-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'
 };
 const ic=(n,extra='')=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${IC[n]}</svg>`;
@@ -1451,20 +1464,17 @@ const PREF=Object.assign({ses:true,pc:'kp',ec:'rnd',diff:'normal',sure:10,tit:tr
 const savePref=()=>store.set('ayar',PREF);
 
 /* ================= coin, eşya ve giydirme (10.0) =================
-   Coin yalnızca online ligde kazanılır/kaybedilir. Eşyalar hesaba aittir, her karaktere ayrı giydirilir.
-   Silah: kazandığın turda verdiğin hasara eklenir. Giysi: kaybettiğin turda aldığın hasardan düşer. */
+   Coin yalnızca online ligde kazanılır/kaybedilir. Silahlar hesaba aittir, her karaktere ayrı kuşandırılır.
+   Silah: kazandığın turda verdiğin hasara eklenir. 10.1'den beri yalnız silah var (kıyafetler kaldırıldı). */
 const GEAR={
-  kilic:{ad:'Şövalye Kılıcı',slot:'silah',atk:2,fiyat:60,c:'#d6dee9',d:'Altın siperli, cilalı uzun kılıç'},
-  balta:{ad:'Şövalye Baltası',slot:'silah',atk:4,fiyat:150,c:'#e3c35c',d:'Zambak armalı savaş baltası'},
-  cekic:{ad:'Şövalye Çekici',slot:'silah',atk:6,fiyat:300,c:'#9fb8ff',d:'Altın bantlı ağır savaş çekici'},
-  pelerin:{ad:'Şövalye Pelerini',slot:'sirt',def:1,fiyat:45,c:'#4a72d8',d:'Armalı kraliyet mavisi pelerin'},
-  migfer:{ad:'Şövalye Miğferi',slot:'bas',def:2,fiyat:90,c:'#e8edf5',d:'Kanatlı, tüy sorguçlu miğfer'},
-  zirh:{ad:'Şövalye Zırhı',slot:'govde',def:3,fiyat:150,c:'#c8d2e0',d:'Altın kakmalı göğüslük ve omuzluklar'}
+  kilic:{ad:'Şövalye Kılıcı',slot:'silah',atk:2,fiyat:60,c:'#7fd8ff',d:'Kanatlı altın siperli, buz rünlü kılıç'},
+  balta:{ad:'Şövalye Baltası',slot:'silah',atk:4,fiyat:150,c:'#8fb4ff',d:'Çift ağızlı, şimşek damarlı rünlü balta'},
+  cekic:{ad:'Şövalye Çekici',slot:'silah',atk:6,fiyat:300,c:'#ffb35a',d:'Kor rünlü, dikenli ağır savaş çekici'}
 };
-const GEAR_ORDER=['kilic','balta','cekic','pelerin','migfer','zirh'];
+const GEAR_ORDER=['kilic','balta','cekic'];
 // tüm eşya ve aksesuarlar ücretsiz: mağazada coin harcamadan alınır (bonuslar aynı)
 for(const id in GEAR)GEAR[id].fiyat=0;
-const SLOTS=[['silah','Silah'],['bas','Baş'],['govde','Gövde'],['sirt','Sırt']];
+const SLOTS=[['silah','Silah']];
 const COIN={start:150,win:15,loss:15};
 let CUZ=store.get('cuzdan',null);
 if(!CUZ||typeof CUZ.coin!=='number'||!Array.isArray(CUZ.own))CUZ={coin:COIN.start,own:[],eq:{}};
@@ -1481,7 +1491,7 @@ const gearIds=eq=>SLOTS.map(([sl])=>eq&&eq[sl]).filter(Boolean);
 const gearAtk=eq=>gearIds(eq).reduce((a,id)=>a+(GEAR[id].atk||0),0);
 const gearDef=eq=>gearIds(eq).reduce((a,id)=>a+(GEAR[id].def||0),0);
 // yapay zeka rakibin donanımı zorluğa göre
-const AI_GEAR={kolay:{},normal:{silah:'kilic'},zor:{silah:'balta',bas:'migfer'}};
+const AI_GEAR={kolay:{},normal:{silah:'kilic'},zor:{silah:'cekic'}};
 function addCoin(n){const b=CUZ.coin;CUZ.coin=Math.max(0,Math.round(b+n));saveCuz();return CUZ.coin-b}
 
 /* ================= ses ================= */
@@ -2874,7 +2884,7 @@ function renderEndBtns(){
 const NET_ID='sst-oda-v1-';
 const NET={};
 let SEL='ai',INVITE=null;
-const NET_V=2; // 10.0: eşya/coin protokolü; eski sürümle eşleşme reddedilir
+const NET_V=3; // 10.1: mağazada yalnız kılıç, balta ve çekiç; farklı eşyalı eski sürümle eşleşme reddedilir (hasarlar iki tarafta aynı kalsın)
 function netFresh(){Object.assign(NET,{on:false,started:false,peer:null,conn:null,role:null,code:null,g:0,inbox:{},waiters:{},oppChar:null,oppEq:{},rematch:{me:false,opp:false},joinTimer:null,lt:null,helloT:null,kind:'net',mid:null,hostId:null,slot:0,search:null,onFull:null,rc:null,out:[],lastRx:0})}
 netFresh();
 function peerOpts(){
@@ -3247,7 +3257,7 @@ function buildHelp(){
     ${arrow(240,205,100,205,'bozar · 20',170,232,'#f3b649')}
     ${arrow(72,150,135,52,'yakalar · 25',70,92,'#f3b649')}
     ${node(170,40,'A')}${node(290,190,'D')}${node(50,190,'T')}`;
-  const rows=[['Saldır, Savun\'u kırar','25'],['Savun, Tuzak\'ı bozar','20'],['Tuzak, Saldır\'ı yakalar','25'],['Saldır ile Saldır','0'],['Savun ile Savun','0'],['Tuzak ile Tuzak','0'],['Özel Koz ile kazanılan tur','+15'],['Silah (Kılıç / Balta / Çekiç)','+2 / +4 / +6'],['Kıyafet (Pelerin / Miğfer / Zırh)','−1 / −2 / −3']];
+  const rows=[['Saldır, Savun\'u kırar','25'],['Savun, Tuzak\'ı bozar','20'],['Tuzak, Saldır\'ı yakalar','25'],['Saldır ile Saldır','0'],['Savun ile Savun','0'],['Tuzak ile Tuzak','0'],['Özel Koz ile kazanılan tur','+15'],['Silah (Kılıç / Balta / Çekiç)','+2 / +4 / +6']];
   $('#dt').innerHTML=rows.map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
   $('#hcs').innerHTML=CK.map(k=>`<div class="hc" style="--cc:${CH[k].c}"><img src="${CH[k].img}" alt=""><p style="margin:0"><b>${CH[k].ad}</b> (${CH[k].rol}): ${CH[k].pas}</p></div>`).join('');
 }
@@ -3614,30 +3624,32 @@ function renderMenuLig(){const b=$('#ligChip');if(b){const T=TIERS[LIG.tier];b.t
 let SHOPCH=null;
 function renderShop(){
   if(!CH[SHOPCH])SHOPCH=PREF.pc;
-  const k=SHOPCH,c=CH[k],eq=eqOf(k),A=gearAtk(eq),D=gearDef(eq);
+  const k=SHOPCH,c=CH[k],eq=eqOf(k),A=gearAtk(eq);
   $('#shopCoin').innerHTML=ic('coin')+'<b>'+CUZ.coin+'</b>';
   const card=id=>{
     const g=GEAR[id],own=CUZ.own.includes(id),on=eq[g.slot]===id,need=g.fiyat-CUZ.coin;
-    const st=g.atk?`<span class="st a">+${g.atk} saldırı</span>`:`<span class="st d">−${g.def} alınan hasar</span>`;
     const btn=on?`<button class="btn sec sm" data-unequip="${id}">Çıkar</button>`
-      :own?`<button class="btn sm" data-equip="${id}">Giy</button>`
+      :own?`<button class="btn sm" data-equip="${id}">Kuşan</button>`
       :need>0?`<button class="btn sec sm" disabled>${ic('coin')}${g.fiyat} · ${need} eksik</button>`
       :`<button class="btn sm buy" data-buy="${id}">${g.fiyat?ic('coin')+g.fiyat+' · Satın al':'Ücretsiz · Al'}</button>`;
-    return `<div class="item${on?' on':''}${own?' own':''}" style="--gc:${g.c}"><i class="gi">${ic(id)}</i><div class="tx"><b>${g.ad}</b><small>${g.d}</small>${st}</div>${btn}</div>`;
+    // görsele dokunmak da seçer
+    const act=on?'disabled':own?`data-equip="${id}"`:need>0?'disabled':`data-buy="${id}"`;
+    return `<div class="item${on?' on':''}${own?' own':''}" style="--gc:${g.c}"><button class="gi" ${act} aria-label="${g.ad}${on?', kuşanıldı':' seç'}"><img src="img/esya/${id}.webp" alt="" width="512" height="512" draggable="false"></button><div class="tx"><b>${g.ad}</b><small>${g.d}</small><div class="ar"><span class="st a">+${g.atk} saldırı</span>${on?`<span class="tag">${ic('check')}Kuşanıldı</span>`:''}</div><div class="ar">${btn}</div></div></div>`;
   };
+  const w=eq.silah;
   $('#shopBody').innerHTML=`
     <div class="minich shopch">${CK.map(x=>`<button data-shopch="${x}" aria-pressed="${x===k}" style="--cc:${CH[x].c}"><img src="${CH[x].img}" alt="">${CH[x].ad}</button>`).join('')}</div>
     <div class="dress" style="--cc:${c.c}">
-      <div class="doll"><img src="${c.img}" alt="${c.ad}">${SLOTS.map(([sl])=>eq[sl]?`<i class="dg ${sl}" style="--gc:${GEAR[eq[sl]].c}">${ic(eq[sl])}</i>`:'').join('')}</div>
+      <div class="doll"><img src="img/esya/${k}-${w||'yok'}.webp" alt="${c.ad}${w?', elinde '+GEAR[w].ad:', silahsız'}" draggable="false"></div>
       <div class="dinfo"><b>${c.ad}</b><small>${c.rol}</small>
-        <div class="dst"><span class="st a">${ic('sword')}Saldırı +${A}</span><span class="st d">${ic('shield')}Alınan hasar −${D}</span></div>
-        <div class="slots">${SLOTS.map(([sl,ad])=>`<span class="${eq[sl]?'on':''}">${ad}: <b>${eq[sl]?GEAR[eq[sl]].ad:'—'}</b></span>`).join('')}</div></div>
+        <div class="dst"><span class="st a">${ic('sword')}Saldırı +${A}</span></div>
+        <div class="slots">Silah<b>${w?GEAR[w].ad:'Yok'}</b></div></div>
     </div>
     <p class="lbl">Silahlar <small>(kazandığın turda verdiğin hasar artar)</small></p>
-    <div class="items">${GEAR_ORDER.filter(i=>GEAR[i].slot==='silah').map(card).join('')}</div>
-    <p class="lbl">Kıyafetler <small>(kaybettiğin turda aldığın hasar azalır)</small></p>
-    <div class="items">${GEAR_ORDER.filter(i=>GEAR[i].slot!=='silah').map(card).join('')}</div>
-    <p class="ligkey">Coin yalnızca <b>Online Lig</b>'de kazanılır: galibiyet +${COIN.win}, yenilgi −${COIN.loss}. Eşyalar hesabındır; her karaktere ayrı giydirilir ve her modda geçerlidir.</p>`;
+    <div class="items">${GEAR_ORDER.map(card).join('')}</div>
+    <p class="ligkey">Coin yalnızca <b>Online Lig</b>'de kazanılır: galibiyet +${COIN.win}, yenilgi −${COIN.loss}. Silahlar hesabındır; her karaktere ayrı kuşandırılır ve her modda geçerlidir.</p>`;
+  // karakter ve silah değişince görsel beklemesin
+  if(!renderShop.pre){renderShop.pre=1;for(const x of CK)for(const y of ['yok',...GEAR_ORDER]){const im=new Image();im.src=`img/esya/${x}-${y}.webp`}}
 }
 function shopAct(t){
   const k=SHOPCH||PREF.pc;
@@ -3647,7 +3659,7 @@ function shopAct(t){
   if(t.dataset.unequip){eqSet(t.dataset.unequip,false);SFX.tap();renderShop();return true}
   if(t.dataset.buy){const id=t.dataset.buy,g=GEAR[id];
     if(!g||CUZ.own.includes(id)||CUZ.coin<g.fiyat)return true;
-    confirmBox(g.ad+(g.fiyat?' satın al':' al'),`${g.fiyat?g.fiyat+' coin harcanacak (bakiyen '+CUZ.coin+').':'Ücretsiz.'} ${g.ad} ${CH[k].ad} karakterine giydirilecek.`,()=>{
+    confirmBox(g.ad+(g.fiyat?' satın al':' al'),`${g.fiyat?g.fiyat+' coin harcanacak (bakiyen '+CUZ.coin+').':'Ücretsiz.'} ${g.ad}, ${CH[k].ad} karakterine kuşandırılacak.`,()=>{
       if(CUZ.own.includes(id)||CUZ.coin<g.fiyat)return;
       CUZ.coin-=g.fiyat;CUZ.own.push(id);eqSet(id,true);SFX.koz();renderShop();renderMenuLig();
     });return true}
