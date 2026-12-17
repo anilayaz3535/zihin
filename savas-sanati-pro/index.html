@@ -1462,6 +1462,8 @@ const GEAR={
   zirh:{ad:'Şövalye Zırhı',slot:'govde',def:3,fiyat:150,c:'#c8d2e0',d:'Altın kakmalı göğüslük ve omuzluklar'}
 };
 const GEAR_ORDER=['kilic','balta','cekic','pelerin','migfer','zirh'];
+// tüm eşya ve aksesuarlar ücretsiz: mağazada coin harcamadan alınır (bonuslar aynı)
+for(const id in GEAR)GEAR[id].fiyat=0;
 const SLOTS=[['silah','Silah'],['bas','Baş'],['govde','Gövde'],['sirt','Sırt']];
 const COIN={start:150,win:15,loss:15};
 let CUZ=store.get('cuzdan',null);
@@ -3620,7 +3622,7 @@ function renderShop(){
     const btn=on?`<button class="btn sec sm" data-unequip="${id}">Çıkar</button>`
       :own?`<button class="btn sm" data-equip="${id}">Giy</button>`
       :need>0?`<button class="btn sec sm" disabled>${ic('coin')}${g.fiyat} · ${need} eksik</button>`
-      :`<button class="btn sm buy" data-buy="${id}">${ic('coin')}${g.fiyat} · Satın al</button>`;
+      :`<button class="btn sm buy" data-buy="${id}">${g.fiyat?ic('coin')+g.fiyat+' · Satın al':'Ücretsiz · Al'}</button>`;
     return `<div class="item${on?' on':''}${own?' own':''}" style="--gc:${g.c}"><i class="gi">${ic(id)}</i><div class="tx"><b>${g.ad}</b><small>${g.d}</small>${st}</div>${btn}</div>`;
   };
   $('#shopBody').innerHTML=`
@@ -3645,7 +3647,7 @@ function shopAct(t){
   if(t.dataset.unequip){eqSet(t.dataset.unequip,false);SFX.tap();renderShop();return true}
   if(t.dataset.buy){const id=t.dataset.buy,g=GEAR[id];
     if(!g||CUZ.own.includes(id)||CUZ.coin<g.fiyat)return true;
-    confirmBox(g.ad+' satın al',`${g.fiyat} coin harcanacak (bakiyen ${CUZ.coin}). ${g.ad} ${CH[k].ad} karakterine giydirilecek.`,()=>{
+    confirmBox(g.ad+(g.fiyat?' satın al':' al'),`${g.fiyat?g.fiyat+' coin harcanacak (bakiyen '+CUZ.coin+').':'Ücretsiz.'} ${g.ad} ${CH[k].ad} karakterine giydirilecek.`,()=>{
       if(CUZ.own.includes(id)||CUZ.coin<g.fiyat)return;
       CUZ.coin-=g.fiyat;CUZ.own.push(id);eqSet(id,true);SFX.koz();renderShop();renderMenuLig();
     });return true}
