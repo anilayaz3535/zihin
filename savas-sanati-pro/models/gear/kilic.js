@@ -94,5 +94,40 @@ export function buildKilic(THREE) {
   fullerGeo.translate(0, 0, -0.0074);
   group.add(new THREE.Mesh(fullerGeo, fullerMat));
 
+  // --- Epik sürüm: kanatlı altın balçak, parlayan rün hattı, büyük kristal çekirdek (userData.glow: oyunda nabız) ---
+  const runeMat = new THREE.MeshStandardMaterial({ color: 0xfff1b8, emissive: 0xffc23a, emissiveIntensity: 2.4, metalness: 0.3, roughness: 0.35 });
+  const coreMat = new THREE.MeshPhysicalMaterial({ color: 0x46a8ff, emissive: 0x1a6dff, emissiveIntensity: 1.3, metalness: 0, roughness: 0.05, transmission: 0.55, ior: 1.7, thickness: 0.03 });
+  const glow = m => { m.userData.glow = 1; return m; };
+  // balçak kanatları: guard uçlarından yukarı ve dışa açılan tüy katmanlı kanat
+  for (const s of [1, -1]) {
+    const w = new THREE.Shape();
+    w.moveTo(s * 0.0246, 0.0700);
+    w.quadraticCurveTo(s * 0.0738, 0.0700, s * 0.1164, 0.0975);
+    w.lineTo(s * 0.1050, 0.0940); w.lineTo(s * 0.1099, 0.1040);
+    w.quadraticCurveTo(s * 0.0820, 0.0870, s * 0.0697, 0.0910);
+    w.lineTo(s * 0.0754, 0.0980);
+    w.quadraticCurveTo(s * 0.0492, 0.0850, s * 0.0246, 0.0840);
+    w.closePath();
+    const wg = new THREE.ExtrudeGeometry(w, { depth: 0.006, bevelEnabled: true, bevelSegments: 2, bevelSize: 0.0022, bevelThickness: 0.0022, curveSegments: 10 });
+    wg.translate(0, 0, -0.003);
+    group.add(new THREE.Mesh(wg, goldMat));
+  }
+  // kristal çekirdek: balçak ortasında iki yüzde büyük mavi kristal + altın yuva
+  for (const s of [1, -1]) {
+    const c = glow(new THREE.Mesh(new THREE.OctahedronGeometry(0.019, 0), coreMat));
+    c.scale.set(0.85, 1.2, 0.5); c.position.set(0, 0.064, s * 0.013); group.add(c);
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0032, 8, 24), goldMat);
+    r.position.set(0, 0.064, s * 0.0125); group.add(r);
+  }
+  // rün enerji hattı: oluk boyunca iki yüzde ışık çizgisi ve aralıklı rün çentikleri
+  for (const s of [1, -1]) {
+    const ln = glow(new THREE.Mesh(new THREE.BoxGeometry(0.0034, 0.22, 0.0016), runeMat));
+    ln.position.set(0, 0.198, s * 0.0089); group.add(ln);
+    for (let i = 0; i < 6; i++) {
+      const y = 0.11 + i * 0.036, k = glow(new THREE.Mesh(new THREE.BoxGeometry(i % 2 ? 0.011 : 0.008, 0.0028, 0.0016), runeMat));
+      k.position.set(0, y, s * 0.0089); k.rotation.z = i % 2 ? 0.5 : -0.5; group.add(k);
+    }
+  }
+
   return group;
 }

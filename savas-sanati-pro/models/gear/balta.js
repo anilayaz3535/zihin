@@ -109,5 +109,24 @@ export function buildBalta(THREE) {
     gem.scale.set(0.85, 1.15, 0.55);
   }
 
+  // --- Epik sürüm (ateş elementi): parlayan rün kakması, büyük ateş kristali, altın boynuzlar ---
+  const fire = new THREE.MeshStandardMaterial({ color: 0xffd0a0, emissive: 0xff5a14, emissiveIntensity: 2.4, metalness: 0.3, roughness: 0.4 });
+  const ember = new THREE.MeshPhysicalMaterial({ color: 0xff7a30, emissive: 0xff3a08, emissiveIntensity: 1.5, metalness: 0, roughness: 0.06, transmission: 0.5, ior: 1.7, thickness: 0.03 });
+  const glow = m => { m.userData.glow = 1; return m; };
+  for (const zSign of [1, -1]) {
+    // ağza paralel ikinci (ateş) rün hattı
+    glow(add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.112, 0.428, zSign * 0.0052), new THREE.Vector3(0.125, 0.382, zSign * 0.0046),
+      new THREE.Vector3(0.124, 0.33, zSign * 0.0046), new THREE.Vector3(0.113, 0.29, zSign * 0.0052)
+    ]), 24, 0.0017, 6, false), fire));
+    // bıçak gövdesinde rün çentikleri
+    for (const [x, y, r] of [[0.07, 0.4, 0.4], [0.082, 0.37, -0.4], [0.07, 0.345, 0.4]]) {
+      glow(add(new THREE.BoxGeometry(0.014, 0.003, 0.0016), fire, x, y, zSign * 0.0062, 0, 0, r));
+    }
+    // soket kristalini büyüt: ateş çekirdeği
+    const c = glow(add(new THREE.OctahedronGeometry(0.019, 0), ember, 0, 0.383, zSign * 0.03));
+    c.scale.set(0.8, 1.25, 0.5);
+    add(new THREE.TorusGeometry(0.019, 0.0032, 8, 24), gold, 0, 0.383, zSign * 0.028);
+  }
   return group;
 }

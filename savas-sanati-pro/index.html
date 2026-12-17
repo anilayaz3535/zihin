@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="10.0 (coin, mağaza, online lig)">
+<meta name="oyun-surum" content="10.1 (epik eşyalar)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1432,6 +1432,7 @@ const IC={
   migfer:'<path d="M4 15a8 8 0 0 1 16 0v3H4z"/><path d="M12 7V3"/><path d="M9 15h6v5H9z"/>',
   zirh:'<path d="M7 3 4 6v13l8 2 8-2V6l-3-3-5 2z"/><path d="M12 5v16"/><path d="M8 10h8"/>',
   pelerin:'<path d="M8 3h8l1 4 3 14H4L7 7z"/><path d="M9 3c1 2 5 2 6 0"/>',
+  tac:'<path d="M3 18h18"/><path d="M4 18 3 7l5 4 4-7 4 7 5-4-1 11"/><circle cx="12" cy="13" r="1.5"/>',
   globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/>',
   chain:'<path d="M10 13a5 5 0 0 0 7.7.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.7-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'
 };
@@ -1458,10 +1459,11 @@ const GEAR={
   balta:{ad:'Şövalye Baltası',slot:'silah',atk:4,fiyat:150,c:'#e3c35c',d:'Zambak armalı savaş baltası'},
   cekic:{ad:'Şövalye Çekici',slot:'silah',atk:6,fiyat:300,c:'#9fb8ff',d:'Altın bantlı ağır savaş çekici'},
   pelerin:{ad:'Şövalye Pelerini',slot:'sirt',def:1,fiyat:45,c:'#4a72d8',d:'Armalı kraliyet mavisi pelerin'},
-  migfer:{ad:'Şövalye Miğferi',slot:'bas',def:2,fiyat:90,c:'#e8edf5',d:'Kanatlı, tüy sorguçlu miğfer'},
-  zirh:{ad:'Şövalye Zırhı',slot:'govde',def:3,fiyat:150,c:'#c8d2e0',d:'Altın kakmalı göğüslük ve omuzluklar'}
+  migfer:{ad:'Şövalye Miğferi',slot:'bas',def:2,fiyat:90,c:'#e8edf5',d:'Açık yüzlü, sorguçlu ve kristal alınlıklı miğfer'},
+  tac:{ad:'Şövalye Tacı',slot:'bas',def:2,fiyat:90,c:'#f2c14e',d:'Yakut ve safir taşlı altın taç'},
+  zirh:{ad:'Şövalye Zırhı',slot:'govde',def:3,fiyat:150,c:'#c8d2e0',d:'Kanatlı omuzluklar ve parlayan rünlü kolçaklar'}
 };
-const GEAR_ORDER=['kilic','balta','cekic','pelerin','migfer','zirh'];
+const GEAR_ORDER=['kilic','balta','cekic','pelerin','migfer','tac','zirh'];
 // tüm eşya ve aksesuarlar ücretsiz: mağazada coin harcamadan alınır (bonuslar aynı)
 for(const id in GEAR)GEAR[id].fiyat=0;
 const SLOTS=[['silah','Silah'],['bas','Baş'],['govde','Gövde'],['sirt','Sırt']];
@@ -2874,7 +2876,7 @@ function renderEndBtns(){
 const NET_ID='sst-oda-v1-';
 const NET={};
 let SEL='ai',INVITE=null;
-const NET_V=2; // 10.0: eşya/coin protokolü; eski sürümle eşleşme reddedilir
+const NET_V=3; // 10.1: yeni eşya (taç); eski sürümle eşleşme reddedilir (hasar bonusları aynı hesaplansın)
 function netFresh(){Object.assign(NET,{on:false,started:false,peer:null,conn:null,role:null,code:null,g:0,inbox:{},waiters:{},oppChar:null,oppEq:{},rematch:{me:false,opp:false},joinTimer:null,lt:null,helloT:null,kind:'net',mid:null,hostId:null,slot:0,search:null,onFull:null,rc:null,out:[],lastRx:0})}
 netFresh();
 function peerOpts(){

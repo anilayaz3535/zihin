@@ -77,6 +77,8 @@ const ARMED_W = { balta: { fwd: 0.35, out: 0.7, bend: 1.2, tw: -1.2, flex: 0.3 }
   balta_p: { fwd: 0.8, out: 0.3, bend: 0.8, tw: -1.2, flex: 0.3 },
   // siperde baş öne iner: yumruk göbek önüne iner, balta ileri-yukarı kalkan gibi tutulur
   balta_p_g: { fwd: 0.5, out: 0.45, bend: 0.55 } };
+// savaş çekici de uzun saplı ve ağır başlı: baltayla aynı tutuş
+ARMED_W.cekic = ARMED_W.balta; ARMED_W.cekic_p = ARMED_W.balta_p; ARMED_W.cekic_p_g = ARMED_W.balta_p_g;
 function armedPose(a, guard) {
   if (!a.armed) return null;
   const st = a.cfg.stance;
@@ -1408,18 +1410,28 @@ function createActor(side, ch, port, gltf) {
    (silah sağ ele, miğfer başa, zırh göğse). Pelerin gerçek kumaş gibi simüle edilir.
    Modeller models/gear/ klasöründeki GLB dosyalarından yüklenir; dosya yoksa o eşya 3B'de gösterilmez.
    Ölçüler bağlama (bind) pozundaki köşe noktalarından ölçülür; üç karakterin farklı gövdesine oturur. */
-const GEAR_IDS = ['kilic', 'balta', 'cekic', 'migfer', 'zirh', 'pelerin'];
+const GEAR_IDS = ['kilic', 'balta', 'cekic', 'migfer', 'tac', 'zirh', 'pelerin'];
 
 /* ---------- eşya modelleri: models/gear/<id>.glb (yoksa 3B'de takılmaz; 2B rozet ve bonus çalışır) ----------
    Beklenen dışa aktarım: Y yukarı, ön yüz +Z (glTF varsayılanı), merkezde. Silahlar dik: sap aşağıda, uç yukarıda.
    Pelerin: models/gear/pelerin.png|jpg kumaş dokusu (yoksa pelerin.glb içindeki ilk doku) kumaş simülasyonuna giydirilir.
    GEAR_FIT her eşyanın oturma ayarıdır; modeller gelince göz kararıyla ince ayarlanır. */
 const GEAR_FIT = {
-  kilic: { len: 0.56, grip: 0.12, tilt: 0.8, cs: { gte: { tilt: 1.0 } } },
-  balta: { len: 0.56, grip: 0.14, fist: true, tilt: -0.15, lat: 0.35, gp: 0.7, side: { p: { tilt: 0.05, lat: -0.15, guard: { tilt: 1.05, lat: 0 } } } },
-  cekic: { len: 0.56, grip: 0.14 },
-  migfer: { w: 1.12, top: 0.02, ch: { gt: { dy: 0.03 }, kp: { dy: 0.02 } } },
-  zirh: { w: 1.18 }
+  kilic: { len: 0.6, grip: 0.12, tilt: 0.8, cs: { gte: { tilt: 1.0 } } },
+  balta: { len: 0.6, grip: 0.14, fist: true, tilt: -0.15, lat: 0.35, gp: 0.7, side: { p: { tilt: 0.05, lat: -0.15, guard: { tilt: 1.05, lat: 0 } } } },
+  cekic: { len: 0.6, grip: 0.14, fist: true, tilt: -0.15, lat: 0.35, gp: 0.7, side: { p: { tilt: 0.05, lat: -0.15, guard: { tilt: 1.05, lat: 0 } } } },
+  // kafatası: merkez (cx, cy: boy oranı, cy ayak tabanından), ölçek s (birim küre yarıçapı 0.5), öne/arkaya eğim pt.
+  // alın çemberi kaşların üstünde durur, yüz ve gözler açık; kulaklar yan boşluklardan çıkar.
+  migfer: { ch: { kp: { cx: 0.162, cy: 0.868, s: 0.165, pt: 0.2 }, gt: { cx: 0.215, cy: 0.885, s: 0.17, pt: 0.2 }, dk: { cx: 0.295, cy: 0.92, s: 0.14, pt: 0.35 } } },
+  // omuzluk üst kol yarıçapı, kolçak ön kol yarıçapı biriminde; kolçak ön kolun bileğe yakın kısmında
+  zirh: { omuz: 1.0, kol: 1.08, at: 0.62 }
+};
+GEAR_FIT.tac = { ch: GEAR_FIT.migfer.ch, pk: 0.4, ks: 1.08, dy: 0.006 };
+// silah halesi (+7/+8 parıltısı): renk ve parlayan bölge (modelin kendi biriminde, sap ekseni +Y)
+const WFX = {
+  kilic: { c: 0xffcf5a, y0: 0.05, y1: 0.47, x: 0, r: 0.05 },
+  balta: { c: 0xff5a1e, y0: 0.26, y1: 0.47, x: 0.06, r: 0.09 },
+  cekic: { c: 0x6fd6ff, y0: 0.33, y1: 0.54, x: -0.02, r: 0.12 }
 };
 const gearAsset = new Map();
 // models/gear/liste.json: mevcut dosyaların listesi (ör. ["kilic.glb","pelerin.png"]); boş 404 istekleri olmasın diye
@@ -1456,7 +1468,8 @@ function loadGearAsset(id) {
       const m = await import(base + id + '.js');
       const fn = Object.values(m).find(f => typeof f === 'function');
       const g = fn && fn(THREE);
-      if (g && g.isObject3D) return { scene: g, origin: true };
+      // aynı malzemeli parçalar tek çizime birleştirilir (iPhone: eşya başına birkaç çizim çağrısı)
+      if (g && g.isObject3D) return { scene: gearMerge(g), origin: true };
     }
     const g = await gearGLB(base + id + '.glb');
     return g ? { scene: g.scene } : null;
@@ -1464,6 +1477,45 @@ function loadGearAsset(id) {
   pr = pr.catch(err => { console.warn('[Savaş Sanatı 3B] eşya modeli yüklenemedi', id, err); return null; });
   gearAsset.set(id, pr);
   return pr;
+}
+// koddan kurulan modelin parçalarını malzemeye göre birleştir; adlı alt gruplar (ör. zırhın 'omuz', 'kolcak') ayrı kalır
+const _gm = new THREE.Matrix4();
+function gearMerge(root) {
+  const named = root.children.filter(c => c.name && !c.isMesh);
+  if (named.length && named.length === root.children.length) { const out = new THREE.Group(); for (const c of named) out.add(gearMerge(c)); out.name = root.name; return out; }
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), by = new Map();
+  root.traverse(m => {
+    if (!m.isMesh) return;
+    if (!by.has(m.material)) by.set(m.material, []);
+    by.get(m.material).push(m);
+    if (m.userData.glow) m.material.userData.glow = true;
+  });
+  const out = new THREE.Group(); out.name = root.name;
+  for (const [mat, list] of by) {
+    const parts = [];
+    for (const m of list) {
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      _gm.multiplyMatrices(inv, m.matrixWorld);
+      g.applyMatrix4(_gm);
+      if (_gm.determinant() < 0) for (const k in g.attributes) { // aynalı parça: üçgen yönünü düzelt
+        const at = g.attributes[k], n = at.itemSize, a = at.array;
+        for (let i = 0; i + 3 * n <= a.length; i += 3 * n) for (let c = 0; c < n; c++) { const t = a[i + n + c]; a[i + n + c] = a[i + 2 * n + c]; a[i + 2 * n + c] = t; }
+      }
+      parts.push(g);
+    }
+    const geo = new THREE.BufferGeometry();
+    for (const k of ['position', 'normal', 'uv']) {
+      if (!parts.every(g => g.attributes[k])) continue;
+      const n = parts[0].attributes[k].itemSize, arr = new Float32Array(parts.reduce((s, g) => s + g.attributes[k].count * n, 0));
+      let o = 0; for (const g of parts) { arr.set(g.attributes[k].array, o); o += g.attributes[k].count * n; }
+      geo.setAttribute(k, new THREE.BufferAttribute(arr, n));
+    }
+    if (!geo.attributes.normal) geo.computeVertexNormals();
+    parts.forEach(g => g.dispose());
+    out.add(new THREE.Mesh(geo, mat));
+  }
+  return out;
 }
 async function gearGLB(url) {
   const r = await gearFetch(url);
@@ -1723,6 +1775,92 @@ function gearMount(a, boneName, obj) {
   a.gearObjs.push(holder);
   return true;
 }
+function setGearFlags(o) { o.traverse(m => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = true; const mt = m.material; if (mt && !mt.userData.gearTuned && mt.metalness >= 0.5) { mt.envMapIntensity = 2.8; mt.userData.gearTuned = true; } } }); }
+// uzvun bağlama pozundaki ortalama yarıçapı: kemiğe ağırlıklı köşelerin p0→p1 eksenine uzaklığı (t0..t1 arası, ortanca)
+function limbRadius(a, bone, p0, p1, t0, t1) {
+  const key = bone + t0; a.limbR = a.limbR || {};
+  if (a.limbR[key] != null) return a.limbR[key];
+  const ax = p1.clone().sub(p0), len = ax.length(); ax.divideScalar(len || 1);
+  const ds = [], v = new THREE.Vector3();
+  a.model.traverse(mesh => {
+    if (!mesh.isSkinnedMesh || !mesh.skeleton) return;
+    const g = mesh.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    if (!pos || !si || !sw) return;
+    const ids = mesh.skeleton.bones.map((b, i) => (b.name.startsWith(bone) ? i : -1)).filter(i => i >= 0);
+    if (!ids.length) return;
+    for (let j = 0; j < pos.count; j++) {
+      let w = 0; for (let c = 0; c < 4; c++) if (ids.includes(si.getComponent(j, c))) w += sw.getComponent(j, c);
+      if (w < 0.75) continue;
+      v.fromBufferAttribute(pos, j).applyMatrix4(mesh.bindMatrix).sub(p0);
+      const t = v.dot(ax) / len; if (t < t0 || t > t1) continue;
+      ds.push(v.addScaledVector(ax, -v.dot(ax)).length());
+    }
+  });
+  ds.sort((x, y) => x - y);
+  // alt yüzdelik: koltuk altı/kıyafet taşmaları büyütmesin; uzuv boyuna göre makul aralıkta tutulur
+  const r = ds.length > 8 ? ds[Math.floor(ds.length * 0.35)] : 0.24 * len;
+  return (a.limbR[key] = clamp(r, 0.18 * len, 0.3 * len));
+}
+// uzuv çerçevesi: eksen ('z' omuzluk: kol boyunca dışa; 'y' kolçak: dirsekten bileğe), ileri +X, yukarı +Y; sol kolda aynalı
+function limbBasis(p0, p1, axis, scale, at = 0) {
+  const d = p1.clone().sub(p0).normalize(), f = new THREE.Vector3(1, 0, 0), u = new THREE.Vector3(0, 1, 0), m = new THREE.Matrix4();
+  if (axis === 'z') {
+    f.addScaledVector(d, -f.dot(d)).normalize();
+    u.addScaledVector(d, -u.dot(d)).addScaledVector(f, -u.dot(f)).normalize();
+    m.makeBasis(f, u, d);
+  } else {
+    f.addScaledVector(d, -f.dot(d)).normalize();
+    m.makeBasis(f, d, new THREE.Vector3().crossVectors(f, d));
+  }
+  m.scale(new THREE.Vector3(scale, scale, scale));
+  m.setPosition(p0.clone().lerp(p1, at));
+  return m;
+}
+/* ---------- silah halesi: +7/+8 parıltısı (çapraz iki ışık düzlemi + az sayıda kıvılcım, toplamalı karışım) ---------- */
+let glowTex = null;
+function glowTexture() {
+  if (glowTex) return glowTex;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 31);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,0.7)'); g.addColorStop(0.65, 'rgba(255,255,255,0.25)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  glowTex = new THREE.CanvasTexture(c); glowTex.colorSpace = THREE.SRGBColorSpace;
+  return glowTex;
+}
+const WFX_N = 12;
+function weaponFx(a, o, id) {
+  const C = WFX[id]; if (!C) return;
+  const col = new THREE.Color(C.c).multiplyScalar(1.6), tex = glowTexture(), h = C.y1 - C.y0;
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ map: tex, color: col, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const pg = new THREE.PlaneGeometry(C.r * 2.8, h * 1.3);
+  for (const ry of [0, Math.PI / 2]) { const m = new THREE.Mesh(pg, mat); m.rotation.y = ry; m.position.set(C.x, (C.y0 + C.y1) / 2, 0); m.renderOrder = 6; m.frustumCulled = false; g.add(m); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(WFX_N * 3), 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(WFX_N * 3), 3));
+  const pm = new THREE.PointsMaterial({ size: 0.02, map: tex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true, toneMapped: false });
+  const pts = new THREE.Points(geo, pm); pts.frustumCulled = false; pts.renderOrder = 7; g.add(pts);
+  o.add(g);
+  const glow = [];
+  o.traverse(m => { if (m.isMesh && m.material && m.material.userData.glow && !glow.includes(m.material)) { if (m.material.userData.glowBase == null) m.material.userData.glowBase = m.material.emissiveIntensity; glow.push(m.material); } });
+  const rnd = () => Math.random();
+  a.wfx = { g, mat, pm, geo, pg, C, col, h, glow, ph: Array.from({ length: WFX_N }, rnd), sp: Array.from({ length: WFX_N }, () => 0.35 + 0.4 * rnd()), an: Array.from({ length: WFX_N }, () => rnd() * 6.283) };
+}
+function weaponFxStep(a, t) {
+  const F = a.wfx; if (!F) return;
+  const pulse = 0.5 + 0.5 * Math.sin(t * 3.1);
+  F.mat.opacity = 0.5 + 0.4 * pulse;
+  for (const m of F.glow) m.emissiveIntensity = m.userData.glowBase * (0.75 + 0.55 * pulse);
+  F.pm.size = 0.05 * a.worldH;
+  const P = F.geo.attributes.position.array, Cc = F.geo.attributes.color.array, C = F.C;
+  for (let i = 0; i < WFX_N; i++) {
+    const life = (t * F.sp[i] + F.ph[i]) % 1, an = F.an[i] + t * 1.6, rr = C.r * (0.45 + 0.55 * Math.sin(Math.PI * life));
+    P[i * 3] = C.x + Math.cos(an) * rr; P[i * 3 + 1] = C.y0 + life * F.h * 1.15; P[i * 3 + 2] = Math.sin(an) * rr;
+    const k = Math.sin(Math.PI * life) * 0.9;
+    Cc[i * 3] = F.col.r * k; Cc[i * 3 + 1] = F.col.g * k; Cc[i * 3 + 2] = F.col.b * k;
+  }
+  F.geo.attributes.position.needsUpdate = true; F.geo.attributes.color.needsUpdate = true;
+}
 // silahın tutuş açısı: ilk gard pozunda bıçak yukarı ve hafif rakibe doğru, balta/çekiç başı ileri bakacak şekilde
 // bir kez ayarlanır; sonra elle birlikte döner (vuruşlarda doğal savrulur)
 // sapı avuçta tutan yön: bıçak başparmak ekseninde (sg: hangi uçtan çıkacağı), biraz parmaklara doğru eğik
@@ -1783,29 +1921,47 @@ function gearBuild(a, assets) {
         const Fc = { ...((F.ch && F.ch[a.ch]) || {}), ...((F.side && F.side[a.side]) || {}), ...((F.cs && F.cs[a.ch + a.side]) || {}) }, tl = Fc.tilt ?? F.tilt, la = Fc.lat ?? F.lat;
         w.userData.grip = G; if (tl != null) w.userData.tilt = tl; if (la) w.userData.lat = la; if (Fc.guard || F.guard) w.userData.guardAim = Fc.guard || F.guard;
         gripOrient(w, G, 1);
-        if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.armed = id; a.weaponAimAt = (W3.sim || 0) + 1; }
+        if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.armed = id; a.weaponAimAt = (W3.sim || 0) + 1; if (A.origin) weaponFx(a, o, id); }
       } else {
         const arm = st.hand.c.clone().sub(bp.R_Forearm || st.chest.c).normalize();
         w.position.copy(st.hand.c).addScaledVector(arm, -0.01 * L);
         if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.weaponAimAt = (W3.sim || 0) + 900; }
       }
-    } else if (id === 'migfer') {
-      const hd = bp.Head; if (!hd || !st.head.n || !A.scene) continue;
-      const hb = st.head.box, hs = hb.getSize(new THREE.Vector3()), off = (F.ch && F.ch[a.ch]) || {};
-      const { o, box, size, c } = gearClone(A), s = (hs.z * F.w) / Math.max(1e-6, size.x);
-      o.position.set(-c.x, -box.max.y, -c.z);
-      const g = new THREE.Group(), inner = new THREE.Group(); inner.scale.setScalar(s); inner.add(o); g.add(inner);
-      g.rotation.y = fwdRot;
-      g.position.set((hb.min.x + hb.max.x) / 2 + (off.dx || 0) * L, hb.max.y + (F.top + (off.dy || 0)) * L, hd.z);
+    } else if (id === 'migfer' || id === 'tac') {
+      // başa: kafatası merkezine, birim küre ölçeğinde (açık yüz; kulaklar yan boşluklardan çıkar)
+      const hd = bp.Head; if (!hd || !A.scene || !A.origin) continue;
+      let K = F.ch && F.ch[a.ch];
+      if (!K) { // tanımsız karakter: baş kutusundan tahmin
+        if (!st.head.n) continue;
+        const hb = st.head.box;
+        K = { cx: (hb.min.x + hb.max.x) / 2 / L, cy: (hb.max.y - st.all.min.y) / L - 0.07, s: (hb.max.z - hb.min.z) / L * 0.95, pt: 0.2 };
+      }
+      const { o } = gearClone(A);
+      o.scale.setScalar(K.s * L * (F.ks || 1)); o.rotation.z = (K.pt || 0) * (F.pk ?? 1);
+      const g = new THREE.Group(); g.add(o);
+      g.position.set(K.cx * L, st.all.min.y + (K.cy + (F.dy || 0)) * L, hd.z);
       gearMount(a, 'Head', g);
     } else if (id === 'zirh') {
-      const sp = bp.Spine02 || bp.Spine01, sl = st.slice; if (!sp || !A.scene || !isFinite(sl.front)) continue;
-      const { o, size, c } = gearClone(A), s = (st.halfW * 2 * F.w) / Math.max(1e-6, size.x);
-      o.position.set(-c.x, -c.y, -c.z);
-      const g = new THREE.Group(), inner = new THREE.Group(); inner.scale.setScalar(s); inner.add(o); g.add(inner);
-      g.rotation.y = fwdRot;
-      g.position.set((sl.front + sl.back) / 2, (st.chest.box.min.y + st.chest.box.max.y) / 2, sp.z);
-      gearMount(a, 'Spine02', g) || gearMount(a, 'Spine01', g);
+      // kanatlı omuzluklar üst kola, parlayan kolçaklar ön kola (iki yanda; sol taraf aynalanır)
+      if (!A.scene || !A.origin) continue;
+      const om = A.scene.getObjectByName('omuz'), kc = A.scene.getObjectByName('kolcak');
+      // iki kolun ölçüsünün ortalaması: omuzluk ve kolçaklar iki yanda eşit büyüklükte
+      const rad = (b0, b1, b2, t0, t1) => { const rs = ['R', 'L'].map(sd => bp[sd + b0] && bp[sd + b1] ? limbRadius(a, sd + b0, bp[sd + b0], bp[sd + b1], t0, t1) : 0).filter(r => r > 0); return rs.length ? rs.reduce((x, y) => x + y) / rs.length : 0; };
+      const rU = rad('_Upperarm', '_Forearm', '', 0.2, 0.6), rF = rad('_Forearm', '_Hand', '', 0.4, 0.9);
+      for (const sd of ['R', 'L']) {
+        const ua = bp[sd + '_Upperarm'], fa = bp[sd + '_Forearm'], hn = bp[sd + '_Hand'];
+        if (!ua || !fa) continue;
+        if (om && rU > 0) {
+          const g = new THREE.Group(); g.matrixAutoUpdate = false;
+          g.matrix.copy(limbBasis(ua, fa, 'z', rU * F.omuz)); g.add(om.clone(true)); setGearFlags(g);
+          gearMount(a, sd + '_Upperarm', g);
+        }
+        if (kc && hn && rF > 0) {
+          const g = new THREE.Group(); g.matrixAutoUpdate = false;
+          g.matrix.copy(limbBasis(fa, hn, 'y', rF * F.kol, F.at)); g.add(kc.clone(true)); setGearFlags(g);
+          gearMount(a, sd + '_Forearm', g);
+        }
+      }
     } else if (id === 'pelerin') {
       const sp = bp.Spine02 || bp.Spine01, nk = bp.NeckTwist01 || bp.Head, sl = st.slice;
       if (!sp || !nk || !isFinite(sl.back) || !A.tex) continue;
@@ -1824,6 +1980,7 @@ function gearClear(a) {
     h.parent?.remove(h); // modeller ortak şablondan kopyalanır: geometri atılmaz
   }
   if (a.cape) { W3.scene?.remove(a.cape.grp); a.cape.geo.dispose(); a.cape = null; }
+  if (a.wfx) { a.wfx.geo.dispose(); a.wfx.pg.dispose(); a.wfx.mat.dispose(); a.wfx.pm.dispose(); a.wfx = null; }
   a.gearObjs = []; a.weaponObj = null; a.armed = null;
 }
 function applyGear(a) {
@@ -2964,6 +3121,7 @@ function updateActor(a, simDt, tSec) {
     // beklemede silah hedef gard açısına yumuşakça döner; vuruş/savunma sırasında ele bağlı kalıp doğal savrulur
     try { weaponAim(a, 1 - Math.exp(-6 * (simDt || 1 / 600))); } catch (_) {}
   }
+  if (a.wfx) weaponFxStep(a, tSec);
   // malzeme uniformları
   a.uni.uTime.value = tSec + a.phase;
   // yumruk: beklerken sıkılı; Kızıl Pençe vuruşta pençelerini açar, yenilgide eller gevşer
