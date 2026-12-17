@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="10.10 (bot ligi tablosu, kaydet ve devam et)">
+<meta name="oyun-surum" content="10.11 (doğrudan 3B açılış, yeni lig puanı, coinle mağaza)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -413,7 +413,17 @@ img{display:block;max-width:100%}
 .sava-3d-stage.on{opacity:1}
 #stage.s3d>.ff,#stage.s3d .fighter .rune,#stage.s3d>.ghost{display:none!important}
 /* 3B hemen gelecekse (modeller önceden indi) 2B figürü kısa süre gösterme: 2B→3B göz kırpması olmasın */
-#stage.s3d-wait .fighter .port.fig>img,#stage.s3d-wait .fighter .port.fig .art-layer,#stage.s3d-wait .fighter .port.fig::before{opacity:0!important;transition:none!important}
+:is(#stage.s3d-wait,#stage.s3d-gate) .fighter .port.fig>img,:is(#stage.s3d-wait,#stage.s3d-gate) .fighter .port.fig .art-layer,:is(#stage.s3d-wait,#stage.s3d-gate) .fighter .port.fig::before{opacity:0!important;transition:none!important}
+/* arena yükleme ekranı: 3B sahne hazır olmadan maç görünmez (2B → 3B geçişi olmaz) */
+.agate{position:absolute;inset:0;z-index:40;display:none;place-items:center;padding:24px;background:linear-gradient(180deg,rgba(6,9,15,.62),rgba(6,9,15,.9)),var(--arena,none) 50% 62%/cover #070a11;opacity:1;transition:opacity .4s ease}
+.agate.on{display:grid}.agate.out{opacity:0;pointer-events:none}
+.agate .bx{display:grid;gap:18px;justify-items:center;width:min(320px,100%);text-align:center}
+.agate .vs2{display:flex;align-items:center;gap:16px}
+.agate .vs2 img{width:92px;height:92px;border-radius:50%;object-fit:cover;border:3px solid var(--p)}.agate .vs2 img:last-child{border-color:var(--e);transform:scaleX(-1)}
+.agate .vs2 b{font:900 22px/1 var(--fd);color:#f5e8cb}
+.agate .nm{font:800 15px/1.3 var(--fb);color:#e9edf3;margin:0}
+.agate .ab{width:100%;height:8px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}.agate .ab i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(.03);background:linear-gradient(90deg,var(--gold),#ffe29a);transition:transform .25s}
+.agate .tx{font:700 14px/1.3 var(--fb);color:#cdd5df;font-variant-numeric:tabular-nums;margin:0}
 /* 3B yükleme göstergesi */
 .s3d-load{position:absolute;left:50%;top:var(--s3dl,110px);transform:translate(-50%,-6px);z-index:6;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 10px;border-radius:999px;background:rgba(8,11,16,.8);border:1px solid rgba(243,182,73,.35);box-shadow:0 6px 18px rgba(0,0,0,.45);font:700 12px/1 var(--fb);color:#e9edf3;letter-spacing:.02em;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .s3d-load.on{opacity:1;transform:translate(-50%,0)}
@@ -1316,6 +1326,7 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#
     </div>
     <div class="dockin" id="dock"></div>
   </div>
+  <div class="agate" id="agate" role="status" aria-live="polite"><div class="bx"><div class="vs2"><img id="agP" alt=""><b>VS</b><img id="agE" alt=""></div><p class="nm" id="agN"></p><div class="ab"><i id="agB"></i></div><p class="tx" id="agT"></p><button class="btn sec" data-act="gate2d" id="ag2" hidden>Beklemeden 2B başla</button></div></div>
 </section>
 
 <!-- nasıl oynanır -->
@@ -1338,13 +1349,13 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#
       <li><b>Özel Koz:</b> açıkken seçtiğin hamle kazanırsa +15 ekstra hasar. Kaybeder ya da berabere kalırsan koz boşa gider. Rakip kozunu açtığını hamleler açılana kadar görmez.</li>
       <li><b>Hamle süresi:</b> her tur hamleni süre bitmeden seç; süre dolarsa hamlen rastgele seçilir. Online lig ve arkadaş maçlarında 15 sn.</li>
       <li><b>Hamle geçmişi:</b> arenanın üstündeki tabloda iki tarafın önceki tur hamleleri görünür. Rakibin eğilimini oku, sıradaki hamlesini tahmin et.</li>
-      <li><b>PERFECT:</b> maçın bütün turlarını kazanırsan ekrana PERFECT gelir; online ligde +5 LP kazandırır.</li>
+      <li><b>PERFECT:</b> maçın bütün turlarını kazanırsan ekrana PERFECT gelir; online ligde +5 puan kazandırır.</li>
       <li><b>Yasakla:</b> rakibin o tur kullanamayacağı bir hamleyi seç. Rakip de kritik anlarda senin bir hamleni yasaklar; bunu tur başında görürsün.</li>
     </ul>
     <h4>Online Lig, coin ve mağaza</h4>
     <ul>
       <li><b>Kayıt:</b> yapay zeka ve bot maçların her tur başında kaydedilir. Oyundaki ayarlar düğmesinden kaydedip menüye dönebilir ya da çıkabilirsin; ana menüden kaldığın yerden devam edersin.</li>
-      <li><b>Online Lig:</b> rastgele bir oyuncuyla eşleşirsin; birkaç saniyede oyuncu çıkmazsa lig tablosundaki botlardan biri gelir. İkisinde de puan aynıdır. Galibiyet <b>+15 coin</b>, beraberlik 0, yenilgi <b>−15 coin</b>. Rütben lig puanıyla (LP) yükselir: Bronz → Gümüş → Altın → Platin → Elmas → Efsane.</li>
+      <li><b>Online Lig:</b> rastgele bir oyuncuyla eşleşirsin; birkaç saniyede oyuncu çıkmazsa lig tablosundaki botlardan biri gelir. İkisinde de puan aynıdır. <b>Lig puanı</b> sıranı ve ligini belirler: galibiyet +3, beraberlik +1, yenilgi −3 (Bronz → Gümüş → Altın → Platin → Elmas → Efsane). <b>Coin</b> oyun parasıdır: galibiyet +15, yenilgi −15; mağazadan silah almaya yarar.</li>
       <li><b>Çıkan kaybeder:</b> maçtan çıkan ya da bağlantısı kopup 30 saniye içinde dönmeyen oyuncu mağlup sayılır; kalan oyuncu kazanır.</li>
       <li><b>Mağaza:</b> on silah var: Balta +2, Mızrak +3, Kılıç +5, Çift Uçlu Mızrak +6, Savaş Çekici +7, Kristal Asa +8, Kristal Gürz +9, Zincirli Topuz +10, Ateş Topuzu +10, Şimşek Çekici +10. Işıklı silahlar sade olanlardan güçlüdür. Kuşandığın silah, kazandığın turda verdiğin hasarı artırır. Her karaktere ayrı silah kuşandırılır ve tüm modlarda geçerlidir; yapay zeka da zorluğa göre silah kuşanır (Normal: Kılıç, Zor: Çekiç).</li>
       <li>Yapay zeka ve arkadaş maçlarında coin kazanılmaz.</li>
@@ -1526,21 +1537,20 @@ const savePref=()=>store.set('ayar',PREF);
    Coin yalnızca online ligde kazanılır/kaybedilir. Silahlar hesaba aittir, her karaktere ayrı kuşandırılır.
    Silah: kazandığın turda verdiğin hasara eklenir. 10.1'den beri yalnız silah var (kıyafetler kaldırıldı). */
 const GEAR={
-  kilic:{ad:'Şövalye Kılıcı',slot:'silah',atk:5,fiyat:60,c:'#7fd8ff',d:'Kanatlı altın siperli, buz rünlü kılıç'},
-  balta:{ad:'Şövalye Baltası',slot:'silah',atk:2,fiyat:150,c:'#8fb4ff',d:'Çift ağızlı, şimşek damarlı rünlü balta'},
-  cekic:{ad:'Şövalye Çekici',slot:'silah',atk:7,fiyat:300,c:'#ffb35a',d:'Kor rünlü, dikenli ağır savaş çekici'},
-  mizrak:{ad:'Şövalye Mızrağı',slot:'silah',atk:3,fiyat:450,c:'#63e0ff',d:'Hilal kanatlı, kristal uçlu uzun mızrak'},
-  cift:{ad:'Çift Uçlu Mızrak',slot:'silah',atk:6,fiyat:380,c:'#4aa8ff',d:'İki ucu da bıçaklı, mavi ışıklı mızrak'},
-  asa:{ad:'Kristal Asa',slot:'silah',atk:8,fiyat:500,c:'#a58bff',d:'Kristal küreli, altın boynuzlu asa'},
-  simsek:{ad:'Şimşek Çekici',slot:'silah',atk:10,fiyat:600,c:'#38b6ff',d:'Üzerinde şimşekler çakan rünlü dev çekiç'},
-  gurz:{ad:'Kristal Gürz',slot:'silah',atk:9,fiyat:650,c:'#b14dff',d:'Mor kristallerle parlayan dikenli gürz'},
-  topuz:{ad:'Zincirli Topuz',slot:'silah',atk:10,fiyat:650,c:'#39c6ff',d:'Zinciri sallanan, rünleri parlayan dikenli top'},
-  ates:{ad:'Ateş Topuzu',slot:'silah',atk:10,fiyat:650,c:'#ff7a2c',d:'Zinciri sallanan, alev alan lav rünlü top'}
+  kilic:{ad:'Şövalye Kılıcı',slot:'silah',atk:5,fiyat:75,c:'#7fd8ff',d:'Kanatlı altın siperli, buz rünlü kılıç'},
+  balta:{ad:'Şövalye Baltası',slot:'silah',atk:2,fiyat:30,c:'#8fb4ff',d:'Çift ağızlı, şimşek damarlı rünlü balta'},
+  cekic:{ad:'Şövalye Çekici',slot:'silah',atk:7,fiyat:120,c:'#ffb35a',d:'Kor rünlü, dikenli ağır savaş çekici'},
+  mizrak:{ad:'Şövalye Mızrağı',slot:'silah',atk:3,fiyat:45,c:'#63e0ff',d:'Hilal kanatlı, kristal uçlu uzun mızrak'},
+  cift:{ad:'Çift Uçlu Mızrak',slot:'silah',atk:6,fiyat:90,c:'#4aa8ff',d:'İki ucu da bıçaklı, mavi ışıklı mızrak'},
+  asa:{ad:'Kristal Asa',slot:'silah',atk:8,fiyat:150,c:'#a58bff',d:'Kristal küreli, altın boynuzlu asa'},
+  simsek:{ad:'Şimşek Çekici',slot:'silah',atk:10,fiyat:225,c:'#38b6ff',d:'Üzerinde şimşekler çakan rünlü dev çekiç'},
+  gurz:{ad:'Kristal Gürz',slot:'silah',atk:9,fiyat:180,c:'#b14dff',d:'Mor kristallerle parlayan dikenli gürz'},
+  topuz:{ad:'Zincirli Topuz',slot:'silah',atk:10,fiyat:225,c:'#39c6ff',d:'Zinciri sallanan, rünleri parlayan dikenli top'},
+  ates:{ad:'Ateş Topuzu',slot:'silah',atk:10,fiyat:225,c:'#ff7a2c',d:'Zinciri sallanan, alev alan lav rünlü top'}
 };
 // güç sırası: sade silahlar (balta, mızrak) < ışıklılar (kılıç, çift uçlu, çekiç) < en parlaklar (asa, gürz, topuzlar, şimşek)
 const GEAR_ORDER=['balta','mizrak','kilic','cift','cekic','asa','gurz','topuz','ates','simsek'];
-// tüm eşya ve aksesuarlar ücretsiz: mağazada coin harcamadan alınır (bonuslar aynı)
-for(const id in GEAR)GEAR[id].fiyat=0;
+// silahlar coinle alınır (10.11); fiyat güce göre artar. Daha önce ücretsiz alınmış silahlar sahibinde kalır.
 const SLOTS=[['silah','Silah']];
 const COIN={start:150,win:15,loss:15};
 let CUZ=store.get('cuzdan',null);
@@ -2112,7 +2122,7 @@ function resumeMatch(k){
   const v=getSave(k);if(!v)return;const o=v.s;
   newMatch(o.pc,o.ec,{kind:o.kind,diff:o.diff,oppName:o.oppName,oppKey:o.oppKey,botId:o.botId,gearE:o.gear.e});
   ['hp','round','koz','ban','kilit','uzat','lockNext','hist','gear'].forEach(f=>{S[f]=o[f]});ROUNDS=v.rounds;
-  closeOv();show('game');setupArena();startRound();requestAnimationFrame(layout);
+  closeOv();show('game');setupArena();arenaGate();requestAnimationFrame(layout);
 }
 // yarım bırakılan lig maçından vazgeçmek mağlubiyettir
 function dropLig(){const v=getSave('lig');store.set('kayit-lig',null);if(v)ligFinish('l',false,{ad:v.s.oppName||'Rakip',ch:v.s.ec,bot:v.s.botId})}
@@ -2128,13 +2138,13 @@ function openPause(){
   const ok=savable(),lig=S.kind==='lig',b=$('#psSave');
   $('#psInfo').textContent=`${S.round}. tur · ${lig?`Lig maçı · ${S.oppName}`:NET.on?`Arkadaş maçı · ${S.oppName}`:`Yapay zeka · ${DIFF[S.diff].ad}`}`;
   b.textContent='Kaydet';b.disabled=!ok;
-  $('#psMsg').textContent=ok?'Menüye dönersen ya da çıkarsan maçın bu turun başından kayıtlı kalır.':S.over?'Maç bitti. Çıkınca sonuç ekranı açılır.':lig?`Gerçek oyuncuyla oynanan maç kaydedilemez. Çıkarsan mağlubiyet sayılır (−${COIN.loss} coin, −${LP.l} LP).`:'Gerçek oyuncuyla oynanan maç kaydedilemez. Çıkarsan bağlantı kesilir.';
+  $('#psMsg').textContent=ok?'Menüye dönersen ya da çıkarsan maçın bu turun başından kayıtlı kalır.':S.over?'Maç bitti. Çıkınca sonuç ekranı açılır.':lig?`Gerçek oyuncuyla oynanan maç kaydedilemez. Çıkarsan mağlubiyet sayılır (−${COIN.loss} coin, −${LP.l} puan).`:'Gerçek oyuncuyla oynanan maç kaydedilemez. Çıkarsan bağlantı kesilir.';
   openOv('ovPause');
 }
 function leaveGame(quit){
   const to=lig=>{closeOv();tmrStop();if(quit)return showBye();if(lig){renderLeague();show('league')}else{renderMenuStats();renderMenuLig();show('menu')}};
   if(NET.on){ // gerçek rakip var: onay iste
-    if(S.kind==='lig'&&!S.over&&!S.ligDone){confirmBox('Online lig maçından çık',`Maçtan çıkarsan mağlubiyet sayılır (−${COIN.loss} coin, −${LP.l} LP).`,()=>{tmrStop();netLeave();if(!S.ligDone){S.ligDone=true;S.over=true;saveHistory('l');ligFinish('l',false,{ad:S.oppName||'Rakip',ch:S.ec})}to(true)});return}
+    if(S.kind==='lig'&&!S.over&&!S.ligDone){confirmBox('Online lig maçından çık',`Maçtan çıkarsan mağlubiyet sayılır (−${COIN.loss} coin, −${LP.l} puan).`,()=>{tmrStop();netLeave();if(!S.ligDone){S.ligDone=true;S.over=true;saveHistory('l');ligFinish('l',false,{ad:S.oppName||'Rakip',ch:S.ec})}to(true)});return}
     confirmBox(quit?'Oyundan çık':'Ana menü','Maçtan çıkarsan arkadaşınla bağlantı kesilir.',()=>{netLeave();to(false)});return;
   }
   // tur oynanırken çıkılmaz: hamle tamamlanınca çıkar
@@ -2154,6 +2164,40 @@ function showBye(){
   try{window.Capacitor?.Plugins?.App?.exitApp?.()}catch(e){}
   try{window.close()}catch(e){} // tarayıcı izin verirse sekme kendiliğinden kapanır
 }
+/* ---------- arena kapısı ----------
+   Maç, 3B sahne (arena + iki karakter) ekrana gelmeden başlamaz; o sırada yükleme ekranı durur, süre işlemez.
+   WebGL yoksa ya da 3B açılamadıysa maç baştan sona 2B oynanır. 8 sn'de gelmezse "Beklemeden 2B başla" çıkar; o maçta 3B'ye geçilmez. */
+let GATE=0,GT=null;
+const GL2=(()=>{try{return !!document.createElement('canvas').getContext('webgl2')}catch(e){return false}})();
+function arenaGate(){
+  const me=S,tok=++GATE,st=$('#stage'),el=$('#agate'),t0=performance.now(),stat=()=>{try{return window.Savas3D&&window.Savas3D.status()||null}catch(e){return null}};
+  clearInterval(GT);window.__s3dHold=false;
+  const s0=stat();
+  if(!GL2||s0&&s0.state==='failed'){el.classList.remove('on');st.classList.remove('s3d-gate');startRound();return}
+  S.mode='gate';st.classList.add('s3d-gate');window.Savas3D?.mountAll?.();
+  $('#dock').innerHTML='';setCap('');
+  $('#agP').src=CH[S.pc].img;$('#agE').src=CH[S.ec].img;$('#agN').textContent=`${CH[S.pc].ad} – ${S.oppName||CH[S.ec].ad}`;$('#ag2').hidden=true;
+  const cover=()=>{el.classList.remove('out');el.classList.add('on')};
+  if(!(s0&&s0.shown))cover(); // ilk açılış: hemen; sahne zaten canlıysa yalnızca gecikirse
+  let ok=0;
+  const done=()=>{clearInterval(GT);if(tok!==GATE||S!==me||!$('#game').classList.contains('on')){el.classList.remove('on');return}
+    layout();el.classList.add('out');setTimeout(()=>{if(tok===GATE)el.classList.remove('on','out')},420);
+    st.classList.remove('s3d-gate');startRound()};
+  GATE2=()=>{window.__s3dHold=true;done()};
+  const tick=()=>{
+    if(tok!==GATE||S!==me||!$('#game').classList.contains('on')){clearInterval(GT);if(tok===GATE)el.classList.remove('on');return}
+    const x=stat(),ms=performance.now()-t0,live=x&&x.state==='live'&&x.shown&&!document.querySelector('.fighter .port.fig[data-ch]:not(.has-3d)');
+    if(x&&x.state==='failed'){done();return}
+    if(live){$('#agB').style.transform='scaleX(1)';$('#agT').textContent='Arena hazır';if(!el.classList.contains('on')||ok++>=4)done();return} // sahne belirip otursun (~0,5 sn)
+    if(ms>350)cover();
+    const p=x?Math.min(99,Math.round((x.prog||0)*100)):0;
+    $('#agB').style.transform='scaleX('+Math.max(.03,p/100)+')';$('#agT').textContent=p>=99?'Arena kuruluyor…':`Arena hazırlanıyor %${p}`;
+    if(ms>8000)$('#ag2').hidden=false;
+    if(ms>(NET.on?20000:45000))GATE2();
+  };
+  GT=setInterval(tick,120);tick();
+}
+let GATE2=()=>{};
 async function startRound(){
   saveMatch();
   S.bans={p:new Set(),e:new Set()};S.src={p:{},e:{}};
@@ -3023,7 +3067,7 @@ function endMatch(F){
     ${S.perfect?'<div class="pfb">★ PERFECT</div>':''}
     <div class="res ${res}">${res==='w'?'Zafer':res==='l'?'Yenilgi':'Berabere'}</div>
     <p class="why">${why}</p>
-    ${LR?`<div class="ligres"><span class="cn ${LR.coin>0?'up':LR.coin<0?'dn':''}">${ic('coin')}${LR.coin>0?'+':''}${LR.coin} coin</span> · <b>${LR.lp>=0?'+':''}${LR.lp} LP</b>${!F&&S.perfect&&res==='w'?' (Perfect bonusu dahil)':''} · Bakiye: <b>${CUZ.coin}</b>${LR.ta!==LR.tb?`<br><b>${LR.ta>LR.tb?`${TIERS[LR.ta].ad} Ligi'ne yükseldin!`:`${TIERS[LR.ta].ad} Ligi'ne düştün.`}</b>`:''}</div>`:''}
+    ${LR?`<div class="ligres"><span class="cn ${LR.coin>0?'up':LR.coin<0?'dn':''}">${ic('coin')}${LR.coin>0?'+':''}${LR.coin} coin</span> · <b>${LR.lp>=0?'+':''}${LR.lp} puan</b> · Kasan: <b>${CUZ.coin} coin</b>${LR.ta!==LR.tb?`<br><b>${LR.ta>LR.tb?`${TIERS[LR.ta].ad} Ligi'ne yükseldin!`:`${TIERS[LR.ta].ad} Ligi'ne düştün.`}</b>`:''}</div>`:''}
     <div class="vsrow">
       <div class="f${res==='l'?' lost':''}" style="--side:var(--p);--cc:${cp.c}"><img src="${cp.img}" alt=""><b>${cp.ad}</b><div class="hpn">${p}<small> can</small></div></div>
       <div class="vs" style="position:static">VS</div>
@@ -3035,7 +3079,7 @@ function endMatch(F){
       <span class="out w-${h.win==='tie'?'n':h.win}">${h.win==='p'?'Sen':h.win==='e'?'Rakip':'Berabere'}</span>
       <span class="mm e" style="--mc:${MV[h.e].c}">${h.ek?ic('bolt')+' ':''}${MV[h.e].ad}${ic(MV[h.e].ic)}</span>
     </div>`).join('')}</div>
-    <p class="why" style="margin-top:-4px;font-size:13.5px">${S.kind==='lig'?`Online lig · ${TIERS[LIG.tier].ad} · ${LIG.lp} LP · Rakip: ${esc(S.oppName)}`:NET.on?`Arkadaş maçı · ${esc(S.oppName)} · Oda ${NET.code}`:`Galibiyet ${STATS.w} · Mağlubiyet ${STATS.l} · Berabere ${STATS.d}${STATS.seri>1?` · Seri ${STATS.seri}`:''}`}</p>
+    <p class="why" style="margin-top:-4px;font-size:13.5px">${S.kind==='lig'?`Online lig · ${TIERS[LIG.tier].ad} · ${LIG.lp} puan · Rakip: ${esc(S.oppName)}`:NET.on?`Arkadaş maçı · ${esc(S.oppName)} · Oda ${NET.code}`:`Galibiyet ${STATS.w} · Mağlubiyet ${STATS.l} · Berabere ${STATS.d}${STATS.seri>1?` · Seri ${STATS.seri}`:''}`}</p>
     <div class="endbtns" id="endBtns"></div>`;
   renderEndBtns();
   openOv('ovEnd');
@@ -3188,7 +3232,7 @@ function netStart(){
   ligTick(false);closeOv();ac();SFX.sel();
   newMatch(PREF.pc,NET.oppChar,netMatchOpts());
   if(NET.kind==='lig')store.set('ligAktif',{t:Date.now(),mid:NET.mid});
-  show('game');setupArena();startRound();
+  show('game');setupArena();arenaGate();
 }
 // maç sürüyor mu (sonuç ekranı açılmadı, maç bitmedi)
 const netLive=()=>!!(NET.on&&S&&!S.over&&!S.ligDone&&$('#game').classList.contains('on')&&!$('#ovEnd').classList.contains('on'));
@@ -3301,12 +3345,12 @@ function ligBot(){
   ligView('bot',{ec,ad});SFX.sel();
   clearTimeout(botT);botT=setTimeout(()=>{
     closeOv();newMatch(PREF.pc,ec,{kind:'lig',oppName:ad,oppKey:'lig:bot',botId:b.id,diff,gearE:{silah:b.sl}});
-    show('game');setupArena();startRound();
+    show('game');setupArena();arenaGate();
   },1300);
 }
 function ligSearch(yeni){
   const sv=getSave('lig');
-  if(sv&&!yeni){askBox('Yarım kalan lig maçın var',`${esc(sv.s.oppName||'Rakip')} ile ${sv.s.round}. turda kaldın. Bırakırsan mağlubiyet sayılır (−${COIN.loss} coin, −${LP.l} LP).`,[['Maça devam et',()=>resumeMatch('lig')],['Bırak ve yeni rakip ara',()=>{dropLig();renderLeague();ligSearch(true)}]]);return}
+  if(sv&&!yeni){askBox('Yarım kalan lig maçın var',`${esc(sv.s.oppName||'Rakip')} ile ${sv.s.round}. turda kaldın. Bırakırsan mağlubiyet sayılır (−${COIN.loss} coin, −${LP.l} puan).`,[['Maça devam et',()=>resumeMatch('lig')],['Bırak ve yeni rakip ara',()=>{dropLig();renderLeague();ligSearch(true)}]]);return}
   netDrop();NET.kind='lig';
   clearTimeout(botT);
   NET.search={t0:Date.now(),n:0};
@@ -3384,7 +3428,7 @@ if(!card.querySelector('.lqring.ok')){card.querySelector('.wait').innerHTML=tmp.
 function netRematchCheck(){
   if(NET.rematch.me&&NET.rematch.opp){
     NET.rematch={me:false,opp:false};NET.g++;NET.out=[];
-    closeOv();SFX.sel();newMatch(PREF.pc,NET.oppChar,netMatchOpts());setupArena();startRound();
+    closeOv();SFX.sel();newMatch(PREF.pc,NET.oppChar,netMatchOpts());setupArena();arenaGate();
   }else if($('#ovEnd').classList.contains('on'))renderEndBtns();
 }
 function inviteLink(){
@@ -3447,7 +3491,7 @@ function beginMatch(yeni){
   if(sv&&!yeni){askBox('Kayıtlı maçın var',`${sv.s.round}. turda kalan maçına devam edebilirsin. Yeni maç başlatırsan o kayıt silinir.`,[['Kayıtlı maça devam et',()=>resumeMatch('ai')],['Yeni maç başlat',()=>beginMatch(true)]]);return}
   const ec=PREF.ec==='rnd'?pickRand(CK):PREF.ec;
   newMatch(PREF.pc,ec);
-  show('game');setupArena();startRound();
+  show('game');setupArena();arenaGate();
   requestAnimationFrame(layout);
 }
 function confirmBox(title,txt,ok){
@@ -3526,14 +3570,15 @@ document.addEventListener('click',e=>{
     case 'banCancel':S.mode='pick';SFX.tap();renderDock();break;
     case 'play':play();break;
     case 'next':SFX.tap();next();break;
-    case 'askNew':if(S&&!S.busy)confirmBox('Yeni maç','Bu maç bırakılıp aynı karakterlerle baştan başlansın mı?',()=>{newMatch(S.pc,S.ec);setupArena();startRound()});break;
+    case 'askNew':if(S&&!S.busy)confirmBox('Yeni maç','Bu maç bırakılıp aynı karakterlerle baştan başlansın mı?',()=>{newMatch(S.pc,S.ec);setupArena();arenaGate()});break;
     case 'askMenu':if(S){SFX.tap();openPause()}break;
+    case 'gate2d':SFX.tap();GATE2();break;
     case 'psSave':if(saveMatch(S.mode==='res'?S.round+1:0)){SFX.sel();t.textContent='Kaydedildi ✓';$('#psMsg').textContent='Maçın kaydedildi. Ana menüdeki “Kayıtlı maça devam et” ile dönebilirsin.'}break;
     case 'psMenu':SFX.tap();leaveGame(false);break;
     case 'psQuit':SFX.tap();leaveGame(true);break;
     case 'byeBack':SFX.tap();musSync();renderMenuStats();renderMenuLig();show('menu');break;
     case 'resume':ac();SFX.sel();resumeMatch(t.dataset.slot||'ai');break;
-    case 'rematch':closeOv();SFX.sel();newMatch(S.pc,PREF.ec==='rnd'?pickRand(CK):S.ec);setupArena();startRound();break;
+    case 'rematch':closeOv();SFX.sel();newMatch(S.pc,PREF.ec==='rnd'?pickRand(CK):S.ec);setupArena();arenaGate();break;
     case 'toSelectFromEnd':closeOv();renderSelect();show('select');break;
     case 'toMenuFromEnd':closeOv();renderMenuStats();renderMenuLig();show('menu');break;
   }
@@ -3719,15 +3764,20 @@ function renderHistory(){
 /* ---------- online lig (10.0) ----------
    Rakip rastgele bir oyuncudur; kimse çıkmazsa bot gelir (ligBot). Rütbe lig puanıyla (LP) belirlenir, coin ayrı birikir. */
 const TIERS=[
-  {ad:'Bronz',c:'#d08a4e',lp:0},{ad:'Gümüş',c:'#c3ccd8',lp:100},{ad:'Altın',c:'#f3c14b',lp:250},
-  {ad:'Platin',c:'#5fe0c9',lp:450},{ad:'Elmas',c:'#7cb8ff',lp:700},{ad:'Efsane',c:'#ff6a8a',lp:1000}
+  {ad:'Bronz',c:'#d08a4e',lp:0},{ad:'Gümüş',c:'#c3ccd8',lp:15},{ad:'Altın',c:'#f3c14b',lp:36},
+  {ad:'Platin',c:'#5fe0c9',lp:66},{ad:'Elmas',c:'#7cb8ff',lp:105},{ad:'Efsane',c:'#ff6a8a',lp:150}
 ];
-const LP={w:20,d:5,l:15,perfect:5};
+// lig puanı (sıralama): galibiyet +3, beraberlik +1, yenilgi −3. Coin ayrıdır: mağazada harcanan oyun parası (COIN).
+const LP={w:3,d:1,l:3};
 const tierOf=lp=>{let t=0;TIERS.forEach((x,i)=>{if(lp>=x.lp)t=i});return t};
 let LIG=store.get('lig',null);
-if(!LIG||LIG.v!==2){ // eski bot ligi: rütbe ve kariyer korunur, bot tablosu kalkar
+if(LIG&&LIG.v===2){ // 10.11: eski 20/5/15 ölçeğinden 3/1/3 ölçeğine; lig ve lig içindeki yer korunur
+  const E=[0,100,250,450,700,1000,1500],N=[0,15,36,66,105,150,225];let t=0;E.forEach((x,i)=>{if(i<6&&LIG.lp>=x)t=i});
+  LIG.lp=Math.min(t<5?N[t+1]-1:999,Math.round(N[t]+(LIG.lp-E[t])/(E[t+1]-E[t])*(N[t+1]-N[t])));LIG.v=3;
+}
+if(!LIG||LIG.v!==3){ // eski bot ligi: rütbe ve kariyer korunur, bot tablosu kalkar
   const o=LIG||{},t=Math.max(0,Math.min(TIERS.length-1,+o.tier||0));
-  LIG={v:2,lp:TIERS[t].lp,best:Math.max(t,+o.best||0),career:Object.assign({w:0,d:0,l:0,perfect:0},o.career||{}),son:[],note:null};
+  LIG={v:3,lp:TIERS[t].lp,best:Math.max(t,+o.best||0),career:Object.assign({w:0,d:0,l:0,perfect:0},o.career||{}),son:[],note:null};
   delete LIG.career.seasons;
 }
 LIG.tier=tierOf(LIG.lp);if(!Array.isArray(LIG.son))LIG.son=[];
@@ -3738,12 +3788,13 @@ saveLig();
    LP'leri liglerinin sınırları içinde artar ya da azalır. Karşına çıkan bot tablodaki bottur, sonuç ona da işlenir. */
 const BOT_AD=[['Alp','Bora','Kaya','Tuna','Deniz','Ege','Mert','Aras','Can'],['Çınar','Yağız','Umut','Efe','Ada','Derin','Ateş','Kuzey','Güney'],['Doruk','Baran','Emre','Kerem','Arda','Eren','Onur','Ozan','Sarp'],
   ['Tolga','Yaman','Demir','Çelik','Polat','Barış','Burak','Cenk','Koray'],['Ela','Defne','Elif','Lale','Nehir','Duru','Asya','Mina','Selin'],['İpek','Ceren','Esra','Gizem','Ece','Beste','Sena','Pınar','Melis']];
-const ligUst=t=>t+1<TIERS.length?TIERS[t+1].lp-1:1500;
+const ligUst=t=>t+1<TIERS.length?TIERS[t+1].lp-1:260;
 let LB=store.get('ligBot',null);
-if(!LB||LB.v!==1||!Array.isArray(LB.t)||LB.t.length!==TIERS.length){
-  LB={v:1,at:Date.now(),son:null,t:TIERS.map((T,t)=>BOT_AD[t].map((ad,i)=>{
-    const lo=T.lp,hi=t+1<TIERS.length?ligUst(t):1350,lp=Math.round(lo+(hi-lo)*(.06+.88*(i+Math.random()*.7)/9)),n=8+t*9+Math.floor(Math.random()*10),w=Math.round(n*(.42+.16*(i/8))),d=Math.round(n*.1);
-    return {id:t+'-'+i,ad,ch:pickRand(CK),sl:pickRand(BOT_LIG[t][1]),lp,w,d,l:Math.max(0,n-w-d)}}))};
+if(!LB||LB.v!==2||!Array.isArray(LB.t)||LB.t.length!==TIERS.length){
+  LB={v:2,at:Date.now(),son:null,t:TIERS.map((T,t)=>BOT_AD[t].map((ad,i)=>{
+    const lo=T.lp,hi=t+1<TIERS.length?ligUst(t):205,ist=lo+(hi-lo)*(.04+.94*(i+Math.random()*.6)/9),n=10+t*14+Math.floor(Math.random()*10),d=1+Math.floor(Math.random()*(2+t)),f=Math.max(0,Math.round((ist-d)/3)),
+      w=Math.round((n-d+f)/2),lp=Math.max(lo,Math.min(hi,f*3+d)); // puan = 3×(G−M)+B
+    return {id:t+'-'+i,ad,ch:pickRand(CK),sl:pickRand(BOT_LIG[t][1]),lp,w,d,l:w-f}}))};
   store.set('ligBot',LB);
 }
 function botRes(b,t,res){const lp=b.lp+(res==='w'?LP.w:res==='d'?LP.d:-LP.l);b[res]++;if(lp>=TIERS[t].lp&&lp<=ligUst(t))b.lp=lp}
@@ -3771,7 +3822,7 @@ function ligFinish(res,perfect,opp){
   botStep(1,opp&&opp.bot);LTAB=null;
   store.set('ligAktif',null);
   const tb=LIG.tier,lb=LIG.lp;
-  LIG.lp=Math.max(0,LIG.lp+(res==='w'?LP.w+(perfect?LP.perfect:0):res==='d'?LP.d:-LP.l));
+  LIG.lp=Math.max(0,LIG.lp+(res==='w'?LP.w:res==='d'?LP.d:-LP.l));
   LIG.tier=tierOf(LIG.lp);LIG.best=Math.max(LIG.best||0,LIG.tier);
   LIG.career[res]++;if(perfect)LIG.career.perfect++;
   const cd=addCoin(res==='w'?COIN.win:res==='l'?-COIN.loss:0);
@@ -3799,24 +3850,24 @@ function renderLeague(){
   const resTxt={w:'Galibiyet',d:'Berabere',l:'Yenilgi'};
   $('#ligBody').innerHTML=`${note}
     <div class="ligtop" style="--tc:${T.c}">${crestSVG(T.c)}<div style="flex:1"><h3>${T.ad} Ligi</h3>
-      <div class="sub"><b>${ligSira()}. sıradasın</b> · <b>${LIG.lp} LP</b>${N?` · ${N.ad} için ${N.lp-LIG.lp} LP`:' · En üst lig'}</div>
+      <div class="sub"><b>${ligSira()}. sıradasın</b> · <b>${LIG.lp} puan</b>${N?` · ${N.ad} için ${N.lp-LIG.lp} puan`:' · En üst lig'}</div>
       <div class="prog"><i style="width:${pr*100}%"></i></div></div>
       <div class="coinpill" title="Coin">${ic('coin')}<b>${CUZ.coin}</b></div></div>
     <div class="ladder" role="tablist">${TIERS.map((x,i)=>`<button data-ligt="${i}" role="tab" aria-selected="${i===V}" class="${i===V?'on':''}" style="--tc:${x.c}">${x.ad}<small>${x.lp}</small></button>`).join('')}</div>
-    <div class="ltab" style="--tc:${TIERS[V].c}"><div class="lh"><span></span><span></span><span>${TIERS[V].ad} Ligi</span><span style="text-align:right">G-B-M</span><span style="text-align:right">LP</span></div>
+    <div class="ltab" style="--tc:${TIERS[V].c}"><div class="lh"><span></span><span></span><span>${TIERS[V].ad} Ligi</span><span style="text-align:right">G-B-M</span><span style="text-align:right">Puan</span></div>
       ${TB.map((b,i)=>`<div class="lr${b.me?' me':''}"><b class="n">${i+1}</b><img src="${CH[b.ch].img}" alt=""><em>${esc(b.ad)}<i>${b.me?'SEN':'BOT'}</i></em><span class="g">${b.w}-${b.d}-${b.l}</span><span class="p">${b.lp}</span></div>`).join('')}</div>
     <div class="ligcta">${sv?`<button class="btn cont" data-act="resumeLig">Yarım kalan maça devam et<small>${esc(sv.s.oppName||'Rakip')} · ${sv.s.round}. tur</small></button>`:''}<button class="btn${sv?' sec':''}" data-act="ligFind">${ic('trophy')}Rakip ara</button></div>
     <div class="nextm">
       <div><p class="lbl">Karakterin</p><div class="minich">${CK.map(k=>`<button data-ligpc="${k}" aria-pressed="${PREF.pc===k}" style="--cc:${CH[k].c}"><img src="${CH[k].img}" alt="">${CH[k].ad}</button>`).join('')}</div></div>
       <div class="ligeq">${gearIds(eq).length?`${gearIds(eq).map(i=>`<i style="--gc:${GEAR[i].c}" title="${GEAR[i].ad}">${ic(i)}</i>`).join('')}<span>${gearAtk(eq)?`+${gearAtk(eq)} saldırı `:''}${gearDef(eq)?`−${gearDef(eq)} alınan hasar`:''}</span>`:'<span>Bu karakterde eşya yok.</span>'}<button class="btn sec sm" data-act="toShop">${ic('bag')}Mağaza</button></div>
       <p class="ligkey">Birkaç saniyede oyuncu çıkmazsa tablodaki botlardan biri rakip olur, puanı aynıdır. Hamle süresi 15 sn. Gerçek oyuncuyla oynarken maçtan çıkan ya da bağlantısı kopup 30 sn içinde dönmeyen kaybeder.</p></div>
-    <p class="ligkey">Galibiyet +${LP.w} LP (Perfect +${LP.perfect}), +${COIN.win} coin · Beraberlik +${LP.d} LP · Yenilgi −${LP.l} LP, −${COIN.loss} coin</p>
+    <p class="ligkey"><b>Lig puanı:</b> galibiyet +${LP.w}, beraberlik +${LP.d}, yenilgi −${LP.l}. <b>Coin:</b> galibiyet +${COIN.win}, yenilgi −${COIN.loss}. Puan sıranı belirler, coinle mağazadan silah alırsın.</p>
     ${LIG.son.length?`<div class="ligson"><p class="lbl">Son maçlar</p>${LIG.son.map(m=>`<div class="r ${m.res}"><img src="${(CH[m.ch]||CH.kp).img}" alt=""><em>${esc(m.ad)}</em><b>${resTxt[m.res]}</b></div>`).join('')}</div>`:''}
     <p class="ligkey">Kariyer: ${LIG.career.w}G · ${LIG.career.d}B · ${LIG.career.l}M · ${LIG.career.perfect} Perfect · En iyi lig: ${TIERS[LIG.best||0].ad}</p>`;
 }
 // yarıda bırakılan online lig maçı (uygulama kapandıysa) mağlubiyet sayılır
 {const pend=store.get('ligAktif',null);
- if(pend){ligFinish('l',false);LIG.note=`Yarıda kalan online lig maçın mağlubiyet sayıldı (−${COIN.loss} coin, −${LP.l} LP).`;saveLig()}}
+ if(pend){ligFinish('l',false);LIG.note=`Yarıda kalan online lig maçın mağlubiyet sayıldı (−${COIN.loss} coin, −${LP.l} puan).`;saveLig()}}
 
 
 /* ---------- ayarlar ---------- */
@@ -3843,7 +3894,7 @@ function renderSettings(){
     const S=window.Savas3D,s=S&&S.status?S.status():null;
     const missing=document.querySelectorAll('.fighter .port.fig[data-ch]:not(.has-3d)').length;
     const failed=!!(s&&s.state==='failed');
-    const need=gl2&&st&&port&&st.offsetParent!==null&&(failed||!s||!s.shown||missing>0);
+    const need=gl2&&!window.__s3dHold&&!st?.classList.contains('s3d-gate')&&st&&port&&st.offsetParent!==null&&(failed||!s||!s.shown||missing>0);
     if(!need){if(el)el.classList.remove('on');t0=0;return}
     if(failed&&t0&&performance.now()-t0>8000&&el&&el.dataset.f==='1'){el.classList.remove('on');return}
     if(!t0)t0=performance.now();

@@ -3840,6 +3840,7 @@ function scan() {
   scanQueued = false;
   W3.scans = (W3.scans || 0) + 1;
   if (W3.state === 'failed') return;
+  if (window.__s3dHold && !W3.shown) return; // oyuncu bu maça 2B başladı: ortasında 3B'ye geçilmez
   holdForReady();
   for (const side of ['p', 'e']) {
     const port = document.querySelector(side === 'p' ? '#fP .port.fig[data-ch]' : '#fE .port.fig[data-ch]');
@@ -3903,7 +3904,7 @@ function holdForReady() {
   if (!st) return;
   const ports = [...document.querySelectorAll('.fighter .port.fig[data-ch]')];
   const ready = ports.length && ports.every(p => (W3.prog || {})[p.dataset.ch] === 1);
-  if (W3.shown || !ready || W3.state === 'failed') { st.classList.remove('s3d-wait'); return; }
+  if (W3.shown || !ready || W3.state === 'failed' || window.__s3dHold) { st.classList.remove('s3d-wait'); return; }
   if (st.classList.contains('s3d-wait')) return;
   st.classList.add('s3d-wait');
   clearTimeout(W3.holdT);
