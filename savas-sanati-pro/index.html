@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="10.9 (3B tapınak arenası, geniş dövüş mesafesi, online lig)">
+<meta name="oyun-surum" content="10.9.1 (ligde hızlı rakip, 3B tapınak arenası)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1320,7 +1320,7 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#
     </ul>
     <h4>Online Lig, coin ve mağaza</h4>
     <ul>
-      <li><b>Online Lig:</b> rastgele bir gerçek oyuncuyla eşleşirsin. Galibiyet <b>+15 coin</b>, beraberlik 0, yenilgi <b>−15 coin</b>. Rütben lig puanıyla (LP) yükselir: Bronz → Gümüş → Altın → Platin → Elmas → Efsane.</li>
+      <li><b>Online Lig:</b> rastgele bir oyuncuyla eşleşirsin; birkaç saniyede oyuncu çıkmazsa adında “Bot” yazan bir rakip gelir. İkisinde de puan aynıdır. Galibiyet <b>+15 coin</b>, beraberlik 0, yenilgi <b>−15 coin</b>. Rütben lig puanıyla (LP) yükselir: Bronz → Gümüş → Altın → Platin → Elmas → Efsane.</li>
       <li><b>Çıkan kaybeder:</b> maçtan çıkan ya da bağlantısı kopup 30 saniye içinde dönmeyen oyuncu mağlup sayılır; kalan oyuncu kazanır.</li>
       <li><b>Mağaza:</b> on silah var: Balta +2, Mızrak +3, Kılıç +5, Çift Uçlu Mızrak +6, Savaş Çekici +7, Kristal Asa +8, Kristal Gürz +9, Zincirli Topuz +10, Ateş Topuzu +10, Şimşek Çekici +10. Işıklı silahlar sade olanlardan güçlüdür. Kuşandığın silah, kazandığın turda verdiğin hasarı artırır. Her karaktere ayrı silah kuşandırılır ve tüm modlarda geçerlidir; yapay zeka da zorluğa göre silah kuşanır (Normal: Kılıç, Zor: Çekiç).</li>
       <li>Yapay zeka ve arkadaş maçlarında coin kazanılmaz.</li>
@@ -3177,12 +3177,31 @@ function rcToast(html){
    olabileceği için birkaç saniyede bir baştan dener; böylece bekleyen iki oyuncu hep buluşur. */
 const LIG_ID='sst-lig-v1-',LIG_SLOTS=10;
 let LQT=null;
-function ligTick(on){clearInterval(LQT);LQT=null;if(on)LQT=setInterval(()=>{if(NET.kind==='lig'&&NET.search&&!NET.started)ligView('search')},1000)}
+// Arama kısa sürer: LIG_BOT sn içinde gerçek oyuncu çıkmazsa (ya da eşleşme sunucusuna ulaşılamazsa) bot rakip gelir.
+// Tam o sırada bir oyuncuyla bağlantı kuruluyorsa 3 sn daha beklenir. Bot rakip ekranda açıkça "Bot" yazar.
+const LIG_BOT=6,BOT_AD=['Alp','Bora','Kaya','Tuna','Deniz','Ege','Mert','Aras','Can','Çınar','Yağız','Umut'];
+// lige göre zorluk ve silah
+const BOT_LIG=[['kolay',['balta','mizrak']],['normal',['mizrak','kilic']],['normal',['kilic','cift','cekic']],['zor',['cekic','asa']],['zor',['asa','gurz','simsek']],['zor',['simsek','topuz','ates']]];
+function ligTick(on){clearInterval(LQT);LQT=null;if(on)LQT=setInterval(()=>{
+  if(NET.kind!=='lig'||!NET.search||NET.started)return;
+  const s=(Date.now()-NET.search.t0)/1000,bagli=NET.conn&&NET.conn.open;
+  if(s>=LIG_BOT+(bagli?3:0)){ligBot();return}
+  ligView('search')},1000)}
+let botT=0;
+function ligBot(){
+  const [diff,sl]=BOT_LIG[LIG.tier]||BOT_LIG[0],ec=pickRand(CK),ad=pickRand(BOT_AD)+' (Bot)';
+  ligTick(false);netDrop();NET.kind=null;
+  ligView('bot',{ec,ad});SFX.sel();
+  clearTimeout(botT);botT=setTimeout(()=>{
+    closeOv();newMatch(PREF.pc,ec,{kind:'lig',oppName:ad,oppKey:'lig:bot',botId:'lig',diff,gearE:{silah:pickRand(sl)}});
+    store.set('ligAktif',{t:Date.now(),mid:'bot'});show('game');setupArena();startRound();
+  },1300);
+}
 function ligSearch(){
   netDrop();NET.kind='lig';
-  if(!window.Peer){ligView('error',netErrText({type:'browser-incompatible'}));return}
+  clearTimeout(botT);
   NET.search={t0:Date.now(),n:0};
-  ligView('search');ligTick(true);ligSlot(1);
+  ligView('search');ligTick(true);if(window.Peer)ligSlot(1);
 }
 function ligKill(){
   clearTimeout(NET.lt);clearTimeout(NET.joinTimer);clearTimeout(NET.helloT);NET.onFull=null;
@@ -3227,7 +3246,7 @@ function ligJoin(i){
 }
 function ligNetErr(err){
   const t=err&&err.type;console.warn('[lig] bağlantı hatası',t,err&&err.message);
-  if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'||t==='browser-incompatible'){ligTick(false);netDrop();ligView('error',netErrText(err));return}
+  if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'||t==='browser-incompatible'){ligKill();return} // sunucuya ulaşılamadı: süre dolunca bot rakip gelir
   // diğer hatalar: biraz sonra baştan dene
   ligKill();NET.lt=setTimeout(()=>ligSlot(1),1500);
 }
@@ -3235,18 +3254,21 @@ function ligView(st,msg){
   const dots='<span class="think"><i></i><i></i><i></i></span>';
   let h;
   if(st==='search'){
-    const s=Math.floor((Date.now()-((NET.search&&NET.search.t0)||Date.now()))/1000),long=s>=60;
+    const s=Math.floor((Date.now()-((NET.search&&NET.search.t0)||Date.now()))/1000),k=Math.max(1,LIG_BOT-s);
     h=`<h2>Rakip aranıyor</h2>
       <div class="lqring"><img src="${CH[PREF.pc].img}" alt=""><i></i></div>
-      <div class="wait">${long?'Şu an çevrimiçi rakip az, aramaya devam ediliyor':'Çevrimiçi rakip aranıyor'} ${dots} <b class="lqs">${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</b></div>
-      ${long?`<p>İstersen beklerken yapay zekaya karşı oynayabilirsin (coin kazanılmaz).</p>`:''}
-      <div class="endbtns">${long?'<button class="btn" data-act="ligAI">Yapay zekaya karşı oyna</button>':''}<button class="btn sec" data-act="ligCancel">Aramayı iptal et</button></div>`;
+      <div class="wait">${s>=LIG_BOT?'Rakibe bağlanılıyor':'Çevrimiçi rakip aranıyor'} ${dots} <b class="lqs">${s>=LIG_BOT?'':k+' sn'}</b></div>
+      <p>Oyuncu çıkmazsa bot rakiple başlarsın.</p>
+      <div class="endbtns"><button class="btn sec" data-act="ligCancel">Aramayı iptal et</button></div>`;
+  }else if(st==='bot'){
+    h=`<h2>Rakip bulundu</h2>
+      <div class="lqring ok"><img src="${CH[msg.ec].img}" alt=""><i></i></div>
+      <p><b>${esc(msg.ad)}</b> · ${CH[msg.ec].ad}</p><div class="wait">Maç başlıyor ${dots}</div>`;
   }else h=`<h2>Bağlanılamadı</h2><p>${msg||''}</p><div class="endbtns"><button class="btn" data-act="ligFind">Tekrar dene</button><button class="btn sec" data-act="ligCancel">Geri</button></div>`;
   const card=$('#roomCard');
   if(st==='search'&&$('#ovRoom').classList.contains('on')&&card.querySelector('.lqring')){ // her saniye yalnızca metni güncelle (titreme olmasın)
     const tmp=document.createElement('div');tmp.innerHTML=h;
-    const a=card.querySelector('.wait'),b=tmp.querySelector('.wait');
-    if(!!card.querySelector('[data-act="ligAI"]')===!!tmp.querySelector('[data-act="ligAI"]')){a.innerHTML=b.innerHTML;return}
+if(!card.querySelector('.lqring.ok')){card.querySelector('.wait').innerHTML=tmp.querySelector('.wait').innerHTML;return}
   }
   card.innerHTML=h;openOv('ovRoom');
 }
@@ -3370,8 +3392,7 @@ document.addEventListener('click',e=>{
     case 'settings':SFX.tap();renderSettings();openOv('ovSet');break;
     case 'ligNoteOk':LIG.note=null;saveLig();SFX.tap();renderLeague();break;
     case 'ligFind':ac();SFX.sel();ligSearch();break;
-    case 'ligCancel':SFX.tap();netLeave();renderLeague();break;
-    case 'ligAI':netLeave();SFX.tap();SEL='ai';INVITE=null;renderSelect();show('select');break;
+    case 'ligCancel':clearTimeout(botT);SFX.tap();netLeave();renderLeague();break;
     case 'ligAgain':netLeave();closeOv();renderLeague();show('league');ac();SFX.sel();ligSearch();break;
     case 'toShop':SFX.tap();closeOv();renderShop();show('shop');break;
     case 'ligTable':netLeave();closeOv();renderLeague();show('league');break;
@@ -3393,7 +3414,8 @@ document.addEventListener('click',e=>{
     case 'play':play();break;
     case 'next':SFX.tap();next();break;
     case 'askNew':if(S&&!S.busy)confirmBox('Yeni maç','Bu maç bırakılıp aynı karakterlerle baştan başlansın mı?',()=>{newMatch(S.pc,S.ec);setupArena();startRound()});break;
-    case 'askMenu':if(S&&S.kind==='lig'&&!S.over&&!S.ligDone){confirmBox('Online lig maçından çık',`Maçtan çıkarsan mağlubiyet sayılır (−${COIN.loss} coin, −${LP.l} LP).`,()=>{tmrStop();netLeave();if(!S.ligDone){S.ligDone=true;S.over=true;saveHistory('l');ligFinish('l',false,{ad:S.oppName||'Rakip',ch:S.ec})}renderLeague();show('league')});break}
+    case 'askMenu':if(S&&S.botId&&S.busy&&!S.over)break;
+      if(S&&S.kind==='lig'&&!S.over&&!S.ligDone){confirmBox('Online lig maçından çık',`Maçtan çıkarsan mağlubiyet sayılır (−${COIN.loss} coin, −${LP.l} LP).`,()=>{tmrStop();netLeave();if(!S.ligDone){S.ligDone=true;S.over=true;saveHistory('l');ligFinish('l',false,{ad:S.oppName||'Rakip',ch:S.ec})}renderLeague();show('league')});break}
       if(NET.on){confirmBox('Ana menü','Maçtan çıkarsan arkadaşınla bağlantı kesilir.',()=>{netLeave();renderMenuStats();show('menu')});break}
       if(S&&!S.busy)confirmBox('Ana menü','Bu maçtan çıkmak istiyor musun?',()=>{renderMenuStats();show('menu')});break;
     case 'rematch':closeOv();SFX.sel();newMatch(S.pc,PREF.ec==='rnd'?pickRand(CK):S.ec);setupArena();startRound();break;
@@ -3580,7 +3602,7 @@ function renderHistory(){
 }
 
 /* ---------- online lig (10.0) ----------
-   Rakipler gerçek oyunculardır (rastgele eşleşme). Rütbe lig puanıyla (LP) belirlenir, coin ayrı birikir. */
+   Rakip rastgele bir oyuncudur; kimse çıkmazsa bot gelir (ligBot). Rütbe lig puanıyla (LP) belirlenir, coin ayrı birikir. */
 const TIERS=[
   {ad:'Bronz',c:'#d08a4e',lp:0},{ad:'Gümüş',c:'#c3ccd8',lp:100},{ad:'Altın',c:'#f3c14b',lp:250},
   {ad:'Platin',c:'#5fe0c9',lp:450},{ad:'Elmas',c:'#7cb8ff',lp:700},{ad:'Efsane',c:'#ff6a8a',lp:1000}
@@ -3633,7 +3655,7 @@ function renderLeague(){
       <div><p class="lbl">Karakterin</p><div class="minich">${CK.map(k=>`<button data-ligpc="${k}" aria-pressed="${PREF.pc===k}" style="--cc:${CH[k].c}"><img src="${CH[k].img}" alt="">${CH[k].ad}</button>`).join('')}</div></div>
       <div class="ligeq">${gearIds(eq).length?`${gearIds(eq).map(i=>`<i style="--gc:${GEAR[i].c}" title="${GEAR[i].ad}">${ic(i)}</i>`).join('')}<span>${gearAtk(eq)?`+${gearAtk(eq)} saldırı `:''}${gearDef(eq)?`−${gearDef(eq)} alınan hasar`:''}</span>`:'<span>Bu karakterde eşya yok.</span>'}<button class="btn sec sm" data-act="toShop">${ic('bag')}Mağaza</button></div>
       <button class="btn" data-act="ligFind">${ic('trophy')}Rakip ara</button>
-      <p class="ligkey">Hamle süresi 15 sn. Maçtan çıkan ya da bağlantısı kopup 30 sn içinde dönmeyen kaybeder.</p></div>
+      <p class="ligkey">Birkaç saniyede oyuncu çıkmazsa bot rakip gelir, puanı aynıdır. Hamle süresi 15 sn. Maçtan çıkan ya da bağlantısı kopup 30 sn içinde dönmeyen kaybeder.</p></div>
     <p class="ligkey">Galibiyet +${LP.w} LP (Perfect +${LP.perfect}) · Beraberlik +${LP.d} · Yenilgi −${LP.l} LP</p>
     <div class="ladder">${TIERS.map((x,i)=>`<span class="${i===t?'on':''}" style="--tc:${x.c}">${x.ad}<small>${x.lp}</small></span>`).join('')}</div>
     ${LIG.son.length?`<div class="ligson"><p class="lbl">Son maçlar</p>${LIG.son.map(m=>`<div class="r ${m.res}"><img src="${(CH[m.ch]||CH.kp).img}" alt=""><em>${esc(m.ad)}</em><b>${resTxt[m.res]}</b></div>`).join('')}</div>`:''}
