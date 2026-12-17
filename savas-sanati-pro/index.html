@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="10.8 (ateş topuzu, sallanan zincirler, online lig)">
+<meta name="oyun-surum" content="10.9 (3B tapınak arenası, geniş dövüş mesafesi, online lig)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -487,6 +487,7 @@ img{display:block;max-width:100%}
 .fighter .port.fig[data-ch=dk] img{height:92%;margin-top:8%}
 .fighter .port.fig .pick{top:2%;width:26%;border-width:2px;z-index:3}
 .fighter.p .port.fig .pick{left:24%}.fighter.e .port.fig .pick{left:76%}
+.stage.s3d .fighter.p .port.fig .pick{left:42%}.stage.s3d .fighter.e .port.fig .pick{left:72%}
 .fighter .port.fig .lockchip{bottom:-4px}
 .fighter.shell .port.fig{animation:none}
 .fighter.shell .port.fig img{animation:shlf .9s ease-out}
@@ -588,6 +589,7 @@ img{display:block;max-width:100%}
 .tb .pips{margin-top:4px;gap:3px}
 .tb .pip{width:clamp(9px,2.2vw,22px);height:5px}
 .fighter{--w:clamp(132px,min(36vw,34vh),330px);width:var(--w);padding-bottom:0;gap:0}
+.stage.s3d .fighter,.stage.s3d-wait .fighter{--w:clamp(120px,min(32vw,34vh),330px)}
 .fighter .port{border-radius:18px}
 .fighter .rune{position:absolute;left:50%;bottom:-2%;width:calc(var(--w)*1.45);aspect-ratio:1;transform:translate(-50%,50%) scaleY(.32);z-index:-1;pointer-events:none}
 .fighter .rune svg{display:none}
@@ -686,6 +688,11 @@ img{display:block;max-width:100%}
 .mlog .s .t svg{width:9px;height:9px}.mlog .s .t.h{color:#ff4d5e;border-color:#ff4d5e}
 .mlog .tr svg{width:10px;height:10px;vertical-align:-1px}
 .float{font:700 clamp(36px,8vw,72px)/1 var(--fh);color:var(--fc);-webkit-text-stroke:2px rgba(20,0,0,.75);text-shadow:0 0 18px var(--fc),0 4px 0 rgba(0,0,0,.6);transform:translate(-50%,0) rotate(-6deg)}
+.float.dmg{z-index:8}
+.crit.near{white-space:nowrap;font-size:clamp(20px,5.6vw,40px);-webkit-text-stroke-width:1.5px}
+.hc.hurt{animation:hcHurt .42s ease-out}.hc.hurt .hp .fill{transition:width .16s ease-out;filter:brightness(1.9)}.hc.hurt .hp .chip{transition:width .8s .28s ease}
+@keyframes hcHurt{0%{transform:translateX(0)}18%{transform:translateX(-5px)}38%{transform:translateX(5px)}60%{transform:translateX(-3px)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.hc.hurt{animation:none}}
 .float small{display:block;font:700 clamp(12px,2.4vw,22px)/1 var(--fh);letter-spacing:.04em;-webkit-text-stroke:0;text-align:center;margin-top:2px}
 .shield{border:2px solid rgba(255,226,140,.95);background:radial-gradient(circle,rgba(255,211,107,0) 44%,rgba(255,200,90,.22) 66%,rgba(255,232,160,.5));box-shadow:0 0 30px #ffc24a,inset 0 0 34px rgba(255,196,74,.6)}
 .shield svg{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;width:100%;height:100%;border-radius:50%}
@@ -1038,6 +1045,7 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#
 @media(max-width:760px){
   #game .stage{min-height:230px;}
   #game .fighter{--w:clamp(142px,39vw,192px);}
+  #game .stage.s3d .fighter,#game .stage.s3d-wait .fighter{--w:clamp(114px,33vw,190px);} /* 3B: araları açılsın, kuyruk ve silah uçları sığsın */
   .hc{display:grid;grid-template-columns:38px minmax(0,1fr);gap:4px;width:calc(50% - 42px);padding:6px;align-items:start;}
   .hc.p .av{grid-column:1;grid-row:1;}
   .hc.p .inf{grid-column:2;grid-row:1;}
@@ -1372,7 +1380,7 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#
 <script>
 /* Görseller bu dosyanın içine gömülüdür; img/ klasöründen yüklenir. */
 const IMG={
-  arena:'img/arena-3d.jpg',
+  arena:'img/arena-tapinak.jpg',
   kp:'img/kp.jpg',
   dk:'img/dk.jpg',
   gt:'img/gt.jpg',
@@ -1790,11 +1798,12 @@ async function tkAnim(w,atk,def,hit){
   const pa=A.querySelector('.port'),pd=Dn.querySelector('.port'),cl=['tkH','tkL','tkJ','tkD'];
   [pa,pd].forEach(x=>x.classList.remove(...cl));void pa.offsetWidth;
   pd.classList.add(def==='J'?'tkJ':'tkD');pa.classList.add(atk==='H'?'tkH':'tkL');
-  window.Savas3D?.play(w,atk==='H'?'leapStrike':'lowStrike',{ms:880,fade:.05});
+  const sp=is3D(w)&&is3D(l)&&window.Savas3D?.strike?bladeHit(w,{ms:440,style:atk==='H'?'leap':'low',height:.28,at:atk==='H'?.7:.34,deep:true,miss:!hit,home:true,hold:atk==='H'?140:220}):null;
+  if(!sp)window.Savas3D?.play(w,atk==='H'?'leapStrike':'lowStrike',{ms:880,fade:.05});
   window.Savas3D?.play(l,def==='J'?'evadeJump':'evadeDuck',{ms:880,fade:.05});
   SFX.whiff();
-  await sleep(400);
-  if(hit){SFX.hit();buzz(35);window.Savas3D?.play(l,'hit',{ms:480});if(S3(l,'vfxSparks',{color:'#ff4d5e',n:16})){S3(l,'knockback',{power:.6,ms:480});window.Savas3D.hitStop(70)}hitFx(l,TK_DMG,false);tag(l,atk==='H'?'Zıplayarak isabet!':'Eğilerek isabet!','#ff4d5e')}
+  const c=sp?await sp:(await sleep(400),null);
+  if(hit){SFX.hit();buzz(35);if(c)SFX.slice(1);window.Savas3D?.play(l,'hit',{ms:480});if(c?S3(l,'vfxContact',{color:'#ff4d5e',big:.9}):S3(l,'vfxSparks',{color:'#ff4d5e',n:16})){S3(l,'knockback',{power:.6,ms:480});window.Savas3D.hitStop(70)}hitFx(l,TK_DMG,false,c);tag(l,atk==='H'?'Zıplayarak isabet!':'Eğilerek isabet!','#ff4d5e')}
   else{SFX.whiff();floatTxt(Dn,'KAÇTI!','#8fd18a',def==='J'?'Zıpladı':'Eğildi')}
   await sleep(500);
   [pa,pd].forEach(x=>x.classList.remove(...cl));
@@ -1900,11 +1909,20 @@ function layout(){
   const W=st.clientWidth,H=st.clientHeight,top0=st.offsetTop;
   const hud=Math.max($('#hP').offsetTop+$('#hP').offsetHeight,$('#tb').offsetHeight)+10;
   let vy=0,ftop=1e9;
+  // 3B arena: iki karakterin ayak ortası arasını aç; arkada kuyruk/sırt, önde silah ucu ekranda kalsın
+  const xs=(st.classList.contains('s3d')||st.classList.contains('s3d-wait'))&&window.Savas3D?.body&&(()=>{
+    const w=$('#fP').offsetWidth,bp=Savas3D.body(S.pc,'p'),be=Savas3D.body(S.ec,'e');if(!bp||!be||!w)return null;
+    const lo=bp.back*w+5,hi=W-be.back*w-5,G=1.95*w;
+    let a=Math.max(lo,Math.min(ox+CIRC[0][0]*sc,W/2-G/2)),b=Math.min(hi,Math.max(ox+CIRC[1][0]*sc,W/2+G/2));
+    if(b-a<G){a=Math.max(lo,b-G);b=Math.min(hi,Math.max(b,a+G))}
+    return [a,b];
+  })();
   [['#fP',CIRC[0]],['#fE',CIRC[1]]].forEach(([id,[cx,cy]],i)=>{
     const f=$(id),fw=f.offsetWidth,fh=f.offsetHeight;
     let x=ox+cx*sc,y=oy+cy*sc-top0;
     x=Math.max(fw*.54+4,Math.min(W-fw*.54-4,x));
     x=i?Math.max(x,W/2+fw*.46):Math.min(x,W/2-fw*.46);
+    if(xs)x=xs[i];
     y=Math.max(y,hud+fh*.82);y=Math.min(y,H-6);
     f.style.setProperty('--x',x+'px');f.style.setProperty('--y',y+'px');
     const port=f.querySelector('.port');if(port)vy=y-fh+port.offsetTop+port.offsetHeight/2;
@@ -2204,7 +2222,7 @@ async function lunge(s,dist,o={}){
     // 3B: karakter dünya X ekseninde yaklaşır (hazırlık gerilmesi → yay → oturma); DOM portu yerinde kalır
     S3(s,'lunge',{px:D,ms:dur,prep:prep});
     window.Savas3D?.play(s,'approachJump',{ms:Math.round(dur*.58),height:Math.min(.24,Math.max(.14,(o.hop??.14)*.85)),fade:.05});
-    const strikeDelay=Math.round(dur*.42);
+    const strikeDelay=Math.round(dur*.3); // silah, darbe anında aşağı inmiş olur
     clearTimeout(f._strikeTimer);
     f._strikeTimer=setTimeout(()=>articulatedStrike(s,Math.round(dur*.75)),strikeDelay);
     await sleep(dur);
@@ -2231,6 +2249,11 @@ async function lunge(s,dist,o={}){
     ],{duration:dur});
     setT(s,`translateX(${D}px) scale(1.03,.97) rotate(${d*3}deg)`);
   }
+}
+// silahla vuruş (3B): silahın ucu rakibin gövdesine değdiği anda { x, y } döner; 3B yoksa null
+async function bladeHit(w,o){
+  const pr=is3D('p')&&is3D('e')&&window.Savas3D?.strike?.(w,o);if(!pr)return null;
+  portOf(w).parentElement.style.zIndex=4;const c=await pr;setT(w,'none');return c;
 }
 // geri çekilme: yay çizerek eski yerine, inişte esneme
 async function retreat(s,o={}){
@@ -2288,7 +2311,7 @@ function zoomPunch(s,z=1.06){
   if(st._zoom)try{st._zoom.cancel()}catch(e){}
   st._zoom=st.animate([{scale:String(z)},{scale:'1'}],{duration:520,easing:EZ.out});
 }
-function critFx(s,txt,sub){
+function critFx(s,txt,sub,c3){ // c3: 3B temas noktası; yazı hasar sayısının üstünde durur, ek patlama yok
   const st=$('#stage');
   const fl=$('#cflash');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');
   const ln=fxAt('slines',s,'<svg viewBox="-100 -100 200 200">'+Array.from({length:22},(_,i)=>{const a=i/22*Math.PI*2+(i%2)*.12,r0=34+(i%3)*6,r1=96;return `<line x1="${(Math.cos(a)*r0).toFixed(1)}" y1="${(Math.sin(a)*r0).toFixed(1)}" x2="${(Math.cos(a)*r1).toFixed(1)}" y2="${(Math.sin(a)*r1).toFixed(1)}"/>`}).join('')+'</svg>',520);
@@ -2296,14 +2319,16 @@ function critFx(s,txt,sub){
   const c=document.createElement('div');c.className='crit';c.innerHTML=`${txt}<small>${sub}</small>`;
   const r=portOf(s).getBoundingClientRect(),sr=st.getBoundingClientRect(),sp=window.Savas3D?.screenOf?.(s,.85);
   c.style.left=(sp?sp.x:r.left-sr.left+r.width/2)+'px';c.style.top=(sp?sp.y:r.top-sr.top+r.height*.2)+'px';
-  S3(s,'vfxBurst',{color:'#ffd36b'});
+  if(c3){c.classList.add('near');c.style.left=c3.x+'px';c.style.top=Math.max(190,c3.y-98)+'px'}else S3(s,'vfxBurst',{color:'#ffd36b'});
   st.appendChild(c);setTimeout(()=>c.remove(),1300);
+  {const hw=c.offsetWidth/2+8,x=parseFloat(c.style.left)||0;c.style.left=Math.max(hw,Math.min(st.clientWidth-hw,x))+'px'} // yazı ekran kenarında kesilmesin
   zoomPunch(s,1.08);
 }
 function tag(s,txt,col){
   const p=portOf(s),el=document.createElement('div');
   el.className='ptag';el.style.setProperty('--tc',col);el.textContent=txt;
   p.appendChild(el);setTimeout(()=>el.remove(),1700);
+  {const f=p.parentElement,cx=f.offsetLeft,hw=el.offsetWidth/2+5,W=$('#stage').clientWidth;if(cx<hw)el.style.marginLeft=(hw-cx)+'px';else if(cx+hw>W)el.style.marginLeft=(W-hw-cx)+'px'} // etiket kenarda kesilmesin
 }
 function sparksAt(s,c,n,yf=.5){
   if(S3(s,'vfxSparks',{color:c,n,yf:1-yf}))return;
@@ -2365,61 +2390,64 @@ async function lionSpecial(w,l,{dist,dmg,kozHit,showVerdict}){
   spShake(w,.3);
   await sleep(REDUCED?250:740);
   ghostTrail(w,520,'#ff4a2a');
-  await lunge(w,dist,{ms:500,prep:.2,hop:.34});
+  const n3=is3D(w)&&is3D(l)&&!!window.Savas3D?.strike;
+  let c=n3?await bladeHit(w,{ms:540,deep:true,at:.66}):null;
+  if(!c)await lunge(w,dist,{ms:500,prep:.2,hop:.34});
   showVerdict();
   const hits=[()=>fxClaw(l,w),()=>{if(!S3(l,'vfxSlash',{colA:0xfff0d0,colB:0xff5b3a}))fxSlash(l)},()=>{if(!S3(l,'vfxX',{color:'#ff7a3a'}))fxX(l,'#ff7a3a')}];
   for(let i=0;i<3;i++){
-    if(i)window.Savas3D?.play(w,i===1?'lowstrike':'slash',{ms:300,windup:20});
-    SFX.slice(i);SFX.hit();hits[i]();
-    sparksAt(l,i===2?'#ffd36b':'#ff7a3a',10+i*5);
+    if(i){c=n3?await bladeHit(w,{ms:i===1?260:290,at:i===1?.42:.68,hold:200}):null;if(!c)window.Savas3D?.play(w,i===1?'lowstrike':'slash',{ms:300,windup:20})}
+    SFX.slice(i);SFX.hit();if(c){SFX.clang();S3(l,'vfxContact',{color:i===2?'#ffd36b':'#ff7a3a',big:.85});hpHit(l,Math.round(dmg*(i+1)*.2))}else{hits[i]();sparksAt(l,i===2?'#ffd36b':'#ff7a3a',10+i*5)}
     window.Savas3D?.play(l,'hit',{ms:260,color:'#ffb08a'});
     spShake(l,.22+i*.08);buzz(25+i*10);
     await hitStop(45+i*15);
     await sleep(120);
   }
   // final: havaya sıçrayıp tüm ağırlığıyla rakibin üstüne çöker
-  window.Savas3D?.play(w,'leapstrike',{ms:470,height:.32});
   SFX.whoosh();
-  await sleep(310);
+  c=n3?await bladeHit(w,{ms:480,style:'leap',height:.34,at:.7,hold:140,prep:.12}):null;
+  if(!c){window.Savas3D?.play(w,'leapstrike',{ms:470,height:.32});await sleep(310)}
   SFX.slam();
-  if(!S3(l,'vfxImpact',{color:LC,big:1.25})){fxBurst(l,LC);fxWave(l,'#ffb347')}
-  if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');else critFx(l,'3x PENÇE!','Aslan Pençesi');
+  if(c){S3(l,'vfxContact',{color:LC,big:1.2});hitFx(l,dmg,kozHit,c)}else if(!S3(l,'vfxImpact',{color:LC,big:1.25})){fxBurst(l,LC);fxWave(l,'#ffb347')}
+  if(kozHit)critFx(l,'KRİTİK DARBE!','Özel Koz +15',c);else critFx(l,'3x PENÇE!','Aslan Pençesi',c);
   shake();buzz(kozHit?[70,40,120]:[50,30,100]);
-  sparksAt(l,'#ffd36b',28);
+  if(!c)sparksAt(l,'#ffd36b',28);
   await hitStop(kozHit?200:160);
-  knock(l,1.45);
-  hitFx(l,dmg,kozHit);
+  knock(l,1.6);
+  if(!c)hitFx(l,dmg,kozHit);
   tag(w,'Yırtıcı Pençe +10','#ff6a4d');
   await sleep(320);
   await retreat(w);
 }
 // GÖLGE TİLKİ — Gölge Isırığı: karanlık çöker → gölgeden üç kez belirip keser → gölge ısırığıyla bitirir
-async function foxSpecial(w,l,{dw,pw}){
+async function foxSpecial(w,l,{dw,pw,dmg}){
+  let c=null;const n4=is3D(w)&&is3D(l)&&!!window.Savas3D?.strike;
   const FC='#b48cff';
   veil('rgba(14,4,32,.84)',2900);
   cutIn(w,'gt','GÖLGE ISIRIĞI','gölge dansı · 3 darbe',FC);
   SFX.shadow();buzz([30,30,30]);
   if(!S3(w,'aura',{color:FC,ms:1300}))fxSmoke(w,'#5a3d99');
   await sleep(REDUCED?200:620);
-  const spots=[.32,.05,.26],cuts=['slash','bite','slash'];
+  const n3=is3D(w),spots=n3?[-.3,-.02,-.24]:[.32,.05,.26],cuts=['slash','bite','slash'];
   for(let i=0;i<3;i++){
     SFX.whoosh();
     await teleport(w,dw*pw*spots[i]);
-    window.Savas3D?.play(w,cuts[i],{ms:300,windup:10});
+    c=n4?await bladeHit(w,{ms:270,at:[.68,.42,.66][i],hold:170}):null;
+    if(!c)window.Savas3D?.play(w,cuts[i],{ms:300,windup:10});
     SFX.slice(i);SFX.hit();
-    if(!S3(l,'vfxX',{color:i===1?'#8a5cff':FC}))fxX(l,FC);
-    sparksAt(l,'#c08bff',10+i*4);
+    if(c){SFX.clang();S3(l,'vfxContact',{color:i===1?'#8a5cff':FC,big:.85});hpHit(l,Math.round(dmg*(i+1)*.22))}
+    else{if(!S3(l,'vfxX',{color:i===1?'#8a5cff':FC}))fxX(l,FC);sparksAt(l,'#c08bff',10+i*4)}
     window.Savas3D?.play(l,'hit',{ms:240,color:'#c9a6ff'});
     spShake(l,.2+i*.08);buzz(20+i*10);
     await hitStop(40+i*15);
     await sleep(80);
   }
   SFX.whoosh();
-  await teleport(w,dw*pw*.14);
-  window.Savas3D?.play(w,'bite',{ms:540});
-  fxBite(l,w);
+  await teleport(w,dw*pw*(n3?-.06:.14));
+  c=n4?await bladeHit(w,{ms:360,at:.6,deep:false,hold:260}):null;
+  if(c)S3(l,'vfxContact',{color:FC,big:1.2});else{window.Savas3D?.play(w,'bite',{ms:540});fxBite(l,w);S3(l,'vfxImpact',{color:FC,big:1.15})}
   SFX.slam();
-  S3(l,'vfxImpact',{color:FC,big:1.15});
+  return c;
 }
 // kombo sayacı: dövüş oyunlarındaki gibi darbe alan tarafın üstünde büyüyen "N HIT"
 function comboHit(l,n,name,col){
@@ -2435,7 +2463,7 @@ function comboHit(l,n,name,col){
 }
 // DEMİR KABUK — Kabuk Fırtınası (4'lü kombo): yeri döver → kabuk topu → sekme darbesi → kabuk savuruşu → deprem çöküşü
 async function turtleSpecial(w,l,{gap,pw,dmg,kozHit,showVerdict}){
-  const TC='#8fd18a',GC='#ffd36b',d=dirOf(w),p=portOf(w),dist=gap-pw*.84,in3=is3D(w);
+  const TC='#8fd18a',GC='#ffd36b',d=dirOf(w),p=portOf(w),in3=is3D(w),dist=in3&&window.Savas3D?.near?Math.max(pw*.12,gap-Savas3D.near('slam')):gap-pw*.84;
   const hit=async(n,name,{col=TC,pow=.5,lift=.04,big=.8,stop=60}={})=>{
     SFX.clang();SFX.hit();comboHit(l,n,name,col);
     if(!S3(l,'vfxImpact',{color:col,big}))fxBurst(l,col);
@@ -2458,13 +2486,13 @@ async function turtleSpecial(w,l,{gap,pw,dmg,kozHit,showVerdict}){
   await sleep(REDUCED?80:380);
   // 1 — KABUK TOPU: kabuğa çekilip dönerek çarpar
   SFX.whoosh();ghostTrail(w,620,TC);
-  if(in3){S3(w,'lunge',{px:d*dist,ms:560,prep:.12,zoom:.08});window.Savas3D?.play(w,'shellspin',{ms:560,spins:3,height:.08});await sleep(540);setT(w,'none')}
+  if(in3){S3(w,'lunge',{px:d*dist,ms:560,prep:.12,zoom:.08,pad:.04});window.Savas3D?.play(w,'shellspin',{ms:560,spins:3,height:.08});await sleep(540);setT(w,'none')}
   else await shellBash(w,dist,pw);
   showVerdict();
   await hit(1,'Kabuk Topu',{pow:.22,lift:.02});
   // KABUK MATKABI: rakibin içine girer, yerinde fırıl fırıl döner, art arda vurur
-  let n=1;const ix=d*(gap-pw*.42),GR=REDUCED?3:6;
-  if(in3){S3(w,'lunge',{px:ix,ms:170,prep:.04,zoom:.1});window.Savas3D?.play(w,'shellspin',{ms:170+GR*165+60,spins:GR+2,height:.04})}
+  let n=1;const ix=in3?d*dist:d*(gap-pw*.42),GR=REDUCED?3:6;
+  if(in3){S3(w,'lunge',{px:ix,ms:170,prep:.04,zoom:.1,pad:.04});window.Savas3D?.play(w,'shellspin',{ms:170+GR*165+60,spins:GR+2,height:.04})}
   else{wa(p,[{transform:`translateX(${ix}px) scale(.8)`},{transform:`translateX(${ix}px) scale(.8) rotate(${d*360*(GR+2)}deg)`}],{duration:170+GR*165,easing:'linear'})}
   await sleep(170);
   for(let k=0;k<GR;k++){
@@ -2483,8 +2511,8 @@ async function turtleSpecial(w,l,{gap,pw,dmg,kozHit,showVerdict}){
   SFX.whoosh();
   if(in3){
     window.Savas3D?.play(w,'shellspin',{ms:620,spins:2,height:.48});
-    S3(w,'lunge',{px:d*(dist-pw*.34),ms:270,prep:.06,zoom:.08});await sleep(270);
-    S3(w,'lunge',{px:d*dist,ms:330,prep:.06,zoom:.08});await sleep(330);setT(w,'none');
+    S3(w,'lunge',{px:d*(dist-pw*.34),ms:270,prep:.06,zoom:.08,pad:.04});await sleep(270);
+    S3(w,'lunge',{px:d*dist,ms:330,prep:.06,zoom:.08,pad:.04});await sleep(330);setT(w,'none');
   }else{
     await wa(p,[{transform:curT(w)},{transform:`translateX(${d*(dist-pw*.3)}px) translateY(${-pw*.42}px) scale(.78) rotate(${d*360}deg)`,offset:.5,easing:EZ.out},{transform:`translateX(${d*dist}px) translateY(0) scale(1.12,.82) rotate(${d*720}deg)`,easing:EZ.in}],{duration:600});
     setT(w,`translateX(${d*dist}px)`);
@@ -2492,10 +2520,11 @@ async function turtleSpecial(w,l,{gap,pw,dmg,kozHit,showVerdict}){
   await hit(++n,'Sekme Darbesi',{pow:.7,lift:.08,big:1,stop:75});
   await sleep(60);
   // 3 — KABUK SAVURUŞU: alttan yukarı savurur, rakip havaya kalkar
-  if(in3)window.Savas3D?.play(w,'lowstrike',{ms:440,windup:20});
+  const cc=in3&&is3D(l)?await bladeHit(w,{ms:330,at:.42,hold:240}):null;
+  if(cc)S3(l,'vfxContact',{color:GC});else if(in3)window.Savas3D?.play(w,'lowstrike',{ms:440,windup:20});
   else wa(p,[{transform:curT(w)},{transform:`translateX(${d*(dist+pw*.06)}px) translateY(${pw*.04}px) rotate(${-d*12}deg) scale(1.08,.9)`,offset:.4},{transform:`translateX(${d*dist}px)`}],{duration:380});
-  await sleep(REDUCED?60:200);
-  SFX.slice(2);S3(l,'vfxX',{color:GC});
+  if(!cc)await sleep(REDUCED?60:200);
+  SFX.slice(2);if(!cc)S3(l,'vfxX',{color:GC});
   await hit(++n,'Kabuk Savuruşu',{col:GC,pow:.9,lift:.38,big:1.05,stop:90});
   await sleep(140);
   // FİNAL — DEPREM: takla atarak yükselir, havada asılı kalır, tüm zırh ağırlığıyla çakılır
@@ -2507,7 +2536,7 @@ async function turtleSpecial(w,l,{gap,pw,dmg,kozHit,showVerdict}){
   comboHit(l,++n,'DEPREM!',GC);
   if(!S3(l,'vfxImpact',{color:GC,big:1.35})){fxBurst(l,GC);fxWave(l,TC)}
   S3(w,'vfxImpact',{color:TC,big:1.1});
-  if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');else critFx(l,n+'x KOMBO!','Kabuk Fırtınası');
+  if(kozHit)critFx(l,'KRİTİK DARBE!','Özel Koz +15');else critFx(l,n+'x KOMBO!','Kabuk Fırtınası');
   shake();spShake(l,.65);buzz(kozHit?[90,40,170]:[80,40,150]);
   sparksAt(l,GC,34);
   await hitStop(kozHit?230:190);
@@ -2573,7 +2602,7 @@ async function impact(r,pm,em){
   clearChoreo();
   let txt='',col='#f3b649';
   if(r.win==='tie'){
-    if(pm==='A'){txt='Kılıçlar çarpıştı!';col=MV.A.c}
+    if(pm==='A'){txt='Karşılıklı darbe!';col=MV.A.c}
     else if(pm==='D'){txt='Kalkan kalkana';col=MV.D.c}
     else{txt='Tuzaklar boşa kuruldu';col=MV.T.c}
   }else{
@@ -2583,12 +2612,25 @@ async function impact(r,pm,em){
   }
   const showVerdict=()=>{v.textContent=txt;v.style.setProperty('--wc',col);v.classList.add('on')};
   const gap=gapPx(),pw=portOf('p').offsetWidth;
+  // 3B'de karakterler birbirine en fazla siluet payı kadar yaklaşır (Savas3D.near); 2B yedekte eski ölçüler
+  const in3=is3D('p')&&is3D('e')&&!!window.Savas3D?.near,reach=(old,ex=0)=>in3?Math.max(pw*.12,gap-Savas3D.near()-ex*pw):gap-pw*old;
 
   if(r.win==='tie'){
+    if(pm==='A'&&in3&&window.Savas3D?.strike){
+      // karşılıklı darbe: biri yukarıdan, öteki alttan vurur; silahlar havada çarpışmaz, ikisi de zırha iner
+      ghostTrail('p',300,CH[S.pc].c);ghostTrail('e',300,CH[S.ec].c);
+      const land=async(s,o)=>{const t=s==='p'?'e':'p',c=await bladeHit(s,o);SFX.slice(1);SFX.clang();SFX.hit();S3(t,'vfxContact',{color:'#ffd36b',big:.9});shake();buzz(35);return c};
+      const a=land('p',{ms:500,share:.5,deep:true,at:.68}),b=land('e',{ms:610,share:.5,deep:true,at:.46});
+      await a;showVerdict();await b;
+      await hitStop(100);
+      knock('p',.95);knock('e',.95);tag('p','Zırh tuttu','#ffd36b');tag('e','Zırh tuttu','#ffd36b');
+      await sleep(620);
+      await sleep(120);clearChoreo();return;
+    }
     showVerdict();
     if(pm==='A'){
       // iki taraf ortada çarpışır, birbirini iter
-      const meet=Math.max(0,gap/2-pw*.3);
+      const meet=in3?Math.max(pw*.1,(gap-Savas3D.near('clash'))/2):Math.max(0,gap/2-pw*.3);
       ghostTrail('p',300,CH[S.pc].c);ghostTrail('e',300,CH[S.ec].c);
       await Promise.all([lunge('p',meet,{ms:380}),lunge('e',meet,{ms:380})]);
       SFX.clang();SFX.hit();shake();buzz(40);
@@ -2618,23 +2660,26 @@ async function impact(r,pm,em){
   if(kozHit){SFX.koz();fxShock(w);tag(w,'Özel Koz',  '#ffd36b');await sleep(380)}
 
   if(wm==='A'&&r.bonus==='kp'){
-    await lionSpecial(w,l,{dist:gap-pw*.54,dmg,kozHit,showVerdict});
+    await lionSpecial(w,l,{dist:reach(.54),dmg,kozHit,showVerdict});
   }else if(wm==='A'){
     // SALDIR: hazırlan → atıl → pençe → geri çekil
     const kp=C[w]==='kp';
     ghostTrail(w,kp?430:330,kp?'#ff4a2a':CH[C[w]].c);
-    await lunge(w,gap-pw*(kp?.54:.58),{ms:kp?520:430,prep:kp?.18:.1,hop:kp?.30:.14});
-    SFX.hit();
-    fxSlash(l);signatureFx(w,l);
-    fxBurst(l,MV.A.c);
+    const c=await bladeHit(w,{ms:kp?560:500,deep:true,at:kp?.64:.58});
+    if(c){ // 3B: silah gövdeye değdi → o noktada darbe, hasar yazısı ve can barı aynı anda
+      SFX.slice(2);SFX.clang();SFX.hit();S3(l,'vfxContact',{color:kozHit?'#ffd36b':MV.A.c,big:kozHit?1.15:1});hitFx(l,dmg,kozHit,c);
+    }else{
+      await lunge(w,reach(kp?.54:.58),{ms:kp?520:430,prep:kp?.18:.1,hop:kp?.30:.14});
+      SFX.hit();fxSlash(l);signatureFx(w,l);fxBurst(l,MV.A.c);
+    }
     showVerdict();
-    if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');else if(kp)zoomPunch(l,1.035);
+    if(kozHit)critFx(l,'KRİTİK DARBE!','Özel Koz +15',c);else if(kp)zoomPunch(l,1.035);
     if(kp)tag(w,'SERT PENÇE','#ff6a4d');
     shake();buzz(kozHit?[60,40,80]:50);
-    sparksAt(l,kozHit?'#ffd36b':MV.A.c,kozHit?28:18);
-    await hitStop(kozHit?170:kp?110:70);
-    knock(l,kozHit?1.35:kp?1.15:1);
-    hitFx(l,dmg,kozHit);
+    if(!c)sparksAt(l,kozHit?'#ffd36b':MV.A.c,kozHit?28:18);
+    await hitStop(kozHit?180:kp?130:100);
+    knock(l,kozHit?1.5:kp?1.3:1.15);
+    if(!c)hitFx(l,dmg,kozHit);
     if(kp)tag(w,'Yırtıcı Pençe +10','#ff6a4d');
     await sleep(260);
     await retreat(w);
@@ -2648,11 +2693,11 @@ async function impact(r,pm,em){
       await turtleSpecial(w,l,{gap,pw,dmg,kozHit,showVerdict});
     }else{
     // kaplumbağa kabuğa kapanır, zıplayarak kabuk darbesiyle öne fırlar
-    const lp=turtle?Promise.resolve():lunge(l,gap*.18,{ms:360,prep:.06,hop:.02});
+    const lp=turtle?Promise.resolve():lunge(l,gap*(in3?.13:.18),{ms:360,prep:.06,hop:.02});
     fxShield(w);SFX.clang();
     if(!turtle)S3(w,'guard',{ms:900});
     if(turtle){
-      ghostTrail(w,430,'#8fd18a');await shellBash(w,gap-pw*.58,pw);tag(w,'KABUK DARBE','#8fd18a')}
+      ghostTrail(w,430,'#8fd18a');await shellBash(w,reach(.58),pw);tag(w,'KABUK DARBE','#8fd18a')}
     else wa(portOf(w),[{transform:'none'},{transform:`scale(1.06,.95) translateY(${pw*.02}px)`,offset:.35,easing:EZ.out},{transform:'none',easing:EZ.back}],{duration:520});
     await lp;
     await sleep(120);
@@ -2660,7 +2705,7 @@ async function impact(r,pm,em){
     await sleep(330);
     SFX.hit();fxWave(l,'#8fdcff');fxBurst(l,MV.D.c);signatureFx(w,l);
     showVerdict();
-    if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');
+    if(kozHit)critFx(l,'KRİTİK DARBE!','Özel Koz +15');
     shake();buzz(kozHit?[60,40,80]:50);
     sparksAt(l,kozHit?'#ffd36b':MV.D.c,kozHit?26:16);
     await hitStop(kozHit?170:80);
@@ -2682,24 +2727,27 @@ async function impact(r,pm,em){
     F[w].classList.remove('shell');
   }else{
     // TUZAK: saldıran rakip atılır, rün kapanı yerden fışkırır, zincirlenip geri fırlatılır
-    const gt=C[w]==='gt';
+    const gt=C[w]==='gt';let c=null;
     ghostTrail(l,gt?330:260,CH[C[l]].c);
-    await lunge(l,gap-pw*(gt?.61:.66),{ms:gt?450:380,hop:gt?.24:.08});
+    await lunge(l,reach(gt?.61:.66,.06),{ms:gt?450:380,hop:gt?.24:.08});
     if(is3D(l)){S3(l,'trapSnap',{chains:gt,ms:gt?700:560});SFX.snap();if(gt)tag(w,'Gölge Zinciri','#b48cff')}
     else{fxRune(l);SFX.snap();
     if(gt){fxChains(l);tag(w,'Gölge Zinciri','#b48cff')}}
     await hitStop(gt?160:110);
     if(gt){
       // tilki gölgeye karışır, üç kez belirip keser, gölge ısırığıyla bitirir
-      await foxSpecial(w,l,{dw,pw});
-      SFX.hit();fxBurst(l,'#c08bff');fxWave(l,'#c08bff');
-    }else{SFX.hit();fxBurst(l,'#ffb347');fxWave(l,'#c08bff');signatureFx(w,l)}
+      c=await foxSpecial(w,l,{dw,pw,dmg});
+      SFX.hit();if(!c){fxBurst(l,'#c08bff');fxWave(l,'#c08bff')}
+    }else{ // kapana giren rakibe silahla karşılık
+      c=in3?await bladeHit(w,{ms:420,deep:true,at:.6}):null;
+      SFX.hit();if(c){SFX.slice(1);SFX.clang();S3(l,'vfxContact',{color:'#c08bff'})}else{fxBurst(l,'#ffb347');fxWave(l,'#c08bff');signatureFx(w,l)}}
+    if(c)hitFx(l,dmg,kozHit,c);
     showVerdict();
-    if(kozHit)critFx(l,'KRİTİK!','Özel Koz +15');else if(gt)critFx(l,'GÖLGE DANSI!','Gölge Isırığı');else zoomPunch(l,1.04);
+    if(kozHit)critFx(l,'KRİTİK DARBE!','Özel Koz +15',c);else if(gt)critFx(l,'GÖLGE DANSI!','Gölge Isırığı',c);else zoomPunch(l,1.04);
     if(gt)tag(w,'SERT ISIRIK','#ff9b3d');
     shake();buzz(kozHit?[60,40,80]:50);
-    sparksAt(l,kozHit?'#ffd36b':MV.T.c,kozHit?28:18);
-    await hitStop(kozHit?160:70);
+    if(!c)sparksAt(l,kozHit?'#ffd36b':MV.T.c,kozHit?28:18);
+    await hitStop(kozHit?160:100);
     // geri fırlama: kendi kaidesine savrulur
     const from=curT(l),d=dirOf(l);
     window.Savas3D?.play(l,'hit',{ms:680});
@@ -2711,7 +2759,7 @@ async function impact(r,pm,em){
       {transform:'none',filter:'brightness(1)',offset:1,easing:EZ.back}
     ],{duration:760});
     setT(l,'none');
-    hitFx(l,dmg,kozHit);
+    if(!c)hitFx(l,dmg,kozHit);else if(!gt){sleep(220).then(()=>retreat(w,{ms:380,hop:.08}))}
     if(gt){
       await sleep(160);
       await teleport(w,0);
@@ -2746,9 +2794,19 @@ function fxOrb(a,b,c){
   requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.left=x;el.style.top=y}));
 }
 function shake(){if(window.Savas3D?.shake?.())return;const st=$('#stage');st.classList.remove('shake');void st.offsetWidth;st.classList.add('shake')}
-function hitFx(side,dmg,koz){
-  const f=$(side==='p'?'#fP':'#fE');
-  floatTxt(f,'−'+dmg,koz?'#f3b649':'#ff4d5e',koz?'Kritik':'');
+// darbe anında can barı düşer (gerçek puan tur sonunda renderFighter ile yazılır; değer aynıdır)
+function hpHit(side,dmg){
+  const h=$(side==='p'?'#hP':'#hE'),hp=clampHP(S.hp[side]-dmg);
+  h.classList.remove('hurt');void h.offsetWidth;h.classList.add('hurt');clearTimeout(h._h);h._h=setTimeout(()=>h.classList.remove('hurt'),620);
+  h.querySelector('.fill').style.width=hp+'%';h.querySelector('.chip').style.width=hp+'%';h.querySelector('.hp span').textContent=`HP: ${hp}/${MAXHP}`;
+}
+function hitFx(side,dmg,koz,c){
+  hpHit(side,dmg);
+  if(!c||!is3D(side))return floatTxt($(side==='p'?'#fP':'#fE'),'−'+dmg,koz?'#f3b649':'#ff4d5e',koz?'Kritik darbe!':'');
+  const st=$('#stage'),el=document.createElement('div');el.className='float dmg';el.style.setProperty('--fc',koz?'#f3b649':'#ff4d5e');el.textContent='−'+dmg;
+  st.appendChild(el);const hw=el.offsetWidth/2+8;
+  el.style.left=Math.max(hw,Math.min(st.clientWidth-hw,c.x+(side==='e'?1:-1)*18))+'px';el.style.top=Math.max(150,c.y-66)+'px';
+  setTimeout(()=>el.remove(),1400);
 }
 function healFx(side,h){
   const f=$(side==='p'?'#fP':'#fE');
@@ -2760,6 +2818,7 @@ function floatTxt(f,t,c,sub){
   el.className='float';el.style.top=(port.offsetTop+port.offsetHeight*.3)+'px';el.textContent=t;el.style.setProperty('--fc',c);
   if(sub){const sm=document.createElement('small');sm.textContent=sub;el.appendChild(sm)}
   f.appendChild(el);setTimeout(()=>el.remove(),1400);
+  {const st=$('#stage'),cx=f.offsetLeft,hw=el.offsetWidth/2+6,lim=st.clientWidth;if(cx-hw<0)el.style.marginLeft=(hw-cx)+'px';else if(cx+hw>lim)el.style.marginLeft=(lim-hw-cx)+'px'}
 }
 function sparks(x,y,c,n){
   if(REDUCED)return;
@@ -2778,7 +2837,7 @@ function showRoundResult(r,pm,em,pk,ek,before,heal){
   const L=[];
   const name=s=>s==='p'?'Sen':'Rakip';
   if(r.win==='tie'){
-    if(pm==='A')L.push(['neu','eq','Kılıçlar çarpıştı, iki taraf da savuşturdu. Hasar yok.']);
+    if(pm==='A')L.push(['neu','eq','İki darbe de indi, zırhlar tuttu. Hasar yok.']);
     else if(pm==='D')L.push(['neu','eq','İki taraf da savundu. Hasar yok, tur dengede.']);
     else L.push(['neu','eq','Kimse saldırmadı, tuzaklar tetiklenmedi. Hasar yok.']);
   }else{

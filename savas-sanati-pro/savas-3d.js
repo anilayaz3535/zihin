@@ -2,8 +2,8 @@
  * Savaş Sanatı — Birleşik 3B Arena (savas-3d.js 2.0)
  *
  * - #stage içinde TEK bir WebGLRenderer: iki ayrı port canvas'ı yerine tam ekran, DPI duyarlı sahne.
- * - img/arena-3d.jpg, kamera ışınları üzerine kurulan derinlikli (2.5B) bir sahne yüzeyine projekte edilir:
- *   dinlenme kamerasında CSS arka planıyla piksel piksel çakışır, kamera hareket edince paralaks verir.
+ * - Arena gerçek 3B modeldir (models/arena/arena.glb, 10.9): karakterlerden bağımsız W3.arenaGroup içinde, zemini y = 0'da.
+ *   Model açılamazsa img/arena-tapinak.jpg derinlikli (2.5B) bir yüzeye projekte edilir.
  * - Kamera, sol (x = -1.15) ve sağ (x = +1.15) rün kaidelerini index.html'in yerleştirdiği savaşçı
  *   noktalarına milimetrik oturtacak şekilde her yerleşim değişiminde yeniden çözülür.
  * - Yaklaşma / çarpışma / geri savrulma / ışınlanma dünya koordinatlarında (X, Y, Z) yapılır.
@@ -24,8 +24,23 @@ if (window.Savas3D) throw new Error('3B modülü zaten yüklü'); // paralel yen
 const PED_X = 1.15;                 // kaide merkezleri: sol -1.15, sağ +1.15 (dünya birimi)
 const BLOOM_LAYER = 1;
 const ARENA = {
-  url: new URL('./img/arena-3d.jpg', import.meta.url).href,
+  url: new URL('./img/arena-tapinak.jpg', import.meta.url).href,
   w: 1080, h: 1920, posY: 0.62      // index.html layout() ile aynı: cover + %50 %62
+};
+// 3B arena (models/arena/arena.glb). Karakterlerden bağımsız W3.arenaGroup içinde durur; dünya y = 0 zeminidir.
+// Ölçüler GLB'nin kendi uzayındadır (boy = 1), bu yüzden aynı modelin gltf-transform çıktısı da dosya değiştirilerek kullanılabilir:
+//   gltf-transform optimize arena.glb models/arena/arena.glb --compress quantize --texture-compress webp --texture-size 2048
+// (meshopt/draco sıkıştırması çözücü ister; paketli çalışma zamanında yok → --compress quantize)
+const ARENA3D = {
+  url: new URL('./models/arena/arena.glb', import.meta.url).href, bytes: 1098428,
+  // rünlü zemin modelde öne doğru ~23,5° eğik: bu yükseklik eğrisi çıkarılınca taban dümdüz y = 0'a oturur
+  fz: [-0.16, -0.06, -0.02, 0.02, 0.06, 0.10, 0.14, 0.18, 0.22, 0.26, 0.30, 0.34, 0.38],
+  fy: [0.3146, 0.3130, 0.2990, 0.2877, 0.2754, 0.2619, 0.2463, 0.2290, 0.2126, 0.1909, 0.1730, 0.1450, 0.1300],
+  z0: 0.17,      // rün çemberinin merkezi → dövüş hattı (dünya z = 0)
+  kz: 1.83,      // zemin derinliği esnetilir: çember yuvarlak olur
+  zb: -0.05,     // bu çizginin arkası (merdiven, sütun) esnetilmez
+  bowlX: 0.315, bowlZ: 0.085, bowlY: 0.088,
+  plat: 0.774, wing: 0.42, wingZ: 0.6 // platform eni; sütunların |x| ve arkadaki derinliği
 };
 const SIDE_COLOR = { p: 0x4de0ff, e: 0xffa833 };
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,8 +51,11 @@ const AXIS_Z = new THREE.Vector3(0, 0, 1);
 const CHAR_CONFIG = {
   kp: {
     url: new URL('./models/kizil-pence-animation-core-loopfix.glb', import.meta.url).href, bytes: 1498080,
+    // foot: ayak ortasının modele göre kayması · front/back: ayak ortasından öne/arkaya siluet payı (kart genişliği birimi, p/e tarafı)
+    foot: { p: 0.25, e: 0.07 }, front: { p: 0.5, e: 0.48 }, back: { p: 0.30, e: 0.66 },
+    cut: { p: [0.40, 0.62], e: [0.40, 0.68] }, girth: 0.12, // cut: temas anında elin [ileri, yükseklik] konumu · girth: gövde yarıçapı (boy birimi)
     height: 1.04, widthScale: 1.04, screenH: 1.65, rim: 0xff7040, idleSpeed: 1.12, breath: 2.55,
-    tail: { x: 0.045, len: 0.32, y0: 0.26, y1: 0.54, amp: 0.04, freq: 1.9, wave: 3.0 },
+    tail: { x: 0.045, len: 0.32, y0: 0.26, y1: 0.54, amp: 0.04, freq: 1.9, wave: 3.0, curl: [0.07, 0.07] },
     trail: { a: 0xffe2a6, b: 0xff2a10, stripes: 1, width: 0.20, hand: 'lead' },
     // gard: ön yumruk göğüs hizasında rakibe, arka yumruk çene dibinde; geniş ve alçak duruş
     stance: { crouch: 0.08, spineLean: 0.21, headPitch: -0.15, lArmForward: 1.0, lArmOut: 0.24, lElbowBend: 1.15,
@@ -46,6 +64,8 @@ const CHAR_CONFIG = {
   },
   dk: {
     url: new URL('./models/demir-kabuk-animation-core-loopfix.glb', import.meta.url).href, bytes: 1189600,
+    foot: { p: 0.07, e: -0.05 }, front: { p: 0.72, e: 0.68 }, back: { p: 0.55, e: 0.56 },
+    cut: { p: [0.66, 0.5], e: [0.76, 0.55] }, girth: 0.2,
     height: 0.94, widthScale: 1.05, screenH: 1.48, rim: 0x98e08c, idleSpeed: 1.0, breath: 1.35,
     bounce: 0.5, // geniş, parlak kabuk kaide ışığını fazla topluyor: alt yansıma yarıya
 
@@ -57,8 +77,10 @@ const CHAR_CONFIG = {
   },
   gt: {
     url: new URL('./models/golge-tilki-animation-core-loopfix.glb', import.meta.url).href, bytes: 1295008,
+    foot: { p: 0.28, e: 0.14 }, front: { p: 0.48, e: 0.5 }, back: { p: 0.34, e: 0.72 },
+    cut: { p: [0.36, 0.72], e: [0.27, 0.80] }, girth: 0.1,
     height: 1.05, widthScale: 0.91, screenH: 1.61, rim: 0xc096ff, idleSpeed: 1.18, breath: 2.9,
-    tail: { x: 0.05, len: 0.43, y0: 0.13, y1: 0.54, amp: 0.058, freq: 2.4, wave: 2.6 },
+    tail: { x: 0.05, len: 0.43, y0: 0.13, y1: 0.54, amp: 0.058, freq: 2.4, wave: 2.6, curl: [0.15, 0.17] } /* curl: uç içe ve yukarı kıvrılır → kuyruk kadraja sığar */,
     trail: { a: 0xf3eeff, b: 0x8a4dff, stripes: 0, width: 0.11, hand: 'rear' },
     stance: { crouch: 0.085, spineLean: 0.25, headPitch: -0.16, lArmForward: 1.02, lArmOut: 0.2, lElbowBend: 1.15,
       rArmForward: 0.8, rArmOut: 0.05, rElbowBend: 1.75, stride: 0.38, kneeBend: 0.58,
@@ -110,7 +132,7 @@ const _vAxis = new THREE.Vector3();
 const W3 = {
   state: 'off',                 // off | live | failed
   stage: null, canvas: null, renderer: null, scene: null, camera: null,
-  bg: null, bgMat: null, bgTex: null, bgReady: false,
+  bg: null, bgMat: null, bgTex: null, bgReady: false, arenaGroup: null, arenaMat: null, arenaFx: null, trailGlow: 0,
   layoutSig: '',
   rest: { ok: false, pos: new THREE.Vector3(), target: new THREE.Vector3(), dir: new THREE.Vector3(), dist: 6,
     k: 100, wpx: 150, footY: 0, W: 1, H: 1, U: 1, offX: 0, offY: 0 },
@@ -716,7 +738,7 @@ class FXSystem {
     this.impactLight.position.copy(pos).add(_v1.set(0, 0, 0.35 * U));
     this.impactLight.color.copy(color);
     this.impactLight.distance = 3.2 * U;
-    this.lightT = { t0: W3.sim, ms, peak: peak * 0.22 * Math.pow(U, 1.5) };
+    this.lightT = { t0: W3.sim, ms, peak: peak * 0.13 * Math.pow(U, 1.5) };
   }
   clear() {
     for (const e of this.list) { try { e.end && e.end(); } catch (_) {} }
@@ -910,7 +932,22 @@ function bootStage() {
     const u = URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' }));
     new THREE.TextureLoader().load(u, tex => { URL.revokeObjectURL(u); if (W3.renderer === bootRenderer) onArena(tex); }, undefined, err => { URL.revokeObjectURL(u); arenaFail(err); });
   }).catch(arenaFail);
-  loadArena();
+  // önce 3B arena; indirilemez ya da açılamazsa düz arena görseline (img/arena-tapinak.jpg) düşülür
+  const loadArena3D = () => {
+    const pr = (W3.prog = W3.prog || {}); pr.arena = 0;
+    fetchAsset(ARENA3D.url, ARENA3D.bytes, f => { pr.arena = Math.max(pr.arena || 0, Math.min(0.99, f)); })
+      .then(buf => new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej)))
+      .then(g => {
+        if (W3.renderer !== bootRenderer || W3.state !== 'live') return;
+        mountArena(g); pr.arena = 1; W3.bgReady = true; W3.layoutSig = '';
+      })
+      .catch(err => {
+        if (W3.renderer !== bootRenderer || W3.state !== 'live') return;
+        console.warn('[Savaş Sanatı 3B] 3B arena açılamadı; düz arena görseli kullanılıyor.', err);
+        noteState('3B arena açılamadı'); pr.arena = 1; loadArena();
+      });
+  };
+  loadArena3D();
   // zayıf bağlantı: 2B'ye kalıcı düşmek yerine bekleyip yeniden dene (sahne bu arada gizli kalır)
   function arenaFail(err) {
     if (W3.renderer !== bootRenderer || W3.state !== 'live') return;
@@ -1019,7 +1056,8 @@ function teardown(reason, retry = false) {
   if (!again) return;
   // temiz yeniden kurulum: eski bağlama bağlı nesneleri bırak
   try { W3.bgMat?.dispose(); W3.bgTex?.dispose(); W3.bg?.geometry.dispose(); } catch (_) {}
-  Object.assign(W3, { bg: null, bgMat: null, bgTex: null, bgReady: false, shown: false, layoutSig: '',
+  try { W3.arenaGroup?.traverse(o => { o.geometry?.dispose?.(); if (o.material) { o.material.uniforms?.uMap?.value?.dispose?.(); o.material.uniforms?.uEm?.value?.dispose?.(); o.material.dispose(); } }); } catch (_) {}
+  Object.assign(W3, { arenaGroup: null, arenaMat: null, arenaFx: null, bg: null, bgMat: null, bgTex: null, bgReady: false, shown: false, layoutSig: '',
     scene: null, renderer: null, canvas: null, fx: null, bloom: null, ambient: null,
     loading: { p: '', e: '' }, actors: { p: null, e: null }, peds: {}, lights: {}, warmed: false,
     startQuality: W3.quality, ema: 16, slowT: 0, state: 'off' });
@@ -1061,7 +1099,7 @@ function updateRest() {
   const k = (xR - xL) / (2 * PED_X);
   const kpH = (CHAR_CONFIG.kp.screenH * wpx) / k;   // referans boy (dünya)
   const U = kpH / CHAR_CONFIG.kp.height;            // eski 3B birimi -> dünya
-  Object.assign(R, { W, H, k, wpx, footY, U });
+  Object.assign(R, { W, H, k, wpx, footY, U, cx: (xL + xR) / 2 });
 
   const cam = W3.camera;
   cam.fov = W / H > 1.2 ? 26 : 30;
@@ -1108,17 +1146,149 @@ function updateRest() {
     P.rune.scale.setScalar(runeR);
     P.light.position.set(x, 0.14 * U, 0.42 * U);
     P.light.distance = 2.9 * U;
-    P.baseI = 0.42 * Math.pow(U, 1.5);
+    P.baseI = 0.2 * Math.pow(U, 1.5); // ayaklar artık ışığın tam üstünde: bacak dokusu yıkanmasın
   }
   W3.ambient.material.uniforms.uScale.value = U;
   for (const side of ['p', 'e']) if (W3.actors[side]) placeActorScale(W3.actors[side]);
 
-  if (W3.bgReady) buildBackdrop(game, st);
+  if (W3.arenaGroup) placeArena();
+  else if (W3.bgReady && W3.bgTex) buildBackdrop(game, st);
   R.ok = true;
   return true;
 }
 
-// arena-3d.jpg'yi CSS 'cover %50 %62' dikdörtgenine birebir oturan, kamera ışınları üzerinde derinlik verilmiş ızgaraya yerleştirir
+/* ============================== 3B arena ============================== */
+// GLB'yi dünyaya oturtur: zemin eğimi alınır, mangal gibi yüksek parçalar dik kalır, taş kabartması ayak altında yumuşatılır
+function seatArenaPoint(x, y, z, out) {
+  const A = ARENA3D, fz = A.fz, fy = A.fy, n = fz.length;
+  const floor = q => { if (q <= fz[0]) return fy[0]; if (q >= fz[n - 1]) return fy[n - 1]; let i = 1; while (fz[i] < q) i++; return lerp(fy[i - 1], fy[i], (q - fz[i - 1]) / (fz[i] - fz[i - 1])); };
+  let h = y - floor(z), Z = z > A.zb ? (z - A.z0) * A.kz : (A.zb - A.z0) * A.kz + (z - A.zb);
+  if (Math.abs(Math.abs(x) - A.bowlX) < 0.06 && z > 0.03 && z < 0.145 && h < 0.16) {
+    const b = clamp((h - 0.004) / 0.02, 0, 1);
+    h = lerp(h, y - floor(A.bowlZ), b); Z = lerp(Z, (A.bowlZ - A.z0) * A.kz + (z - A.bowlZ), b);
+  }
+  h -= 0.6 * h * Math.exp(-(h * h) / 0.000144);
+  return out.set(x, h - 0.0012, Z);
+}
+const ARENA_VERT = `uniform mat3 uUvT; varying vec2 vUv; varying vec3 vP;
+  void main(){ vUv = (uUvT * vec3(uv, 1.0)).xy; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+// ışığı dokusuna işli arena için tek geçişli hafif gölgelendirici: PBR yok, telefonda düz resim kadar ucuz
+const ARENA_FRAG = `uniform sampler2D uMap; uniform sampler2D uEm; uniform float uHasE; uniform vec2 uRes; uniform float uTime; uniform float uDim;
+  uniform float uDanger; uniform vec2 uFlick; uniform vec3 uHaze; uniform vec3 uPool; uniform vec3 uColP; uniform vec3 uColE; varying vec2 vUv; varying vec3 vP;
+  void main(){
+    float far = (1.0 - smoothstep(-0.72, -0.10, vP.z));
+    vec3 a = texture2D(uMap, vUv, far * 1.5).rgb;                 // uzak plan hafif yumuşak: dövüşçülerle yarışmaz
+    vec3 e = uHasE > 0.5 ? texture2D(uEm, vUv, far).rgb : a * smoothstep(0.06, 0.24, min(a.g, a.b) - a.r);
+    float lum = dot(a, vec3(0.2126, 0.7152, 0.0722));
+    vec3 col = mix(a, lum * vec3(0.84, 0.95, 1.2), 0.16 + 0.34 * far);
+    col *= mix(1.12, 0.7, far);
+    // mangal ışığı
+    vec3 q = vec3(abs(vP.x) - 0.299, vP.y - 0.14, vP.z + 0.19);
+    float w = (vP.x < 0.0 ? uFlick.x : uFlick.y) / (1.0 + dot(q, q) * 70.0);
+    col += a * vec3(1.0, 0.44, 0.14) * w * 1.5;
+    // karakterlerin taraf rengi zemine vurur
+    vec2 d1 = (vP.xz - vec2(uPool.z - uPool.x, 0.0)) / uPool.y, d2 = (vP.xz - vec2(uPool.z + uPool.x, 0.0)) / uPool.y;
+    float fl = (1.0 - smoothstep(0.0, 0.03, abs(vP.y)));
+    col *= mix(1.0, 0.74, fl);                                    // rünlü zemin bir ton kısık: ayaklar ve gölgeler okunur
+    col += (a + 0.02) * (uColP * exp(-dot(d1, d1)) + uColE * exp(-dot(d2, d2))) * fl * 0.5;
+    // uzak plan pusu: koyu zırhlı siluetin arkası bir ton açık kalır
+    col = mix(col, uHaze, far * 0.36 * (1.0 - smoothstep(0.12, 0.95, vP.y)));
+    col *= mix(1.0, 0.3, (1.0 - smoothstep(-0.2, -0.01, vP.y)));          // basamaklar alt panele doğru kararır
+    vec2 s = gl_FragCoord.xy / uRes;
+    float vig = (1.0 - smoothstep(0.3, 1.15, length((s - vec2(0.5, 0.46)) * vec2(1.0, 1.1))));
+    col *= mix(0.42, 1.0, vig) * uDim;
+    col += e * (0.75 + 0.2 * sin(uTime * 1.7 + vP.x * 9.0)) * mix(0.7, 1.0, uDim) * mix(0.55, 1.0, vig) * mix(1.0, 0.5, fl);
+    col = mix(col, col * vec3(1.3, 0.66, 0.62), uDanger * (0.16 + 0.07 * sin(uTime * 4.0)) * (1.0 - vig * 0.5));
+    gl_FragColor = vec4(col, 1.0);
+    #include <colorspace_fragment>
+  }`;
+function mountArena(gltf) {
+  const G = new THREE.Group(); G.name = 'arenaGroup';
+  const U = { uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uDim: { value: 1 }, uDanger: { value: 0 }, uFlick: { value: new THREE.Vector2(1, 1) },
+    uHaze: { value: new THREE.Color(0x3a4768) }, uPool: { value: new THREE.Vector3(0.2, 0.14, 0) }, uColP: { value: new THREE.Color(0x1d8fb8) }, uColE: { value: new THREE.Color(0xc46a16) } };
+  const root = gltf.scene || gltf.scenes[0], v = new THREE.Vector3(), q = new THREE.Vector3();
+  root.updateMatrixWorld(true);
+  let tris = 0;
+  root.traverse(m => {
+    if (!m.isMesh) return;
+    const src = m.geometry.attributes.position, n = src.count, pos = new Float32Array(n * 3), g = new THREE.BufferGeometry();
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(src, i).applyMatrix4(m.matrixWorld); seatArenaPoint(v.x, v.y, v.z, q).toArray(pos, i * 3); }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('uv', m.geometry.attributes.uv); if (m.geometry.index) g.setIndex(m.geometry.index);
+    tris += (g.index ? g.index.count : n) / 3;
+    const M = Array.isArray(m.material) ? m.material[0] : m.material, map = M.map, em = M.emissiveMap;
+    for (const t of [map, em]) if (t) { t.anisotropy = W3.maxAniso; t.colorSpace = THREE.SRGBColorSpace; t.updateMatrix(); t.needsUpdate = true; }
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { ...U, uMap: { value: map }, uEm: { value: em || map }, uHasE: { value: em ? 1 : 0 }, uUvT: { value: map ? map.matrix : new THREE.Matrix3() } },
+      vertexShader: ARENA_VERT, fragmentShader: ARENA_FRAG, toneMapped: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 6
+    });
+    const mesh = new THREE.Mesh(g, mat); mesh.name = 'arena'; mesh.frustumCulled = false; mesh.renderOrder = -50; mesh.matrixAutoUpdate = false; G.add(mesh);
+  });
+  if (!tris) throw new Error('arena GLB boş');
+  // sütunların arasından görünen gece göğü: ay ışığı, sis ve uzak dağlar
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(9, 5), new THREE.ShaderMaterial({
+    uniforms: { uTime: U.uTime, uDim: U.uDim, uRes: U.uRes, uDanger: U.uDanger }, depthWrite: false, toneMapped: false,
+    vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uTime; uniform float uDim; uniform vec2 uRes; uniform float uDanger; varying vec2 vP;
+      float h1(float n){ return fract(sin(n * 91.7) * 4375.5); }
+      float ridge(float x, float k, float s){ float i = floor(x * k), f = fract(x * k); f = f * f * (3.0 - 2.0 * f); return mix(h1(i + s), h1(i + 1.0 + s), f); }
+      void main(){
+        vec2 p = vP; float y = p.y;
+        vec3 col = mix(vec3(0.040, 0.066, 0.140), vec3(0.008, 0.013, 0.034), smoothstep(0.15, 1.25, y));
+        float m = length((p - vec2(0.0, 0.62)) * vec2(1.0, 0.82));
+        col += vec3(0.10, 0.14, 0.26) * exp(-m * m * 7.0) * 0.72 + vec3(0.36, 0.46, 0.68) * exp(-m * m * 90.0) * 0.2;
+        vec2 c = floor(p * 70.0), f = fract(p * 70.0) - 0.5; float st = h1(dot(c, vec2(1.0, 57.0)));
+        col += vec3(0.5, 0.6, 0.85) * step(0.985, st) * (1.0 - smoothstep(0.0, 0.16, length(f))) * smoothstep(0.5, 0.9, y) * (0.6 + 0.4 * sin(uTime * 1.3 + st * 90.0));
+        float r1 = 0.30 + 0.17 * ridge(p.x, 5.0, 3.0) + 0.05 * ridge(p.x, 17.0, 8.0), r2 = 0.17 + 0.13 * ridge(p.x, 7.0, 21.0) + 0.04 * ridge(p.x, 23.0, 5.0);
+        col = mix(col, vec3(0.040, 0.058, 0.110), (1.0 - smoothstep(-0.012, 0.012, y - r1)));
+        col = mix(col, vec3(0.021, 0.034, 0.070), (1.0 - smoothstep(-0.012, 0.012, y - r2)));
+        float my = (y - 0.10) * 5.2, mist = exp(-my * my) * (0.75 + 0.25 * sin(p.x * 7.0 + uTime * 0.12) * sin(p.x * 3.1 - uTime * 0.07));
+        col = mix(col, vec3(0.048, 0.070, 0.130), mist * 0.7);
+        vec2 s = gl_FragCoord.xy / uRes;
+        col *= mix(0.5, 1.0, (1.0 - smoothstep(0.3, 1.15, length((s - vec2(0.5, 0.46)) * vec2(1.0, 1.1))))) * uDim;
+        col = mix(col, col * vec3(1.5, 0.6, 0.6), uDanger * 0.2);
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }` }));
+  sky.position.set(0, 0, -1.15); sky.renderOrder = -90; sky.frustumCulled = false; G.add(sky);
+  // mangal alevleri
+  const flame = [-1, 1].map(sd => {
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.135), additive(new THREE.ShaderMaterial({
+      uniforms: { uTime: U.uTime, uSeed: { value: sd * 3.7 }, uDim: U.uDim }, vertexShader: FS_VERT_UV,
+      fragmentShader: `uniform float uTime; uniform float uSeed; uniform float uDim; varying vec2 vUv;
+        void main(){
+          vec2 p = vec2((vUv.x - 0.5) * 2.0, vUv.y); float t = uTime * 1.9 + uSeed;
+          p.x += (sin(p.y * 7.0 - t * 4.1) * 0.16 + sin(p.y * 13.0 - t * 6.7 + 1.3) * 0.09) * p.y;
+          // üç dil: ortadaki uzun, yanlar kısa; kenarlar titreşir
+          float b = 0.0;
+          for (int i = 0; i < 3; i++) {
+            float fi = float(i) - 1.0, hgt = (i == 1 ? 0.95 : 0.6) * (0.86 + 0.14 * sin(t * (5.0 + fi) + fi * 2.0));
+            float y = p.y / hgt, w = (0.34 - 0.08 * abs(fi)) * (1.0 - pow(clamp(y, 0.0, 1.0), 1.5)) * (0.8 + 0.2 * sin(y * 8.0 - t * 7.0 + fi * 2.1)) + 0.012;
+            b = max(b, (1.0 - smoothstep(0.0, 1.0, abs(p.x - fi * 0.36 * (1.0 - 0.5 * p.y)) / w)) * (1.0 - smoothstep(0.5, 1.02, y)));
+          }
+          b *= smoothstep(0.0, 0.12, p.y);
+          vec3 col = mix(vec3(0.62, 0.07, 0.005), vec3(1.0, 0.42, 0.07), smoothstep(0.05, 0.6, b));
+          col = mix(col, vec3(1.0, 0.8, 0.42), smoothstep(0.62, 1.0, b) * (1.0 - p.y));
+          gl_FragColor = vec4(col, clamp(b * 1.15, 0.0, 1.0) * mix(0.7, 1.0, uDim)); ${OUT_GLSL}
+        }` })));
+    f.position.set(sd * 0.299, ARENA3D.bowlY + 0.064, -0.185); f.renderOrder = 1; f.frustumCulled = false; G.add(f); return f;
+  });
+  W3.scene.add(G);
+  Object.assign(W3, { arenaGroup: G, arenaMat: U, arenaFx: { flame, sky, tris } });
+}
+// ölçek: platform dövüş hattında ekranı, sütunlar arkada kenarları kaplar; karakter mesafesi (PED_X, k) değişince kendisi uyar
+function placeArena() {
+  const R = W3.rest, A = ARENA3D, w = R.W / R.k, h = 0.51 * w;
+  const back = 1 + PULL * 0.42; // kamera geri çekildiğinde de kenar boşluğu görünmez
+  const s1 = (w * back) / A.plat, den = A.wing - (A.wingZ * h) / R.dist, s2 = den > 0.05 ? (h * 1.04) / den : 1e9;
+  const s = clamp(s2, s1, s1 * 1.25);
+  W3.arenaGroup.scale.setScalar(s); W3.arenaGroup.position.set((R.W / 2 - R.cx) / R.k, 0, 0); // arena ekranda ortalı; karakterler kendi kaidesinde W3.arenaGroup.updateMatrixWorld(true);
+  const U = W3.arenaMat; U.uRes.value.copy(W3.renderer.getDrawingBufferSize(new THREE.Vector2()));
+  U.uPool.value.set(PED_X / s, (0.62 * R.wpx) / R.k / s, -W3.arenaGroup.position.x / s);
+  R.arenaS = s;
+}
+
+// arena-tapinak.jpg'yi CSS 'cover %50 %62' dikdörtgenine birebir oturan, kamera ışınları üzerinde derinlik verilmiş ızgaraya yerleştirir
 function buildBackdrop(game, st) {
   const R = W3.rest, cam = W3.camera;
   const GW = game ? game.clientWidth : R.W, GH = game ? game.clientHeight : R.H;
@@ -1235,7 +1405,7 @@ function patchMaterial(m, actor) {
     const tail = cfg.tail ? 1 : 0;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-        uniform float uTime; uniform vec4 uTail; uniform vec3 uTailY; uniform float uTailAmp;
+        uniform float uTime; uniform vec4 uTail; uniform vec3 uTailY; uniform float uTailAmp; uniform vec2 uTailCurl;
         uniform vec4 uHandL; uniform vec4 uHandR; uniform vec2 uFist;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_SKINNING
@@ -1258,7 +1428,8 @@ function patchMaterial(m, actor) {
           float tw2 = tw * tw;
           transformed.z += sin(ph) * uTailAmp * tw2;
           transformed.y += cos(ph * 0.9 + 0.6) * uTailAmp * 0.5 * tw2;
-          transformed.x += sin(ph * 0.5) * uTailAmp * 0.25 * tw2;
+          transformed.x += sin(ph * 0.5) * uTailAmp * 0.25 * tw2 + uTailCurl.x * tw2;
+          transformed.y += uTailCurl.y * tw2;
         #endif`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <map_fragment>', `
@@ -1381,8 +1552,8 @@ function createActor(side, ch, port, gltf) {
     trails: [],
     uni: {
       uTime: { value: 0 }, uTail: { value: new THREE.Vector4(t?.x ?? 0, t?.len ?? 1, 0, t?.freq ?? 0) },
-      uTailY: { value: new THREE.Vector3(t?.y0 ?? 0, t?.y1 ?? 1, t?.wave ?? 3) }, uTailAmp: { value: t?.amp ?? 0 },
-      uRim: { value: new THREE.Color(cfg.rim) }, uRimStr: { value: 0.2 }, uFlash: { value: new THREE.Vector3() },
+      uTailY: { value: new THREE.Vector3(t?.y0 ?? 0, t?.y1 ?? 1, t?.wave ?? 3) }, uTailAmp: { value: t?.amp ?? 0 }, uTailCurl: { value: new THREE.Vector2(...(t?.curl || [0, 0])) },
+      uRim: { value: new THREE.Color(cfg.rim) }, uRimStr: { value: 0.28 }, uFlash: { value: new THREE.Vector3() },
       uBounce: { value: new THREE.Color(SIDE_COLOR[side]).multiplyScalar(0.16 * (cfg.bounce ?? 1)) },
       uKey: { value: new THREE.Color(0xbcd2ff).multiplyScalar(0.26) },
       uHandL: { value: new THREE.Vector4(0, 0, 0, -9) }, uHandR: { value: new THREE.Vector4(0, 0, 0, -9) },
@@ -1408,6 +1579,10 @@ function createActor(side, ch, port, gltf) {
   a.anchor.add(a.root);
   W3.scene.add(a.anchor);
   a.bones = collectBones(model);
+  // taban payı: bağlama pozunda ayak/parmak kemiğinin yerden yüksekliği → duruş alçalınca ayak zemine gömülmez (groundFeet)
+  a.anchor.updateMatrixWorld(true);
+  a.soles = [a.bones.lFoot, a.bones.rFoot, model.getObjectByName('L_ToeBase'), model.getObjectByName('R_ToeBase')].filter(Boolean)
+    .map(bone => ({ bone, y: bone.getWorldPosition(new THREE.Vector3()).y }));
   a.clips = new Map(gltf.animations.map(c => [c.name.toLowerCase(), c]));
   a.mixer = new THREE.AnimationMixer(a.root);
   for (const [name, clip] of a.clips) a.actions.set(name, a.mixer.clipAction(clip));
@@ -1998,7 +2173,7 @@ function flailStep(a, dt, tSec) {
   const tw = calm && now > f.nx ? 1 : 0; if (tw && now > f.nx + 1500) f.nx = now + 2600 + Math.random() * 2600;
   f.spin = damp(f.spin, win || wind || tw, win ? 2.2 : tw ? 5 : wind ? 9 : 4, dt || 1 / 600);
   if (dt > 0) {
-    const N = Math.min(20, Math.max(1, Math.ceil(dt * 480))), h = dt / N, g = -8.2 * H * h * h, kb = Math.exp(-(a.oneShot || win || wind || tw ? 0.6 : 1.25) * h), kl = Math.exp(-3 * h), vmax = (a.oneShot || win || wind || tw ? 16 : 3.1) * H * h; // saldırı dışında top savrulup dolanmaz, çabuk durulur
+    const N = Math.min(20, Math.max(1, Math.ceil(dt * 480))), h = dt / N, g = -8.2 * H * h * h, kb = Math.exp(-(a.oneShot || win || wind || tw ? 0.6 : 1.25) * h), kl = Math.exp(-3 * h), vmax = (a.hitAim ? 40 : a.oneShot || win || wind || tw ? 16 : 3.1) * H * h; // saldırı dışında top savrulup dolanmaz, çabuk durulur
     for (let k = 1; k <= N; k++) {
       _fl.g.lerpVectors(f.eye, E, k / N);
       if (calm && !tw) { const w0 = 4.6 * (tSec + (k / N - 1) * dt) + (a.phase || 0); x[B].x += Math.sin(w0) * 1.5 * H * h * h; x[B].z += Math.cos(w0 * 0.93) * 1.15 * H * h * h; } // beklerken hafif salınım
@@ -2010,6 +2185,10 @@ function flailStep(a, dt, tSec) {
         if (win) _fl.c.set(c * r, full * 0.1, q * r * 0.8); else if (tw) _fl.c.set(a.dir * c * r * 0.28, q * r * 0.92, c * r * 0.95); else _fl.c.set(-a.dir * c * r * 0.75, q * r * 0.75, 0.2 * full);
         _fl.c.add(_fl.g); x[B].addScaledVector(_fl.c.sub(x[B]), f.spin * (win ? 70 : 110) * h * h * 8);
       } else f.th = win ? f.th : tw ? f.th : -1.4; // dönüş alttan başlar
+      const HA = a.hitAim; if (HA && !HA.fired) { // vuruş: top arkadan tepeye, oradan rakibin gövdesine
+        const q = (now - HA.t0) / HA.ms, hv = _fl.c.subVectors(HA.other ? bodyPoint(HA.other, a, HA.at, _hs.c) : E, _fl.g), pc = Math.atan2(Math.abs(hv.x), hv.y), ph = q < 0.6 ? lerp(-2.2, -0.9, clamp(q / 0.6, 0, 1)) : lerp(-0.9, pc, Math.pow(clamp((q - 0.6) / 0.38, 0, 1), 1.5)), r = Math.min(full * 0.97, q > 0.9 ? Math.max(hv.length(), R) : full);
+        _fl.c.set(a.dir * Math.sin(ph) * r, Math.cos(ph) * r, hv.z * clamp((q - 0.6) / 0.4, 0, 1)).add(_fl.g); x[B].lerp(_fl.c, 1 - Math.exp(-42 * h));
+      }
       x[0].copy(_fl.g); o[0].copy(_fl.g);
       for (let it = 0; it < 7; it++) {
         for (let i = 0; i < B; i++) {
@@ -2193,7 +2372,7 @@ function placeActorScale(a) {
   if (!R.k) return;
   a.worldH = (a.cfg.screenH * R.wpx) / R.k;
   a.baseScale = a.worldH / a.cfg.height;
-  a.pedX = a.side === 'p' ? -PED_X : PED_X;
+  a.pedX = (a.side === 'p' ? -PED_X : PED_X) - a.dir * (a.cfg.foot[a.side] * R.wpx) / R.k; // ayak ortası kaidenin tam üstünde
 }
 
 function disposeActor(a) {
@@ -2372,6 +2551,10 @@ function applyPoses(a, dt, t) {
       R(b.head, AXIS_X, 0.17 * w);
     }
   }
+
+  // vuruş klipleri belden çok öne katlanıyordu: gövde dikleştirilir, hamleyi silah yapar → iki siluet üst üste binmez
+  a.upW = damp(a.upW || 0, (a.motion && /^(slash|bite|leapStrike)$/.test(a.motion.kind)) ? 1 : 0, 18, dt);
+  if (a.upW > 0.01) { const u = a.upW * (a.ch === 'gt' ? 2.2 : a.ch === 'dk' ? 1.6 : 1.15); R(b.waist, AXIS_Z, 0.1 * u); R(b.spine01, AXIS_Z, 0.13 * u); R(b.spine02, AXIS_Z, 0.09 * u); R(b.head, AXIS_Z, -0.1 * u); }
 
   // aktif blok: kollar çapraz siper
   let w = P.guard.w;
@@ -2608,6 +2791,13 @@ function updateTravel(a) {
     }
     T.y = 0;
     T.zTo = tw.z || 0;
+  } else if (tw.kind === 'strike') {
+    // geri yaylan → öne derin hamle (temasa doğru hızlanır) → darbede kal
+    const b = tw.from - dir * tw.back;
+    if (p < 0.4) { const q = eOut(p / 0.4); T.x = lerp(tw.from, b, q); T.sy = 1 - 0.06 * q; T.sx = 1 + 0.04 * q; T.y = 0; }
+    else { const q = (p - 0.4) / 0.6; T.x = lerp(b, tw.to, Math.pow(q, 1.55)); T.y = tw.hop * Math.sin(Math.PI * Math.min(1, q * 1.08)); T.sy = 1 + 0.05 * Math.sin(Math.PI * q); T.sx = 1 - 0.03 * Math.sin(Math.PI * q); }
+    T.zTo = tw.z || 0;
+    if (p >= 1) { T.x = tw.to; T.y = 0; if (W3.sim - tw.t0 > tw.ms + tw.hold) { a.tw = null; if (tw.home) setTravel(a, 'retreat', { ms: 360, hop: 0.05 * a.worldH }); } return; }
   } else if (tw.kind === 'knock') {
     T.zTo = 0;
     const peak = tw.from - dir * tw.push;
@@ -2668,6 +2858,37 @@ function addTrauma(amount, dirX = 0) {
   if (dirX) C.tdir = Math.sign(dirX);
 }
 
+// kadraj koruması: ayaklar ve silah uçları ekranda kalacak en büyük yakınlaştırmayı bulur (gerekirse kamera biraz geri çekilir)
+const _gp = Array.from({ length: 12 }, () => new THREE.Vector3()), _gq = new THREE.Vector3(), _gt = new THREE.Vector3();
+function guardPoints() {
+  let n = 0; const R = W3.rest;
+  for (const s of ['p', 'e']) {
+    const a = W3.actors[s]; if (!a || !a.worldH) continue;
+    const x = feetX(a) + a.travel.x, z = a.travel.z, e = ((0.3 + 0.2 * a.pose.hit.w) * R.wpx) / R.k;
+    _gp[n++].set(x - e, 0, z); _gp[n++].set(x + e, 0, z); _gp[n++].set(x, a.worldH + a.travel.y, z);
+    const S = swordOf(a);
+    if (S && S.tip) { try { bladePoint(a, S.tip, _gp[n++]); } catch (_) { n--; } }
+  }
+  return n;
+}
+function fitsAt(amt, n) {
+  const R = W3.rest, C = W3.cam, cam = W3.camera;
+  _gt.copy(R.target).lerp(_gq.copy(C.pt), Math.max(0, amt) * 0.5);
+  cam.position.copy(_gt).addScaledVector(R.dir, R.dist * (1 - amt * 0.42));
+  cam.lookAt(_gt); cam.updateMatrixWorld();
+  const m = 1 - 14 / R.W;
+  for (let i = 0; i < n; i++) if (Math.abs(_gq.copy(_gp[i]).project(cam).x) > m) return false;
+  return true;
+}
+const PULL = 0.26; // kamera en fazla bu kadar geri çekilir
+function frameLimit() {
+  const n = guardPoints();
+  if (!n) return 0.6;
+  let lo = -PULL, hi = Math.max(0, W3.cam.amt);
+  if (fitsAt(hi, n)) return 0.6;
+  for (let i = 0; i < 6; i++) { const mid = (lo + hi) / 2; if (fitsAt(mid, n)) lo = mid; else hi = mid; }
+  return lo;
+}
 function updateCamera(dt, nowReal) {
   const R = W3.rest, C = W3.cam, cam = W3.camera;
   if (C.active) {
@@ -2678,8 +2899,11 @@ function updateCamera(dt, nowReal) {
     else { C.amt = 0; C.active = false; }
   }
   const t = nowReal / 1000;
-  const tgt = _v1.copy(R.target).lerp(_v2.copy(C.pt), C.amt * 0.5);
-  const dist = R.dist * (1 - C.amt * 0.42);
+  const want = frameLimit();
+  C.lim = damp(C.lim ?? 0.6, want, want < (C.lim ?? 0.6) ? 16 : 3, dt);
+  const amt = Math.min(C.amt, C.lim);
+  const tgt = _v1.copy(R.target).lerp(_v2.copy(C.pt), Math.max(0, amt) * 0.5);
+  const dist = R.dist * (1 - amt * 0.42);
   const pos = _v3.copy(tgt).addScaledVector(R.dir, dist);
   const sway = REDUCED ? 0.3 : 1;
   pos.x += Math.sin(t * 0.23) * 0.012 * R.dist * sway;
@@ -2759,6 +2983,7 @@ function spawnArc(pts, { colA, colB, width, stripes = 0, sweepMs = 150, fadeMs =
 function spawnHandTrail(a, ms = 360, key = 'trail') {
   const fx = W3.fx;
   if (!fx || !a.bones) return;
+  if (key === 'trail') W3.trailGlow = (W3.sim || 0) + ms + 60;
   if (key === 'trail' && swordOf(a) && swordOf(a).trail2) spawnHandTrail(a, ms, 'trail2'); // çift uçlu silah: iki iz
   const tc = (a.flail && a.flail.st.trail) ? { ...a.cfg.trail, ...a.flail.st.trail } : a.cfg.trail;
   const { lead, rear } = limbs(a);
@@ -2893,6 +3118,25 @@ function vfxClaw(target, from) {
   return true;
 }
 
+// silahın gövdeye değdiği noktada: çelik kıvılcımı, kısa parlama, darbe halkası, zırhtan kopan parçalar
+function vfxContact(side, o = {}) {
+  const a = W3.actors[side], K = W3.contact, fx = W3.fx; if (!a) return false;
+  const U = W3.rest.U, big = o.big ?? 1, col = toColor(o.color || '#ffb347'), hot = new THREE.Color(0xfff0c8);
+  const p = K && K.side !== side && W3.sim - K.at < 500 ? K.pt.clone() : chestOf(a, 0.6, new THREE.Vector3());
+  const d = -a.dir; p.z += 0.05 * U;
+  spawnFlash(p, hot, 0.16 * big, 120, 0.75);
+  spawnRing(p, hot, { r0: 0.06, r1: 0.9, size: 0.7 * big, ms: 220, width: 0.09, alpha: 0.6 });
+  spawnRing(p, col, { r0: 0.05, r1: 1.05, size: 1.05 * big, ms: 340, width: 0.05, delay: 40, alpha: 0.55 });
+  fx.burstSparks(p, hot, Math.round(14 * big), 3.2, 1, 0.5);
+  for (let i = 0; i < 26 * big; i++) { // vuruş yönünde yelpaze
+    const th = (Math.random() - 0.4) * 1.9, v = (2.4 + Math.random() * 3.6) * U;
+    fx.sparks.emit(p, _v2.set(d * Math.cos(th) * v, Math.sin(th) * v, (Math.random() - 0.3) * 0.6 * v), 0.3 + Math.random() * 0.4, (0.013 + Math.random() * 0.013) * U, i % 3 ? col : hot);
+  }
+  for (let i = 0; i < 9 * big; i++) fx.embers.emit(p, _v2.set(d * (0.5 + Math.random() * 1.5), 0.8 + Math.random() * 1.5, (Math.random() - 0.5)).multiplyScalar(U), 0.5 + Math.random() * 0.4, (0.035 + Math.random() * 0.03) * U, i % 2 ? col : hot);
+  fx.lightFlash(p, col, 18 * big, 220);
+  a.flash = Math.max(a.flash, 0.34); a.flashCol.set(0xfff0d8);
+  return true;
+}
 function vfxSlash(target, colA = 0xfff2c4, colB = 0xffa640, n = 3) {
   const a = W3.actors[target];
   if (!a) return false;
@@ -3232,7 +3476,7 @@ function vfxImpact(side, color, big = 1) {
     _v2.set((Math.random() - 0.5) * 2.6, 0.8 + Math.random() * 1.6, (Math.random() - 0.5) * 1.2).multiplyScalar(U);
     fx.embers.emit(_v1, _v2, 0.5 + Math.random() * 0.5, 0.04 * U, i % 2 ? col : hot);
   }
-  spawnFlash(c, hot, 0.9 * big, 240, 0.85);
+  spawnFlash(c, hot, 0.58 * big, 200, 0.7); // patlama silueti örtmesin: daha küçük ve kısa
   fx.lightFlash(c, col, 70 * big, 420);
   return true;
 }
@@ -3284,6 +3528,120 @@ function trapSnap(side, o = {}) {
   return true;
 }
 
+/* ============================== dövüş mesafesi ============================== */
+const PAD = { touch: 0.42, clash: 0.62, slam: 0.04, strike: 0.44 }; // siluetler arasında kalan boşluk (kart genişliği birimi)
+const feetX = a => (a.side === 'p' ? -PED_X : PED_X);
+// iki karakterin ayak ortaları arasındaki en kısa mesafe: gövdeler bundan fazla yaklaşamaz
+const nearDist = (a, b, pad = PAD.touch) => ((a.cfg.front[a.side] + b.cfg.front[b.side] + pad) * W3.rest.wpx) / W3.rest.k;
+const travelEnd = a => (a.tw && (a.tw.kind === 'lunge' || a.tw.kind === 'teleport' || a.tw.kind === 'strike')) ? a.tw.to : a.tw && a.tw.kind === 'knock' ? 0 : a.travel.x;
+// a'nın rakibine doğru gidebileceği en uzak nokta (travel.x)
+function reachLimit(a, b, pad) { return Math.max(0, Math.abs(feetX(b) + travelEnd(b) - feetX(a)) - nearDist(a, b, pad)); }
+const stepIn = (a, b) => { const x = travelEnd(a); return a.dir * clamp(reachLimit(a, b) - x * a.dir, 0, 0.45 * Math.abs(b.pedX - a.pedX)); };
+const clampReach = (a, b, to, pad) => (b && to * a.dir > 0 ? a.dir * Math.min(Math.abs(to), reachLimit(a, b, pad)) : to);
+
+/* ============================== silahla vuruş: gerçek temas ==============================
+   Savas3D.strike(side, o) → temas anında çözülen Promise ({ x, y } sahne pikseli). Silah, rakibin gövdesindeki noktaya nişan alır;
+   hamle mesafesi silahın boyuna göre her karede hesaplanır: ucu gövdeye değer, gövdeler üst üste binmez.
+   o: ms temas süresi · at hedef yüksekliği (boy oranı) · deep derin hamle · share karşılıklı vuruşta payı · style 'leap' | 'low' · miss ıska · home kendi yerine döner */
+const CUT = { t0: 1.62, top: 1.95, tc: 2.07, end: 2.32 }; // slash klibinin kurulma, tepe, temas ve bitiş anları (sn)
+const _hs = { h: new THREE.Vector3(), c: new THREE.Vector3(), v: new THREE.Vector3(), f: new THREE.Vector3(), d: new THREE.Vector3(), s: new THREE.Vector3(), z: new THREE.Vector3(), lo: new THREE.Vector3(), hi: new THREE.Vector3(),
+  q: new THREE.Quaternion(), pq: new THREE.Quaternion(), m: new THREE.Matrix4(), t1: new THREE.Vector3(), t2: new THREE.Vector3() };
+// rakibin gövdesinde, saldırana ve kameraya bakan yüzeydeki nokta
+function bodyPoint(b, from, at, out) {
+  const r = b.cfg.girth * b.worldH;
+  b.bones.hip.getWorldPosition(_hs.lo); (b.bones.neck || b.bones.spine02).getWorldPosition(_hs.hi);
+  const y = b.anchor.position.y + (b.root.position.y * b.baseScale) + at * b.worldH, k = clamp((y - _hs.lo.y) / Math.max(1e-3, _hs.hi.y - _hs.lo.y), 0, 1);
+  out.lerpVectors(_hs.lo, _hs.hi, k);
+  out.x += from.dir * r * 0.86 * -1; out.z += r * 0.55;
+  return out;
+}
+function weaponReach(a) {
+  const S = swordOf(a); if (!S) return 0.05 * a.worldH;
+  a.weaponObj.matrixWorld.decompose(_hs.t1, _hs.q, _hs.t2);
+  const L = S.tip * S.h * _hs.t2.y;
+  return a.flail && a.flail.u ? L * 0.72 + (FL.p * a.flail.n + FL.be) * a.flail.u * 0.85 : L;
+}
+// silahı dünyada d yönüne çevirir; s = kesen ağzın baktığı yön
+function weaponDir(a, d, s) {
+  const w = a.weaponObj; if (!w || !w.parent) return;
+  w.parent.updateWorldMatrix(true, false);
+  w.parent.matrixWorld.decompose(_hs.t1, _hs.pq, _hs.t2);
+  _hs.z.crossVectors(s, d);
+  w.quaternion.copy(_hs.pq.invert().multiply(_hs.q.setFromRotationMatrix(_hs.m.makeBasis(s, d, _hs.z))));
+  w.updateWorldMatrix(false, false);
+}
+function beginStrike(a, other, o = {}) {
+  clearCombatPoses(a); a.deferred = null; a.pose.windup.target = 0;
+  const ms = o.ms ?? 480, hold = o.hold ?? 330, H = a.worldH;
+  a.state = 'slash';
+  const act = startClip(a, 'slash', { loop: false, speed: 1, fade: 0.07, startTime: CUT.t0 });
+  a.motion = { kind: o.style === 'leap' ? 'leapStrike' : o.style === 'low' ? 'lowStrike' : 'slash', slashed: true, height: o.height ?? 0.2, started: W3.sim, durationMs: ms + hold, returnToIdle: true };
+  if (a.hitAim && a.hitAim.res) a.hitAim.res(null);
+  const A = a.hitAim = { t0: W3.sim, ms, act, other, at: o.at ?? 0.6, share: o.share ?? 1, deep: o.deep ? 1 : 0, miss: !!o.miss, from: a.travel.x, fired: false, trail: false, phi0: null, res: null, pt: new THREE.Vector3() };
+  setTravel(a, 'strike', { ms, to: a.travel.x, back: (o.prep ?? (o.deep ? 0.15 : 0.05)) * H, hop: (o.hop ?? (o.deep ? 0.05 : 0.02)) * H, z: (o.z ?? 0.1) * H, hold, home: !!o.home });
+  strikeTarget(a, true);
+  const mid = new THREE.Vector3((feetX(a) + a.tw.to + feetX(other) + travelEnd(other)) / 2, H * 0.5, 0);
+  cameraFocus(mid, o.zoom ?? 0.2, ms + 650, ms * 0.8);
+  return A;
+}
+// hamlenin varacağı yer: silahın %80'i + elin ileri payı kadar uzakta dur
+function strikeTarget(a, snap) {
+  const A = a.hitAim, b = A.other, H = a.worldH, tw = a.tw; if (!tw || tw.kind !== 'strike') return;
+  const C = bodyPoint(b, a, A.at, _hs.c), cut = a.cfg.cut[a.side], L = weaponReach(a), dy = (A.at * b.worldH) - cut[1] * H;
+  const dh = Math.sqrt(Math.max(0.0025 * H * H, (0.8 * L) ** 2 - dy * dy));
+  const bx = C.x - b.travel.x + (A.share < 1 ? 0 : travelEnd(b)); // rakibin duracağı yere göre
+  const at = d => (bx - a.dir * (d + cut[0] * H) - feetX(a)) * a.dir; // el ile gövde arasında d kadar silah kalacak yer
+  let f = at(dh);
+  const f0 = A.from * a.dir, max = Math.max(Math.min(f0, 0), Math.min(at((a.flail ? 0.8 : 0.5) * L), Math.abs(feetX(b) + (A.share < 1 ? 0 : travelEnd(b)) - feetX(a)) - nearDist(a, b, swordOf(a) ? PAD.strike + (A.share < 1 ? 0.36 : 0) : PAD.slam)));
+  A.max = f0 + (max - f0) * A.share + (0.1 * W3.rest.wpx) / W3.rest.k;
+  f = clamp(f, Math.min(max, f0 + (A.deep ? (0.34 * W3.rest.wpx) / W3.rest.k : 0)), max);
+  const to = a.dir * (f0 + (f - f0) * A.share);
+  tw.to = snap ? to : lerp(tw.to, to, 0.35);
+}
+function strikeStep(a, dt) {
+  const A = a.hitAim, b = A.other, e = W3.sim - A.t0, q = e / A.ms, H = a.worldH;
+  if (!b || b.disposed || e > A.ms + 360 || a.state !== 'slash' && a.state !== 'leapStrike' && a.state !== 'lowStrike') { if (A.res) { A.res(null); A.res = null; } a.hitAim = null; return; }
+  // klip hızı: kurulma yavaş, iniş sert, temas tam A.ms anında
+  const R = (x0, x1, f) => (x1 - x0) / Math.max(0.02, (f * A.ms) / 1000);
+  if (A.act) A.act.timeScale = q < 0.64 ? R(CUT.t0, CUT.top, 0.64) : q < 1 ? R(CUT.top, CUT.tc, 0.36) : e < A.ms + 130 ? (CUT.end - CUT.tc) / 0.13 : 0.9;
+  if (q < 1) strikeTarget(a, false);
+  if (!A.trail && q > 0.55) { A.trail = true; spawnHandTrail(a, A.ms * 0.45 + 170); }
+  const C = bodyPoint(b, a, A.at, _hs.c), S = swordOf(a);
+  a.bones.rHand.getWorldPosition(_hs.h);
+  if (S) {
+    const v = _hs.v.subVectors(C, _hs.h), L = weaponReach(a); v.z = Math.max(v.z, 0.03 * H); const len = v.length(); // silah gövdenin içinden değil kameraya bakan yüzünden geçer
+    const room = (C.x - _hs.h.x) * a.dir, need = (a.flail ? 0.72 : 0.42) * L; // el gövdeye girmesin: silahın yarısı arada kalır
+    if (q > 0.7 && q < 1 && room < need && a.tw && a.tw.kind === 'strike') a.tw.to -= a.dir * Math.min(need - room, 0.12 * H) * 0.6;
+    else if (q > 0.78 && q < 1 && len > L * 0.97 && a.tw) a.tw.to = a.dir * Math.min(A.max, a.tw.to * a.dir + Math.min(len - L * 0.97, 0.05 * H) * 0.5); // son düzeltme: uç havada kalmasın
+    _hs.f.set(v.x, 0, v.z); if (_hs.f.lengthSq() < 1e-5 || _hs.f.x * a.dir < 0) _hs.f.set(a.dir, 0, 0.2); _hs.f.normalize();
+    const pc = clamp(Math.atan2(Math.hypot(v.x, v.z), v.y), 0.5, 2.3);
+    if (A.phi0 == null) { a.weaponObj.getWorldQuaternion(_hs.q); _hs.d.set(0, 1, 0).applyQuaternion(_hs.q); A.phi0 = Math.atan2(_hs.d.x * a.dir, _hs.d.y); }
+    const top = A.ms < 320 ? -0.35 : -0.95;
+    const phi = q < 0.45 ? lerp(A.phi0, top, eInOut(q / 0.45)) : q < 0.6 ? top : q < 1 ? lerp(top, pc, Math.pow((q - 0.6) / 0.4, 1.7)) : pc + 0.85 * eOut(clamp((e - A.ms) / 200, 0, 1));
+    const c = Math.cos(phi), n = Math.sin(phi);
+    _hs.d.set(0, c, 0).addScaledVector(_hs.f, n); _hs.s.copy(_hs.f).multiplyScalar(c); _hs.s.y -= n;
+    weaponDir(a, _hs.d, _hs.s);
+  }
+  if (!A.fired) {
+    let hit = q >= 1;
+    if (!hit && q > 0.84 && S && !a.flail) { // silah gövdeye daha erken değdiyse beklemeden
+      bladePoint(a, S.tip, _hs.hi); const ab = _hs.t1.subVectors(_hs.hi, _hs.h), t = clamp(_hs.t2.subVectors(C, _hs.h).dot(ab) / Math.max(1e-6, ab.lengthSq()), 0, 1);
+      hit = _hs.t2.copy(_hs.h).addScaledVector(ab, t).distanceTo(C) < 0.03 * H;
+    }
+    if (hit) {
+      A.fired = true; A.pt.copy(C); if (!A.miss) { W3.contact = { pt: C.clone(), dir: a.dir, at: W3.sim, side: a.side }; b.hitFrom = C.y / b.worldH; }
+      if (A.res) { const sp = toStage(C); A.res(A.miss ? null : { x: sp.x, y: sp.y }); A.res = null; }
+    }
+  }
+}
+function toStage(p) { const R = W3.rest, v = _hs.t1.copy(p).project(W3.camera); return { x: (v.x * 0.5 + 0.5) * R.W, y: (0.5 - v.y * 0.5) * R.H }; }
+function strikeApi(side, o = {}) {
+  const a = W3.actors[side], b = W3.actors[side === 'p' ? 'e' : 'p'];
+  if (!active() || !a || !b || !W3.rest.ok || !a.bones || !a.bones.rHand || !b.bones.hip) return null;
+  let A; try { A = beginStrike(a, b, o); } catch (err) { console.warn('[Savaş Sanatı 3B] vuruş', err); return null; }
+  return new Promise(res => { let done = false; const fin = v => { if (!done) { done = true; res(v); } }; A.res = fin; setTimeout(() => fin(toStage(bodyPoint(b, a, A.at, _hs.c))), (o.ms ?? 480) + 3200); }); // yavaş cihazda oyun saati geride kalabilir: yedek süre geniş
+}
+
 /* ============================== pozlar ============================== */
 function setPose(a, name, ms = 0) {
   if (!a.pose[name]) return;
@@ -3305,11 +3663,27 @@ function strike(a, fn, windupMs) {
   a.deferred = { at: W3.sim + ms, fn: () => { a.pose.windup.target = 0; fn(); } };
 }
 
-/* ============================== ana döngü ============================== */
 const _vFoot = new THREE.Vector3(), _vToe = new THREE.Vector3();
+// 3B zemin gerçek bir yüzey: en alttaki ayak tabanı y = 0'ın altına inerse karakter o kadar yükseltilir
+function groundFeet(a) {
+  if (!a.soles || !a.soles.length) return;
+  a.anchor.updateMatrixWorld(true);
+  const s = a.anchor.scale.y;
+  let lift = 0;
+  for (const q of a.soles) lift = Math.max(lift, q.y * s - q.bone.getWorldPosition(_vFoot).y);
+  if (lift > 0) { a.anchor.position.y += Math.min(lift, 0.14 * a.worldH); a.anchor.updateMatrixWorld(true); }
+}
+
+/* ============================== ana döngü ============================== */
 function updateActor(a, simDt, tSec) {
   if (a.deferred && W3.sim >= a.deferred.at) { const f = a.deferred.fn; a.deferred = null; f(); }
+  // pozlar kemiklere üstüne eklenir. Vuruş donmasında (simDt = 0) mikser kemikleri yeniden yazmaz; ham klip pozu
+  // saklanıp geri yüklenmezse eğilme her karede birikir ve karakter ikiye katlanır
+  if (!a.boneSet) { a.boneSet = []; a.model.traverse(o => { if (o.isBone) a.boneSet.push(o); }); a.boneQ = null; }
+  if (a.boneQ) for (let i = 0; i < a.boneSet.length; i++) a.boneSet[i].quaternion.fromArray(a.boneQ, i * 4);
   a.mixer.update(simDt);
+  a.boneQ = a.boneQ || new Float32Array(a.boneSet.length * 4);
+  for (let i = 0; i < a.boneSet.length; i++) a.boneSet[i].quaternion.toArray(a.boneQ, i * 4);
   updateTravel(a);
   const T = a.travel, R = W3.rest;
   const introQ = clamp((W3.sim - a.intro) / 520, 0, 1);
@@ -3319,9 +3693,11 @@ function updateActor(a, simDt, tSec) {
   a.anchor.scale.set(s * T.sx, s * T.sy * (0.02 + 0.98 * introS), s * T.sx);
   applyMotion(a, W3.sim);
   applyPoses(a, simDt || 1 / 600, tSec);
+  groundFeet(a);
   if (a.cape) { try { a.anchor.updateMatrixWorld(true); capeStep(a, simDt, tSec); } catch (err) { console.warn('[Savaş Sanatı 3B] pelerin', err); W3.scene.remove(a.cape.grp); a.cape = null; } }
   { const S = swordOf(a); if (S && S.q0) a.weaponObj.quaternion.copy(S.q0); } // zemin düzeltmesi birikmesin
-  if (a.weaponObj && a.weaponAimAt && W3.sim >= a.weaponAimAt) { a.weaponAimAt = 0; try { weaponAim(a); } catch (_) {} }
+  if (a.hitAim && !a.weaponAimAt) { try { strikeStep(a, simDt); } catch (err) { console.warn('[Savaş Sanatı 3B] vuruş', err); a.hitAim.res?.(null); a.hitAim = null; } }
+  else if (a.weaponObj && a.weaponAimAt && W3.sim >= a.weaponAimAt) { a.weaponAimAt = 0; try { weaponAim(a); } catch (_) {} }
   else if (a.weaponObj && !a.weaponAimAt && a.state === 'idle' && (a.stanceWeight > 0.85 || a.pose.guard.w > 0.5) && a.pose.windup.w < 0.05 && a.pose.hit.w < 0.05) {
     // beklemede silah hedef gard açısına yumuşakça döner; vuruş/savunma sırasında ele bağlı kalıp doğal savrulur
     try { weaponAim(a, 1 - Math.exp(-6 * (simDt || 1 / 600))); } catch (_) {}
@@ -3342,7 +3718,7 @@ function updateActor(a, simDt, tSec) {
   if (koz) { rim.set(0xffd36b); rs.value = 1.0 + 0.4 * Math.sin(tSec * 18); }
   else if (a.auraUntil && W3.sim < a.auraUntil) { rim.copy(a.auraCol); rs.value = 1.1 + 0.45 * Math.sin(tSec * 22); }
   else if (low) { rim.set(0xff3547); rs.value = 0.55 + (crit ? 0.55 : 0.35) * (0.5 + 0.5 * Math.sin(tSec * (crit ? 9 : 5.5))); }
-  else { rim.set(a.cfg.rim); rs.value = 0.2; } // netlik: kalın renkli kontur karakteri puslu gösteriyordu
+  else { rim.set(a.cfg.rim); rs.value = 0.28; } // netlik: kalın renkli kontur karakteri puslu gösteriyordu
   if (a.intro && introQ < 1) { a.flash = Math.max(a.flash, 1 - introQ); a.flashCol.copy(W3.peds[a.side].baseCol); }
   const f = a.flash * a.flash;
   a.uni.uFlash.value.set(a.flashCol.r * f * 0.9, a.flashCol.g * f * 0.9, a.flashCol.b * f * 0.9);
@@ -3419,6 +3795,13 @@ function tick(now) {
     P.light.color.copy(ru.uCol.value);
   }
   W3.ambient.material.uniforms.uTime.value = now / 1000;
+  if (W3.arenaMat) {
+    const A = W3.arenaMat, t = now / 1000;
+    A.uTime.value = t; A.uDanger.value = damp(A.uDanger.value, danger ? 1 : 0, 3, realDt);
+    A.uFlick.value.set(1 + 0.12 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 13.1), 1 + 0.12 * Math.sin(t * 6.7 + 1.4) + 0.08 * Math.sin(t * 12.3 + 0.6));
+    // silah savrulurken sahne kısılır: savrulma izi ve siluetler öne çıkar
+    A.uDim.value = damp(A.uDim.value, W3.sim < W3.trailGlow ? 0.6 : 1, W3.sim < W3.trailGlow ? 16 : 5, realDt);
+  }
   if (W3.bgMat) {
     W3.bgMat.uniforms.uDanger.value = damp(W3.bgMat.uniforms.uDanger.value, danger ? 1 : 0, 3, realDt);
     W3.bgMat.uniforms.uTime.value = now / 1000;
@@ -3644,7 +4027,7 @@ function play(side, name, options = {}) {
         a.state = 'leapStrike';
         startClip(a, 'jump', { loop: false, speed: o.speed ?? 1.75, fade: o.fade ?? 0.05, startTime: 0.28 });
         a.motion = { kind: 'leapStrike', started: W3.sim, durationMs: (o.ms ?? 860) - 90, height: o.height ?? 0.25, slashed: false, returnToIdle: true };
-        if (other) setTravel(a, 'step', { ms: (o.ms ?? 860) - 90, dx: (other.pedX - a.pedX) * 0.22 });
+        if (other) setTravel(a, 'step', { ms: (o.ms ?? 860) - 90, dx: stepIn(a, other) });
       }, 90);
       return true;
     case 'duck': case 'evadeduck': {
@@ -3658,7 +4041,7 @@ function play(side, name, options = {}) {
         a.state = 'lowStrike';
         startClip(a, 'slash', { loop: false, speed: o.speed ?? 2.05, fade: o.fade ?? 0.05, startTime: 1.58 });
         a.motion = { kind: 'lowStrike', started: W3.sim, durationMs: (o.ms ?? 860) - 90, returnToIdle: true };
-        if (other) setTravel(a, 'step', { ms: (o.ms ?? 860) - 90, dx: (other.pedX - a.pedX) * 0.2 });
+        if (other) setTravel(a, 'step', { ms: (o.ms ?? 860) - 90, dx: stepIn(a, other) });
         spawnHandTrail(a, 360);
       }, 90);
       return true;
@@ -3691,9 +4074,9 @@ function play(side, name, options = {}) {
     /* --- dünya koordinatında yer değiştirme --- */
     case 'lunge': {
       clearCombatPoses(a);
-      const to = o.px != null ? px(o.px) : (o.x ?? (other ? (other.pedX - a.pedX) * 0.55 : a.dir));
+      const to = clampReach(a, other, o.px != null ? px(o.px) : (o.x ?? (other ? (other.pedX - a.pedX) * 0.55 : a.dir)), o.pad);
       const deep = other ? Math.abs(to) / Math.max(1e-3, Math.abs(other.pedX - a.pedX)) : 0;
-      setTravel(a, 'lunge', { ms: o.ms ?? 420, to, z: deep > 0.3 ? (o.z ?? 0.5) * a.worldH : 0, prep: clamp(o.prep ?? 0.18, 0.06, 0.32), prepAmt: clamp((o.prep ?? 0.12) / 0.12, 0.4, 1.8) });
+      setTravel(a, 'lunge', { ms: o.ms ?? 420, to, z: deep > 0.3 ? (o.z ?? 0.16) * a.worldH : 0, prep: clamp(o.prep ?? 0.18, 0.06, 0.32), prepAmt: clamp((o.prep ?? 0.12) / 0.12, 0.4, 1.8) });
       const mid = other ? new THREE.Vector3((a.pedX + to + other.anchor.position.x) / 2, a.worldH * 0.5, 0) : chestOf(a);
       cameraFocus(mid, o.zoom ?? 0.22, (o.ms ?? 420) + 700, Math.min(300, (o.ms ?? 420) * 0.6));
       return true;
@@ -3701,9 +4084,11 @@ function play(side, name, options = {}) {
     case 'knockback': {
       clearCombatPoses(a);
       const power = o.power ?? 1;
-      setTravel(a, 'knock', { ms: o.ms ?? 620, push: 0.28 * R.U * power, lift: (o.lift ?? 0.08) * a.worldH * power });
-      a.flash = 0.75; a.flashCol.set(o.color ? toColor(o.color) : 0xffe8d0);
-      setPose(a, 'hit', 160);
+      // ekran kenarına kalan pay: savrulan karakter sahneden taşmaz (kamera da gerekirse geri çekilir)
+      const sx = R.cx + (feetX(a) + a.travel.x) * R.k, room = ((a.side === 'p' ? sx : R.W - sx) - 0.55 * R.wpx) / R.k;
+      setTravel(a, 'knock', { ms: o.ms ?? 620, push: Math.min(0.28 * R.U * power, Math.max(0.12 * R.U, room)), lift: (o.lift ?? 0.08) * a.worldH * power });
+      a.flash = 0.45; a.flashCol.set(o.color ? toColor(o.color) : 0xffe8d0);
+      setPose(a, 'hit', 260);
       W3.cam.lastHit = side;
       addTrauma(0.38 + 0.22 * power, -a.dir);
       return true;
@@ -3714,7 +4099,7 @@ function play(side, name, options = {}) {
       clearCombatPoses(a);
       return true;
     case 'teleport':
-      setTravel(a, 'teleport', { ms: o.ms ?? 260, to: px(o.px ?? 0), color2: o.color2 || '#9b6dff' });
+      setTravel(a, 'teleport', { ms: o.ms ?? 260, to: clampReach(a, other, px(o.px ?? 0)), color2: o.color2 || '#9b6dff' });
       smokePuff(a, o.color || '#5a3d99');
       return true;
     case 'step':
@@ -3767,6 +4152,7 @@ function play(side, name, options = {}) {
     /* --- 3B VFX --- */
     case 'vfxclaw': return vfxClaw(side, o.from || (side === 'p' ? 'e' : 'p'));
     case 'vfxbite': return vfxBite(side, o.from || (side === 'p' ? 'e' : 'p'));
+    case 'vfxcontact': return vfxContact(side, o);
     case 'vfxslash': return vfxSlash(side, o.colA, o.colB);
     case 'vfxx': return vfxX(side, o.color);
     case 'vfxshellhit': return vfxShellHit(side);
@@ -3816,7 +4202,7 @@ function loadProgress() {
   const pr = W3.prog || {};
   let sum = 0;
   for (const c of chs) sum += (pr[c] ?? 0) * 0.8 + (Object.values(W3.actors).some(a => a && a.ch === c) ? 0.2 : 0);
-  const arena = W3.bgReady ? 1 : 0;
+  const arena = W3.bgReady ? 1 : (W3.prog && W3.prog.arena) || 0;
   return Math.min(W3.shown ? 1 : 0.99, (sum + arena * 0.5) / (chs.length + 0.5));
 }
 function status() {
@@ -3844,7 +4230,10 @@ function preloadAll() {
     ids.forEach(id => loadGearAsset(id));
   }).catch(() => {});
 }
-window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, status, preload: preloadAll, version: '2.5.0' });
+// index.html için: yerleşim payları ve iki karakter arasındaki en kısa mesafe (px)
+const body = (ch, side) => { const c = CHAR_CONFIG[ch]; return c ? { front: c.front[side], back: c.back[side] } : null; };
+const near = (pad = 'touch') => { const a = W3.actors.p, b = W3.actors.e; return a && b && W3.rest.ok ? nearDist(a, b, PAD[pad] ?? pad) * W3.rest.k : 0; };
+window.Savas3D = Object.freeze({ play, mountAll: queueScan, hitStop, shake, screenOf, burstPx, active, status, preload: preloadAll, body, near, strike: strikeApi, version: '2.7.0' });
 queueScan();
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', preloadAll, { once: true });
 else preloadAll();

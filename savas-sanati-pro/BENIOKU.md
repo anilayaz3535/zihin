@@ -139,3 +139,15 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 - Top yanar: alev ve kıvılcımlar `flailFire` ile üretilir, savruldukça arkada iz bırakır.
 - **Eski hata düzeltildi:** `GPUParticles` kareleri kameraya ters çizildiği için vuruş kıvılcımları, korlar ve duman 10.0'dan beri görünmüyordu. Malzeme artık çift yüzlü (`side: THREE.DoubleSide`).
 - `NET_V` 10 oldu: eski sürümle online eşleşme reddedilir.
+
+10.9: **3B tapınak arenası, geniş dövüş mesafesi ve gövdeye inen darbeler.**
+- Arena artık gerçek 3B model: `models/arena/arena.glb` (34.492 üçgen, 1,1 MB; orijinali 1,95 milyon üçgen). Karakterlere bağlı değildir, `W3.arenaGroup` içinde durur. Modelde zemin öne doğru 23,5° eğikti; `seatArenaPoint` açılışta bu eğimi alır ve zemini y = 0'a oturtur. Renk ve ışık (rün, ateş, fener) ayrı dokudadır.
+- Kendi sürümünü koymak için: `gltf-transform optimize arena.glb models/arena/arena.glb --compress quantize --texture-compress webp --texture-size 2048 --simplify true`. `meshopt` ve `draco` kullanma (oyunda çözücüleri yok). Dosya değişince `savas-3d.js` içindeki `ASSET_V` değerini 1 artır.
+- Model açılamazsa aynı arenanın düz görseli (`img/arena-tapinak.jpg`) kullanılır. Eski `img/arena-3d.jpg` artık kullanılmıyor.
+- **Mesafe:** Karakterlerin ayakları kaidenin tam üstünde durur; telefonda ayak arası mesafe yaklaşık %35 açıldı. `CHAR_CONFIG` içindeki `front` / `back` payları ve `PAD` (vuruş ve çarpışma boşluğu) ayarlanabilir. Hamleler `nearDist` sınırından fazla yaklaşamaz.
+- **Kamera:** Ayaklar ve silah uçları kadrajdan çıkacaksa kamera yakınlaşmayı azaltır ya da biraz geri çekilir (`frameLimit`).
+- **Kontrast:** Uzak plan koyu ve hafif yumuşak; silah savrulurken sahne kısa süre kararır (`uDim`), savrulma izi ve siluetler öne çıkar.
+- **Eski hata düzeltildi:** Vuruş anındaki kısa donmada poz açıları her karede üst üste biniyordu, karakterler ikiye katlanıyordu. Ayaklar da artık zemine gömülmez (`groundFeet`).
+- Oyun kuralları, hasarlar ve `NET_V` (10) değişmedi: 10.8 ile online eşleşme sürer.
+- **Gerçek temas (`Savas3D.strike`):** Saldıran geri yaylanıp öne hamle yapar; silah rakibin gövdesindeki noktaya nişan alır. Değdiği anda darbe efekti (`vfxContact`), uçan hasar sayısı, can barı (`hpHit`) ve savrulma birlikte başlar. Normal saldırı, tuzak, özel saldırılar ve zıpla/eğil takibi bu sistemi kullanır. Hamle mesafesi silahın boyuna göre hesaplanır.
+- Saldır/Saldır beraberliğinde iki silah da zırha iner, hasar yoktur (kural aynı).
