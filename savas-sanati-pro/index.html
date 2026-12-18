@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="10.12 (savunma zırhları: miğfer, göğüslük, kemer, çizme)">
+<meta name="oyun-surum" content="10.12.1 (savunma zırhları: miğfer, göğüslük, kemer, çizme)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2142,6 +2142,7 @@ function resumeMatch(k){
   const v=getSave(k);if(!v)return;const o=v.s;
   newMatch(o.pc,o.ec,{kind:o.kind,diff:o.diff,oppName:o.oppName,oppKey:o.oppKey,botId:o.botId,gearE:o.gear.e});
   ['hp','round','koz','ban','kilit','uzat','lockNext','hist','gear'].forEach(f=>{S[f]=o[f]});ROUNDS=v.rounds;
+  S.gear={p:eqOf(o.pc),e:cleanEq((o.gear||{}).e)}; // 10.12.1: kayıttan dönülse de oyuncu mağazada şu an kuşandığıyla girer
   closeOv();show('game');setupArena();arenaGate();requestAnimationFrame(layout);
 }
 // yarım bırakılan lig maçından vazgeçmek mağlubiyettir
