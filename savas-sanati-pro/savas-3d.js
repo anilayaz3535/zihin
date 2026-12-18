@@ -1470,36 +1470,6 @@ function patchMaterial(m, actor) {
   m.customProgramCacheKey = () => `savas3d-${cfg.tail ? 'tail' : 'notail'}`;
 }
 
-// zırh malzemesi: karakterle aynı kontur ışığı, vuruş parlaması ve netlik (gövde bükme kodu yok)
-function gearMaterial(src, actor) {
-  const m = src.clone();
-  m.roughness = 0.58; m.metalness = 0.32; m.envMapIntensity = 0.9;
-  if (m.emissiveMap) { m.emissive = new THREE.Color(1, 1, 1); m.emissiveIntensity = 1.25; }
-  for (const key of ['map', 'emissiveMap']) { const tx = m[key]; if (tx) { tx.anisotropy = W3.maxAniso || 8; tx.needsUpdate = true; } }
-  const U = actor.uni;
-  m.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { uRim: U.uRim, uRimStr: U.uRimStr, uFlash: U.uFlash, uBounce: U.uBounce, uKey: U.uKey });
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>
-        uniform vec3 uRim; uniform float uRimStr; uniform vec3 uFlash; uniform vec3 uBounce; uniform vec3 uKey;`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        {
-          vec3 rN = normalize(normal); vec3 rV = normalize(vViewPosition);
-          float rimF = pow(1.0 - clamp(abs(dot(rN, rV)), 0.0, 1.0), 3.2);
-          totalEmissiveRadiance += uRim * rimF * uRimStr + uFlash * (0.18 + 0.82 * rimF);
-          float upN = clamp(rN.y, 0.0, 1.0), dnN = clamp(-rN.y, 0.0, 1.0), edge = pow(1.0 - clamp(abs(dot(rN, rV)), 0.0, 1.0), 2.4);
-          totalEmissiveRadiance += uKey * edge * smoothstep(0.05, 0.75, upN) * 1.4;
-          totalEmissiveRadiance += uBounce * (dnN * 0.16 + edge * smoothstep(0.0, 0.7, dnN) * 0.55);
-        }`)
-      .replace('#include <opaque_fragment>', `
-        { float lum = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
-          outgoingLight = max(mix(vec3(lum), outgoingLight, 1.15), vec3(0.0)); outgoingLight *= pow(max(lum, 1e-4) / 0.18, 0.1); }
-        #include <opaque_fragment>`);
-  };
-  m.customProgramCacheKey = () => 'savas3d-zirh';
-  return m;
-}
-
 // el kemiğine bağlı köşelerden bilek merkezi (bind uzayı) — yumruk sıkma için
 function measureHands(actor) {
   let mesh = null;
@@ -1631,10 +1601,7 @@ function createActor(side, ch, port, gltf) {
    (silah sağ ele, miğfer başa, zırh göğse). Pelerin gerçek kumaş gibi simüle edilir.
    Modeller models/gear/ klasöründeki GLB dosyalarından yüklenir; dosya yoksa o eşya 3B'de gösterilmez.
    Ölçüler bağlama (bind) pozundaki köşe noktalarından ölçülür; üç karakterin farklı gövdesine oturur. */
-const GEAR_IDS = ['kilic', 'balta', 'cekic', 'mizrak', 'cift', 'asa', 'simsek', 'gurz', 'topuz', 'ates', 'migfer', 'zirh', 'bel', 'cizme', 'pelerin'];
-// savunma eşyaları (10.12): models/gear/<id>.glb her karakter için ayrı giydirilmiş, derili gövde içerir (düğüm adı kp/dk/gt).
-// Köşeler karakterin bağlama pozunda, JOINTS_0 karakter iskeletinin kemik sırasıyla: zırh gövdeyle birlikte bükülür.
-const ARMOR = new Set(['migfer', 'zirh', 'bel', 'cizme']);
+const GEAR_IDS = ['kilic', 'balta', 'cekic', 'mizrak', 'cift', 'asa', 'simsek', 'gurz', 'topuz', 'ates', 'migfer', 'zirh', 'pelerin'];
 
 /* ---------- eşya modelleri: models/gear/<id>.glb (yoksa 3B'de takılmaz; 2B rozet ve bonus çalışır) ----------
    Beklenen dışa aktarım: Y yukarı, ön yüz +Z (glTF varsayılanı), merkezde. Silahlar dik: sap aşağıda, uç yukarıda.
@@ -1680,9 +1647,6 @@ const GEAR_FIT = {
 };
 GEAR_FIT.ates = GEAR_FIT.topuz; // Ateş Topuzu (ates.glb): aynı ölçü ve fizik, görünüşü FLAIL_STYLE.ates
 const gearAsset = new Map();
-// 10.12.2 teşhis: eşya yükleme/takma durumu (Ayarlar'daki sürüm satırında görünür)
-const GEARLOG = {};
-const glog = (k, v) => { GEARLOG[k] = String(v).slice(0, 70); };
 // models/gear/liste.json: mevcut dosyaların listesi (ör. ["kilic.glb","pelerin.png"]); boş 404 istekleri olmasın diye
 let gearList = null;
 function gearHas(name) {
@@ -1722,7 +1686,7 @@ function loadGearAsset(id) {
     const g = await gearGLB(base + id + '.glb');
     return g ? { scene: g.scene } : null;
   })();
-  pr = pr.then(v => { glog(id, v ? 'indi' : 'dosya yok'); return v; }, err => { console.warn('[Savaş Sanatı 3B] eşya modeli yüklenemedi', id, err); glog(id, 'HATA ' + (err && err.message || err)); return null; });
+  pr = pr.catch(err => { console.warn('[Savaş Sanatı 3B] eşya modeli yüklenemedi', id, err); return null; });
   gearAsset.set(id, pr);
   return pr;
 }
@@ -2311,7 +2275,7 @@ function flailLight(a, f, u, hot) {
 /* ---------- eşyaları karaktere tak ---------- */
 function gearBuild(a, assets) {
   const st = gearStats(a);
-  if (!st || !(st.H > 0)) { glog('takma', 'ölçü yok ' + a.ch); return; }
+  if (!st || !(st.H > 0)) return;
   const L = st.H, bp = st.bp, fwdRot = Math.PI / 2;
   // model uzayı: ileri +X, yukarı +Y, sağ +Z (bağlama pozu). glTF ön yüzü (+Z) Y'de 90° döndürülür.
   for (const id in assets) {
@@ -2345,19 +2309,23 @@ function gearBuild(a, assets) {
         w.position.copy(st.hand.c).addScaledVector(arm, -0.01 * L);
         if (gearMount(a, 'R_Hand', w)) { a.weaponObj = w; a.weaponAimAt = (W3.sim || 0) + 900; }
       }
-    } else if (ARMOR.has(id)) {
-      // karaktere giydirilmiş derili gövde: aynı iskelet ve bağlama matrisiyle karakterin yanına eklenir
-      if (!A.scene) continue;
-      let src = null;
-      A.scene.traverse(o => { if (!src && o.isMesh && (o.name === a.ch || (o.parent && o.parent.name === a.ch))) src = o; });
-      if (!src) { glog(id, 'karakter yok ' + a.ch); continue; }
-      if (!src.geometry.attributes.skinIndex) { glog(id, 'deri yok ' + a.ch); continue; }
-      const mesh = st.mesh, mats = (a.armorMats = a.armorMats || new Map()), mk = id;
-      if (!mats.has(mk)) mats.set(mk, gearMaterial(src.material, a));
-      const sm = new THREE.SkinnedMesh(src.geometry, mats.get(mk));
-      sm.name = 'zirh-' + id; sm.frustumCulled = false; sm.castShadow = true; sm.userData.gear = true;
-      sm.bind(mesh.skeleton, mesh.bindMatrix);
-      mesh.parent.add(sm); a.gearObjs.push(sm); glog(id, 'giyildi ' + a.ch);
+    } else if (id === 'migfer') {
+      const hd = bp.Head; if (!hd || !st.head.n || !A.scene) continue;
+      const hb = st.head.box, hs = hb.getSize(new THREE.Vector3()), off = (F.ch && F.ch[a.ch]) || {};
+      const { o, box, size, c } = gearClone(A), s = (hs.z * F.w) / Math.max(1e-6, size.x);
+      o.position.set(-c.x, -box.max.y, -c.z);
+      const g = new THREE.Group(), inner = new THREE.Group(); inner.scale.setScalar(s); inner.add(o); g.add(inner);
+      g.rotation.y = fwdRot;
+      g.position.set((hb.min.x + hb.max.x) / 2 + (off.dx || 0) * L, hb.max.y + (F.top + (off.dy || 0)) * L, hd.z);
+      gearMount(a, 'Head', g);
+    } else if (id === 'zirh') {
+      const sp = bp.Spine02 || bp.Spine01, sl = st.slice; if (!sp || !A.scene || !isFinite(sl.front)) continue;
+      const { o, size, c } = gearClone(A), s = (st.halfW * 2 * F.w) / Math.max(1e-6, size.x);
+      o.position.set(-c.x, -c.y, -c.z);
+      const g = new THREE.Group(), inner = new THREE.Group(); inner.scale.setScalar(s); inner.add(o); g.add(inner);
+      g.rotation.y = fwdRot;
+      g.position.set((sl.front + sl.back) / 2, (st.chest.box.min.y + st.chest.box.max.y) / 2, sp.z);
+      gearMount(a, 'Spine02', g) || gearMount(a, 'Spine01', g);
     } else if (id === 'pelerin') {
       const sp = bp.Spine02 || bp.Spine01, nk = bp.NeckTwist01 || bp.Head, sl = st.slice;
       if (!sp || !nk || !isFinite(sl.back) || !A.tex) continue;
@@ -2388,12 +2356,11 @@ function applyGear(a) {
   const ids = key.split(',').filter(x => GEAR_IDS.includes(x));
   if (!ids.length) return;
   Promise.all(ids.map(id => loadGearAsset(id).then(v => [id, v]))).then(list => {
-    if (a.gearKey !== key || a.disposed || !a.model) { glog('takma', 'atlandı ' + a.side + (a.disposed ? ' silinmiş' : !a.model ? ' model yok' : ' değişti')); return; }
+    if (a.gearKey !== key || a.disposed || !a.model) return;
     const assets = Object.fromEntries(list.filter(([, v]) => v));
     if (!Object.keys(assets).length) return;
-    if (a.side === 'p') glog('oyuncu', a.ch + ' ' + key);
     gearClear(a); a.gearKey = key;
-    try { gearBuild(a, assets); } catch (err) { console.warn('[Savaş Sanatı 3B] eşya takılamadı', err); glog('takma', 'HATA ' + (err && err.message || err)); gearClear(a); }
+    try { gearBuild(a, assets); } catch (err) { console.warn('[Savaş Sanatı 3B] eşya takılamadı', err); gearClear(a); }
   });
 }
 
@@ -4243,8 +4210,7 @@ function status() {
   return { state: W3.state, q: W3.quality, pr: W3.renderer ? W3.renderer.getPixelRatio() : 0,
     ms: Math.round(W3.ema), retries: W3.retries || 0, net: W3.netRetries || 0, shown: W3.shown, scans: W3.scans || 0, cache: W3.cacheHits || 0, prog: loadProgress(),
     ports: document.querySelectorAll('.fighter .port.fig[data-ch]').length,
-    actors: ['p', 'e'].filter(k => W3.actors[k]).length,
-    gear: Object.entries(GEARLOG).map(([k, v]) => k + ':' + v).join(', ') };
+    actors: ['p', 'e'].filter(k => W3.actors[k]).length };
 }
 // Oyun açılır açılmaz: sahneyi kur, arena dokusunu ve üç karakter modelini menüdeyken arka planda indir
 // (önce kayıtlı oyuncu/rakip seçimi). Maç başladığında 3B, indirme beklemeden hemen açılır.
