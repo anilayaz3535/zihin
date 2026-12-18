@@ -192,3 +192,8 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 - Giydirme `bootGeometry` (`GEAR_FIT.cizme`, `region: 'legs'`): iki çizme ayrılır (glTF +X sol bacak), her biri kendi bacağına ölçülür: taban ayağın en altına, üst kenar dizin üstüne (`top`), genişlik baldıra (`w`), boy ayak uzunluğuna (`d`). Bacak, kendi ekseni etrafında dilim dilim dışa itilir; deri ağırlıkları yalnız o bacağın uyluk/baldır/ayak kemiklerinden: dizlik uyluğu, inik baldırı, ayakkabı ayağı izler.
 - Demir Kabuk'un bacakları kısa: çizme kalçaya yakın uzar ve biraz incelir (`ch.dk: { top: 0.85, w: 1.15 }`), dizlik dize oturur.
 - Zor yapay zeka üç zırhı da giyer; lig botları üst liglerde sırayla çizme, kemer, göğüslük giyer.
+
+10.17: **Büyülü Omuzluk (savunma −2).** Savunma takımı: çizme, kemer, omuzluk, göğüslük birlikte −10.
+- Yıldız amblemli, katmanlı plakalı, rünleri parlayan çift omuz zırhı. Model `models/gear/omuz.glb` (orijinali 1.987.245 üçgen / 62 MB → 14.000 üçgen / 912 KB). Simge `img/esya/omuz.webp` modelden çizildi (512 px, saydam).
+- Giydirme `pauldronGeometry` (`GEAR_FIT.omuz`, `region: 'shoulders'`): iki omuzluk ayrılır (glTF +X sol omuz). Her biri kol aşağıdayken nasıl duracaksa öyle kurulur (kayış sütunu omuz ekleminin altında, eklem kubbenin `jy` yüksekliğinde, boyu iki üst kolun ortalama uzunluğunun `size` katı), sonra bağlama pozundaki kol yönüne döndürülür. Şekli bozulmasın diye bütün omuzluk sabit ağırlıkla bağlanır: `arm` (0,65) üst kol, kalanı köprücük. Kol/omuz köşeleri içeri girerse kol ekseni etrafında eşit oranda büyütülür (`maxK`).
+- Zor yapay zeka tüm zırhları giyer; lig botları üst liglerde sırayla çizme, kemer, omuzluk, göğüslük giyer.

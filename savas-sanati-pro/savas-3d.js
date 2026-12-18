@@ -1601,7 +1601,7 @@ function createActor(side, ch, port, gltf) {
    (silah sağ ele, miğfer başa, zırh göğse). Pelerin gerçek kumaş gibi simüle edilir.
    Modeller models/gear/ klasöründeki GLB dosyalarından yüklenir; dosya yoksa o eşya 3B'de gösterilmez.
    Ölçüler bağlama (bind) pozundaki köşe noktalarından ölçülür; üç karakterin farklı gövdesine oturur. */
-const GEAR_IDS = ['kilic', 'balta', 'cekic', 'mizrak', 'cift', 'asa', 'simsek', 'gurz', 'topuz', 'ates', 'migfer', 'zirh', 'bel', 'cizme', 'pelerin'];
+const GEAR_IDS = ['kilic', 'balta', 'cekic', 'mizrak', 'cift', 'asa', 'simsek', 'gurz', 'topuz', 'ates', 'migfer', 'zirh', 'bel', 'cizme', 'omuz', 'pelerin'];
 
 /* ---------- eşya modelleri: models/gear/<id>.glb (yoksa 3B'de takılmaz; 2B rozet ve bonus çalışır) ----------
    Beklenen dışa aktarım: Y yukarı, ön yüz +Z (glTF varsayılanı), merkezde. Silahlar dik: sap aşağıda, uç yukarıda.
@@ -1652,7 +1652,10 @@ const GEAR_FIT = {
   bel: { region: 'hips', w: 1.1, d: 1.12, up: 0.35, len: 0.55, aspect: 1, leg: 0.55, gap: 0.006, glow: 1.5, ch: {} },
   // Büyülü Çizme (cizme.glb, 10.16): top: üst kenar dizin ne kadar üstünde (diz–kalça payı) · w: baldır genişliğine göre ·
   // d: ayak uzunluğuna göre · sole: taban kalınlığı (yerin altına) · dx: ileri/geri kaydırma
-  cizme: { region: 'legs', top: 0.22, w: 1.3, d: 1.12, sole: 0.004, gap: 0.004, glow: 1.5, ch: { dk: { top: 0.85, w: 1.15 } } }
+  cizme: { region: 'legs', top: 0.22, w: 1.3, d: 1.12, sole: 0.004, gap: 0.004, glow: 1.5, ch: { dk: { top: 0.85, w: 1.15 } } },
+  // Büyülü Omuzluk (omuz.glb, 10.17): size: üst kol uzunluğuna göre boy · jy: omuz ekleminin kubbe içindeki yüksekliği (0 alt, 1 tepe) ·
+  // arm: üst kolu izleme payı (kalanı köprücük) · dx/dy/dz: ileri, yukarı, dışa kaydırma · maxK: çakışmada en çok büyütme
+  omuz: { region: 'shoulders', size: 1.55, jy: 0.68, arm: 0.65, gap: 0.004, maxK: 1.3, glow: 1.5, ch: {} }
 };
 GEAR_FIT.ates = GEAR_FIT.topuz; // Ateş Topuzu (ates.glb): aynı ölçü ve fizik, görünüşü FLAIL_STYLE.ates
 const gearAsset = new Map();
@@ -2006,6 +2009,82 @@ function bootGeometry(st, src, F, ch) {
   g.computeBoundingSphere();
   return g;
 }
+/* ---------- omuzluk (10.17) ----------
+   İki omuzluk tek modelde (glTF +X sol omuz). Her biri kol aşağıdayken nasıl duracaksa öyle kurulur: kayışların ortası
+   (kolun geçtiği sütun) omuz ekleminin altına, eklem kubbenin jy yüksekliğine; boyut üst kol uzunluğuna göre (size).
+   Sonra bağlama pozundaki kol yönüne döndürülür. Şekli bozulmasın diye bütün omuzluk aynı ağırlıkla bağlanır:
+   arm kadar üst kol, kalanı köprücük → kolu izler, kol kalkınca omuza yaslanır. Kol/omuz köşeleri içeri girerse
+   omuzluk kol ekseni etrafında eşit oranda büyütülür (en çok maxK). */
+function pauldronGeometry(st, src, F, ch) {
+  const body = st.mesh, bg = body.geometry, skel = body.skeleton, bones = skel.bones, L = st.H;
+  const C = { ...F, ...((F.ch && F.ch[ch]) || {}) };
+  const bpos = bg.attributes.position, bsi = bg.attributes.skinIndex, bsw = bg.attributes.skinWeight, nb = bpos.count;
+  const v = new THREE.Vector3(), M4 = new THREE.Matrix4(), bi = name => bones.findIndex(b => b.name === name);
+  const jpos = name => { const i = bi(name); if (i < 0) return null; M4.copy(skel.boneInverses[i]).invert(); return new THREE.Vector3().setFromMatrixPosition(M4).applyMatrix4(body.bindMatrix); };
+  const gp = src.attributes.position, gn = src.attributes.normal, n = gp.count;
+  const box = new THREE.Box3().setFromBufferAttribute(gp), gcx = (box.min.x + box.max.x) / 2, Hp = box.max.y - box.min.y;
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4);
+  const q = new THREE.Quaternion(), qi = new THREE.Quaternion(), down = new THREE.Vector3(0, -1, 0), dbg = {};
+  // iki omuzluk aynı boyda: iki üst kolun ortalama uzunluğu (bağlama pozunda kollar birebir simetrik değil)
+  const arms = ['L', 'R'].map(sd => { const a = jpos(sd + '_Upperarm'), b = jpos(sd + '_Forearm'); return a && b ? a.distanceTo(b) : 0; }).filter(x => x > 0);
+  const ellAvg = arms.length ? arms.reduce((x, y) => x + y, 0) / arms.length : 0.14 * L;
+  for (const side of ['L', 'R']) {
+    const mine = []; for (let i = 0; i < n; i++) if ((gp.getX(i) > gcx) === (side === 'L')) mine.push(i);
+    const J = jpos(side + '_Upperarm'), E = jpos(side + '_Forearm'), iU = bi(side + '_Upperarm'), iC = bi(side + '_Clavicle');
+    if (!J || !E || iU < 0) { for (const i of mine) { SI[4 * i] = Math.max(0, iC); SW[4 * i] = 1; } continue; }
+    const d = E.clone().sub(J), ell = d.length(); d.normalize();
+    q.setFromUnitVectors(down, d); qi.copy(q).invert();
+    // kayış sütunu: omuzluğun alt %22'sindeki köşelerin ortası (kolun geçtiği yer)
+    let sx = 0, sz = 0, sn = 0;
+    for (const i of mine) if (gp.getY(i) < box.min.y + 0.22 * Hp) { sx += gp.getX(i); sz += gp.getZ(i); sn++; }
+    const gxa = sn ? sx / sn : (side === 'L' ? 1 : -1) * 0.3 * (box.max.x - box.min.x), gza = sn ? sz / sn : 0;
+    const s = (C.size ?? 1) * ellAvg / Hp, jy = box.min.y + (C.jy ?? 0.7) * Hp;
+    const out = side === 'L' ? -1 : 1; // model uzayında dışa (sol omuz −Z)
+    // kol aşağıdayken (kanonik) konumlar: x = z_gltf, z = −x_gltf; eklem J'de
+    const Pc = new Float32Array(mine.length * 3);
+    mine.forEach((i, k) => {
+      Pc[3 * k] = (gp.getZ(i) - gza) * s + (C.dx || 0) * L; Pc[3 * k + 1] = (gp.getY(i) - jy) * s + (C.dy || 0) * L; Pc[3 * k + 2] = -(gp.getX(i) - gxa) * s + out * (C.dz || 0) * L;
+    });
+    // çakışma: kol/omuz köşeleri kanonik çerçevede, kol ekseni etrafında; omuzluk eşit oranda büyütülür
+    const re = new RegExp('^' + side + '_(Clavicle|Upperarm|UpperarmTwist0[12])$'), okA = bones.map(b => re.test(b.name));
+    let y0 = Infinity, y1 = -Infinity; for (let k = 0; k < mine.length; k++) { y0 = Math.min(y0, Pc[3 * k + 1]); y1 = Math.max(y1, Pc[3 * k + 1]); }
+    const NY = 16, NT = 32, rB = new Float32Array(NY * NT).fill(-1), rA = new Float32Array(NY * NT).fill(1e9), gap = (C.gap ?? 0.004) * L;
+    const yi = y => Math.min(NY - 1, Math.max(0, Math.floor((y - y0) / (y1 - y0) * NY))), ti = (a, b) => Math.floor((Math.atan2(b, a) / (2 * Math.PI) + 1) * NT) % NT;
+    for (let j = 0; j < nb; j++) {
+      let w = 0; for (let c = 0; c < 4; c++) if (okA[bsi.getComponent(j, c)]) w += bsw.getComponent(j, c);
+      if (w < 0.5) continue;
+      v.fromBufferAttribute(bpos, j).applyMatrix4(body.bindMatrix).sub(J).applyQuaternion(qi);
+      if (v.y < y0 || v.y > y1) continue;
+      const b = yi(v.y) * NT + ti(v.x, v.z); rB[b] = Math.max(rB[b], Math.hypot(v.x, v.z));
+    }
+    for (let k = 0; k < mine.length; k++) { const x = Pc[3 * k], z = Pc[3 * k + 2], b = yi(Pc[3 * k + 1]) * NT + ti(x, z); rA[b] = Math.min(rA[b], Math.hypot(x, z)); }
+    let K = 1; for (let b = 0; b < NY * NT; b++) if (rB[b] > 0 && rA[b] < 1e8 && rA[b] > 1e-4) K = Math.max(K, (rB[b] + gap) / rA[b]);
+    K = Math.min(K, C.maxK ?? 1.5);
+    const wU = C.arm ?? 0.65;
+    mine.forEach((i, k) => {
+      v.set(Pc[3 * k] * K, Pc[3 * k + 1], Pc[3 * k + 2] * K).applyQuaternion(q).add(J);
+      P[3 * i] = v.x; P[3 * i + 1] = v.y; P[3 * i + 2] = v.z;
+      v.set(gn.getZ(i), gn.getY(i), -gn.getX(i)).applyQuaternion(q).normalize(); N[3 * i] = v.x; N[3 * i + 1] = v.y; N[3 * i + 2] = v.z;
+      SI[4 * i] = iU; SW[4 * i] = iC >= 0 ? wU : 1; if (iC >= 0) { SI[4 * i + 1] = iC; SW[4 * i + 1] = 1 - wU; }
+    });
+    dbg[side] = { ell, s, K, armDeg: Math.acos(-d.y) * 180 / Math.PI };
+  }
+  if (/geardbg/.test(location.search)) (window.__pauldron = window.__pauldron || {})[ch] = dbg;
+  const inv = new THREE.Matrix4().copy(body.bindMatrix).invert(), nm = new THREE.Matrix3().getNormalMatrix(inv);
+  for (let i = 0; i < n; i++) {
+    v.set(P[3 * i], P[3 * i + 1], P[3 * i + 2]).applyMatrix4(inv); P[3 * i] = v.x; P[3 * i + 1] = v.y; P[3 * i + 2] = v.z;
+    v.set(N[3 * i], N[3 * i + 1], N[3 * i + 2]).applyMatrix3(nm).normalize(); N[3 * i] = v.x; N[3 * i + 1] = v.y; N[3 * i + 2] = v.z;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  if (src.attributes.uv) g.setAttribute('uv', src.attributes.uv);
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
+  if (src.index) g.setIndex(src.index);
+  g.computeBoundingSphere();
+  return g;
+}
 // zırh malzemesi: karakterle aynı kontur ışığı ve vuruş parlaması; rünler kendi ışığını verir
 function armorMaterial(src, a, F) {
   const m = src.clone();
@@ -2036,7 +2115,7 @@ function armorFit(a, st, A, id, F) {
   if (!src || !st.mesh || !st.mesh.parent) return null;
   const key = a.ch + ':' + id;
   let g = armorGeo.get(key);
-  if (!g) { g = (F.region === 'legs' ? bootGeometry : armorGeometry)(st, src.geometry, F, a.ch); armorGeo.set(key, g); }
+  if (!g) { g = (F.region === 'legs' ? bootGeometry : F.region === 'shoulders' ? pauldronGeometry : armorGeometry)(st, src.geometry, F, a.ch); armorGeo.set(key, g); }
   const mats = (a.armorMats = a.armorMats || new Map());
   if (!mats.has(id)) mats.set(id, armorMaterial(src.material, a, F));
   const sm = new THREE.SkinnedMesh(g, mats.get(id));
@@ -4563,7 +4642,7 @@ function preloadAll() {
     const ay = rd('sst-ayar'), eq = (rd('sst-cuzdan').eq || {})[ay.pc || 'kp'] || {};
     for (const id of Object.values(eq)) if (GEAR_IDS.includes(id)) ids.add(id); // oyuncunun kuşandığı silah ve zırhlar
     if (ay.diff !== 'kolay') ids.add(ay.diff === 'zor' ? 'cift' : 'balta'); // yapay zekanın kuşandığı
-    if (ay.diff === 'zor') { ids.add('zirh'); ids.add('bel'); ids.add('cizme'); }
+    if (ay.diff === 'zor') { ids.add('zirh'); ids.add('bel'); ids.add('cizme'); ids.add('omuz'); }
     ids.forEach(id => loadGearAsset(id));
   }).catch(() => {});
 }
