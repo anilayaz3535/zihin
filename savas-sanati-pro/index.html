@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="10.17 (Büyülü Omuzluk, çizme, kemer, mağaza şimdilik ücretsiz)">
+<meta name="oyun-surum" content="10.18 (Rünlü Pelerin, omuzluk, çizme, kemer, mağaza şimdilik ücretsiz)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1364,7 +1364,7 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#
       <li><b>Online Lig:</b> rastgele bir oyuncuyla eşleşirsin; birkaç saniyede oyuncu çıkmazsa lig tablosundaki botlardan biri gelir. İkisinde de puan aynıdır. <b>Lig puanı</b> sıranı ve ligini belirler: galibiyet +3, beraberlik +1, yenilgi −3 (Bronz → Gümüş → Altın → Platin → Elmas → Efsane). <b>Coin</b> oyun parasıdır: galibiyet +15, yenilgi −15; mağazadan silah almaya yarar.</li>
       <li><b>Çıkan kaybeder:</b> maçtan çıkan ya da bağlantısı kopup 30 saniye içinde dönmeyen oyuncu mağlup sayılır; kalan oyuncu kazanır.</li>
       <li><b>Mağaza · Hücum:</b> on silah var: Balta +2, Mızrak +3, Kılıç +5, Çift Uçlu Mızrak +6, Savaş Çekici +7, Kristal Asa +8, Kristal Gürz +9, Zincirli Topuz +10, Ateş Topuzu +10, Şimşek Çekici +10. Işıklı silahlar sade olanlardan güçlüdür. Aynı anda tek silah kuşanılır; kuşandığın silah, kazandığın turda verdiğin hasarı artırır.</li>
-      <li><b>Mağaza · Savunma:</b> zırh parçaları (şimdilik Büyülü Çizme −2, Zırhlı Kemer −2, Büyülü Omuzluk −2 ve Büyülü Göğüslük −4). Savunma parçalarının hepsi aynı anda giyilebilir; giydiğin zırh, kaybettiğin turda aldığın hasarı azaltır, yine de her vuruşta en az 5 hasar geçer. Zırh, 3B arenada karakterin üstünde görünür. Silah ve zırhlar her karaktere ayrı kuşandırılır ve tüm modlarda geçerlidir; yapay zeka da zorluğa göre donanır (Normal: Balta, Zor: Çift Uçlu Mızrak ve tüm zırhlar), ligdeki botlar da üst liglerde zırh giyer.</li>
+      <li><b>Mağaza · Savunma:</b> zırh parçaları (şimdilik Büyülü Çizme −2, Zırhlı Kemer −2, Büyülü Omuzluk −2, Rünlü Pelerin −2 ve Büyülü Göğüslük −4). Savunma parçalarının hepsi aynı anda giyilebilir; giydiğin zırh, kaybettiğin turda aldığın hasarı azaltır, yine de her vuruşta en az 5 hasar geçer. Zırh, 3B arenada karakterin üstünde görünür. Silah ve zırhlar her karaktere ayrı kuşandırılır ve tüm modlarda geçerlidir; yapay zeka da zorluğa göre donanır (Normal: Balta, Zor: Çift Uçlu Mızrak ve tüm zırhlar), ligdeki botlar da üst liglerde zırh giyer.</li>
       <li>Yapay zeka ve arkadaş maçlarında coin kazanılmaz.</li>
     </ul>
     <h4>Arkadaşınla oyna</h4>
@@ -1559,7 +1559,8 @@ const GEAR={
   zirh:{ad:'Büyülü Göğüslük',slot:'zirh',def:4,fiyat:120,c:'#6cc7ff',d:'Mavi rünleri parlayan kolsuz göğüs zırhı'},
   bel:{ad:'Zırhlı Kemer',slot:'bel',def:2,fiyat:60,c:'#7aa0ff',d:'Plaka etekli, rünlü bel ve kalça zırhı'},
   cizme:{ad:'Büyülü Çizme',slot:'cizme',def:2,fiyat:45,c:'#58d0ff',d:'Rün işlemeli çelik dizlik ve çizme'},
-  omuz:{ad:'Büyülü Omuzluk',slot:'omuz',def:2,fiyat:60,c:'#5fc2ff',d:'Yıldız amblemli, rünleri parlayan çift omuz zırhı'}
+  omuz:{ad:'Büyülü Omuzluk',slot:'omuz',def:2,fiyat:60,c:'#5fc2ff',d:'Yıldız amblemli, rünleri parlayan çift omuz zırhı'},
+  pelerin:{ad:'Rünlü Pelerin',slot:'pelerin',def:2,fiyat:60,c:'#4fb6ff',d:'Rün şeritli, yıldız tokalı, rüzgârda dalgalanan uzun pelerin'}
 };
 // şimdilik mağaza ücretsiz (10.14): fiyatlar yukarıda saklı; bu bayrak false olunca coinle satış geri gelir
 const MAGAZA_UCRETSIZ=true;
@@ -1568,8 +1569,8 @@ const fiyatOf=g=>MAGAZA_UCRETSIZ?0:g.fiyat;
 const GEAR_ORDER=['balta','mizrak','kilic','cift','cekic','asa','gurz','topuz','ates','simsek'];
 // silahlar coinle alınır (10.11); fiyat güce göre artar. Daha önce ücretsiz alınmış silahlar sahibinde kalır.
 // savunma parçaları: gönderildikçe buraya eklenir (her biri kendi yuvası; hepsi birlikte giyilir)
-const DEF_ORDER=['cizme','bel','omuz','zirh'];
-const SLOTS=[['silah','Silah'],['omuz','Omuz'],['zirh','Göğüs'],['bel','Kemer'],['cizme','Çizme']];
+const DEF_ORDER=['cizme','bel','omuz','pelerin','zirh'];
+const SLOTS=[['silah','Silah'],['omuz','Omuz'],['zirh','Göğüs'],['pelerin','Pelerin'],['bel','Kemer'],['cizme','Çizme']];
 const COIN={start:150,win:15,loss:15};
 let CUZ=store.get('cuzdan',null);
 if(!CUZ||typeof CUZ.coin!=='number'||!Array.isArray(CUZ.own))CUZ={coin:COIN.start,own:[],eq:{}};
@@ -1586,7 +1587,7 @@ const gearIds=eq=>SLOTS.map(([sl])=>eq&&eq[sl]).filter(Boolean);
 const gearAtk=eq=>gearIds(eq).reduce((a,id)=>a+(GEAR[id].atk||0),0);
 const gearDef=eq=>gearIds(eq).reduce((a,id)=>a+(GEAR[id].def||0),0);
 // yapay zeka rakibin donanımı zorluğa göre
-const AI_GEAR={kolay:{},normal:{silah:'balta'},zor:{silah:'cift',zirh:'zirh',bel:'bel',cizme:'cizme',omuz:'omuz'}};
+const AI_GEAR={kolay:{},normal:{silah:'balta'},zor:{silah:'cift',zirh:'zirh',bel:'bel',cizme:'cizme',omuz:'omuz',pelerin:'pelerin'}};
 function addCoin(n){const b=CUZ.coin;CUZ.coin=Math.max(0,Math.round(b+n));saveCuz();return CUZ.coin-b}
 
 /* ================= ses ================= */

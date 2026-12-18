@@ -1655,6 +1655,10 @@ const GEAR_FIT = {
   cizme: { region: 'legs', top: 0.22, w: 1.3, d: 1.12, sole: 0.004, gap: 0.004, glow: 1.5, ch: { dk: { top: 0.85, w: 1.15 } } },
   // Büyülü Omuzluk (omuz.glb, 10.17): size: üst kol uzunluğuna göre boy · jy: omuz ekleminin kubbe içindeki yüksekliği (0 alt, 1 tepe) ·
   // arm: üst kolu izleme payı (kalanı köprücük) · dx/dy/dz: ileri, yukarı, dışa kaydırma · maxK: çakışmada en çok büyütme
+  // Rünlü Pelerin (pelerin.webp + pelerin-isik.webp, 10.18): kumaş simülasyonu. rt: iğne yayının yarı genişliği (omuz genişliğine göre) ·
+  // span: iğne yayının açısı · rs: sırt kapsülünün yan yarıçapı (omuz genişliğine göre)
+  // bd: iğnelerin omurganın ne kadar gerisinde olduğu (sırt derinliğine göre) · up: iğnelerin boyundan ne kadar yukarıda olduğu
+  pelerin: { ch: { dk: { rt: 1.5, span: 1.2, rs: 1.55, bd: 0.72, up: 0.13 } } },
   omuz: { region: 'shoulders', size: 1.55, jy: 0.68, arm: 0.65, gap: 0.004, maxK: 1.3, glow: 1.5, ch: {} }
 };
 GEAR_FIT.ates = GEAR_FIT.topuz; // Ateş Topuzu (ates.glb): aynı ölçü ve fizik, görünüşü FLAIL_STYLE.ates
@@ -1680,7 +1684,14 @@ function loadGearAsset(id) {
         const r = await gearFetch(base + 'pelerin.' + ext);
         if (r && /image/.test(r.headers.get('content-type') || 'image')) {
           const bmp = await createImageBitmap(await r.blob(), { imageOrientation: 'flipY' }).catch(() => null);
-          if (bmp) { const t = new THREE.Texture(bmp); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; return { tex: t }; }
+          if (bmp) {
+            const t = new THREE.Texture(bmp); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true;
+            // 10.18: rünlerin ışığı (pelerin-isik.webp, varsa)
+            let emi = null;
+            const re = await gearFetch(base + 'pelerin-isik.webp');
+            if (re) { const eb = await createImageBitmap(await re.blob(), { imageOrientation: 'flipY' }).catch(() => null); if (eb) { emi = new THREE.Texture(eb); emi.colorSpace = THREE.SRGBColorSpace; emi.flipY = false; emi.needsUpdate = true; } }
+            return { tex: t, emi };
+          }
         }
       }
       const g = await gearGLB(base + 'pelerin.glb');
@@ -2128,12 +2139,14 @@ function armorFit(a, st, A, id, F) {
 /* ---------- pelerin: kumaş simülasyonu (dünya uzayında, omuzlara iğneli) ---------- */
 const CAPE_C = 13, CAPE_R = 14;
 const _cv1 = new THREE.Vector3(), _cv2 = new THREE.Vector3(), _cv3 = new THREE.Vector3(), _cM = new THREE.Matrix4();
-function capeCreate(a, holder, pinsLocal, len, body, tex) {
+function capeCreate(a, holder, pinsLocal, len, body, tex, emi) {
   const n = CAPE_C * CAPE_R;
+  // 10.18: dokunun saydam kenarı kesilir (pelerinin kendi silueti), rünler emi dokusuyla parlar
   const M = W3.capeMat && W3.capeMat.tex === tex ? W3.capeMat : (W3.capeMat = {
     tex,
-    cape: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: tex, roughness: 0.8, metalness: 0, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color(0x777777), side: THREE.FrontSide }),
-    lining: new THREE.MeshStandardMaterial({ color: 0x9a9a9a, map: tex, roughness: 0.9, metalness: 0, side: THREE.BackSide })
+    cape: new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: tex, roughness: 0.8, metalness: 0, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color(0x777777), side: THREE.FrontSide, alphaTest: 0.5,
+      ...(emi ? { emissiveMap: emi, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 1.5 } : {}) }),
+    lining: new THREE.MeshStandardMaterial({ color: 0x9a9a9a, map: tex, roughness: 0.9, metalness: 0, side: THREE.BackSide, alphaTest: 0.5 })
   });
   const geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = [];
   for (let j = 0; j < CAPE_R; j++) for (let i = 0; i < CAPE_C; i++) { const k = j * CAPE_C + i; uv[k * 2] = i / (CAPE_C - 1); uv[k * 2 + 1] = 1 - j / (CAPE_R - 1); }
@@ -2740,13 +2753,15 @@ function gearBuild(a, assets) {
     } else if (id === 'pelerin') {
       const sp = bp.Spine02 || bp.Spine01, nk = bp.NeckTwist01 || bp.Head, sl = st.slice;
       if (!sp || !nk || !isFinite(sl.back) || !A.tex) continue;
-      const hw = st.halfW, bd = (sp.x - sl.back) * (a.ch === 'dk' ? 1.06 : 1.12) + 0.012 * L, rt = hw * (a.ch === 'dk' ? 1.12 : 1.1);
-      const top = nk.y - 0.012 * L, len = Math.max(0.3 * L, top - (st.all.min.y + (a.ch === 'dk' ? 0.1 : 0.2) * L));
+      // 10.18: iğne yayı ve sırt kapsülü karaktere göre (Demir Kabuk'ta kabuğun çevresine açılır, kumaş kabuğun içine düşmesin)
+      const PC = { ...(GEAR_FIT.pelerin || {}), ...((GEAR_FIT.pelerin?.ch || {})[a.ch] || {}) };
+      const hw = st.halfW, bd = (sp.x - sl.back) * (PC.bd ?? (a.ch === 'dk' ? 1.06 : 1.12)) + 0.012 * L, rt = hw * (PC.rt ?? (a.ch === 'dk' ? 1.12 : 1.1)), span = PC.span ?? 1.45;
+      const top = nk.y - 0.012 * L + (PC.up || 0) * L, len = Math.max(0.3 * L, top - (st.all.min.y + (a.ch === 'dk' ? 0.1 : 0.2) * L));
       const holder = gearMount(a, 'Spine02', new THREE.Group()) ? a.gearObjs[a.gearObjs.length - 1] : null;
       if (!holder) continue;
       const pins = [];
-      for (let i = 0; i < CAPE_C; i++) { const ph = -1.45 + 2.9 * i / (CAPE_C - 1); pins.push(new THREE.Vector3(sp.x - bd * Math.cos(ph), top - 0.02 * L * Math.abs(ph), sp.z + rt * Math.sin(ph))); }
-      capeCreate(a, holder, pins, len, { center: new THREE.Vector3(sp.x, sp.y, sp.z), y0: (st.all.min.y + 0.12 * L) - sp.y, rf: (sp.x - sl.back) * 1.06 + 0.006 * L, rs: hw * 1.02 }, A.tex);
+      for (let i = 0; i < CAPE_C; i++) { const ph = -span + 2 * span * i / (CAPE_C - 1); pins.push(new THREE.Vector3(sp.x - bd * Math.cos(ph), top - 0.02 * L * Math.abs(ph), sp.z + rt * Math.sin(ph))); }
+      capeCreate(a, holder, pins, len, { center: new THREE.Vector3(sp.x, sp.y, sp.z), y0: (st.all.min.y + 0.12 * L) - sp.y, rf: (sp.x - sl.back) * 1.06 + 0.006 * L, rs: hw * (PC.rs ?? 1.02) }, A.tex, A.emi);
     }
   }
 }
@@ -4642,7 +4657,7 @@ function preloadAll() {
     const ay = rd('sst-ayar'), eq = (rd('sst-cuzdan').eq || {})[ay.pc || 'kp'] || {};
     for (const id of Object.values(eq)) if (GEAR_IDS.includes(id)) ids.add(id); // oyuncunun kuşandığı silah ve zırhlar
     if (ay.diff !== 'kolay') ids.add(ay.diff === 'zor' ? 'cift' : 'balta'); // yapay zekanın kuşandığı
-    if (ay.diff === 'zor') { ids.add('zirh'); ids.add('bel'); ids.add('cizme'); ids.add('omuz'); }
+    if (ay.diff === 'zor') { ids.add('zirh'); ids.add('bel'); ids.add('cizme'); ids.add('omuz'); ids.add('pelerin'); }
     ids.forEach(id => loadGearAsset(id));
   }).catch(() => {});
 }
