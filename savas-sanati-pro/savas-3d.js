@@ -1680,6 +1680,9 @@ const GEAR_FIT = {
 };
 GEAR_FIT.ates = GEAR_FIT.topuz; // Ateş Topuzu (ates.glb): aynı ölçü ve fizik, görünüşü FLAIL_STYLE.ates
 const gearAsset = new Map();
+// 10.12.2 teşhis: eşya yükleme/takma durumu (Ayarlar'daki sürüm satırında görünür)
+const GEARLOG = {};
+const glog = (k, v) => { GEARLOG[k] = String(v).slice(0, 70); };
 // models/gear/liste.json: mevcut dosyaların listesi (ör. ["kilic.glb","pelerin.png"]); boş 404 istekleri olmasın diye
 let gearList = null;
 function gearHas(name) {
@@ -1719,7 +1722,7 @@ function loadGearAsset(id) {
     const g = await gearGLB(base + id + '.glb');
     return g ? { scene: g.scene } : null;
   })();
-  pr = pr.catch(err => { console.warn('[Savaş Sanatı 3B] eşya modeli yüklenemedi', id, err); return null; });
+  pr = pr.then(v => { glog(id, v ? 'indi' : 'dosya yok'); return v; }, err => { console.warn('[Savaş Sanatı 3B] eşya modeli yüklenemedi', id, err); glog(id, 'HATA ' + (err && err.message || err)); return null; });
   gearAsset.set(id, pr);
   return pr;
 }
@@ -2308,7 +2311,7 @@ function flailLight(a, f, u, hot) {
 /* ---------- eşyaları karaktere tak ---------- */
 function gearBuild(a, assets) {
   const st = gearStats(a);
-  if (!st || !(st.H > 0)) return;
+  if (!st || !(st.H > 0)) { glog('takma', 'ölçü yok ' + a.ch); return; }
   const L = st.H, bp = st.bp, fwdRot = Math.PI / 2;
   // model uzayı: ileri +X, yukarı +Y, sağ +Z (bağlama pozu). glTF ön yüzü (+Z) Y'de 90° döndürülür.
   for (const id in assets) {
@@ -2347,13 +2350,14 @@ function gearBuild(a, assets) {
       if (!A.scene) continue;
       let src = null;
       A.scene.traverse(o => { if (!src && o.isMesh && (o.name === a.ch || (o.parent && o.parent.name === a.ch))) src = o; });
-      if (!src || !src.geometry.attributes.skinIndex) continue;
+      if (!src) { glog(id, 'karakter yok ' + a.ch); continue; }
+      if (!src.geometry.attributes.skinIndex) { glog(id, 'deri yok ' + a.ch); continue; }
       const mesh = st.mesh, mats = (a.armorMats = a.armorMats || new Map()), mk = id;
       if (!mats.has(mk)) mats.set(mk, gearMaterial(src.material, a));
       const sm = new THREE.SkinnedMesh(src.geometry, mats.get(mk));
       sm.name = 'zirh-' + id; sm.frustumCulled = false; sm.castShadow = true; sm.userData.gear = true;
       sm.bind(mesh.skeleton, mesh.bindMatrix);
-      mesh.parent.add(sm); a.gearObjs.push(sm);
+      mesh.parent.add(sm); a.gearObjs.push(sm); glog(id, 'giyildi ' + a.ch);
     } else if (id === 'pelerin') {
       const sp = bp.Spine02 || bp.Spine01, nk = bp.NeckTwist01 || bp.Head, sl = st.slice;
       if (!sp || !nk || !isFinite(sl.back) || !A.tex) continue;
@@ -2384,11 +2388,12 @@ function applyGear(a) {
   const ids = key.split(',').filter(x => GEAR_IDS.includes(x));
   if (!ids.length) return;
   Promise.all(ids.map(id => loadGearAsset(id).then(v => [id, v]))).then(list => {
-    if (a.gearKey !== key || a.disposed || !a.model) return;
+    if (a.gearKey !== key || a.disposed || !a.model) { glog('takma', 'atlandı ' + a.side + (a.disposed ? ' silinmiş' : !a.model ? ' model yok' : ' değişti')); return; }
     const assets = Object.fromEntries(list.filter(([, v]) => v));
     if (!Object.keys(assets).length) return;
+    if (a.side === 'p') glog('oyuncu', a.ch + ' ' + key);
     gearClear(a); a.gearKey = key;
-    try { gearBuild(a, assets); } catch (err) { console.warn('[Savaş Sanatı 3B] eşya takılamadı', err); gearClear(a); }
+    try { gearBuild(a, assets); } catch (err) { console.warn('[Savaş Sanatı 3B] eşya takılamadı', err); glog('takma', 'HATA ' + (err && err.message || err)); gearClear(a); }
   });
 }
 
@@ -4238,7 +4243,8 @@ function status() {
   return { state: W3.state, q: W3.quality, pr: W3.renderer ? W3.renderer.getPixelRatio() : 0,
     ms: Math.round(W3.ema), retries: W3.retries || 0, net: W3.netRetries || 0, shown: W3.shown, scans: W3.scans || 0, cache: W3.cacheHits || 0, prog: loadProgress(),
     ports: document.querySelectorAll('.fighter .port.fig[data-ch]').length,
-    actors: ['p', 'e'].filter(k => W3.actors[k]).length };
+    actors: ['p', 'e'].filter(k => W3.actors[k]).length,
+    gear: Object.entries(GEARLOG).map(([k, v]) => k + ':' + v).join(', ') };
 }
 // Oyun açılır açılmaz: sahneyi kur, arena dokusunu ve üç karakter modelini menüdeyken arka planda indir
 // (önce kayıtlı oyuncu/rakip seçimi). Maç başladığında 3B, indirme beklemeden hemen açılır.

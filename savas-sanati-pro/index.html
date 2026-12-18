@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="10.12.1 (savunma zırhları: miğfer, göğüslük, kemer, çizme)">
+<meta name="oyun-surum" content="10.12.2 (savunma zırhları: miğfer, göğüslük, kemer, çizme)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1417,6 +1417,7 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#
       <div class="row"><button class="btn sec" data-act="psMenu">Menüye dön</button><button class="btn sec" data-act="psQuit">Oyundan çık</button></div>
     </div>
     <p class="ligkey" id="psMsg" style="margin:10px 0 0;min-height:2.6em"></p>
+    <p class="ver" id="psVer" style="margin:6px 0 0;font-size:10px;opacity:.6;word-break:break-word"></p>
   </div>
 </div>
 
@@ -3575,7 +3576,7 @@ document.addEventListener('click',e=>{
     case 'resumeLig':ac();SFX.sel();resumeMatch('lig');break;
     case 'ligCancel':clearTimeout(botT);SFX.tap();netLeave();renderLeague();break;
     case 'ligAgain':netLeave();closeOv();renderLeague();show('league');ac();SFX.sel();ligSearch();break;
-    case 'toShop':SFX.tap();closeOv();renderShop();show('shop');break;
+    case 'toShop':SFX.tap();closeOv();SHOPCH=PREF.pc;renderShop();show('shop');break;
     case 'ligTable':netLeave();closeOv();renderLeague();show('league');break;
     case 'tgSes':PREF.ses=!PREF.ses;savePref();paintIcons();renderSettings();SFX.tap();musSync();break;
     case 'tgMuz':PREF.muzik=PREF.muzik===false;savePref();renderSettings();musSync();break;
@@ -3906,8 +3907,10 @@ function renderSettings(){
     s3=' · 3B: '+(!S?'modül yükleniyor (deneme '+(window.__s3dTry||0)+')':st?st.state+(st.pr?' '+st.pr+'x':'')+(st.ms?' '+st.ms+'ms':'')+(st.scans!=null?' t'+st.scans+'/k'+st.actors+'/ö'+(st.cache||0)+'/a'+(st.net||0):''):'?')+' · WebGL2: '+(gl2?'var':'YOK');
     if(d&&Date.now()-d.t<864e5)s3+=' · son: '+d.r;
     if(h&&Date.now()-h.t<864e5)s3+=' · hata: '+h.m+' ('+h.f+')';
+    if(st&&st.gear)s3+=' · eşya: '+st.gear;
   }catch(e){}
   $('#setVer').textContent='Sürüm '+document.querySelector('meta[name="oyun-surum"]').content+s3;
+  {const v=$('#psVer');if(v)v.textContent=$('#setVer').textContent+(S&&S.gear?' · donanım: '+gearIds(S.gear.p).join(',')+' / kayıt: '+gearIds(eqOf(S.pc)).join(','):'')}
 }
 /* 3B yükleme göstergesi: maç ekranında 3B hazır olana kadar (motor + modeller + arena) yüzdeyle gösterilir.
    WebGL yoksa ya da 3B kapandıysa hiç görünmez; oyun 2B olarak sürer. */
