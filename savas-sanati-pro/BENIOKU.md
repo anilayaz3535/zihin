@@ -181,3 +181,8 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 - 3B modülü 25 sn'de gelmezse yeniden denenir (önceden 8 sn: yavaş bağlantıda paralel indirmeler başlayıp açılışı uzatıyordu).
 - Kuşanılan zırh ve Zor yapay zekanın zırhı menüdeyken önceden yüklenir.
 - Mağaza: `MAGAZA_UCRETSIZ = true` iken tüm eşyalar ücretsiz, tek dokunuşla alınıp kuşanılır. Fiyatlar `GEAR` içinde saklı; bayrak `false` olunca coinle satış geri gelir.
+
+10.15: **Zırhlı Kemer (savunma −2).**
+- Plaka etekli, rünlü bel ve kalça zırhı. Model: `models/gear/bel.glb` (orijinali 1.968.285 üçgen / 61 MB → 13.999 üçgen / 770 KB; renk, kabartma, metal-pürüzlülük ve rün ışığı dokuları 1024 px WebP). Simge `img/esya/bel.webp`.
+- Giydirme `armorFit` içinde `region: 'hips'`: üst kenar belin biraz üstünde (`up`), modelin en/boy oranı korunur (`aspect`), genişlik ve derinlik kalça + uyluk noktalarından ölçülür. Kemer kalça kemiklerine bağlıdır; etek ucu uyluk kemiklerinden `leg` (0,55) payı kadar ağırlık alır, kalanı leğene gider: bacak kalkınca etek açılır, uyluğa gömülmez, aşırı gerilmez. Kuyruk köşeleri ölçüme girmez (kuyruk eteğin altından çıkar).
+- Mağaza Savunma sekmesinde Zırhlı Kemer ve Büyülü Göğüslük birlikte giyilir. Yapay zeka Zor'da ikisini de giyer; lig botları üst liglerde önce kemeri, sonra göğüslüğü giyer.
