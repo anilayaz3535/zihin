@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="10.11 (doğrudan 3B açılış, yeni lig puanı, coinle mağaza)">
+<meta name="oyun-surum" content="10.13 (Hücum/Savunma mağazası, Büyülü Göğüslük)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1139,6 +1139,12 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#
 .doll{position:relative;flex:1 1 58%;min-width:0;order:2;display:flex;align-items:flex-end;justify-content:center;padding:10px 6px 8px 0}
 .doll::after{content:"";position:absolute;left:12%;right:12%;bottom:8px;height:22px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);z-index:0}
 .doll img{position:relative;z-index:1;height:calc(178px*var(--k,1));width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45));animation:dollIn .28s ease-out}
+.shoptab{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.shoptab button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border-radius:12px;border:0;background:none;color:var(--dim);font:800 16px/1 inherit;cursor:pointer}
+.shoptab button svg{width:18px;height:18px}
+.shoptab button[aria-selected=true]{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.shoptab button[data-shoptab=hucum][aria-selected=true]{color:#ffc38c;box-shadow:inset 0 0 0 1px rgba(255,138,61,.55)}
+.shoptab button[data-shoptab=savunma][aria-selected=true]{color:#9fd6ff;box-shadow:inset 0 0 0 1px rgba(74,163,255,.55)}
 @keyframes dollIn{from{opacity:.2;transform:translateY(6px)}to{opacity:1;transform:none}}
 .dinfo{flex:1 1 42%;display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0;padding:14px 0 14px 16px}
 .dinfo>b{font:900 22px/1.05 var(--fd)}.dinfo>small{color:var(--dim);font-weight:700;margin-top:-4px}
@@ -1357,7 +1363,8 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#1a283b 0,#0a1019 50%,#
       <li><b>Kayıt:</b> yapay zeka ve bot maçların her tur başında kaydedilir. Oyundaki ayarlar düğmesinden kaydedip menüye dönebilir ya da çıkabilirsin; ana menüden kaldığın yerden devam edersin.</li>
       <li><b>Online Lig:</b> rastgele bir oyuncuyla eşleşirsin; birkaç saniyede oyuncu çıkmazsa lig tablosundaki botlardan biri gelir. İkisinde de puan aynıdır. <b>Lig puanı</b> sıranı ve ligini belirler: galibiyet +3, beraberlik +1, yenilgi −3 (Bronz → Gümüş → Altın → Platin → Elmas → Efsane). <b>Coin</b> oyun parasıdır: galibiyet +15, yenilgi −15; mağazadan silah almaya yarar.</li>
       <li><b>Çıkan kaybeder:</b> maçtan çıkan ya da bağlantısı kopup 30 saniye içinde dönmeyen oyuncu mağlup sayılır; kalan oyuncu kazanır.</li>
-      <li><b>Mağaza:</b> on silah var: Balta +2, Mızrak +3, Kılıç +5, Çift Uçlu Mızrak +6, Savaş Çekici +7, Kristal Asa +8, Kristal Gürz +9, Zincirli Topuz +10, Ateş Topuzu +10, Şimşek Çekici +10. Işıklı silahlar sade olanlardan güçlüdür. Kuşandığın silah, kazandığın turda verdiğin hasarı artırır. Her karaktere ayrı silah kuşandırılır ve tüm modlarda geçerlidir; yapay zeka da zorluğa göre silah kuşanır (Normal: Kılıç, Zor: Çekiç).</li>
+      <li><b>Mağaza · Hücum:</b> on silah var: Balta +2, Mızrak +3, Kılıç +5, Çift Uçlu Mızrak +6, Savaş Çekici +7, Kristal Asa +8, Kristal Gürz +9, Zincirli Topuz +10, Ateş Topuzu +10, Şimşek Çekici +10. Işıklı silahlar sade olanlardan güçlüdür. Aynı anda tek silah kuşanılır; kuşandığın silah, kazandığın turda verdiğin hasarı artırır.</li>
+      <li><b>Mağaza · Savunma:</b> zırh parçaları (şimdilik Büyülü Göğüslük −4). Savunma parçalarının hepsi aynı anda giyilebilir; giydiğin zırh, kaybettiğin turda aldığın hasarı azaltır, yine de her vuruşta en az 5 hasar geçer. Zırh, 3B arenada karakterin üstünde görünür. Silah ve zırhlar her karaktere ayrı kuşandırılır ve tüm modlarda geçerlidir; yapay zeka da zorluğa göre donanır (Normal: Balta, Zor: Çift Uçlu Mızrak ve Göğüslük), ligdeki botlar da üst liglerde zırh giyer.</li>
       <li>Yapay zeka ve arkadaş maçlarında coin kazanılmaz.</li>
     </ul>
     <h4>Arkadaşınla oyna</h4>
@@ -1535,7 +1542,8 @@ const savePref=()=>store.set('ayar',PREF);
 
 /* ================= coin, eşya ve giydirme (10.0) =================
    Coin yalnızca online ligde kazanılır/kaybedilir. Silahlar hesaba aittir, her karaktere ayrı kuşandırılır.
-   Silah: kazandığın turda verdiğin hasara eklenir. 10.1'den beri yalnız silah var (kıyafetler kaldırıldı). */
+   Hücum (silah, tek): kazandığın turda verdiğin hasara eklenir. Savunma (10.13, hepsi birlikte giyilir):
+   kaybettiğin turda aldığın hasardan düşülür (en az 5 hasar her zaman geçer). */
 const GEAR={
   kilic:{ad:'Şövalye Kılıcı',slot:'silah',atk:5,fiyat:75,c:'#7fd8ff',d:'Kanatlı altın siperli, buz rünlü kılıç'},
   balta:{ad:'Şövalye Baltası',slot:'silah',atk:2,fiyat:30,c:'#8fb4ff',d:'Çift ağızlı, şimşek damarlı rünlü balta'},
@@ -1546,12 +1554,16 @@ const GEAR={
   simsek:{ad:'Şimşek Çekici',slot:'silah',atk:10,fiyat:225,c:'#38b6ff',d:'Üzerinde şimşekler çakan rünlü dev çekiç'},
   gurz:{ad:'Kristal Gürz',slot:'silah',atk:9,fiyat:180,c:'#b14dff',d:'Mor kristallerle parlayan dikenli gürz'},
   topuz:{ad:'Zincirli Topuz',slot:'silah',atk:10,fiyat:225,c:'#39c6ff',d:'Zinciri sallanan, rünleri parlayan dikenli top'},
-  ates:{ad:'Ateş Topuzu',slot:'silah',atk:10,fiyat:225,c:'#ff7a2c',d:'Zinciri sallanan, alev alan lav rünlü top'}
+  ates:{ad:'Ateş Topuzu',slot:'silah',atk:10,fiyat:225,c:'#ff7a2c',d:'Zinciri sallanan, alev alan lav rünlü top'},
+  // savunma (10.13): her parça kendi yerine giyilir, hepsi aynı anda takılabilir
+  zirh:{ad:'Büyülü Göğüslük',slot:'zirh',def:4,fiyat:120,c:'#6cc7ff',d:'Mavi rünleri parlayan kolsuz göğüs zırhı'}
 };
 // güç sırası: sade silahlar (balta, mızrak) < ışıklılar (kılıç, çift uçlu, çekiç) < en parlaklar (asa, gürz, topuzlar, şimşek)
 const GEAR_ORDER=['balta','mizrak','kilic','cift','cekic','asa','gurz','topuz','ates','simsek'];
 // silahlar coinle alınır (10.11); fiyat güce göre artar. Daha önce ücretsiz alınmış silahlar sahibinde kalır.
-const SLOTS=[['silah','Silah']];
+// savunma parçaları: gönderildikçe buraya eklenir (her biri kendi yuvası; hepsi birlikte giyilir)
+const DEF_ORDER=['zirh'];
+const SLOTS=[['silah','Silah'],['zirh','Göğüs']];
 const COIN={start:150,win:15,loss:15};
 let CUZ=store.get('cuzdan',null);
 if(!CUZ||typeof CUZ.coin!=='number'||!Array.isArray(CUZ.own))CUZ={coin:COIN.start,own:[],eq:{}};
@@ -1568,7 +1580,7 @@ const gearIds=eq=>SLOTS.map(([sl])=>eq&&eq[sl]).filter(Boolean);
 const gearAtk=eq=>gearIds(eq).reduce((a,id)=>a+(GEAR[id].atk||0),0);
 const gearDef=eq=>gearIds(eq).reduce((a,id)=>a+(GEAR[id].def||0),0);
 // yapay zeka rakibin donanımı zorluğa göre
-const AI_GEAR={kolay:{},normal:{silah:'balta'},zor:{silah:'cift'}};
+const AI_GEAR={kolay:{},normal:{silah:'balta'},zor:{silah:'cift',zirh:'zirh'}};
 function addCoin(n){const b=CUZ.coin;CUZ.coin=Math.max(0,Math.round(b+n));saveCuz();return CUZ.coin-b}
 
 /* ================= ses ================= */
@@ -1915,7 +1927,9 @@ function renderSelect(){
 function gearBadges(eq){
   const ids=gearIds(eq);if(!ids.length)return '';
   const a=gearAtk(eq),d=gearDef(eq);
-  return `<span class="gearb" title="Eşyalar: ${ids.map(i=>GEAR[i].ad).join(', ')}">${ids.map(i=>`<i style="--gc:${GEAR[i].c}">${ic(i)}</i>`).join('')}<b>${a?`<em class="a">+${a}</em>`:''}${d?`<em class="d">−${d}</em>`:''}</b></span>`;
+  // silah kendi simgesiyle; zırh parçaları tek kalkan simgesinde toplanır (rozet iki dövüşçünün arasına taşmasın)
+  const zs=ids.filter(i=>GEAR[i].slot!=='silah');
+  return `<span class="gearb" title="Eşyalar: ${ids.map(i=>GEAR[i].ad).join(', ')}">${ids.filter(i=>GEAR[i].slot==='silah').map(i=>`<i style="--gc:${GEAR[i].c}">${ic(i)}</i>`).join('')}${zs.length?`<i style="--gc:#6cc7ff">${ic('shield')}</i>`:''}<b>${a?`<em class="a">+${a}</em>`:''}${d?`<em class="d">−${d}</em>`:''}</b></span>`;
 }
 function fighterHTML(side){
   const c=CH[side==='p'?S.pc:S.ec];
@@ -2997,7 +3011,7 @@ function showRoundResult(r,pm,em,pk,ek,before,heal){
     if(r.bonus==='kp')L.push([cls,'sword',`Avcı içgüdüsü: Kızıl Pençe +10 ekstra hasar verdi.`]);
     if(r.bonus==='gt')L.push([cls,'trap',`Gölge ısırığı: Gölge Tilki +10 ekstra hasar verdi.`]);
     if(r.gA)L.push([cls,'sword',`${w==='p'?'Silahın':'Rakibin silahı'}: +${r.gA} hasar.`]);
-    if(r.gD)L.push([cls,'shield',`${w==='p'?'Rakibin giysileri':'Giysilerin'} ${r.gD} hasarı emdi.`]);
+    if(r.gD)L.push([cls,'shield',`${w==='p'?'Rakibin zırhı':'Zırhın'} ${r.gD} hasarı emdi.`]);
     if(r.bonus==='dk'){const h=heal[w];L.push([cls,'heart',h?`Demir Kabuk ${w==='p'?'canını':'canını'} +${h} yeniledi.`:`Demir Kabuk'un canı zaten tam.`])}
     if(r.koz)L.push(['kz','bolt',`${name(r.koz)==='Sen'?'Özel Koz\'un':'Rakibin Özel Koz\'u'} isabet etti: +15 hasar.`]);
     const tk=(S.hist[S.hist.length-1]||{}).tk;
@@ -3108,7 +3122,7 @@ function renderEndBtns(){
 const NET_ID='sst-oda-v1-';
 const NET={};
 let SEL='ai',INVITE=null;
-const NET_V=10; // 10.8: ateş topuzu; farklı eşyalı eski sürümle eşleşme reddedilir (hasarlar iki tarafta aynı kalsın)
+const NET_V=12; // 10.13: savunma zırhı (göğüslük); 10.8: ateş topuzu; farklı eşyalı eski sürümle eşleşme reddedilir (hasarlar iki tarafta aynı kalsın)
 function netFresh(){Object.assign(NET,{on:false,started:false,peer:null,conn:null,role:null,code:null,g:0,inbox:{},waiters:{},oppChar:null,oppEq:{},rematch:{me:false,opp:false},joinTimer:null,lt:null,helloT:null,kind:'net',mid:null,hostId:null,slot:0,search:null,onFull:null,rc:null,out:[],lastRx:0})}
 netFresh();
 function peerOpts(){
@@ -3339,12 +3353,15 @@ function ligTick(on){clearInterval(LQT);LQT=null;if(on)LQT=setInterval(()=>{
   if(s>=LIG_BOT+(bagli?3:0)){ligBot();return}
   ligView('search')},1000)}
 let botT=0;
+// bot donanımı: silahına ek olarak ligi yükseldikçe zırh parçaları (her bota sabit)
+function botEq(b){const t=LIG.tier,k=parseInt(String(b.id).split('-')[1])||0,n=Math.max(0,Math.min(DEF_ORDER.length,t-1+k%2)),e={silah:b.sl};
+  DEF_ORDER.slice(0,n).forEach(x=>e[GEAR[x].slot]=x);return e}
 function ligBot(){
   const b=pickBot(),diff=BOT_LIG[LIG.tier][0],ec=b.ch,ad=b.ad+' (Bot)'; // rakip, lig tablosunda sana yakın sıradaki bottur
   ligTick(false);netDrop();NET.kind=null;
   ligView('bot',{ec,ad});SFX.sel();
   clearTimeout(botT);botT=setTimeout(()=>{
-    closeOv();newMatch(PREF.pc,ec,{kind:'lig',oppName:ad,oppKey:'lig:bot',botId:b.id,diff,gearE:{silah:b.sl}});
+    closeOv();newMatch(PREF.pc,ec,{kind:'lig',oppName:ad,oppKey:'lig:bot',botId:b.id,diff,gearE:botEq(b)});
     show('game');setupArena();arenaGate();
   },1300);
 }
@@ -3521,7 +3538,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.diff){PREF.diff=t.dataset.diff;savePref();SFX.tap();renderSelect();return}
   if(t.dataset.ligt){LTAB=+t.dataset.ligt;SFX.tap();renderLeague();return}
   if(t.dataset.ligpc){PREF.pc=t.dataset.ligpc;savePref();SFX.sel();renderLeague();return}
-  if((t.dataset.shopch||t.dataset.equip||t.dataset.unequip||t.dataset.buy)&&shopAct(t))return;
+  if((t.dataset.shopch||t.dataset.shoptab||t.dataset.equip||t.dataset.unequip||t.dataset.buy)&&shopAct(t))return;
   if(t.dataset.hf){HFILTER=t.dataset.hf;SFX.tap();renderHistory();return}
   if(t.dataset.sure!=null){PREF.sure=+t.dataset.sure;savePref();SFX.tap();renderSettings();return}
   if(t.dataset.mb&&S&&S.mode==='pick'&&!S.busy){if(S.bans.p.has(t.dataset.mb))return;S.sel=t.dataset.mb;SFX.sel();play();return}
@@ -3551,7 +3568,7 @@ document.addEventListener('click',e=>{
     case 'resumeLig':ac();SFX.sel();resumeMatch('lig');break;
     case 'ligCancel':clearTimeout(botT);SFX.tap();netLeave();renderLeague();break;
     case 'ligAgain':netLeave();closeOv();renderLeague();show('league');ac();SFX.sel();ligSearch();break;
-    case 'toShop':SFX.tap();closeOv();renderShop();show('shop');break;
+    case 'toShop':SFX.tap();closeOv();SHOPCH=PREF.pc;renderShop();show('shop');break;
     case 'ligTable':netLeave();closeOv();renderLeague();show('league');break;
     case 'tgSes':PREF.ses=!PREF.ses;savePref();paintIcons();renderSettings();SFX.tap();musSync();break;
     case 'tgMuz':PREF.muzik=PREF.muzik===false;savePref();renderSettings();musSync();break;
@@ -3918,10 +3935,10 @@ function renderSettings(){
 })();
 function renderMenuLig(){const b=$('#ligChip');if(b){const T=TIERS[LIG.tier];b.textContent=T.ad;b.style.background=T.c+'55'}const c=$('#coinChip');if(c)c.innerHTML=ic('coin')+CUZ.coin}
 /* ---------- mağaza ve giydirme ---------- */
-let SHOPCH=null;
+let SHOPCH=null,SHOPTAB='hucum';
 function renderShop(){
   if(!CH[SHOPCH])SHOPCH=PREF.pc;
-  const k=SHOPCH,c=CH[k],eq=eqOf(k),A=gearAtk(eq);
+  const k=SHOPCH,c=CH[k],eq=eqOf(k),A=gearAtk(eq),D=gearDef(eq),T=SHOPTAB,Z=DEF_ORDER.filter(p=>eq[GEAR[p].slot]===p);
   $('#shopCoin').innerHTML=ic('coin')+'<b>'+CUZ.coin+'</b>';
   const card=id=>{
     const g=GEAR[id],own=CUZ.own.includes(id),on=eq[g.slot]===id,need=g.fiyat-CUZ.coin;
@@ -3931,26 +3948,30 @@ function renderShop(){
       :`<button class="btn sm buy" data-buy="${id}">${g.fiyat?ic('coin')+g.fiyat+' · Satın al':'Ücretsiz · Al'}</button>`;
     // görsele dokunmak da seçer
     const act=on?'disabled':own?`data-equip="${id}"`:need>0?'disabled':`data-buy="${id}"`;
-    return `<div class="item${on?' on':''}${own?' own':''}" style="--gc:${g.c}"><button class="gi" ${act} aria-label="${g.ad}${on?', kuşanıldı':' seç'}"><img src="img/esya/${id}.webp" alt="" width="512" height="512" draggable="false"></button><span class="st a">+${g.atk}</span>${on?`<span class="tag" aria-hidden="true">${ic('check')}</span>`:''}<b>${g.ad}</b>${btn}</div>`;
+    return `<div class="item${on?' on':''}${own?' own':''}" style="--gc:${g.c}"><button class="gi" ${act} aria-label="${g.ad}${on?', kuşanıldı':' seç'}"><img src="img/esya/${id}.webp" alt="" width="512" height="512" draggable="false"></button>${g.slot==='silah'?`<span class="st a">+${g.atk}</span>`:`<span class="st d">${ic('shield')}−${g.def}</span>`}${on?`<span class="tag" aria-hidden="true">${ic('check')}</span>`:''}<b>${g.ad}</b>${btn}</div>`;
   };
   const w=eq.silah;
   $('#shopBody').innerHTML=`
     <div class="minich shopch">${CK.map(x=>`<button data-shopch="${x}" aria-pressed="${x===k}" style="--cc:${CH[x].c}"><img src="${CH[x].img}" alt="">${CH[x].ad}</button>`).join('')}</div>
     <div class="dress" style="--cc:${c.c}">
-      <div class="doll"><img style="--k:${({mizrak:{kp:1.2,dk:1.06,gt:1.16},cift:{kp:1.035,dk:1,gt:1.028},asa:{kp:1.091,dk:1.0,gt:1.08}}[w]||{})[k]||1}" src="img/esya/${k}-${w||'yok'}.webp" alt="${c.ad}${w?', elinde '+GEAR[w].ad:', silahsız'}" draggable="false"></div>
+      <div class="doll"><img style="--k:${({mizrak:{kp:1.2,dk:1.06,gt:1.16},cift:{kp:1.035,dk:1,gt:1.028},asa:{kp:1.091,dk:1.0,gt:1.08}}[w]||{})[k]||1}" src="img/esya/${k}-${w||'yok'}.webp" alt="${c.ad}${w?', elinde '+GEAR[w].ad:', silahsız'}${Z.length?', üzerinde '+Z.map(p=>GEAR[p].ad).join(', '):''}" draggable="false"></div>
       <div class="dinfo"><b>${c.ad}</b><small>${c.rol}</small>
-        <div class="dst"><span class="st a">${ic('sword')}Saldırı +${A}</span></div>
-        <div class="slots">Silah<b>${w?GEAR[w].ad:'Yok'}</b>${w?GEAR[w].d:'Aşağıdan bir silah seç.'}</div></div>
+        <div class="dst"><span class="st a">${ic('sword')}Saldırı +${A}</span><span class="st d">${ic('shield')}Savunma −${D}</span></div>
+        <div class="slots">Silah<b>${w?GEAR[w].ad:'Yok'}</b>Zırh<b>${Z.length?Z.map(p=>GEAR[p].ad).join(', '):'Yok'}</b></div></div>
     </div>
-    <p class="lbl">Silahlar <small>(kazandığın turda verdiğin hasar artar)</small></p>
-    <div class="items">${GEAR_ORDER.map(card).join('')}</div>
-    <p class="ligkey">Coin yalnızca <b>Online Lig</b>'de kazanılır: galibiyet +${COIN.win}, yenilgi −${COIN.loss}. Silahlar hesabındır; her karaktere ayrı kuşandırılır ve her modda geçerlidir.</p>`;
+    <div class="shoptab" role="tablist">${[['hucum','sword','Hücum'],['savunma','shield','Savunma']].map(([t,i,ad])=>`<button role="tab" data-shoptab="${t}" aria-selected="${T===t}">${ic(i)}${ad}</button>`).join('')}</div>
+    ${T==='hucum'?`<p class="lbl">Silahlar <small>(tek silah kuşanılır · kazandığın turda verdiğin hasar artar)</small></p>
+    <div class="items">${GEAR_ORDER.map(card).join('')}</div>`
+    :`<p class="lbl">Zırhlar <small>(hepsi birlikte giyilir · kaybettiğin turda aldığın hasar azalır)</small></p>
+    <div class="items">${DEF_ORDER.map(card).join('')}</div>`}
+    <p class="ligkey">Coin yalnızca <b>Online Lig</b>'de kazanılır: galibiyet +${COIN.win}, yenilgi −${COIN.loss}. Silah ve zırhlar hesabındır; her karaktere ayrı kuşandırılır ve her modda geçerlidir. Zırh hasarı azaltır ama her vuruşta en az 5 hasar geçer.</p>`;
   // karakter ve silah değişince görsel beklemesin
   if(!renderShop.pre){renderShop.pre=1;for(const x of CK)for(const y of ['yok',...GEAR_ORDER]){const im=new Image();im.src=`img/esya/${x}-${y}.webp`}}
 }
 function shopAct(t){
   const k=SHOPCH||PREF.pc;
   if(t.dataset.shopch){SHOPCH=t.dataset.shopch;SFX.tap();renderShop();return true}
+  if(t.dataset.shoptab){SHOPTAB=t.dataset.shoptab;SFX.tap();renderShop();return true}
   const eqSet=(id,on)=>{const e=CUZ.eq[k]=cleanEq(CUZ.eq[k],CUZ.own);if(on)e[GEAR[id].slot]=id;else if(e[GEAR[id].slot]===id)delete e[GEAR[id].slot];saveCuz()};
   if(t.dataset.equip){eqSet(t.dataset.equip,true);SFX.sel();renderShop();return true}
   if(t.dataset.unequip){eqSet(t.dataset.unequip,false);SFX.tap();renderShop();return true}

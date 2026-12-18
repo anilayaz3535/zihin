@@ -1643,7 +1643,10 @@ const GEAR_FIT = {
   topuz: { len: 0.4, grip: 0.32, axis: true, flail: true, fist: true, hold: { kp: [0.13, 0.2], gt: [0.13, 0.2] }, tilt: 0.8,
     side: { p: { tilt: 0.8, guard: { tilt: 1.0 } } }, guard: { tilt: 0.7 }, sword: { victory: { tilt: 0.05 }, stunned: { tilt: 2.2 }, defeat: { tilt: 2.3 }, trap: { tilt: 1.2 }, tip: 0.72, trail: [0, 1] } },
   migfer: { w: 1.12, top: 0.02, ch: { gt: { dy: 0.03 }, kp: { dy: 0.02 } } },
-  zirh: { w: 1.18 }
+  // Büyülü Göğüslük (zirh.glb, savunma, 10.13): gövdeye ölçülerek giydirilir (armorFit).
+  // w: omuz eklemleri arası genişliğe göre zırh genişliği · d: göğüs derinliğine göre zırh derinliği · low: zırhın alt ucu
+  // leğen kemiğinin ne kadar altında (boyun oranı) · gap: gövdeyle zırh arasında bırakılan en az boşluk · glow: rün ışığı
+  zirh: { torso: true, w: 1.12, d: 1.22, low: 0.035, gap: 0.007, glow: 1.6, ch: { dk: { shell: 1.05 } } }
 };
 GEAR_FIT.ates = GEAR_FIT.topuz; // Ateş Topuzu (ates.glb): aynı ölçü ve fizik, görünüşü FLAIL_STYLE.ates
 const gearAsset = new Map();
@@ -1709,6 +1712,176 @@ function gearClone(asset) {
   o.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(o);
   return { o, box, size: box.getSize(new THREE.Vector3()), c: box.getCenter(new THREE.Vector3()) };
+}
+
+/* ---------- savunma: gövde zırhı (10.13) ----------
+   Zırh kendi şeklini korur. Her karakterin bağlama pozundaki gövdesine ölçülerek oturtulur (omuz hizası, bel, genişlik,
+   derinlik); gövdenin zırhı deldiği yerler silindirik dilimlerle dışa itilir (zırhın kalınlığı korunur). Her köşe en yakın
+   gövde köşelerinin yalnız gövde kemiklerine (kalça, bel, omurga, boyun, köprücük) giden ağırlıklarını alır: zırh omurgayla
+   eğilir, kollar kol deliklerinden serbest çıkar. Sonuç karakter başına bir kez hesaplanır (armorGeo). */
+const ARMOR_BONE = /^(Hip|Pelvis|Waist|Spine0[12]|NeckTwist0[12]|[LR]_Clavicle)$/;
+const armorGeo = new Map();
+function armorGeometry(st, src, F, ch) {
+  const body = st.mesh, bg = body.geometry, bones = body.skeleton.bones, L = st.H, bp = st.bp;
+  const okB = bones.map(b => ARMOR_BONE.test(b.name)), headI = bones.findIndex(b => b.name === 'Head');
+  const bpos = bg.attributes.position, bsi = bg.attributes.skinIndex, bsw = bg.attributes.skinWeight, nb = bpos.count;
+  const BX = new Float32Array(nb * 3), TW = new Float32Array(nb), v = new THREE.Vector3();
+  for (let j = 0; j < nb; j++) {
+    v.fromBufferAttribute(bpos, j).applyMatrix4(body.bindMatrix); BX[3 * j] = v.x; BX[3 * j + 1] = v.y; BX[3 * j + 2] = v.z;
+    let t = 0; for (let c = 0; c < 4; c++) if (okB[bsi.getComponent(j, c)]) t += bsw.getComponent(j, c);
+    TW[j] = t;
+  }
+  const C = { ...F, ...((F.ch && F.ch[ch]) || {}) };
+  const ua = bp.L_Upperarm, ub = bp.R_Upperarm, pel = bp.Pelvis || bp.Hip, hd = bp.Head;
+  const zc = ua && ub ? (ua.z + ub.z) / 2 : (bp.Spine02 || pel).z, halfW = st.halfW, sl = st.slice;
+  // kabuk (Demir Kabuk): sırt yüzeyi kabuktur → zırh omurganın önü kadar simetrik ölçülür, arka yarısı kabuğun içinde kalır
+  const spX = (bp.Spine02 || pel).x, back = C.shell ? spX - (sl.front - spX) * (C.shell === true ? 1 : C.shell) : sl.back;
+  const xc = (sl.front + back) / 2, depth = Math.max(0.05 * L, sl.front - back);
+  // omuz üstü: gövde noktalarından, omuz eklemleri hizasında (baş hariç) en yüksek nokta
+  let yS = -Infinity;
+  for (let j = 0; j < nb; j++) {
+    if (TW[j] < 0.5) continue; const y = BX[3 * j + 1], dz = Math.abs(BX[3 * j + 2] - zc);
+    if (dz > 0.45 * halfW && dz < 1.05 * halfW && (!hd || y < hd.y) && y > yS) yS = y;
+  }
+  if (!isFinite(yS)) yS = (ua ? ua.y : st.chest.box.max.y) + 0.02 * L;
+  const yB = pel.y - (C.low ?? 0.035) * L;
+  // zırhın kendi ölçüleri (glTF: genişlik X, yukarı Y, ön +Z)
+  const gp = src.attributes.position, gn = src.attributes.normal, n = gp.count;
+  const box = new THREE.Box3().setFromBufferAttribute(gp), W = box.max.x - box.min.x, D = box.max.z - box.min.z;
+  const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+  let ysA = -Infinity; for (let i = 0; i < n; i++) if (Math.abs(gp.getX(i) - cx) > 0.3 * W) ysA = Math.max(ysA, gp.getY(i));
+  if (!isFinite(ysA)) ysA = box.max.y * 0.85;
+  const sy = (yS - yB) / Math.max(1e-6, ysA - box.min.y), sw = (2 * halfW * C.w) / W, sd = (depth * C.d) / D;
+
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    // glTF ön yüzü (+Z) karakterin önüne (+X): x = z, z = -x
+    P[3 * i] = xc + (C.dx || 0) * L + (gp.getZ(i) - cz) * sd; P[3 * i + 1] = yB + (gp.getY(i) - box.min.y) * sy; P[3 * i + 2] = zc - (gp.getX(i) - cx) * sw;
+    v.set(gn.getZ(i) / sd, gn.getY(i) / sy, -gn.getX(i) / sw).normalize(); N[3 * i] = v.x; N[3 * i + 1] = v.y; N[3 * i + 2] = v.z;
+  }
+  // gövde zırhı delmesin: yükseklik × açı dilimlerinde gövdenin en dış yarıçapı ile zırhın en iç yarıçapı karşılaştırılır
+  const yLo = yB, yHi = yB + (box.max.y - box.min.y) * sy, NY = 30, NT = 48, gap = (C.gap ?? 0.007) * L;
+  const rB = new Float32Array(NY * NT).fill(-1), rA = new Float32Array(NY * NT).fill(1e9), cxy = new Float32Array(NY), cn = new Float32Array(NY);
+  const yi = y => Math.min(NY - 1, Math.max(0, Math.floor((y - yLo) / (yHi - yLo) * NY)));
+  // gövde noktası: gövde kemiklerine bağlı, omuz eklemlerinin içinde (bağlama pozunda yana açık kollar hesaba girmez), başın altında
+  const inT = j => TW[j] >= 0.5 && Math.abs(BX[3 * j + 2] - zc) <= 0.92 * halfW && (!hd || BX[3 * j + 1] < hd.y) && BX[3 * j] >= back - 0.01 * L;
+  for (let j = 0; j < nb; j++) if (inT(j) && BX[3 * j + 1] >= yLo && BX[3 * j + 1] <= yHi) { const k = yi(BX[3 * j + 1]); cxy[k] += BX[3 * j]; cn[k]++; }
+  for (let k = 0; k < NY; k++) cxy[k] = cn[k] ? cxy[k] / cn[k] : xc;
+  for (let k = 1; k < NY; k++) if (!cn[k]) cxy[k] = cxy[k - 1];
+  const ti = (dx, dz) => ((Math.floor((Math.atan2(dz, dx) / (2 * Math.PI) + 1) * NT)) % NT);
+  for (let j = 0; j < nb; j++) {
+    if (!inT(j)) continue; const y = BX[3 * j + 1]; if (y < yLo || y > yHi) continue;
+    const k = yi(y), dx = BX[3 * j] - cxy[k], dz = BX[3 * j + 2] - zc, b = k * NT + ti(dx, dz), r = Math.hypot(dx, dz);
+    if (r > rB[b]) rB[b] = r;
+  }
+  for (let i = 0; i < n; i++) {
+    const k = yi(P[3 * i + 1]), dx = P[3 * i] - cxy[k], dz = P[3 * i + 2] - zc, b = k * NT + ti(dx, dz), r = Math.hypot(dx, dz);
+    if (r < rA[b]) rA[b] = r;
+  }
+  let def = new Float32Array(NY * NT);
+  const maxP = (C.maxPush ?? 0.045) * L;
+  for (let b = 0; b < NY * NT; b++) if (rB[b] >= 0 && rA[b] < 1e8) def[b] = Math.min(maxP, Math.max(0, rB[b] + gap - rA[b]));
+  // yayma: komşu dilimlere taşır (en büyük) sonra yumuşatır → zırh yüzeyi dalgalanmaz
+  const at = (k, t) => def[Math.min(NY - 1, Math.max(0, k)) * NT + ((t + NT) % NT)];
+  for (let pass = 0; pass < 4; pass++) {
+    const out = new Float32Array(NY * NT);
+    for (let k = 0; k < NY; k++) for (let t = 0; t < NT; t++) {
+      if (pass < 2) { let m = 0; for (let a2 = -1; a2 <= 1; a2++) for (let b2 = -1; b2 <= 1; b2++) m = Math.max(m, at(k + a2, t + b2)); out[k * NT + t] = m; }
+      else { let s2 = 0; for (let a2 = -1; a2 <= 1; a2++) for (let b2 = -1; b2 <= 1; b2++) s2 += at(k + a2, t + b2) * (a2 || b2 ? 1 : 2); out[k * NT + t] = s2 / 10; }
+    }
+    def = out;
+  }
+  if (/geardbg/.test(location.search)) (window.__armor = window.__armor || {})[ch] = { yS, yB, ysA, sy, sw, sd, xc, zc, depth, halfW, maxDef: Math.max(...def), nDef: def.filter(x => x > 0.001).length };
+  for (let i = 0; i < n; i++) {
+    const fy = Math.min(NY - 1.001, Math.max(0, (P[3 * i + 1] - yLo) / (yHi - yLo) * NY - 0.5)), k0 = Math.floor(fy), k1 = Math.min(NY - 1, k0 + 1), wy = fy - k0;
+    const dx = P[3 * i] - cxy[k0], dz = P[3 * i + 2] - zc, r = Math.hypot(dx, dz); if (r < 1e-6) continue;
+    const ft = (Math.atan2(dz, dx) / (2 * Math.PI) + 1) * NT - 0.5, t0 = Math.floor(ft), wt = ft - t0;
+    const d = (at(k0, t0) * (1 - wt) + at(k0, t0 + 1) * wt) * (1 - wy) + (at(k1, t0) * (1 - wt) + at(k1, t0 + 1) * wt) * wy;
+    if (d > 0) { P[3 * i] += dx / r * d; P[3 * i + 2] += dz / r * d; }
+  }
+  // deri ağırlıkları: en yakın gövde köşelerinden, yalnız gövde kemikleri (yeniden normalize)
+  const cell = 0.035 * L, grid = new Map(), gk = (x, y, z) => Math.floor(x / cell) + ',' + Math.floor(y / cell) + ',' + Math.floor(z / cell);
+  for (let j = 0; j < nb; j++) if (TW[j] >= 0.25) { const kk = gk(BX[3 * j], BX[3 * j + 1], BX[3 * j + 2]); (grid.get(kk) || grid.set(kk, []).get(kk)).push(j); }
+  const SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4), sp2 = bones.findIndex(b => b.name === 'Spine02');
+  const acc = new Float32Array(bones.length), near = [];
+  for (let i = 0; i < n; i++) {
+    const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2], gx = Math.floor(x / cell), gy = Math.floor(y / cell), gz = Math.floor(z / cell);
+    near.length = 0;
+    for (let rr = 1; rr <= 4 && near.length < 8; rr++) {
+      near.length = 0;
+      for (let a2 = -rr; a2 <= rr; a2++) for (let b2 = -rr; b2 <= rr; b2++) for (let c2 = -rr; c2 <= rr; c2++) {
+        const list = grid.get((gx + a2) + ',' + (gy + b2) + ',' + (gz + c2)); if (!list) continue;
+        for (const j of list) { const d2 = (BX[3 * j] - x) ** 2 + (BX[3 * j + 1] - y) ** 2 + (BX[3 * j + 2] - z) ** 2; near.push(d2, j); }
+      }
+    }
+    acc.fill(0);
+    if (near.length) {
+      const idx = []; for (let q = 0; q < near.length; q += 2) idx.push(q); idx.sort((p1, p2) => near[p1] - near[p2]);
+      for (let q = 0; q < Math.min(8, idx.length); q++) {
+        const j = near[idx[q] + 1], w0 = 1 / (near[idx[q]] + 1e-6 * L * L), tw = TW[j];
+        for (let c = 0; c < 4; c++) { const bi = bsi.getComponent(j, c); if (okB[bi]) acc[bi] += w0 * bsw.getComponent(j, c) / tw; }
+      }
+    }
+    const top = []; for (let bi = 0; bi < acc.length; bi++) if (acc[bi] > 0) top.push(bi);
+    top.sort((p1, p2) => acc[p2] - acc[p1]); top.length = Math.min(4, top.length);
+    let sum = 0; for (const bi of top) sum += acc[bi];
+    if (!top.length || sum <= 0) { SI[4 * i] = Math.max(0, sp2); SW[4 * i] = 1; continue; }
+    top.forEach((bi, c) => { SI[4 * i + c] = bi; SW[4 * i + c] = acc[bi] / sum; });
+  }
+  // gövdenin yerel uzayına (bağlama matrisinin tersi)
+  const inv = new THREE.Matrix4().copy(body.bindMatrix).invert(), nm = new THREE.Matrix3().getNormalMatrix(inv);
+  for (let i = 0; i < n; i++) {
+    v.set(P[3 * i], P[3 * i + 1], P[3 * i + 2]).applyMatrix4(inv); P[3 * i] = v.x; P[3 * i + 1] = v.y; P[3 * i + 2] = v.z;
+    v.set(N[3 * i], N[3 * i + 1], N[3 * i + 2]).applyMatrix3(nm).normalize(); N[3 * i] = v.x; N[3 * i + 1] = v.y; N[3 * i + 2] = v.z;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  if (src.attributes.uv) g.setAttribute('uv', src.attributes.uv);
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
+  if (src.index) g.setIndex(src.index);
+  g.computeBoundingSphere();
+  return g;
+}
+// zırh malzemesi: karakterle aynı kontur ışığı ve vuruş parlaması; rünler kendi ışığını verir
+function armorMaterial(src, a, F) {
+  const m = src.clone();
+  m.envMapIntensity = 1.5;
+  if (m.emissiveMap) { m.emissive = new THREE.Color(1, 1, 1); m.emissiveIntensity = F.glow ?? 1.5; }
+  for (const key of ['map', 'emissiveMap', 'normalMap']) { const tx = m[key]; if (tx) { tx.anisotropy = W3.maxAniso || 8; tx.needsUpdate = true; } }
+  const U = a.uni;
+  m.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, { uRim: U.uRim, uRimStr: U.uRimStr, uFlash: U.uFlash, uBounce: U.uBounce, uKey: U.uKey });
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform vec3 uRim; uniform float uRimStr; uniform vec3 uFlash; uniform vec3 uBounce; uniform vec3 uKey;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        {
+          vec3 rN = normalize(normal); vec3 rV = normalize(vViewPosition);
+          float rimF = pow(1.0 - clamp(abs(dot(rN, rV)), 0.0, 1.0), 3.2);
+          totalEmissiveRadiance += uRim * rimF * uRimStr + uFlash * (0.18 + 0.82 * rimF);
+          float upN = clamp(rN.y, 0.0, 1.0), dnN = clamp(-rN.y, 0.0, 1.0), edge = pow(1.0 - clamp(abs(dot(rN, rV)), 0.0, 1.0), 2.4);
+          totalEmissiveRadiance += uKey * edge * smoothstep(0.05, 0.75, upN);
+          totalEmissiveRadiance += uBounce * (dnN * 0.16 + edge * smoothstep(0.0, 0.7, dnN) * 0.55);
+        }`);
+  };
+  m.customProgramCacheKey = () => 'savas3d-zirh';
+  return m;
+}
+function armorFit(a, st, A, id, F) {
+  let src = null; A.scene.traverse(o => { if (!src && o.isMesh) src = o; });
+  if (!src || !st.mesh || !st.mesh.parent) return null;
+  const key = a.ch + ':' + id;
+  let g = armorGeo.get(key);
+  if (!g) { g = armorGeometry(st, src.geometry, F, a.ch); armorGeo.set(key, g); }
+  const mats = (a.armorMats = a.armorMats || new Map());
+  if (!mats.has(id)) mats.set(id, armorMaterial(src.material, a, F));
+  const sm = new THREE.SkinnedMesh(g, mats.get(id));
+  sm.name = 'zirh-' + id; sm.frustumCulled = false; sm.castShadow = true; sm.userData.gear = true;
+  sm.bind(st.mesh.skeleton, st.mesh.bindMatrix);
+  st.mesh.parent.add(sm);
+  return sm;
 }
 
 /* ---------- pelerin: kumaş simülasyonu (dünya uzayında, omuzlara iğneli) ---------- */
@@ -2318,14 +2491,11 @@ function gearBuild(a, assets) {
       g.rotation.y = fwdRot;
       g.position.set((hb.min.x + hb.max.x) / 2 + (off.dx || 0) * L, hb.max.y + (F.top + (off.dy || 0)) * L, hd.z);
       gearMount(a, 'Head', g);
-    } else if (id === 'zirh') {
-      const sp = bp.Spine02 || bp.Spine01, sl = st.slice; if (!sp || !A.scene || !isFinite(sl.front)) continue;
-      const { o, size, c } = gearClone(A), s = (st.halfW * 2 * F.w) / Math.max(1e-6, size.x);
-      o.position.set(-c.x, -c.y, -c.z);
-      const g = new THREE.Group(), inner = new THREE.Group(); inner.scale.setScalar(s); inner.add(o); g.add(inner);
-      g.rotation.y = fwdRot;
-      g.position.set((sl.front + sl.back) / 2, (st.chest.box.min.y + st.chest.box.max.y) / 2, sp.z);
-      gearMount(a, 'Spine02', g) || gearMount(a, 'Spine01', g);
+    } else if (F.torso) {
+      // savunma (10.13): gövdeye ölçülerek giydirilen, gövde kemikleriyle bükülen zırh
+      if (!A.scene || !isFinite(st.slice.front)) continue;
+      const sm = armorFit(a, st, A, id, F);
+      if (sm) a.gearObjs.push(sm);
     } else if (id === 'pelerin') {
       const sp = bp.Spine02 || bp.Spine01, nk = bp.NeckTwist01 || bp.Head, sl = st.slice;
       if (!sp || !nk || !isFinite(sl.back) || !A.tex) continue;
@@ -2921,6 +3091,9 @@ function updateCamera(dt, nowReal) {
     tgt.x += C.tdir * 0.4 * Math.abs(n3) * amp;
     roll = n3 * 0.035 * s;
   }
+  // ?geardbg: eşya oturtma kontrolü için karakterin göğsü etrafında yörünge kamera (W3.dbgCam = {side, az, el, dist, yf})
+  const O = W3.dbgCam;
+  if (O && W3.actors[O.side]) { const Ac = W3.actors[O.side], Dd = O.dist * (Ac.worldH || 1); chestOf(Ac, O.yf ?? 0.6, tgt); pos.set(tgt.x + Math.sin(O.az) * Math.cos(O.el) * Dd, tgt.y + Math.sin(O.el) * Dd, tgt.z + Math.cos(O.az) * Math.cos(O.el) * Dd); roll = 0; }
   cam.position.copy(pos);
   cam.lookAt(tgt);
   if (roll) cam.rotateZ(roll);

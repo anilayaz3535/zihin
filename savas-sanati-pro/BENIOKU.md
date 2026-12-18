@@ -163,3 +163,11 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 - **Arena kapısı (`arenaGate`):** Maç, 3B sahne ekrana gelmeden başlamaz. O sırada yüzde gösteren yükleme ekranı durur, 2B figür görünmez ve hamle süresi işlemez. 8 sn'de gelmezse "Beklemeden 2B başla" çıkar; 2B başlayan maç sonuna kadar 2B kalır. 3B hiç açılamazsa 45 sn sonra (online maçta 20 sn) kendiliğinden 2B başlar.
 - **Lig puanı ve coin ayrıldı:** Puan +3 / +1 / −3 yalnızca lig ve sıralama içindir. Coin +15 / 0 / −15 oyun parasıdır, mağazada harcanır. Eski lig puanları yeni ölçeğe çevrilir, oyuncunun ligi değişmez.
 - Daha önce ücretsiz alınmış silahlar sahibinde kalır.
+
+10.13: **Hücum / Savunma mağazası, Büyülü Göğüslük.** (10.12.x'e geri dönülmedi; bu sürüm 10.11 üzerine kuruldu.)
+- Mağazada iki sekme var: **Hücum** (on silah, aynı anda tek silah) ve **Savunma** (zırh parçaları, hepsi birlikte giyilir). Savunma parçaları gönderildikçe `DEF_ORDER` ve `SLOTS` listelerine eklenir.
+- **Büyülü Göğüslük** (−4, 120 coin): kaybettiğin turda aldığın hasarı azaltır, her vuruşta en az 5 hasar geçer. Yapay zeka Zor'da, lig botları üst liglerde giyer. `NET_V` 12.
+- Model: `models/gear/zirh.glb` (orijinali 2.000.000 üçgen / 64 MB; oyun sürümü 17.761 üçgen / 1,6 MB, kaplama dikişleri korunarak sadeleştirildi; renk, kabartma ve rün ışığı dokuları 1024 px).
+- **Giydirme (`armorFit`, `savas-3d.js`):** zırh kendi şeklini korur. Her karakterin bağlama pozundaki gövdesine ölçülür (omuz üstü, leğen hizası, omuz eklemleri arası genişlik, göğüs derinliği); gövdenin zırhı deldiği yerler yükseklik × açı dilimlerinde dışa itilir (zırhın kalınlığı korunur, en çok `maxPush`). Her köşe en yakın gövde köşelerinin yalnız gövde kemiklerine (kalça, bel, omurga, boyun, köprücük) giden ağırlıklarını alır: zırh omurgayla eğilir, kollar kol deliklerinden serbest çıkar. Demir Kabuk'ta sırt kabuktur: zırh omurganın önüne göre ölçülür, arka yarısı kabuğun içinde kalır (`GEAR_FIT.zirh.ch.dk.shell`).
+- Ayarlar `GEAR_FIT.zirh`: `w` genişlik, `d` derinlik, `low` alt uç, `gap` gövde boşluğu, `glow` rün ışığı, `ch` karaktere özel.
+- Geliştirici: `?geardbg` ile `W3.dbgCam = {side, az, el, dist, yf}` karakterin etrafında yörünge kamera açar (eşya oturtma kontrolü).
