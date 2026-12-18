@@ -1601,7 +1601,7 @@ function createActor(side, ch, port, gltf) {
    (silah sağ ele, miğfer başa, zırh göğse). Pelerin gerçek kumaş gibi simüle edilir.
    Modeller models/gear/ klasöründeki GLB dosyalarından yüklenir; dosya yoksa o eşya 3B'de gösterilmez.
    Ölçüler bağlama (bind) pozundaki köşe noktalarından ölçülür; üç karakterin farklı gövdesine oturur. */
-const GEAR_IDS = ['kilic', 'balta', 'cekic', 'mizrak', 'cift', 'asa', 'simsek', 'gurz', 'topuz', 'ates', 'migfer', 'zirh', 'bel', 'pelerin'];
+const GEAR_IDS = ['kilic', 'balta', 'cekic', 'mizrak', 'cift', 'asa', 'simsek', 'gurz', 'topuz', 'ates', 'migfer', 'zirh', 'bel', 'cizme', 'pelerin'];
 
 /* ---------- eşya modelleri: models/gear/<id>.glb (yoksa 3B'de takılmaz; 2B rozet ve bonus çalışır) ----------
    Beklenen dışa aktarım: Y yukarı, ön yüz +Z (glTF varsayılanı), merkezde. Silahlar dik: sap aşağıda, uç yukarıda.
@@ -1649,7 +1649,10 @@ const GEAR_FIT = {
   zirh: { torso: true, w: 1.12, d: 1.22, low: 0.035, gap: 0.007, glow: 1.6, ch: { dk: { shell: 1.05 } } },
   // Zırhlı Kemer (bel.glb, 10.15): up: üst kenarın belin ne kadar üstünde olduğu · len: eteğin uyluk boyunca inişi ·
   // leg: etek ucunun uyluğa eşlik payı (0 = hiç, 1 = tamamen)
-  bel: { region: 'hips', w: 1.1, d: 1.12, up: 0.35, len: 0.55, aspect: 1, leg: 0.55, gap: 0.006, glow: 1.5, ch: {} }
+  bel: { region: 'hips', w: 1.1, d: 1.12, up: 0.35, len: 0.55, aspect: 1, leg: 0.55, gap: 0.006, glow: 1.5, ch: {} },
+  // Büyülü Çizme (cizme.glb, 10.16): top: üst kenar dizin ne kadar üstünde (diz–kalça payı) · w: baldır genişliğine göre ·
+  // d: ayak uzunluğuna göre · sole: taban kalınlığı (yerin altına) · dx: ileri/geri kaydırma
+  cizme: { region: 'legs', top: 0.22, w: 1.3, d: 1.12, sole: 0.004, gap: 0.004, glow: 1.5, ch: { dk: { top: 0.85, w: 1.15 } } }
 };
 GEAR_FIT.ates = GEAR_FIT.topuz; // Ateş Topuzu (ates.glb): aynı ölçü ve fizik, görünüşü FLAIL_STYLE.ates
 const gearAsset = new Map();
@@ -1883,6 +1886,126 @@ function armorGeometry(st, src, F, ch) {
   g.computeBoundingSphere();
   return g;
 }
+/* ---------- çizme (10.16) ----------
+   İki çizme tek modelde yan yana (glTF +X sol bacak, −X sağ). Her biri kendi bacağına ölçülür: taban yere (ayak köşelerinin
+   en altı), üst kenar dizin biraz üstüne (top: diz–kalça arasının payı), genişlik baldıra (w), boy ayak uzunluğuna (d).
+   Bacağın zırhı deldiği yerler yükseklik × açı dilimlerinde, o bacağın kendi ekseni etrafında dışa itilir; deri ağırlıkları
+   yalnız o bacağın uyluk/baldır/ayak kemiklerinden alınır: dizlik uyluğu, inik baldırı, ayakkabı ayağı izler. */
+function bootGeometry(st, src, F, ch) {
+  const body = st.mesh, bg = body.geometry, skel = body.skeleton, bones = skel.bones, L = st.H;
+  const C = { ...F, ...((F.ch && F.ch[ch]) || {}) };
+  const bpos = bg.attributes.position, bsi = bg.attributes.skinIndex, bsw = bg.attributes.skinWeight, nb = bpos.count;
+  const v = new THREE.Vector3(), M4 = new THREE.Matrix4();
+  const jpos = name => { const i = bones.findIndex(b => b.name === name); if (i < 0) return null; M4.copy(skel.boneInverses[i]).invert(); return new THREE.Vector3().setFromMatrixPosition(M4).applyMatrix4(body.bindMatrix); };
+  const BX = new Float32Array(nb * 3);
+  for (let j = 0; j < nb; j++) { v.fromBufferAttribute(bpos, j).applyMatrix4(body.bindMatrix); BX[3 * j] = v.x; BX[3 * j + 1] = v.y; BX[3 * j + 2] = v.z; }
+  const gp = src.attributes.position, gn = src.attributes.normal, n = gp.count;
+  const box = new THREE.Box3().setFromBufferAttribute(gp), gcx = (box.min.x + box.max.x) / 2;
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4);
+  const dbg = {};
+  for (const side of ['L', 'R']) {
+    const mine = []; for (let i = 0; i < n; i++) if ((gp.getX(i) > gcx) === (side === 'L')) mine.push(i);
+    const bre = re => bones.map(b => re.test(b.name));
+    const ok = bre(new RegExp('^' + side + '_(Thigh|ThighTwist0[12]|Calf|CalfTwist0[12]|Foot|ToeBase)$'));
+    const okCalf = bre(new RegExp('^' + side + '_(Calf|CalfTwist0[12])$')), okFoot = bre(new RegExp('^' + side + '_(Foot|ToeBase)$'));
+    const TW = new Float32Array(nb), CW = new Float32Array(nb), FW = new Float32Array(nb);
+    for (let j = 0; j < nb; j++) for (let c = 0; c < 4; c++) {
+      const bi = bsi.getComponent(j, c), w = bsw.getComponent(j, c);
+      if (ok[bi]) TW[j] += w; if (okCalf[bi]) CW[j] += w; if (okFoot[bi]) FW[j] += w;
+    }
+    const th = jpos(side + '_Thigh'), kn = jpos(side + '_Calf');
+    let fx0 = Infinity, fx1 = -Infinity, fy0 = Infinity, cz0 = Infinity, cz1 = -Infinity;
+    for (let j = 0; j < nb; j++) {
+      if (FW[j] >= 0.5) { fx0 = Math.min(fx0, BX[3 * j]); fx1 = Math.max(fx1, BX[3 * j]); fy0 = Math.min(fy0, BX[3 * j + 1]); }
+      if (CW[j] >= 0.5) { cz0 = Math.min(cz0, BX[3 * j + 2]); cz1 = Math.max(cz1, BX[3 * j + 2]); }
+    }
+    if (!th || !kn || !isFinite(fx0) || !isFinite(cz0)) { for (const i of mine) { SI[4 * i] = 0; SW[4 * i] = 1; } continue; }
+    const yF = Math.max(0, fy0) - (C.sole ?? 0.004) * L, yT = kn.y + (th.y - kn.y) * (C.top ?? 0.22);
+    const zc = (cz0 + cz1) / 2, legW = cz1 - cz0, fxc = (fx0 + fx1) / 2 + (C.dx || 0) * L, footLen = fx1 - fx0;
+    let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity, bz0 = Infinity, bz1 = -Infinity;
+    for (const i of mine) { const x = gp.getX(i), y = gp.getY(i), z = gp.getZ(i); bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); }
+    const sy = (yT - yF) / Math.max(1e-6, by1 - by0), sw = legW * (C.w ?? 1.3) / Math.max(1e-6, bx1 - bx0), sd = footLen * (C.d ?? 1.12) / Math.max(1e-6, bz1 - bz0);
+    const bxc = (bx0 + bx1) / 2, bzc = (bz0 + bz1) / 2;
+    for (const i of mine) {
+      P[3 * i] = fxc + (gp.getZ(i) - bzc) * sd; P[3 * i + 1] = yF + (gp.getY(i) - by0) * sy; P[3 * i + 2] = zc - (gp.getX(i) - bxc) * sw;
+      v.set(gn.getZ(i) / sd, gn.getY(i) / sy, -gn.getX(i) / sw).normalize(); N[3 * i] = v.x; N[3 * i + 1] = v.y; N[3 * i + 2] = v.z;
+    }
+    // bacak zırhı delmesin: dilim başına bacak ekseni (o yükseklikteki bacak köşelerinin ortası)
+    const NY = 28, NT = 36, gap = (C.gap ?? 0.004) * L, maxP = (C.maxPush ?? 0.03) * L;
+    const yi = y => Math.min(NY - 1, Math.max(0, Math.floor((y - yF) / (yT - yF) * NY)));
+    const cxs = new Float32Array(NY), czs = new Float32Array(NY), cnt = new Float32Array(NY);
+    const inLeg = j => TW[j] >= 0.5 && BX[3 * j + 1] >= yF && BX[3 * j + 1] <= yT;
+    for (let j = 0; j < nb; j++) if (inLeg(j)) { const k = yi(BX[3 * j + 1]); cxs[k] += BX[3 * j]; czs[k] += BX[3 * j + 2]; cnt[k]++; }
+    for (let k = 0; k < NY; k++) if (cnt[k]) { cxs[k] /= cnt[k]; czs[k] /= cnt[k]; }
+    for (let k = 1; k < NY; k++) if (!cnt[k]) { cxs[k] = cxs[k - 1]; czs[k] = czs[k - 1]; }
+    for (let k = NY - 2; k >= 0; k--) if (!cnt[k] && cnt[k + 1]) { cxs[k] = cxs[k + 1]; czs[k] = czs[k + 1]; }
+    const ti = (dx, dz) => Math.floor((Math.atan2(dz, dx) / (2 * Math.PI) + 1) * NT) % NT;
+    const rB = new Float32Array(NY * NT).fill(-1), rA = new Float32Array(NY * NT).fill(1e9);
+    for (let j = 0; j < nb; j++) if (inLeg(j)) { const k = yi(BX[3 * j + 1]), dx = BX[3 * j] - cxs[k], dz = BX[3 * j + 2] - czs[k], b = k * NT + ti(dx, dz); rB[b] = Math.max(rB[b], Math.hypot(dx, dz)); }
+    for (const i of mine) { const k = yi(P[3 * i + 1]), dx = P[3 * i] - cxs[k], dz = P[3 * i + 2] - czs[k], b = k * NT + ti(dx, dz); rA[b] = Math.min(rA[b], Math.hypot(dx, dz)); }
+    let def = new Float32Array(NY * NT);
+    for (let b = 0; b < NY * NT; b++) if (rB[b] >= 0 && rA[b] < 1e8) def[b] = Math.min(maxP, Math.max(0, rB[b] + gap - rA[b]));
+    const at = (k, t) => def[Math.min(NY - 1, Math.max(0, k)) * NT + ((t + NT) % NT)];
+    for (let pass = 0; pass < 4; pass++) {
+      const o2 = new Float32Array(NY * NT);
+      for (let k = 0; k < NY; k++) for (let t = 0; t < NT; t++) {
+        if (pass < 2) { let m = 0; for (let a2 = -1; a2 <= 1; a2++) for (let b2 = -1; b2 <= 1; b2++) m = Math.max(m, at(k + a2, t + b2)); o2[k * NT + t] = m; }
+        else { let s2 = 0; for (let a2 = -1; a2 <= 1; a2++) for (let b2 = -1; b2 <= 1; b2++) s2 += at(k + a2, t + b2) * (a2 || b2 ? 1 : 2); o2[k * NT + t] = s2 / 10; }
+      }
+      def = o2;
+    }
+    let mx = 0; for (const d of def) mx = Math.max(mx, d);
+    for (const i of mine) {
+      const fy = Math.min(NY - 1.001, Math.max(0, (P[3 * i + 1] - yF) / (yT - yF) * NY - 0.5)), k0 = Math.floor(fy), k1 = Math.min(NY - 1, k0 + 1), wy = fy - k0;
+      const dx = P[3 * i] - cxs[k0], dz = P[3 * i + 2] - czs[k0], r = Math.hypot(dx, dz); if (r < 1e-6) continue;
+      const ft = (Math.atan2(dz, dx) / (2 * Math.PI) + 1) * NT - 0.5, t0 = Math.floor(ft), wt = ft - t0;
+      const d = (at(k0, t0) * (1 - wt) + at(k0, t0 + 1) * wt) * (1 - wy) + (at(k1, t0) * (1 - wt) + at(k1, t0 + 1) * wt) * wy;
+      if (d > 0) { P[3 * i] += dx / r * d; P[3 * i + 2] += dz / r * d; }
+    }
+    // deri: o bacağın en yakın 8 köşesinden, yalnız o bacağın kemikleri
+    const cell = 0.03 * L, grid = new Map();
+    for (let j = 0; j < nb; j++) if (TW[j] >= 0.25) { const kk = Math.floor(BX[3 * j] / cell) + ',' + Math.floor(BX[3 * j + 1] / cell) + ',' + Math.floor(BX[3 * j + 2] / cell); (grid.get(kk) || grid.set(kk, []).get(kk)).push(j); }
+    const acc = new Float32Array(bones.length), near = [], fallback = Math.max(0, bones.findIndex(b => b.name === side + '_Calf'));
+    for (const i of mine) {
+      const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2], gx = Math.floor(x / cell), gy = Math.floor(y / cell), gz = Math.floor(z / cell);
+      for (let rr = 1; rr <= 4; rr++) {
+        near.length = 0;
+        for (let a2 = -rr; a2 <= rr; a2++) for (let b2 = -rr; b2 <= rr; b2++) for (let c2 = -rr; c2 <= rr; c2++) {
+          const list = grid.get((gx + a2) + ',' + (gy + b2) + ',' + (gz + c2)); if (!list) continue;
+          for (const j of list) near.push((BX[3 * j] - x) ** 2 + (BX[3 * j + 1] - y) ** 2 + (BX[3 * j + 2] - z) ** 2, j);
+        }
+        if (near.length >= 16) break;
+      }
+      acc.fill(0);
+      const idx = []; for (let q = 0; q < near.length; q += 2) idx.push(q); idx.sort((p1, p2) => near[p1] - near[p2]);
+      for (let q = 0; q < Math.min(8, idx.length); q++) {
+        const j = near[idx[q] + 1], w0 = 1 / (near[idx[q]] + 1e-6 * L * L);
+        for (let c = 0; c < 4; c++) { const bi = bsi.getComponent(j, c); if (ok[bi]) acc[bi] += w0 * bsw.getComponent(j, c) / TW[j]; }
+      }
+      const top = []; for (let bi = 0; bi < acc.length; bi++) if (acc[bi] > 0) top.push(bi);
+      top.sort((p1, p2) => acc[p2] - acc[p1]); top.length = Math.min(4, top.length);
+      let sum = 0; for (const bi of top) sum += acc[bi];
+      if (!top.length || sum <= 0) { SI[4 * i] = fallback; SW[4 * i] = 1; continue; }
+      top.forEach((bi, c) => { SI[4 * i + c] = bi; SW[4 * i + c] = acc[bi] / sum; });
+    }
+    dbg[side] = { yF, yT, zc, legW, footLen, fxc, sy, sw, sd, maxDef: mx };
+  }
+  if (/geardbg/.test(location.search)) (window.__boot = window.__boot || {})[ch] = dbg;
+  const inv = new THREE.Matrix4().copy(body.bindMatrix).invert(), nm = new THREE.Matrix3().getNormalMatrix(inv);
+  for (let i = 0; i < n; i++) {
+    v.set(P[3 * i], P[3 * i + 1], P[3 * i + 2]).applyMatrix4(inv); P[3 * i] = v.x; P[3 * i + 1] = v.y; P[3 * i + 2] = v.z;
+    v.set(N[3 * i], N[3 * i + 1], N[3 * i + 2]).applyMatrix3(nm).normalize(); N[3 * i] = v.x; N[3 * i + 1] = v.y; N[3 * i + 2] = v.z;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  if (src.attributes.uv) g.setAttribute('uv', src.attributes.uv);
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
+  if (src.index) g.setIndex(src.index);
+  g.computeBoundingSphere();
+  return g;
+}
 // zırh malzemesi: karakterle aynı kontur ışığı ve vuruş parlaması; rünler kendi ışığını verir
 function armorMaterial(src, a, F) {
   const m = src.clone();
@@ -1913,7 +2036,7 @@ function armorFit(a, st, A, id, F) {
   if (!src || !st.mesh || !st.mesh.parent) return null;
   const key = a.ch + ':' + id;
   let g = armorGeo.get(key);
-  if (!g) { g = armorGeometry(st, src.geometry, F, a.ch); armorGeo.set(key, g); }
+  if (!g) { g = (F.region === 'legs' ? bootGeometry : armorGeometry)(st, src.geometry, F, a.ch); armorGeo.set(key, g); }
   const mats = (a.armorMats = a.armorMats || new Map());
   if (!mats.has(id)) mats.set(id, armorMaterial(src.material, a, F));
   const sm = new THREE.SkinnedMesh(g, mats.get(id));
@@ -4440,7 +4563,7 @@ function preloadAll() {
     const ay = rd('sst-ayar'), eq = (rd('sst-cuzdan').eq || {})[ay.pc || 'kp'] || {};
     for (const id of Object.values(eq)) if (GEAR_IDS.includes(id)) ids.add(id); // oyuncunun kuşandığı silah ve zırhlar
     if (ay.diff !== 'kolay') ids.add(ay.diff === 'zor' ? 'cift' : 'balta'); // yapay zekanın kuşandığı
-    if (ay.diff === 'zor') { ids.add('zirh'); ids.add('bel'); }
+    if (ay.diff === 'zor') { ids.add('zirh'); ids.add('bel'); ids.add('cizme'); }
     ids.forEach(id => loadGearAsset(id));
   }).catch(() => {});
 }

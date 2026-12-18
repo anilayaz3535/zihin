@@ -186,3 +186,9 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 - Plaka etekli, rünlü bel ve kalça zırhı. Model: `models/gear/bel.glb` (orijinali 1.968.285 üçgen / 61 MB → 13.999 üçgen / 770 KB; renk, kabartma, metal-pürüzlülük ve rün ışığı dokuları 1024 px WebP). Simge `img/esya/bel.webp`.
 - Giydirme `armorFit` içinde `region: 'hips'`: üst kenar belin biraz üstünde (`up`), modelin en/boy oranı korunur (`aspect`), genişlik ve derinlik kalça + uyluk noktalarından ölçülür. Kemer kalça kemiklerine bağlıdır; etek ucu uyluk kemiklerinden `leg` (0,55) payı kadar ağırlık alır, kalanı leğene gider: bacak kalkınca etek açılır, uyluğa gömülmez, aşırı gerilmez. Kuyruk köşeleri ölçüme girmez (kuyruk eteğin altından çıkar).
 - Mağaza Savunma sekmesinde Zırhlı Kemer ve Büyülü Göğüslük birlikte giyilir. Yapay zeka Zor'da ikisini de giyer; lig botları üst liglerde önce kemeri, sonra göğüslüğü giyer.
+
+10.16: **Büyülü Çizme (savunma −2).** Savunma takımı tamam: çizme, kemer, göğüslük birlikte −8.
+- Diz koruyuculu, yıldız amblemli, rünlü uzun çizme çifti. Model `models/gear/cizme.glb` (orijinali 1.973.688 üçgen / 62 MB → 16.000 üçgen / 817 KB; dokular 1024 px WebP). Simge `img/esya/cizme.webp`.
+- Giydirme `bootGeometry` (`GEAR_FIT.cizme`, `region: 'legs'`): iki çizme ayrılır (glTF +X sol bacak), her biri kendi bacağına ölçülür: taban ayağın en altına, üst kenar dizin üstüne (`top`), genişlik baldıra (`w`), boy ayak uzunluğuna (`d`). Bacak, kendi ekseni etrafında dilim dilim dışa itilir; deri ağırlıkları yalnız o bacağın uyluk/baldır/ayak kemiklerinden: dizlik uyluğu, inik baldırı, ayakkabı ayağı izler.
+- Demir Kabuk'un bacakları kısa: çizme kalçaya yakın uzar ve biraz incelir (`ch.dk: { top: 0.85, w: 1.15 }`), dizlik dize oturur.
+- Zor yapay zeka üç zırhı da giyer; lig botları üst liglerde sırayla çizme, kemer, göğüslük giyer.
