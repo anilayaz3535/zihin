@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta http-equiv="Cache-Control" content="no-cache">
-<meta name="oyun-surum" content="10.13 (Hücum/Savunma mağazası, Büyülü Göğüslük)">
+<meta name="oyun-surum" content="10.14 (hızlı açılış: modeller yarı boyutta, mağaza şimdilik ücretsiz)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1558,6 +1558,9 @@ const GEAR={
   // savunma (10.13): her parça kendi yerine giyilir, hepsi aynı anda takılabilir
   zirh:{ad:'Büyülü Göğüslük',slot:'zirh',def:4,fiyat:120,c:'#6cc7ff',d:'Mavi rünleri parlayan kolsuz göğüs zırhı'}
 };
+// şimdilik mağaza ücretsiz (10.14): fiyatlar yukarıda saklı; bu bayrak false olunca coinle satış geri gelir
+const MAGAZA_UCRETSIZ=true;
+const fiyatOf=g=>MAGAZA_UCRETSIZ?0:g.fiyat;
 // güç sırası: sade silahlar (balta, mızrak) < ışıklılar (kılıç, çift uçlu, çekiç) < en parlaklar (asa, gürz, topuzlar, şimşek)
 const GEAR_ORDER=['balta','mizrak','kilic','cift','cekic','asa','gurz','topuz','ates','simsek'];
 // silahlar coinle alınır (10.11); fiyat güce göre artar. Daha önce ücretsiz alınmış silahlar sahibinde kalır.
@@ -3941,11 +3944,11 @@ function renderShop(){
   const k=SHOPCH,c=CH[k],eq=eqOf(k),A=gearAtk(eq),D=gearDef(eq),T=SHOPTAB,Z=DEF_ORDER.filter(p=>eq[GEAR[p].slot]===p);
   $('#shopCoin').innerHTML=ic('coin')+'<b>'+CUZ.coin+'</b>';
   const card=id=>{
-    const g=GEAR[id],own=CUZ.own.includes(id),on=eq[g.slot]===id,need=g.fiyat-CUZ.coin;
+    const g=GEAR[id],own=CUZ.own.includes(id),on=eq[g.slot]===id,F=fiyatOf(g),need=F-CUZ.coin;
     const btn=on?`<button class="btn sec sm" data-unequip="${id}">Çıkar</button>`
       :own?`<button class="btn sm" data-equip="${id}">Kuşan</button>`
-      :need>0?`<button class="btn sec sm" disabled>${ic('coin')}${g.fiyat} · ${need} eksik</button>`
-      :`<button class="btn sm buy" data-buy="${id}">${g.fiyat?ic('coin')+g.fiyat+' · Satın al':'Ücretsiz · Al'}</button>`;
+      :need>0?`<button class="btn sec sm" disabled>${ic('coin')}${F} · ${need} eksik</button>`
+      :`<button class="btn sm buy" data-buy="${id}">${F?ic('coin')+F+' · Satın al':'Ücretsiz · Kuşan'}</button>`;
     // görsele dokunmak da seçer
     const act=on?'disabled':own?`data-equip="${id}"`:need>0?'disabled':`data-buy="${id}"`;
     return `<div class="item${on?' on':''}${own?' own':''}" style="--gc:${g.c}"><button class="gi" ${act} aria-label="${g.ad}${on?', kuşanıldı':' seç'}"><img src="img/esya/${id}.webp" alt="" width="512" height="512" draggable="false"></button>${g.slot==='silah'?`<span class="st a">+${g.atk}</span>`:`<span class="st d">${ic('shield')}−${g.def}</span>`}${on?`<span class="tag" aria-hidden="true">${ic('check')}</span>`:''}<b>${g.ad}</b>${btn}</div>`;
@@ -3964,7 +3967,7 @@ function renderShop(){
     <div class="items">${GEAR_ORDER.map(card).join('')}</div>`
     :`<p class="lbl">Zırhlar <small>(hepsi birlikte giyilir · kaybettiğin turda aldığın hasar azalır)</small></p>
     <div class="items">${DEF_ORDER.map(card).join('')}</div>`}
-    <p class="ligkey">Coin yalnızca <b>Online Lig</b>'de kazanılır: galibiyet +${COIN.win}, yenilgi −${COIN.loss}. Silah ve zırhlar hesabındır; her karaktere ayrı kuşandırılır ve her modda geçerlidir. Zırh hasarı azaltır ama her vuruşta en az 5 hasar geçer.</p>`;
+    <p class="ligkey">${MAGAZA_UCRETSIZ?'<b>Şimdilik tüm eşyalar ücretsiz.</b> ':''}Coin yalnızca <b>Online Lig</b>'de kazanılır: galibiyet +${COIN.win}, yenilgi −${COIN.loss}. Silah ve zırhlar hesabındır; her karaktere ayrı kuşandırılır ve her modda geçerlidir. Zırh hasarı azaltır ama her vuruşta en az 5 hasar geçer.</p>`;
   // karakter ve silah değişince görsel beklemesin
   if(!renderShop.pre){renderShop.pre=1;for(const x of CK)for(const y of ['yok',...GEAR_ORDER]){const im=new Image();im.src=`img/esya/${x}-${y}.webp`}}
 }
@@ -3975,11 +3978,13 @@ function shopAct(t){
   const eqSet=(id,on)=>{const e=CUZ.eq[k]=cleanEq(CUZ.eq[k],CUZ.own);if(on)e[GEAR[id].slot]=id;else if(e[GEAR[id].slot]===id)delete e[GEAR[id].slot];saveCuz()};
   if(t.dataset.equip){eqSet(t.dataset.equip,true);SFX.sel();renderShop();return true}
   if(t.dataset.unequip){eqSet(t.dataset.unequip,false);SFX.tap();renderShop();return true}
-  if(t.dataset.buy){const id=t.dataset.buy,g=GEAR[id];
-    if(!g||CUZ.own.includes(id)||CUZ.coin<g.fiyat)return true;
-    confirmBox(g.ad+(g.fiyat?' satın al':' al'),`${g.fiyat?g.fiyat+' coin harcanacak (bakiyen '+CUZ.coin+').':'Ücretsiz.'} ${g.ad}, ${CH[k].ad} karakterine kuşandırılacak.`,()=>{
-      if(CUZ.own.includes(id)||CUZ.coin<g.fiyat)return;
-      CUZ.coin-=g.fiyat;CUZ.own.push(id);eqSet(id,true);SFX.koz();renderShop();renderMenuLig();
+  if(t.dataset.buy){const id=t.dataset.buy,g=GEAR[id],F=g?fiyatOf(g):0;
+    if(!g||CUZ.own.includes(id)||CUZ.coin<F)return true;
+    // ücretsizse onay sormadan tek dokunuşla alınır ve kuşanılır
+    if(!F){CUZ.own.push(id);eqSet(id,true);SFX.koz();renderShop();return true}
+    confirmBox(g.ad+' satın al',`${F} coin harcanacak (bakiyen ${CUZ.coin}). ${g.ad}, ${CH[k].ad} karakterine kuşandırılacak.`,()=>{
+      if(CUZ.own.includes(id)||CUZ.coin<F)return;
+      CUZ.coin-=F;CUZ.own.push(id);eqSet(id,true);SFX.koz();renderShop();renderMenuLig();
     });return true}
   return false;
 }
@@ -4299,8 +4304,19 @@ addEventListener('error',e=>{try{const f=(e.filename||'')+'';if(/savas-3d|savas3
   function check(){
     if(document.hidden||Date.now()-last<60000)return;last=Date.now();
     var ac=window.AbortController?new AbortController():null,t=setTimeout(function(){ac&&ac.abort()},8000);
-    fetch('index.html?guncel='+Date.now(),{cache:'no-store',signal:ac&&ac.signal}).then(function(r){return r.ok?r.text():''}).then(function(h){
-      clearTimeout(t);var m=/name="oyun-surum" content="([^" ]+)/.exec(h||'');
+    // sürüm etiketi sayfanın ilk satırlarında: bulununca indirme kesilir (sayfanın tamamı her açılışta yeniden inmesin, 3B modellerle yarışmasın)
+    var RX=/name="oyun-surum" content="([^" ]+)/;
+    fetch('index.html?guncel='+Date.now(),{cache:'no-store',signal:ac&&ac.signal}).then(function(r){
+      if(!r.ok)return '';
+      if(!(r.body&&r.body.getReader&&window.TextDecoder))return r.text();
+      var rd=r.body.getReader(),dec=new TextDecoder(),h='';
+      return (function next(){return rd.read().then(function(x){
+        if(!x.done)h+=dec.decode(x.value,{stream:true});
+        if(x.done||RX.test(h)||h.length>65536){try{ac&&ac.abort()}catch(_){}return h}
+        return next();
+      })})();
+    }).then(function(h){
+      clearTimeout(t);var m=RX.exec(h||'');
       if(m&&m[1]&&m[1]!==cur){pend=m[1];if(idle())go(pend)}
     }).catch(function(){clearTimeout(t)});
   }
@@ -4314,11 +4330,12 @@ addEventListener('error',e=>{try{const f=(e.filename||'')+'';if(/savas-3d|savas3
    geri gelince ve sayfaya dönülünce hemen). Modül gelmezse oyun 2B olarak sorunsuz devam eder. */
 (function(){var n=0,tm=0,since=0,V3=((document.querySelector('meta[name="oyun-surum"]')||{}).content||'').split(' ')[0];
   function save(m){try{localStorage.setItem('s3d-hata',JSON.stringify({m:m,f:'savas-3d.js',t:Date.now()}))}catch(_){}}
-  // her deneme yeni adresle (?r=N): takılan ya da düşen eski istek beklenmez. Bir deneme 8 sn'de
+  // her deneme yeni adresle (?r=N): takılan ya da düşen eski istek beklenmez. Bir deneme 25 sn'de
   // sonuçlanmazsa (iOS'ta istek bazen ne biter ne hata verir) paralel yenisi başlatılır; fazlası kendini durdurur.
-  function go(force){if(window.Savas3D)return;if(since&&!force&&Date.now()-since<8000)return;
+  // 10.14: süre 8 sn'den 25 sn'ye çıktı: yavaş bağlantıda iniş sürerken yenisini başlatmak indirmeleri yarıştırıp açılışı uzatıyordu.
+  function go(force){if(window.Savas3D)return;if(since&&!force&&Date.now()-since<25000)return;
     clearTimeout(tm);n++;var k=n;window.__s3dTry=n;since=Date.now();
-    tm=setTimeout(function(){if(!window.Savas3D&&n<30){save('modül indirmesi takıldı, deneme '+k);go(true)}},8000);
+    tm=setTimeout(function(){if(!window.Savas3D&&n<30){save('modül indirmesi takıldı, deneme '+k);go(true)}},25000);
     import('./savas-3d.js?v='+encodeURIComponent(V3)+(k>1?'&r='+k:'')).then(function(){if(!window.Savas3D)return;clearTimeout(tm);since=0;
       if(k>1)save('modül '+k+'. denemede yüklendi');else try{localStorage.removeItem('s3d-hata')}catch(_){}},function(e){
       if(window.Savas3D||k!==n)return;clearTimeout(tm);since=0;

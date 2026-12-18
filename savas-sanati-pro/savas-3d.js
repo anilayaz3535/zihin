@@ -32,7 +32,7 @@ const ARENA = {
 //   gltf-transform optimize arena.glb models/arena/arena.glb --compress quantize --texture-compress webp --texture-size 2048
 // (meshopt/draco sıkıştırması çözücü ister; paketli çalışma zamanında yok → --compress quantize)
 const ARENA3D = {
-  url: new URL('./models/arena/arena.glb', import.meta.url).href, bytes: 1098428,
+  url: new URL('./models/arena/arena.glb', import.meta.url).href, bytes: 720568,
   // rünlü zemin modelde öne doğru ~23,5° eğik: bu yükseklik eğrisi çıkarılınca taban dümdüz y = 0'a oturur
   fz: [-0.16, -0.06, -0.02, 0.02, 0.06, 0.10, 0.14, 0.18, 0.22, 0.26, 0.30, 0.34, 0.38],
   fy: [0.3146, 0.3130, 0.2990, 0.2877, 0.2754, 0.2619, 0.2463, 0.2290, 0.2126, 0.1909, 0.1730, 0.1450, 0.1300],
@@ -50,7 +50,7 @@ const AXIS_Z = new THREE.Vector3(0, 0, 1);
 
 const CHAR_CONFIG = {
   kp: {
-    url: new URL('./models/kizil-pence-animation-core-loopfix.glb', import.meta.url).href, bytes: 1498080,
+    url: new URL('./models/kizil-pence-animation-core-loopfix.glb', import.meta.url).href, bytes: 718744,
     // foot: ayak ortasının modele göre kayması · front/back: ayak ortasından öne/arkaya siluet payı (kart genişliği birimi, p/e tarafı)
     foot: { p: 0.25, e: 0.07 }, front: { p: 0.5, e: 0.48 }, back: { p: 0.30, e: 0.66 },
     cut: { p: [0.40, 0.62], e: [0.40, 0.68] }, girth: 0.12, // cut: temas anında elin [ileri, yükseklik] konumu · girth: gövde yarıçapı (boy birimi)
@@ -63,7 +63,7 @@ const CHAR_CONFIG = {
       handFlex: 0.5, lTwist: -1.2, rTwist: -1.2 }
   },
   dk: {
-    url: new URL('./models/demir-kabuk-animation-core-loopfix.glb', import.meta.url).href, bytes: 1189600,
+    url: new URL('./models/demir-kabuk-animation-core-loopfix.glb', import.meta.url).href, bytes: 554116,
     foot: { p: 0.07, e: -0.05 }, front: { p: 0.72, e: 0.68 }, back: { p: 0.55, e: 0.56 },
     cut: { p: [0.66, 0.5], e: [0.76, 0.55] }, girth: 0.2,
     height: 0.94, widthScale: 1.05, screenH: 1.48, rim: 0x98e08c, idleSpeed: 1.0, breath: 1.35,
@@ -76,7 +76,7 @@ const CHAR_CONFIG = {
       handFlex: 0.45, lTwist: -1.0, rTwist: -1.0 }
   },
   gt: {
-    url: new URL('./models/golge-tilki-animation-core-loopfix.glb', import.meta.url).href, bytes: 1295008,
+    url: new URL('./models/golge-tilki-animation-core-loopfix.glb', import.meta.url).href, bytes: 642228,
     foot: { p: 0.28, e: 0.14 }, front: { p: 0.48, e: 0.5 }, back: { p: 0.34, e: 0.72 },
     cut: { p: [0.36, 0.72], e: [0.27, 0.80] }, girth: 0.1,
     height: 1.05, widthScale: 0.91, screenH: 1.61, rim: 0xc096ff, idleSpeed: 1.18, breath: 2.9,
@@ -148,7 +148,7 @@ const W3 = {
 /* Kalıcı varlık önbelleği (Cache API): modeller ve arena ilk açılışta telefona kaydedilir, sonraki her
    açılışta ağa gitmeden anında yüklenir. Anahtar sürümlüdür: ASSET_V artınca eski kayıtlar silinir.
    Yalnız 3B varlıkları saklanır (HTML/JS değil) → eski sürüm sayfa takılması riski yok. */
-const ASSET_V = '2'; // 2: Gölge Tilki kuyruk düzeltmesi (eski model telefonda takılı kalmasın)
+const ASSET_V = '3'; // 3 (10.14): karakter modelleri küçültüldü (WebP doku, nicemlenmiş köşe, seyreltilmiş animasyon); 2: Gölge Tilki kuyruk düzeltmesi
 const ASSET_CACHE = 'savas3d-varlik-v' + ASSET_V;
 let assetCacheP = null;
 // Ne olursa olsun takılmasın: iOS'ta Cache API ve ağ istekleri bazen ne başarılı ne hatalı olur, sonsuza dek
@@ -1693,10 +1693,13 @@ function loadGearAsset(id) {
   gearAsset.set(id, pr);
   return pr;
 }
+// eşya modelleri de kalıcı önbellekte (10.14): ikinci açılıştan itibaren ağa gitmez.
+// GEAR_V: models/gear içindeki bir dosya değişince artır (telefondaki eski kopya yenilensin).
+const GEAR_V = '1';
 async function gearGLB(url) {
-  const r = await gearFetch(url);
-  if (!r) return null;
-  const buf = await r.arrayBuffer();
+  if (!(await gearHas(url.split('/').pop()))) return null;
+  const buf = await fetchAsset(url + '?g=' + GEAR_V).catch(() => null);
+  if (!buf) return null;
   return new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej));
 }
 // modelin kopyasını ölçüp hazırlar: gölge, çerçeve dışı kırpma kapalı, sınır kutusu
@@ -4399,8 +4402,9 @@ function preloadAll() {
   Promise.all(order.slice(0, 2).map(c => loadTemplate(c).catch(() => {}))).then(() => {
     const ids = new Set(), rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } };
     const ay = rd('sst-ayar'), eq = (rd('sst-cuzdan').eq || {})[ay.pc || 'kp'] || {};
-    if (GEAR_IDS.includes(eq.silah)) ids.add(eq.silah);        // oyuncunun kuşandığı
+    for (const id of Object.values(eq)) if (GEAR_IDS.includes(id)) ids.add(id); // oyuncunun kuşandığı silah ve zırhlar
     if (ay.diff !== 'kolay') ids.add(ay.diff === 'zor' ? 'cift' : 'balta'); // yapay zekanın kuşandığı
+    if (ay.diff === 'zor') ids.add('zirh');
     ids.forEach(id => loadGearAsset(id));
   }).catch(() => {});
 }

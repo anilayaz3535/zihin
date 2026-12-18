@@ -171,3 +171,13 @@ Yayın notu: her güncellemede `index.html` içindeki `<meta name="oyun-surum">`
 - **Giydirme (`armorFit`, `savas-3d.js`):** zırh kendi şeklini korur. Her karakterin bağlama pozundaki gövdesine ölçülür (omuz üstü, leğen hizası, omuz eklemleri arası genişlik, göğüs derinliği); gövdenin zırhı deldiği yerler yükseklik × açı dilimlerinde dışa itilir (zırhın kalınlığı korunur, en çok `maxPush`). Her köşe en yakın gövde köşelerinin yalnız gövde kemiklerine (kalça, bel, omurga, boyun, köprücük) giden ağırlıklarını alır: zırh omurgayla eğilir, kollar kol deliklerinden serbest çıkar. Demir Kabuk'ta sırt kabuktur: zırh omurganın önüne göre ölçülür, arka yarısı kabuğun içinde kalır (`GEAR_FIT.zirh.ch.dk.shell`).
 - Ayarlar `GEAR_FIT.zirh`: `w` genişlik, `d` derinlik, `low` alt uç, `gap` gövde boşluğu, `glow` rün ışığı, `ch` karaktere özel.
 - Geliştirici: `?geardbg` ile `W3.dbgCam = {side, az, el, dist, yf}` karakterin etrafında yörünge kamera açar (eşya oturtma kontrolü).
+
+10.14: **Hızlı açılış, mağaza şimdilik ücretsiz.**
+- Arena 3 Mbps telefon bağlantısında 20,5 sn yerine ~9,6 sn'de açılır; menüde birkaç saniye geçirildiyse ~2,4 sn (önceden 12,7 sn).
+- Karakter modelleri yarı boyutta (1,46/1,16/1,26 MB → 0,70/0,54/0,63 MB): dokular WebP, köşe normalleri/UV/ağırlıklar nicemlendi (KHR_mesh_quantization), animasyonda enterpolasyonla aynı çıkan anahtarlar atıldı ve dönüşler 16 bit. Görünüm aynı.
+- Arena 1,07 MB → 0,70 MB (34.492 → 18.999 üçgen; özgün köşeler, kaplama dikişleri ve sert kenarlar korunarak; doku WebP q72).
+- Silah ve zırh modelleri WebP dokuyla ~%15–40 küçük; artık kalıcı önbellekte (ikinci açılıştan itibaren ağa gitmez). `GEAR_V`: models/gear içindeki bir dosya değişince artır. `ASSET_V` 3 (telefonlar yeni küçük modelleri bir kez indirir).
+- Sürüm kontrolü sayfanın tamamını (464 KB) değil yalnız sürüm etiketine kadar olan ilk satırları indirir; açılışta 3B modellerle yarışmaz.
+- 3B modülü 25 sn'de gelmezse yeniden denenir (önceden 8 sn: yavaş bağlantıda paralel indirmeler başlayıp açılışı uzatıyordu).
+- Kuşanılan zırh ve Zor yapay zekanın zırhı menüdeyken önceden yüklenir.
+- Mağaza: `MAGAZA_UCRETSIZ = true` iken tüm eşyalar ücretsiz, tek dokunuşla alınıp kuşanılır. Fiyatlar `GEAR` içinde saklı; bayrak `false` olunca coinle satış geri gelir.
