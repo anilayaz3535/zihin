@@ -102,12 +102,12 @@ body.scanning #scan{display:flex}
 #scan button{display:none;pointer-events:auto;font:inherit;font-weight:900;font-size:calc(var(--u)*4.4);padding:calc(var(--u)*2.4) calc(var(--u)*6);border-radius:99px;border:0;background:#2fb8ff;color:#00131f;box-shadow:0 0 calc(var(--u)*3) rgba(47,184,255,.8)}
 #scan.need #permBtn{display:block}
 #scan.can #placeBtn{display:block;background:#2fd36f;color:#00210d;box-shadow:0 0 calc(var(--u)*3) rgba(40,220,110,.8)}
-body.colo #scan{top:auto;bottom:calc(var(--sab) + var(--u)*14);transform:translateX(-50%)}
-body.colo #scan i{display:none}
+body.colo #scan,body.pick #scan{top:auto;bottom:calc(var(--sab) + var(--u)*14);transform:translateX(-50%)}
+body.colo #scan i,body.pick #scan i{display:none}
 #aim{display:none;left:50%;top:59%;width:calc(var(--u)*16);height:calc(var(--u)*16);transform:translate(-50%,-50%);border-radius:50%;border:calc(var(--u)*0.7) solid #7dffb0;box-shadow:0 0 calc(var(--u)*2) rgba(60,255,150,.8),inset 0 0 calc(var(--u)*2) rgba(60,255,150,.5);pointer-events:none;z-index:7}
 #aim::before,#aim::after{content:"";position:absolute;left:50%;top:50%;background:#7dffb0;transform:translate(-50%,-50%)}
 #aim::before{width:calc(var(--u)*24);height:calc(var(--u)*0.5)}#aim::after{width:calc(var(--u)*0.5);height:calc(var(--u)*24)}
-body.scanning.colo #aim{display:block}
+body.scanning.colo #aim,body.scanning.pick #aim{display:block}
 #lost{display:none;left:50%;top:42%;transform:translate(-50%,-50%);z-index:7;pointer-events:none;width:86%;justify-content:center}
 #lost span{font-weight:800;font-size:calc(var(--u)*4.2);text-align:center;line-height:1.35;padding:calc(var(--u)*2.4) calc(var(--u)*4);border-radius:calc(var(--u)*4);background:rgba(0,0,0,.62);text-shadow:0 1px 3px #000}
 body.arlost:not(.inmenu) #lost{display:flex}
@@ -256,8 +256,9 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
   </div>
   <div class="scr" id="mOnline">
     <h2 style="text-align:center" id="oTitle">ARKADAŞINLA OYNA</h2>
+    <div class="seg" id="oArena"><button class="uiclick" id="oSame">AYNI ARENA</button><button class="uiclick" id="oDiff">FARKLI ARENA</button></div>
     <p class="mnote" id="oNote"></p>
-    <button class="mb green uiclick" id="oHost">ODA KUR</button>
+    <div class="orow"><button class="mb green uiclick" id="oHost">ODA KUR</button><button class="mb wa uiclick" id="oWaNew">WHATSAPP'TAN DAVET ET</button></div>
     <div id="oHostBox">
       <div class="mnote">Oda kodu</div><div id="oCode"></div>
       <div class="orow"><button class="mb wa uiclick" id="oWa">WHATSAPP DAVET</button><button class="mb blue uiclick" id="oShare">LİNK PAYLAŞ</button></div>
@@ -454,13 +455,18 @@ const Floor = {
     sc.classList.toggle('ok', ok);
     sc.classList.toggle('need', this.needsTap && !this.hasOrient && this.perm !== 'granted' && this.perm !== 'denied');
     if (this.okTime >= 0.25) {
-      if (!Net.colo) { this.found = true; placeArena(); return; }
-      this.can = true; // aynı yerde: oyuncu ortak noktaya nişan alıp kendisi kurar
+      if (!Net.role) { this.found = true; placeArena(); return; } // yapay zekaya karşı: bulunca kurulur
+      this.can = true; // online / arkadaşla: oyuncu yeri kendisi seçip BURAYA KUR'a basar
     }
-    if (Net.colo && this.can) { sc.classList.add('can'); sc.querySelector('span').textContent = 'Arkadaşınla aynı noktaya nişan al'; }
+    const waitHost = Net.colo && Net.role === 'guest' && !Net.anc; // aynı arena: yeri odayı kuran seçer
+    if (this.can && waitHost) { sc.classList.remove('can'); sc.querySelector('span').textContent = 'Arkadaşın arenanın yerini seçiyor…'; }
+    else if (this.can && Net.role) {
+      sc.classList.add('can');
+      sc.querySelector('span').textContent = !Net.colo ? 'Arenayı kurmak istediğin yere nişan al' : Net.role === 'host' ? 'Arenanın kurulacağı noktaya nişan al' : 'Arkadaşının seçtiği noktaya nişan al';
+    }
     else sc.classList.remove('can');
   },
-  placeNow() { if (this.found || !this.can) return; this.found = true; $('scan').classList.remove('can'); placeArena(); }
+  placeNow() { if (this.found || !this.can || (Net.colo && Net.role === 'guest' && !Net.anc)) return; this.found = true; $('scan').classList.remove('can'); placeArena(); }
 };
 
 /* ---------- AR DÜNYA SABİTLEME (360°) ----------
@@ -3262,15 +3268,15 @@ const Net = {
   role: null, colo: false, anc: null, code: '', conn: null, peer: null, bc: null, connected: false, peerReady: false,
   snap: null, snapNew: false, rin: null, used: { atk: 0, cmb: 0, sp: 0, dn: 0 }, cnt: { atk: 0, cmb: 0, sp: 0, dn: 0 }, sendT: 0, onStatus: null, proj: [],
   newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[Math.floor(Math.random() * A.length)]; return c; },
-  link() { return location.origin + location.pathname + '?oda=' + this.code + (this.colo ? '&yan=1' : ''); },
+  link() { return location.origin + location.pathname + '?oda=' + this.code + (this.colo ? '&yan=1' : Menu.friend ? '&ark=1' : ''); },
   local() { return new URLSearchParams(location.search).has('yerel'); },
   async loadPeer() {
     if (window.Peer) return;
     await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; sc.onload = res; sc.onerror = () => rej(new Error('Bağlantı kütüphanesi yüklenemedi')); document.head.appendChild(sc); });
   },
   status(s, info) { if (this.onStatus) this.onStatus(s, info); },
-  async host() {
-    this.close(false); this.role = 'host'; this.code = this.newCode();
+  async host(code) {
+    this.close(false); this.role = 'host'; this.code = code || this.newCode();
     if (this.local()) { this.bc = new BroadcastChannel('ardovus-' + this.code); this.bc.onmessage = e => this.recv(e.data); this.status('wait'); return; }
     this.status('opening');
     await this.loadPeer();
@@ -3301,7 +3307,8 @@ const Net = {
     c.on('error', () => this.lost());
   },
   hostConnected() {
-    this.connected = true; this.send({ t: 'cfg', hostChar: game.player, hc: Save.data.char, colo: this.colo }); this.status('connected'); SFX.gong(0.3);
+    this.connected = true; this.send({ t: 'cfg', hostChar: game.player, hc: Save.data.char, colo: this.colo, fr: Menu.friend }); this.status('connected'); SFX.gong(0.3);
+    if (this.colo && game.placed) Anchor.share(); // aynı arena: ev sahibi yeri önceden seçtiyse konuk hemen öğrenir
     if (game.state === 'wait') game.announce('RAKİP BAĞLANDI', 'Arkadaşın zemini tarıyor', 0);
   },
   send(o) {
@@ -3312,7 +3319,7 @@ const Net = {
     if (!o || (this.bc && o.from === this.role)) return;
     switch (o.t) {
       case 'hello': if (this.role === 'host' && !this.connected) this.hostConnected(); break;
-      case 'cfg': if (this.role === 'guest') { this.connected = true; game.player = 1 - o.hostChar; useSlot(o.hostChar, o.hc).then(() => useSlot(game.player, Save.data.char)); Menu.mode(!!o.colo); this.status('connected'); SFX.gong(0.3); } break;
+      case 'cfg': if (this.role === 'guest') { this.connected = true; game.player = 1 - o.hostChar; useSlot(o.hostChar, o.hc).then(() => useSlot(game.player, Save.data.char)); Menu.mode(!!o.colo, o.fr != null ? !!o.fr : !!o.colo); this.status('connected'); SFX.gong(0.3); } break;
       case 'ready': if (this.role === 'host') { (o.ch != null ? useSlot(1 - game.player, o.ch) : Promise.resolve()).then(() => { this.peerReady = true; if (this.colo && game.placed) Anchor.share(); this.tryStart(); }); } break;
       case 'anc': if (this.role === 'guest') { this.anc = o; if (game.placed && AR.active) Anchor.fromHost(o); } break;
       case 's': if (this.role === 'guest') { this.snap = o; this.snapNew = true; } break;
@@ -3442,12 +3449,17 @@ const Menu = {
     if (id === 'mPause') { $('pFine').style.display = game.placed && AR.active ? '' : 'none'; $('pRestart').style.display = Net.role === 'guest' ? 'none' : ''; $('pPlace').style.display = Net.role ? 'none' : ''; }
   },
   hide() { $('menu').style.display = 'none'; if (game.state !== 'menu') document.body.classList.remove('inmenu'); },
-  mode(colo) { // ARKADAŞINLA OYNA (aynı yerde) / ONLINE OYNA (uzaktan)
-    Net.colo = colo;
-    $('oTitle').textContent = colo ? 'ARKADAŞINLA OYNA' : 'ONLINE OYNA';
+  friend: false,
+  mode(colo, friend = colo) { // ARKADAŞINLA OYNA (aynı ya da farklı arena) / ONLINE OYNA (uzaktan)
+    Net.colo = colo; this.friend = friend;
+    $('oTitle').textContent = friend ? 'ARKADAŞINLA OYNA' : 'ONLINE OYNA';
+    $('oArena').style.display = friend ? 'flex' : 'none'; $('oWaNew').style.display = friend && !Net.role ? '' : 'none'; // oda kurulunca aşağıdaki WHATSAPP DAVET kalır
+    $('oSame').classList.toggle('on', colo); $('oDiff').classList.toggle('on', !colo);
+    for (const b of [$('oSame'), $('oDiff')]) b.disabled = !!Net.role; // oda kurulunca / katılınca seçimi odayı kuran belirler
     $('oNote').textContent = colo
-      ? 'Arkadaşın yanında olmalı: aynı zeminde, aynı arenada dövüşürsünüz. Yerde ortak bir nokta seçin (ayakkabı, bardak…); ikiniz de ona nişan alıp BURAYA KUR\'a basın.'
-      : 'Arkadaşın nerede olursa olsun: herkes kendi zemininde oynar.';
+      ? 'AYNI ARENA: arkadaşın yanında olmalı, ikiniz aynı arenada dövüşürsünüz. Arenanın yerini odayı kuran seçer; katılan, telefonunu aynı noktaya tutup BURAYA KUR\'a basar.'
+      : friend ? 'FARKLI ARENA: herkes arenayı kendi seçtiği zemine kurar; ikiniz de kendi zemininizde dövüşürsünüz.'
+      : 'Arkadaşın nerede olursa olsun: herkes arenayı kendi seçtiği zemine kurar ve dövüşü kendi zemininde görür.';
   },
   fine() {
     const set = (id, v, u) => { $(id).value = v; $(id + 'V').textContent = v + u; };
@@ -3498,7 +3510,7 @@ Net.onStatus = (s, i) => Menu.online(s, i);
 function beginPlay(mode) {
   game.mode = mode; game.paused = false; Menu.hide(); document.body.classList.remove('inmenu');
   game.ai.enabled = mode === 'ai';
-  document.body.classList.toggle('colo', !!(Net.colo && Net.role));
+  document.body.classList.toggle('colo', !!(Net.colo && Net.role)); document.body.classList.toggle('pick', !!(Net.role && !Net.colo));
   if (Net.colo && Net.role) { game.placed = false; AR.active = false; }
   Floor.can = false;
   if (!game.placed) { game.state = 'scan'; world.visible = false; document.body.classList.add('scanning'); Floor.found = false; Floor.okTime = 0; return; }
@@ -3515,7 +3527,7 @@ function exitToMenu() {
   Net.close(); game.timers = []; for (const p of game.projectiles) p.kill(); game.projectiles = [];
   game.state = 'menu'; game.paused = false; world.visible = false; game.showEnd(false);
   $('annBig').className = 'big'; $('annSmall').className = 'small'; $('combo').style.opacity = 0;
-  document.body.classList.remove('scanning', 'colo', 'arlost'); Menu.show('mMain');
+  document.body.classList.remove('scanning', 'colo', 'pick', 'arlost'); Menu.show('mMain');
   game.placed = false; AR.active = false; // oyundan çıkınca arena bırakılır: tekrar girişte zemin yeniden seçilir
 }
 function makeThumb(f) { // karakter kartı için tek seferlik çizim
@@ -3535,16 +3547,26 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
 (function setupMenu() {
   const on = (id, fn) => $(id).addEventListener('click', e => { SFX.unlock(); SFX.tick('atk'); fn(e); });
   on('bAI', async () => { Net.close(); Net.colo = false; game.player = slotOf(Save.data.char); await useSlots(Save.data.char); beginPlay('ai'); });
-  on('bFriend', () => { Net.close(); Menu.mode(true); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; });
-  on('bOnline', () => { Net.close(); Menu.mode(false); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; });
+  on('bFriend', () => { Net.close(); Menu.mode(true, true); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; });
+  on('oSame', () => { if (!Net.role) Menu.mode(true, true); });
+  on('oDiff', () => { if (!Net.role) Menu.mode(false, true); });
+  on('bOnline', () => { Net.close(); Menu.mode(false, false); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; });
   on('bChar', () => Menu.show('mChar'));
   on('bSet', () => { Menu.back = 'mMain'; Menu.show('mSet'); });
   on('bSave', () => Menu.toast(Save.store() ? 'Kaydedildi ✓' : 'Kaydedilemedi'));
   on('cBack', () => Menu.show('mMain'));
   on('sBack', () => Menu.show(Menu.back));
   on('oBack', () => { Net.close(); Menu.show('mMain'); });
-  on('oHost', async () => { game.player = slotOf(Save.data.char); await useSlot(game.player, Save.data.char); try { await Net.host(); } catch (e) {} Menu.online(Net.connected ? 'connected' : 'wait'); });
-  on('oJoin', () => { const c = $('oInput').value.trim().toUpperCase(); if (c.length < 4) { Menu.toast('Oda kodunu yaz'); return; } Net.join(c).catch(e => Menu.online('error', e.message)); });
+  on('oHost', async () => { game.player = slotOf(Save.data.char); await useSlot(game.player, Save.data.char); try { await Net.host(); } catch (e) {} Menu.mode(Net.colo, Menu.friend); Menu.online(Net.connected ? 'connected' : 'wait'); });
+  on('oJoin', () => { const c = $('oInput').value.trim().toUpperCase(); if (c.length < 4) { Menu.toast('Oda kodunu yaz'); return; } Net.join(c).catch(e => Menu.online('error', e.message)); Menu.mode(Net.colo, Menu.friend); });
+  const waInvite = () => { const txt = (Net.colo ? 'Yanıma gel, aynı zeminde AR Fighter\'da kapışalım! 🥊' : "AR Fighter'da benimle kapış! 🥊") + ` Oda kodu: ${Net.code}\n${Net.link()}`; window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); };
+  on('oWaNew', async () => { // ODA KUR + WhatsApp daveti tek dokunuşta
+    if (Net.role) { waInvite(); return; }
+    const code = Net.newCode(); Net.code = code; waInvite(); // WhatsApp dokunuş anında açılır (iOS açılır pencereyi engellemesin)
+    game.player = slotOf(Save.data.char); await useSlot(game.player, Save.data.char);
+    try { await Net.host(code); } catch (e) {}
+    Menu.mode(Net.colo, Menu.friend); Menu.online(Net.connected ? 'connected' : 'wait');
+  });
   on('oWa', () => { const txt = (Net.colo ? 'Yanıma gel, aynı zeminde AR Fighter\'da kapışalım! 🥊' : "AR Fighter'da benimle kapış! 🥊") + ` Oda kodu: ${Net.code}\n${Net.link()}`; window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); });
   on('oShare', async () => { const url = Net.link(); try { if (navigator.share) await navigator.share({ title: 'AR Fighter', text: `Oda kodu: ${Net.code}`, url }); else { await navigator.clipboard.writeText(url); Menu.toast('Link kopyalandı'); } } catch (e) {} });
   on('oGo', () => beginPlay(Net.role));
@@ -3651,7 +3673,7 @@ async function boot() {
   // açılış: ana menü (davet linkiyle geldiysen doğrudan odaya bağlanır)
   game.state = 'menu'; world.visible = false;
   const inv = new URLSearchParams(location.search).get('oda');
-  if (inv) { Menu.mode(new URLSearchParams(location.search).has('yan')); Menu.show('mOnline'); $('oInput').value = inv.toUpperCase(); Net.join(inv).catch(e => Menu.online('error', e.message)); }
+  if (inv) { const q = new URLSearchParams(location.search); Menu.mode(q.has('yan'), q.has('yan') || q.has('ark')); Menu.show('mOnline'); $('oInput').value = inv.toUpperCase(); Net.join(inv).catch(e => Menu.online('error', e.message)); }
   else Menu.show('mMain');
   requestAnimationFrame(loop);
 }
