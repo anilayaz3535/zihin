@@ -319,7 +319,7 @@ const ROUND_TIME = 99;
 const SAVE_KEY = 'ardovus.v1';
 const Save = {
   data: { char: 0, settings: { sound: true, vib: true, level: 1, roundTime: 99, arena: 1, fov: 65 }, stats: { win: 0, loss: 0, onlineWin: 0, onlineLoss: 0 } },
-  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.char >= 0 && d.char <= 8 && Number.isInteger(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
+  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.char >= 0 && d.char <= 9 && Number.isInteger(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
   store() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); return true; } catch (e) { return false; } }
 };
 Save.load();
@@ -336,7 +336,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
 const smooth = t => t * t * (3 - 2 * t);
 const CLIP_NAMES = ['combat_idle','walk_forward','walk_backward','jump','crouch','light_punch','heavy_punch','light_kick','heavy_kick','crouch_attack','combo_attack','special_move','block','hit_reaction','knockdown','get_up',
-  'uppercut','spin_kick','flying_kick','throw','thrown','launch','hit_body','slash_h','slash_v','stab','elbow','knee','mt_combo','ginga','meia_lua','compasso','cap_combo'];
+  'uppercut','spin_kick','flying_kick','throw','thrown','launch','hit_body','slash_h','slash_v','stab','elbow','knee','mt_combo','ginga','meia_lua','compasso','cap_combo','flying_knee','au'];
 const LOG = [];
 // Saydam (AR) tuvalde eklemeli karışım: renk eklenir, alfa kanalına yazılmaz (kamerayı karartmaz)
 const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
@@ -1266,6 +1266,17 @@ const ML_END = P(ML_MID, { hips: [0, 30, 0], thR: [-85, 0, 28], spine: [-6, 8, 0
 const CMP_A = P(SPK_B, { spine: [42, 0, 0], hp: [0, -0.1, 0], head: [-30, -50, 0], uaL: [-85, 0, 10], faL: [-10, 0, 0], thL: [-45, 0, 6], shL: [70, 0, 0], ftL: [-25, 0, 0] });
 const CMP_HIT = P(SPK_HIT, { spine: [55, 0, 0], chest: [15, 0, 0], head: [-50, -40, 0], hp: [0, -0.13, 0], thR: [100, 0, 0], shR: [4, 0, 0], uaL: [-95, 0, 10], faL: [-5, 0, 0], thL: [-38, 0, 4], shL: [62, 0, 0], ftL: [-22, 0, 0] });
 const CMP_REC = P(SPK_REC, { hp: [0, -0.06, 0] });
+// Muay Thai özel: uçan diz (sıçrar, kollar yukarıdan çekerek iner, diz rakibin göğsüne)
+const FKN_UP = P(KN_FLY, { hp: [0, 0.17, 0.05], spine: [-14, 0, 0], uaL: [-155, 0, -20], faL: [-45, 0, 0], uaR: [-155, 0, 20], faR: [-45, 0, 0], thL: [-5, 0, 4], shL: [95, 0, 0], ftL: [-30, 0, 0] });
+const FKN_HIT = P(KN_HIT, { hp: [0, 0.14, 0.07], spine: [14, 0, 0], thL: [5, 0, 4], shL: [100, 0, 0], ftL: [-30, 0, 0] });
+// Kapoeyra özel: au (yan perende) — yan dönüp eller yerde takla, inişte yarım ay tekmesi
+const AU_ARMS = { uaL: [-165, 0, -12], faL: [-8, 0, 0], uaR: [-165, 0, 12], faR: [-8, 0, 0], fist: 0 };
+const AU_A = P(GUARD, Object.assign({ hips: [0, -90, -25], hp: [0, -0.04, 0], spine: [0, 0, -10], thL: [-10, 0, 25], shL: [30, 0, 0], thR: [0, 0, -20], shR: [10, 0, 0] }, AU_ARMS));
+const AU_1 = P(GUARD, Object.assign({ hips: [0, -90, -95], hp: [0, 0.04, 0], spine: [0, 0, 0], head: [0, 0, 0], thL: [0, 0, 40], shL: [5, 0, 0], thR: [0, 0, -40], shR: [5, 0, 0] }, AU_ARMS));
+const AU_2 = P(AU_1, { hips: [0, -90, -180], hp: [0, 0.23, 0], thL: [0, 0, 48], thR: [0, 0, -48] });
+const AU_3 = P(AU_1, { hips: [0, -90, -265], hp: [0, 0.04, 0] });
+const AU_L = P(GG_M, { hips: [0, -90, -360], hp: [0, -0.07, 0] });
+const z360 = (pose, y) => P(pose, { hips: [pose.hips[0], y ?? pose.hips[1], -360] });
 
 // Klip tanımları: dur (sn), loop, keys: [t, poz]
 const SPEC = {
@@ -1287,6 +1298,8 @@ const SPEC = {
   ginga: { dur: 1.5, loop: true, keys: [[0, GG_A], [0.375, GG_M], [0.75, GG_B], [1.125, GG_M], [1.5, GG_A]] },
   meia_lua: { dur: 0.62, keys: [[0, GG_M], [0.12, ML_A], [0.24, ML_MID], [0.34, ML_END], [0.44, ML_END], [0.62, GG_M]] },
   compasso: { dur: 0.95, keys: [[0, GG_M], [0.16, CMP_A], [0.3, P(CMP_A, { hips: [0, 165, 0] })], [0.4, CMP_HIT], [0.52, CMP_HIT], [0.7, CMP_REC], [0.95, P(GUARD, { hips: [0, 340, 0] })]] },
+  flying_knee: { dur: 1.0, keys: [[0, GUARD], [0.18, KN_CH], [0.36, FKN_UP], [0.48, FKN_HIT], [0.62, FKN_HIT], [0.8, P(KN_CH, { hp: [0, -0.08, 0] })], [1.0, GUARD]] },
+  au: { dur: 1.4, keys: [[0, GG_M], [0.14, AU_A], [0.3, AU_1], [0.44, AU_2], [0.58, AU_3], [0.72, AU_L], [0.86, z360(ML_A)], [0.98, z360(ML_MID)], [1.08, z360(ML_END)], [1.16, z360(ML_END)], [1.4, z360(GUARD)]] },
   cap_combo: { dur: 1.55, keys: [[0, GG_M], [0.12, ML_A], [0.24, ML_MID], [0.34, ML_END], [0.44, ML_END], [0.56, GG_M], [0.72, CMP_A], [0.86, P(CMP_A, { hips: [0, 165, 0] })], [0.96, CMP_HIT], [1.08, CMP_HIT], [1.28, CMP_REC], [1.55, P(GUARD, { hips: [0, 340, 0] })]] },
   light_kick: { dur: 0.46, keys: [[0, GUARD], [0.1, LK_CH], [0.18, LK_EXT], [0.26, LK_EXT], [0.36, LK_CH], [0.46, GUARD]] },
   heavy_kick: { dur: 0.74, keys: [[0, GUARD], [0.2, HK_CH], [0.34, HK_HIT], [0.46, HK_HIT], [0.58, HK_CH], [0.74, GUARD]] },
@@ -1784,14 +1797,16 @@ const ATK = {
   cap_combo: { clip: 'cap_combo', w: [
     { a: .2, b: .36, range: 1.38 * K, dmg: 6, lvl: 'high', limb: 'ftR', stun: .65, push: .1, cone: 70, hs: .05 },
     { a: .92, b: 1.08, range: 1.5 * K, dmg: 13, lvl: 'high', limb: 'ftR', heavy: 2, launch: 2.8, push: .9, cone: 75, hs: .08 }], combo: true, lunge: [.6, .95, .3 * K] },
+  flying_knee: { clip: 'flying_knee', w: [{ a: .42, b: .6, range: 1.12 * K, dmg: 20, lvl: 'mid', limb: 'shR', heavy: 2, launch: 5.4, push: .9, cone: 55, hs: .1 }], lunge: [.18, .5, .65 * K], special: true },
+  au: { clip: 'au', w: [{ a: .94, b: 1.1, range: 1.4 * K, dmg: 18, lvl: 'high', limb: 'ftR', heavy: 2, launch: 3.6, push: 1.0, cone: 75, hs: .1 }], lunge: [.12, .7, .6 * K], invuln: [.1, .72], special: true },
   counter: { clip: 'light_punch', w: [{ a: .04, b: .15, range: 1.1 * K, dmg: 6, lvl: 'high', limb: 'haL', stun: .38, push: .2, cone: 45, hs: .045 }], lunge: [0, .08, .15 * K], cancelAt: .2, chainFrom: 1 }
 };
 // SALDIRI art arda: hızlı jab → orta (gövde) yumruk → yüksek yan tekme → bitirici aparkat (havaya kaldırır)
 const CHAIN = ['light_punch', 'heavy_punch', 'heavy_kick', 'uppercut'];
 const SWORD_ATK = { light_punch: 'slash_h', heavy_punch: 'slash_v', counter: 'counter_slash' }; // kılıçlı karakterde yumruk → kesik
 const GLAD_ATK = { light_punch: 'stab', heavy_punch: 'slash_v', counter: 'counter_slash' }; // kısa kılıç: hızlı saplama + yukarıdan kesik
-const MT_ATK = { heavy_punch: 'elbow', uppercut: 'knee', combo_attack: 'mt_combo' }; // Muay Thai: jab → dirsek → yan tekme → uçan diz; KOMBO klinç + diz + dirsek
-const CAP_ATK = { light_punch: 'meia_lua', heavy_punch: 'armada', uppercut: 'compasso', combo_attack: 'cap_combo' }; // Kapoeyra: yarım ay → armada → tekme → pergel
+const MT_ATK = { heavy_punch: 'elbow', uppercut: 'knee', combo_attack: 'mt_combo', special_move: 'flying_knee' }; // Muay Thai: jab → dirsek → yan tekme → uçan diz; KOMBO klinç + diz + dirsek
+const CAP_ATK = { light_punch: 'meia_lua', heavy_punch: 'armada', uppercut: 'compasso', combo_attack: 'cap_combo', special_move: 'au' }; // Kapoeyra: yarım ay → armada → tekme → pergel
 const LOOP_CLIPS = new Set(['combat_idle', 'walk_forward', 'walk_backward']);
 const BUF_TIME = 0.3; // tuş tamponu: hamle bitmeden basılan komut kaybolmaz
 
@@ -1968,7 +1983,7 @@ class Fighter {
     this.play(clip, name === 'counter' || name === 'counter_slash' ? 0.03 : 0.06);
     const heavy = def.w.some(w => w.heavy);
     SFX.whoosh(heavy ? 1 : 0, this.chainIdx);
-    if (name === 'special_move') { SFX.charge(); this.chargeFx = 0.5; }
+    if (name === 'special_move' || def.special) { SFX.charge(); this.chargeFx = 0.5; }
     if (def.combo) game.comboText(this, 'KOMBO');
   }
   onFinished(a) {
@@ -2068,6 +2083,7 @@ class Fighter {
         this.endAttack();
       } else {
         if (this.atk === ATK.special_move && !this.projDone && this.t >= this.atkDur * ATK.special_move.projectileAt) { this.projDone = true; game.fireProjectile(this, opp); }
+        if (this.atk && this.atk.invuln && fr >= this.atk.invuln[0] && fr <= this.atk.invuln[1]) this.inv = Math.max(this.inv, 0.05); // au: takla sırasında vurulmaz
         if (this.atk && this.atk.crouch) this.crouching = true;
         if (this.atk === ATK.throw) this.updateThrow(fr, opp);
       }
@@ -2503,7 +2519,8 @@ class AI {
     if (this.think <= 0 && (me.neutral || me.state === 'crouch')) {
       this.think = rand(0.22, 0.5) * [1.5, 1, 0.7][SET.level];
       const r = Math.random();
-      if (me.energy >= 50 && d > 1.6 * K && d < 3.4 * K && r < 0.2) { this.plan.push({ t: 0, k: 'sp' }); this.intent = 'idle'; }
+      const melee = me.atkMap && me.atkMap.special_move; // yakın dövüş özel hareketi (uçan diz, au)
+      if (me.energy >= 50 && (melee ? d > 0.9 * K && d < 1.6 * K : d > 1.6 * K && d < 3.4 * K) && r < 0.2) { this.plan.push({ t: 0, k: 'sp' }); this.intent = 'idle'; }
       else if (d > 1.55 * K) {
         const q = Math.random();
         this.intent = q < 0.55 ? 'approach' : q < 0.75 ? 'circle' : q < 0.95 ? 'dashIn' : 'jumpIn'; this.intentT = rand(0.5, 1.1);
@@ -3230,7 +3247,8 @@ const CHARS = [
   { name: 'BÜYÜCÜ', file: './fighter6.glb', slot: 1, desc: 'Turuncu köşe · asalı büyücü', swords: 'wizard', beam: true },
   { name: 'ŞÖVALYE', file: './fighter7.glb', slot: 0, desc: 'Mavi köşe · kılıç ve kalkanlı şövalye', swords: 'knight', shield: 'knight' },
   { name: 'MUAY THAI', file: './fighter8.glb', slot: 1, desc: 'Turuncu köşe · Tay boksu dövüşçüsü', atk: MT_ATK },
-  { name: 'KAPOEYRA', file: './fighter9.glb', slot: 0, desc: 'Mavi köşe · Brezilya kapoeyra ustası', atk: CAP_ATK, clips: { combat_idle: 'ginga' } }
+  { name: 'KAPOEYRA', file: './fighter9.glb', slot: 0, desc: 'Mavi köşe · Brezilya kapoeyra ustası', atk: CAP_ATK, clips: { combat_idle: 'ginga' } },
+  { name: 'KUNG FU', file: './fighter10.glb', slot: 1, desc: 'Turuncu köşe · kung fu ustası' }
 ];
 const slotOf = c => CHARS[c] ? CHARS[c].slot : 0;
 function setSlot(slot, c) { // bu köşede kim dövüşecek (köşeye ait olmayan seçimde köşenin asıl karakteri)
