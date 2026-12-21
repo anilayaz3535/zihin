@@ -491,13 +491,14 @@ const Floor = {
     }
     const waitHost = Net.colo && Net.role === 'guest' && !Net.anc; // aynı arena: yeri odayı kuran seçer
     if (this.can && waitHost) { sc.classList.remove('can'); sc.querySelector('span').textContent = 'Arkadaşın arenanın yerini seçiyor…'; }
+    else if (this.can && userPick() && aimDist() === null) { sc.classList.remove('can'); sc.querySelector('span').textContent = 'Nişangahı yere, arenanın ortası olacak noktaya indir'; }
     else if (this.can && userPick()) {
       sc.classList.add('can');
       sc.querySelector('span').textContent = !Net.colo ? 'Arenayı kurmak istediğin yere nişan al' : Net.role === 'host' ? 'Arenanın kurulacağı noktaya nişan al' : 'Arkadaşının seçtiği noktaya nişan al';
     }
     else sc.classList.remove('can');
   },
-  placeNow() { if (this.found || !this.can || (Net.colo && Net.role === 'guest' && !Net.anc)) return; this.found = true; $('scan').classList.remove('can'); placeArena(); }
+  placeNow() { if (this.found || !this.can || (Net.colo && Net.role === 'guest' && !Net.anc) || aimDist() === null) return; this.found = true; $('scan').classList.remove('can'); placeArena(); }
 };
 
 /* ---------- AR DÜNYA SABİTLEME (360°) ----------
@@ -3928,16 +3929,25 @@ const Anchor = {
     this.apply(); applyArena();
   }
 };
+const AIM_MAX = 9; // nişangahın kurabileceği en uzak zemin noktası (m)
+function aimDist() { // nişangahın (ekranın %59'u) gösterdiği zemin noktasına uzaklık; -1: yön bilinmiyor, null: zemine bakmıyor
+  if (!AR.hasOrient || !AR.hist.length) return -1;
+  AR.computeFov(); const q = AR.qAt(performance.now(), new Q());
+  const d = new V3(0, -0.18 * Math.tan(AR.fovV * DEG / 2), -1).normalize().applyQuaternion(q);
+  if (d.y > -0.02) return null;
+  const t = AR.H0 / -d.y; return t * Math.hypot(d.x, d.z) > AIM_MAX ? null : t;
+}
 function arAnchor() {
   {
     // gerçek AR: ekranın ortasının biraz altındaki zemin noktasına arena çapalanır
     AR.start(); frameCamera();
-    camera.quaternion.copy(AR.q); camera.position.copy(AR.pos); camera.updateMatrixWorld(true);
+    const qa = AR.qAt(performance.now() - 150, new Q()); // BURAYA KUR'a dokunmadan hemen önceki nişan (dokunuş sarsıntısı sayılmaz)
+    camera.quaternion.copy(qa); camera.position.copy(AR.pos); camera.updateMatrixWorld(true);
     const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(0, -0.18), camera);
     let hit = ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), new V3());
-    const fwd = new V3(0, 0, -1).applyQuaternion(AR.q); fwd.y = 0; if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1); fwd.normalize();
+    const fwd = new V3(0, 0, -1).applyQuaternion(qa); fwd.y = 0; if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1); fwd.normalize();
     let dist = hit ? hit.distanceTo(camera.position) : 99;
-    if (!hit || dist > 3.2) { dist = 1.5; hit = new V3(AR.pos.x, 0, AR.pos.z).addScaledVector(fwd, 1.4); }
+    if (!hit || dist > AIM_MAX) { dist = 1.5; hit = new V3(AR.pos.x, 0, AR.pos.z).addScaledVector(fwd, 1.4); } // (nişangah zemine bakmıyorsa BURAYA KUR zaten kapalı)
     // ilk görüşte yakın çekim: arena ekran genişliğinden biraz taşar, karakterler büyük görünür; sonra oyuncu istediği gibi yaklaşır/uzaklaşır
     const hf = 2 * Math.atan(Math.tan(camera.fov * DEG / 2) * camera.aspect);
     const rM = clamp(dist * Math.tan(hf / 2) * 1.1, 0.28, 1.3);
