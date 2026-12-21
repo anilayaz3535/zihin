@@ -249,7 +249,7 @@ def main(tgt_p, src_p, out_p):
                 reg = nxt
             # kol bölgesinde bacak/kalça ağırlığı olmasın (el bacağa değiyorsa kol kalkınca bacağa doğru uzar)
             legk = np.array([k for k, nm in enumerate(names) if any(t in nm for t in ('Thigh', 'Calf', 'Foot', 'Toe', 'Knee', 'Pelvis', 'Hip', 'BoneRoot', 'Waist'))])
-            for r in np.where(reg[wid])[0]:
+            for r in np.where(reg[wid] & (aw > 0.5))[0]:  # yalnız gerçekten kola ait noktalar
                 m = np.isin(J[r], legk) & (W[r] > 0)
                 if not m.any():
                     continue
