@@ -39,8 +39,8 @@ Oyun açılınca ana menü gelir:
 | Tuş | Hareket |
 |---|---|
 | Yön kolu (her yön) | Ekranda o yöne yürü; kolu sonuna kadar itince **koş**. Parmağı kolun neresine koyarsan orası merkez olur (ok işaretine basınca hemen o yöne gider), halkanın biraz dışına dokunmak da algılanır. Vuruş bittikten sonra toparlanma beklenmez: kolu itince hemen yürür. Karakterler hep birbirine döner: rakibe doğru ileri, ters yön geri, yana basınca rakibin etrafında yay çizer |
-| ZIPLA (yön kolunun altında, büyük yeşil tuş) | Zıpla (yön koluyla birlikte o yöne zıplar; basılı tutunca art arda) |
-| EĞİL (yön kolunun altında) | Basılı tuttukça çömel (EĞİL + SALDIRI süpürme, EĞİL + SAVUNMA çömelerek savunma) |
+| ZIPLA (yön kolunun sağında, üstteki yeşil tuş) | Zıpla (yön koluyla birlikte o yöne zıplar; basılı tutunca art arda) |
+| EĞİL (yön kolunun sağında, alttaki gri tuş) | Basılı tuttukça çömel (EĞİL + SALDIRI süpürme, EĞİL + SAVUNMA çömelerek savunma) |
 | Aynı yöne çift dokunuş | Atılma: ileri dash, geri backdash, yana basınca yana adım (doğrusal vuruşlardan kaçar) |
 | SALDIRI art arda | 1-2-3-4 zinciri: jab → gövde yumruğu → yüksek yan tekme → aparkat (havaya kaldırır) |
 | İleri + SALDIRI | Aparkat (havaya kaldırır, havadayken vurmaya devam edilebilir) |
@@ -53,7 +53,7 @@ Oyun açılınca ana menü gelir:
 | SAVUNMA + KOMBO (yakında) | Kapıp havaya kaldırma ve yere çakma |
 | KOMBO | 4 vuruşluk seri: jab, kroşe, kanca, yüksek tekme |
 | ÖZEL | %50 enerjiyle enerji topu |
-| KARAKTER DEĞİŞTİR (ortada, eski enerji göstergesinin yeri) | Maç sürerken basılırsa onay sorulur: maçı bırakıp karakter değiştiren **maçı kaybeder** (yapay zekaya karşı mağlubiyet, online'da puan kaybı; arkadaş maçında rakibe "KAZANDIN" yazar). Maç bittiyse kayıpsız değiştirilir. Yapay zekaya karşı arena yerinde kalır ve yeni karakterle yeni maç başlar; online'da yeni rakip aranır |
+| KARAKTER DEĞİŞTİR (sağ üstte, hoparlör tuşunun altında) | Maç sürerken basılırsa onay sorulur: maçı bırakıp karakter değiştiren **maçı kaybeder** (yapay zekaya karşı mağlubiyet, online'da puan kaybı; arkadaş maçında rakibe "KAZANDIN" yazar). Maç bittiyse kayıpsız değiştirilir. Yapay zekaya karşı arena yerinde kalır ve yeni karakterle yeni maç başlar; online'da yeni rakip aranır |
 
 Vuruş hissiyatı:
 - **Tuş tamponu:** hamle bitmeden basılan komut kaybolmaz.
