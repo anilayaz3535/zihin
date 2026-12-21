@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#000000" />
   <title>Lights War AR: Saklambaç</title>
@@ -27,7 +27,8 @@
     }
     * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000; font-family: var(--font); color: #fff; overscroll-behavior: none; touch-action: none; }
-    button { font-family: inherit; touch-action: none; cursor: pointer; color: #fff; }
+    button { font-family: inherit; touch-action: manipulation; cursor: pointer; color: #fff; }
+    #joy, #actions button, #alt-rail button, #rail-hit, #look-layer { touch-action: none; }
     .hidden { display: none !important; }
     .glass { background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--stroke); }
 
@@ -247,6 +248,20 @@
     @keyframes pop { from { transform: scale(0) rotate(-4deg); opacity: 0; } to { transform: scale(1) rotate(-4deg); opacity: 1; } }
     @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
     @keyframes glow { from { box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 0 16px 2px var(--c1), inset 0 -6px 10px rgba(0,0,0,.28); } to { box-shadow: 0 0 0 6px rgba(255,255,255,.55), 0 0 34px 8px var(--c1), inset 0 -6px 10px rgba(0,0,0,.28); } }
+
+    /* ---------- oda tarama & yapay zekâ ---------- */
+    #ai-chip { position: fixed; z-index: 42; left: 12px; top: calc(10px + var(--sat)); padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 800; pointer-events: none; transition: top .3s; }
+    #ai-chip.low { top: calc(112px + var(--sat)); }
+    #ai-chip.ok { color: #86efac; } #ai-chip.err { color: #fca5a5; }
+    .scan-row { display: flex; gap: 14px; align-items: center; text-align: left; }
+    #radar { width: 112px; height: 112px; flex: none; filter: drop-shadow(0 0 10px rgba(34,211,238,.35)); }
+    #radar .sec { fill: rgba(255,255,255,.08); stroke: rgba(15,23,42,.9); stroke-width: 1.5; transition: fill .3s; }
+    #radar .sec.on { fill: #22d3ee; }
+    #radar .sweep { transform-origin: 0 0; animation: spin 2.2s linear infinite; }
+    .scan-status { margin-top: 6px; font-size: 12px; font-weight: 800; color: #a5f3fc; }
+    .cta:disabled { filter: grayscale(.8) brightness(.75); }
+    .card.scroll { max-height: 84vh; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+    .set-row .switch { touch-action: manipulation; flex: none; }
   </style>
 </head>
 <body>
@@ -347,6 +362,7 @@
 
   <div id="toast" class="glass"></div>
   <div id="loading" class="glass hidden">📷 Kamera açılıyor…</div>
+  <div id="ai-chip" class="glass hidden">🧠 Oda algılayıcı</div>
 
   <!-- KAMERA İZNİ -->
   <div class="screen hidden" id="scr-cam">
@@ -371,6 +387,22 @@
         <div class="step"><i>🔥</i>Arayan sıcak-soğukla bulur</div>
       </div>
       <button class="cta" id="start-btn">SAKLAMBAÇA BAŞLA</button>
+    </div>
+  </div>
+
+  <!-- ODA TARAMA -->
+  <div class="screen hidden" id="scr-scan">
+    <div class="card">
+      <div class="scan-row">
+        <svg id="radar" viewBox="-56 -56 112 112"></svg>
+        <div>
+          <div class="logo" style="font-size:25px">ODAYI TARA</div>
+          <p style="margin-top:4px;font-size:12.5px">Telefonu yavaşça sağa-sola çevir; yere, koltuğa, masaya doğrult. Kıvılcım evindeki gerçek eşyaları öğrenecek.</p>
+          <div class="scan-status" id="scan-status">🧠 Hazırlanıyor…</div>
+        </div>
+      </div>
+      <button class="cta green" id="scan-done" disabled>TARAMA TAMAM</button>
+      <button class="link-btn" id="scan-skip">Taramadan devam et</button>
     </div>
   </div>
 
@@ -407,8 +439,14 @@
 
   <!-- AYARLAR -->
   <div class="screen center hidden" id="scr-settings">
-    <div class="card" style="text-align:left">
+    <div class="card scroll" style="text-align:left">
       <div class="logo" style="font-size:24px;text-align:center">AYARLAR</div>
+      <div class="set-row"><div>🧠 Gerçek dünya algısı<small id="set-ai-info">Yapay zekâ ile odadaki eşyaları tanır</small></div><div class="switch on" id="set-ai"></div></div>
+      <div class="set-row"><div>🛋️ Eşya arkasında gizlenme<small>Koltuk önündeyse karakteri örter</small></div><div class="switch on" id="set-occ"></div></div>
+      <div class="set-row"><div>👁️ Algılanan yüzeyleri göster</div><div class="switch" id="set-map"></div></div>
+      <div class="set-row"><div>🔄 Odayı yeniden tara<small>Yer değiştirdiysen tekrar tara</small></div><button class="pill-btn" id="set-rescan">TARA</button></div>
+      <div class="set-row"><div>📐 Kamera açısı<small id="set-fov-val">66°</small></div><input type="range" id="set-fov" min="50" max="85" step="1" value="66" /></div>
+      <div class="set-row"><div>🧍 Telefon yüksekliği<small id="set-eye-val">1.30 m</small></div><input type="range" id="set-eye" min="0.7" max="1.8" step="0.05" value="1.3" /></div>
       <div class="set-row"><div>🔊 Ses efektleri</div><div class="switch on" id="set-sound"></div></div>
       <div class="set-row"><div>📳 Hareket sensörü<small>Telefonu çevirince oda sabit kalır</small></div><div class="switch on" id="set-gyro"></div></div>
       <div class="set-row"><div>🧭 Yönü sıfırla<small>Karakter kayarsa tekrar hizala</small></div><button class="pill-btn" id="set-recal">SIFIRLA</button></div>
@@ -426,16 +464,38 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
     // =====================================================================
+    //  iPHONE SAFARI: yakınlaştırmayı (pinch / çift dokunuş) tamamen engelle
+    // =====================================================================
+    (() => {
+      const pd = (e) => e.preventDefault();
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, pd, { passive: false }));
+      document.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 1 || !e.target.closest('.scroll, input')) e.preventDefault();
+      }, { passive: false });
+      let last = 0;
+      document.addEventListener('touchend', (e) => {
+        const now = performance.now();
+        if (now - last < 350 && !e.target.closest('button, input, .switch')) e.preventDefault();
+        last = now;
+      }, { passive: false });
+      document.addEventListener('dblclick', pd, { passive: false });
+    })();
+
+    // =====================================================================
     //  AYARLAR
     // =====================================================================
     const $ = (id) => document.getElementById(id);
     const CFG = {
       HIDE_TIME: 45, SEEK_TIME: 60, ROUNDS: 3,
-      MAX_ALT: 1.45, EYE: 1.25, R_MIN: 0.7, R_MAX: 4.2,
-      LOCK_TIME: 2.0, VSPEED: 0.85, MODEL_H: 0.8
+      MAX_ALT: 1.45, R_MIN: 0.6, R_MAX: 5.0,
+      LOCK_TIME: 2.0, VSPEED: 0.85, MODEL_H: 0.8, STEP: 0.15
     };
+    const MODEL_ID = 'onnx-community/depth-anything-v2-small';
+    const TRANSFORMERS_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
     const FLY_CLIPS = ['fly', 'hover', 'jetpack', 'glide', 'float', 'swim'];
-    const settings = { sound: true, gyro: true, bots: false, scale: 0.85 };
+    const settings = { sound: true, gyro: true, bots: false, scale: 0.85, ai: true, occ: true, showMap: false, fovLong: 66, eye: 1.3 };
+    try { Object.assign(settings, JSON.parse(localStorage.getItem('lw-settings') || '{}')); } catch (_) {}
+    const saveSettings = () => { try { localStorage.setItem('lw-settings', JSON.stringify(settings)); } catch (_) {} };
     const players = [
       { name: 'OYUNCU 1', color: '#f43f5e', score: 0, delta: 0 },
       { name: 'OYUNCU 2', color: '#3b82f6', score: 0, delta: 0 }
@@ -445,6 +505,9 @@
     const seekerIdx = () => 1 - hiderIdx();
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const lerp = (a, b, t) => a + (b - a) * t;
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+    const lerpAngle = (a, b, t) => a + angDiff(b, a) * t;
 
     // =====================================================================
     //  SES
@@ -483,9 +546,13 @@
       ping(h) { this.tone(420 + h * 9, 0.1, 'sine', 0.13); this.tone(840 + h * 18, 0.06, 'sine', 0.04, null, 0.02); },
       whoosh() { this.noise(0.6, 0.18, 900, 'bandpass'); },
       land() { this.tone(160, 0.18, 'sine', 0.2, 70); this.noise(0.2, 0.12, 500); },
+      step() { this.noise(0.06, 0.07, 380 + Math.random() * 200); },
+      bonk() { this.tone(560, 0.09, 'square', 0.09, 170); this.tone(260, 0.35, 'sine', 0.16, 110, 0.04); this.noise(0.14, 0.18, 900); },
+      tweet() { [1800, 2100, 1900].forEach((f, i) => this.tone(f, 0.07, 'sine', 0.05, f * 1.2, 0.18 + i * 0.12)); },
       lockTick(p) { this.tone(500 + p * 700, 0.05, 'square', 0.04); },
       laser() { this.tone(1600, 0.5, 'sawtooth', 0.1, 90); this.noise(0.6, 0.3, 2500, 'bandpass'); },
       poof() { this.noise(0.5, 0.25, 700); this.tone(260, 0.2, 'sine', 0.12, 620); },
+      scan() { this.tone(1200, 0.05, 'sine', 0.05, 1800); },
       win() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.13, null, i * 0.08)); },
       fail() { [392, 330, 262].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.12, null, i * 0.12)); },
       wrong() { this.tone(220, 0.3, 'square', 0.08, 140); }
@@ -503,9 +570,10 @@
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.03, 60);
-    camera.position.set(0, CFG.EYE, 0);
+    camera.position.set(0, settings.eye, 0);
 
-    scene.add(new THREE.HemisphereLight(0xfff4e6, 0x3b2f2f, 1.6));
+    const hemi = new THREE.HemisphereLight(0xfff4e6, 0x3b2f2f, 1.6);
+    scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff1dc, 1.6);
     sun.position.set(1.5, 4, 2);
     scene.add(sun);
@@ -526,17 +594,44 @@
       g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     }
+    function starTexture() {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d');
+      g.translate(32, 32); g.beginPath();
+      for (let i = 0; i < 10; i++) { const r = i % 2 ? 11 : 27, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      g.closePath(); g.fillStyle = '#fde047'; g.strokeStyle = '#b45309'; g.lineWidth = 4; g.fill(); g.stroke();
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
     const shadowTex = softTexture('rgba(0,0,0,0.75)', 'rgba(0,0,0,0)');
     const puffTex = softTexture('rgba(255,255,255,0.95)', 'rgba(255,255,255,0)');
     const glowTex = softTexture('rgba(255,200,120,1)', 'rgba(255,120,0,0)');
 
+    // ---- gerçek kamera ile aynı görüş açısı ----
+    const camGeo = { tanX: Math.tan(THREE.MathUtils.degToRad(66) / 2) * 9 / 16, tanY: Math.tan(THREE.MathUtils.degToRad(66) / 2) };
+    function updateCamFov() {
+      const v = $('camera');
+      const vw = v.videoWidth || 1080, vh = v.videoHeight || 1920;
+      const half = THREE.MathUtils.degToRad(settings.fovLong) / 2;
+      if (vh >= vw) { camGeo.tanY = Math.tan(half); camGeo.tanX = camGeo.tanY * vw / vh; }
+      else { camGeo.tanX = Math.tan(half); camGeo.tanY = camGeo.tanX * vh / vw; }
+      const W = window.innerWidth, H = window.innerHeight;
+      const s = Math.max(W / vw, H / vh);
+      const visH = H / (vh * s);
+      camera.fov = game.hasCamera ? THREE.MathUtils.radToDeg(2 * Math.atan(camGeo.tanY * visH)) : 62;
+      camera.aspect = W / H;
+      camera.updateProjectionMatrix();
+    }
+    $('camera').addEventListener('loadedmetadata', updateCamFov);
+    $('camera').addEventListener('resize', updateCamFov);
+
     // =====================================================================
     //  BAKIŞ (jiroskop + sürükleme yedeği)
     // =====================================================================
-    const look = { yaw: 0, pitch: -0.42, gyro: false, data: null, offset: new THREE.Quaternion() };
+    const look = { yaw: 0, pitch: -0.45, gyro: false, data: null, offset: new THREE.Quaternion() };
     const _e = new THREE.Euler(), _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
     const _zee = new THREE.Vector3(0, 0, 1), _Y = new THREE.Vector3(0, 1, 0);
-    const targetQ = new THREE.Quaternion();
+    const targetQ = new THREE.Quaternion(), prevQ = new THREE.Quaternion();
+    let angVel = 0;
     const D2R = THREE.MathUtils.degToRad;
 
     function screenAngle() { return (screen.orientation && screen.orientation.angle) || window.orientation || 0; }
@@ -548,7 +643,6 @@
       out.multiply(_q0.setFromAxisAngle(_zee, -D2R(screenAngle())));
       return out;
     }
-    // Telefonun şu anki baktığı yönü "ileri" (-Z) kabul et; manuel bakışın yönüyle eşle
     function calibrate() {
       if (!look.data) { look.yaw = 0; return; }
       const q = gyroQuat(new THREE.Quaternion());
@@ -559,13 +653,7 @@
     window.addEventListener('deviceorientation', (e) => {
       if (e.alpha == null) return;
       look.data = { alpha: e.alpha, beta: e.beta, gamma: e.gamma };
-      if (!look.gyro) {
-        look.gyro = true;
-        // manuel bakış ile aynı yöne hizala → sahne zıplamaz
-        const keepYaw = currentYaw();
-        look.yaw = keepYaw;
-        calibrate();
-      }
+      if (!look.gyro) { look.gyro = true; look.yaw = currentYaw(); calibrate(); }
     });
     function currentYaw() {
       const f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
@@ -579,14 +667,12 @@
       } catch (_) {}
     }
     function updateLook(dt) {
-      if (look.gyro && settings.gyro && look.data) {
-        gyroQuat(targetQ); targetQ.premultiply(look.offset);
-      } else {
-        targetQ.setFromEuler(_e.set(look.pitch, look.yaw, 0, 'YXZ'));
-      }
-      camera.quaternion.slerp(targetQ, 1 - Math.exp(-20 * dt));
+      if (look.gyro && settings.gyro && look.data) { gyroQuat(targetQ); targetQ.premultiply(look.offset); }
+      else targetQ.setFromEuler(_e.set(look.pitch, look.yaw, 0, 'YXZ'));
+      angVel = lerp(angVel, prevQ.angleTo(targetQ) / Math.max(dt, 1e-3), 0.25);
+      prevQ.copy(targetQ);
+      camera.quaternion.slerp(targetQ, 1 - Math.exp(-22 * dt));
     }
-    // ekranı sürükleyerek bakma (sensör yoksa) / yön ince ayarı (sensör varsa)
     {
       const ll = $('look-layer'); let drag = null;
       ll.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; try { ll.setPointerCapture(e.pointerId); } catch (_) {} });
@@ -594,34 +680,378 @@
         if (!drag || e.pointerId !== drag.id) return;
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
         drag.x = e.clientX; drag.y = e.clientY;
-        if (look.gyro && settings.gyro) {
-          look.offset.premultiply(new THREE.Quaternion().setFromAxisAngle(_Y, dx * 0.004));
-        } else {
-          look.yaw += dx * 0.005;
-          look.pitch = clamp(look.pitch + dy * 0.004, -1.35, 0.7);
-        }
+        if (look.gyro && settings.gyro) look.offset.premultiply(new THREE.Quaternion().setFromAxisAngle(_Y, dx * 0.004));
+        else { look.yaw += dx * 0.005; look.pitch = clamp(look.pitch + dy * 0.004, -1.35, 0.7); }
       });
       const end = () => { drag = null; };
       ll.addEventListener('pointerup', end); ll.addEventListener('pointercancel', end); ll.addEventListener('lostpointercapture', end);
     }
 
     // =====================================================================
-    //  KIVILCIM (oyuncu karakteri)
+    //  GERÇEK DÜNYA ALGISI — derinlik yapay zekâsı → 3B oda haritası
+    // =====================================================================
+    // Dünya ızgarası: 10 cm hücreler, oyuncunun durduğu noktanın etrafında 14 m × 14 m
+    const W = {
+      CELL: 0.1, N: 140, HALF: 7,
+      cnt: new Uint16Array(140 * 140), maxH: new Float32Array(140 * 140), minH: new Float32Array(140 * 140),
+      kfs: [], dirty: false, group: new THREE.Group(), version: 0
+    };
+    scene.add(W.group);
+    const occMat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+    const cloudMat = new THREE.PointsMaterial({ size: 0.03, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+
+    function cellIndex(x, z) {
+      const ix = Math.floor((x + W.HALF) / W.CELL), iz = Math.floor((z + W.HALF) / W.CELL);
+      if (ix < 0 || iz < 0 || ix >= W.N || iz >= W.N) return -1;
+      return iz * W.N + ix;
+    }
+    const isSolid = (k) => W.cnt[k] >= 2 && W.maxH[k] >= 0.18;
+    function addPointToGrid(x, y, z) {
+      const k = cellIndex(x, z);
+      if (k < 0) return;
+      W.cnt[k]++;
+      if (y > W.maxH[k]) W.maxH[k] = y;
+      if (y < W.minH[k]) W.minH[k] = y;
+    }
+    function rebuildGrid() {
+      W.cnt.fill(0); W.maxH.fill(0); W.minH.fill(99);
+      for (const kf of W.kfs) {
+        const P = kf.pts;
+        for (let i = 0; i < P.length; i += 3) {
+          const x = P[i], y = P[i + 1], z = P[i + 2];
+          if (y < 0.08 || y > 2.6) continue;
+          addPointToGrid(x, y, z);
+          // görünen yüzün arkasını da biraz dolu say (ince görünen koltuk/dolap)
+          const r = Math.hypot(x, z) || 1;
+          addPointToGrid(x + x / r * 0.12, y, z + z / r * 0.12);
+        }
+      }
+      W.dirty = false; W.version++;
+    }
+    // (x,z) çevresindeki hücreleri dolaş
+    function forCells(x, z, r, fn) {
+      const i0 = Math.floor((x - r + W.HALF) / W.CELL), i1 = Math.floor((x + r + W.HALF) / W.CELL);
+      const j0 = Math.floor((z - r + W.HALF) / W.CELL), j1 = Math.floor((z + r + W.HALF) / W.CELL);
+      for (let j = j0; j <= j1; j++) {
+        if (j < 0 || j >= W.N) continue;
+        for (let i = i0; i <= i1; i++) {
+          if (i < 0 || i >= W.N) continue;
+          const cx = (i + 0.5) * W.CELL - W.HALF, cz = (j + 0.5) * W.CELL - W.HALF;
+          const dx = Math.max(Math.abs(x - cx) - W.CELL / 2, 0), dz = Math.max(Math.abs(z - cz) - W.CELL / 2, 0);
+          if (dx * dx + dz * dz > r * r) continue;
+          if (fn(j * W.N + i) === true) return true;
+        }
+      }
+      return false;
+    }
+    // Karakterin gövdesi (y..y+h) bu noktada gerçek bir eşyaya giriyor mu?
+    function blockedAt(x, z, y, h, r) {
+      if (!W.kfs.length) return false;
+      return forCells(x, z, r, (k) => isSolid(k) && W.maxH[k] > y + CFG.STEP && W.minH[k] < y + h);
+    }
+    // Ayağının altındaki en yüksek basılabilir yüzey (zemin = 0)
+    function groundAt(x, z, y) {
+      if (!W.kfs.length) return 0;
+      let g = 0;
+      forCells(x, z, 0.07 * settings.scale + 0.03, (k) => { if (isSolid(k) && W.maxH[k] <= y + 0.06 && W.maxH[k] > g) g = W.maxH[k]; });
+      return g;
+    }
+    // Başın üstündeki en alçak tavan (masa altı vb.)
+    function ceilingAt(x, z, y) {
+      if (!W.kfs.length) return 99;
+      let c = 99;
+      forCells(x, z, playerR() * 0.8, (k) => { if (isSolid(k) && W.minH[k] > y + 0.2 && W.minH[k] < c) c = W.minH[k]; });
+      return c;
+    }
+    function findFreeSpot(x, z, y, h) {
+      const r = playerR();
+      if (!blockedAt(x, z, y, h, r)) return { x, z };
+      for (let rad = 0.1; rad <= 1.2; rad += 0.1) {
+        for (let a = 0; a < 16; a++) {
+          const ang = a / 16 * Math.PI * 2;
+          const nx = x + Math.cos(ang) * rad, nz = z + Math.sin(ang) * rad;
+          if (!blockedAt(nx, nz, 0, h, r)) return { x: nx, z: nz };
+        }
+      }
+      return { x, z };
+    }
+
+    // ---- Derinlik → anahtar kare (örtü yüzeyi + nokta bulutu + ızgara noktaları) ----
+    const _dv = new THREE.Vector3();
+    function fitAffine(ds, invs) {
+      const n = ds.length;
+      if (n < 30) return null;
+      let best = null, bestIn = 0;
+      for (let it = 0; it < 90; it++) {
+        const i = (Math.random() * n) | 0, j = (Math.random() * n) | 0;
+        if (Math.abs(ds[i] - ds[j]) < 1e-4 * (Math.abs(ds[i]) + 1)) continue;
+        const a = (invs[i] - invs[j]) / (ds[i] - ds[j]);
+        if (!(a > 0)) continue;
+        const b = invs[i] - a * ds[i];
+        let c = 0;
+        for (let k = 0; k < n; k++) if (Math.abs(a * ds[k] + b - invs[k]) < 0.08 * invs[k]) c++;
+        if (c > bestIn) { bestIn = c; best = { a, b }; }
+      }
+      if (!best || bestIn < Math.max(30, n * 0.3)) return null;
+      let sx = 0, sy = 0, sxx = 0, sxy = 0, m = 0;
+      for (let k = 0; k < n; k++) {
+        if (Math.abs(best.a * ds[k] + best.b - invs[k]) >= 0.08 * invs[k]) continue;
+        sx += ds[k]; sy += invs[k]; sxx += ds[k] * ds[k]; sxy += ds[k] * invs[k]; m++;
+      }
+      const den = m * sxx - sx * sx;
+      if (Math.abs(den) > 1e-12) {
+        const a = (m * sxy - sx * sy) / den, b = (sy - a * sx) / m;
+        if (a > 0) return { a, b, q: bestIn / n };
+      }
+      return { ...best, q: bestIn / n };
+    }
+
+    function integrateDepth(res, q, geo) {
+      const { data: D, dw, dh } = res;
+      const step = Math.max(1, Math.round(dw / 36));
+      const gw = Math.floor(dw / step), gh = Math.floor(dh / step), n = gw * gh;
+      const dirs = new Float32Array(n * 3), disp = new Float32Array(n);
+      const eye = settings.eye;
+      const fd = [], fi = [];
+      for (let gy = 0; gy < gh; gy++) {
+        for (let gx = 0; gx < gw; gx++) {
+          const k = gy * gw + gx;
+          const px = gx * step + (step >> 1), py = gy * step + (step >> 1);
+          const u = (px + 0.5) / dw, v = (py + 0.5) / dh;
+          _dv.set((2 * u - 1) * geo.tanX, (1 - 2 * v) * geo.tanY, -1).normalize().applyQuaternion(q);
+          dirs[k * 3] = _dv.x; dirs[k * 3 + 1] = _dv.y; dirs[k * 3 + 2] = _dv.z;
+          disp[k] = D[py * dw + px];
+          if (_dv.y < -0.12) {
+            const tf = eye / -_dv.y;
+            if (tf < 7) { fd.push(disp[k]); fi.push(1 / tf); }
+          }
+        }
+      }
+      // yere bakan pikseller ile ölçeği bul (derinlik modeli göreli → metreye çevir)
+      let sd = fd, si = fi;
+      if (fd.length > 600) { sd = []; si = []; for (let i = 0; i < 600; i++) { const r = (Math.random() * fd.length) | 0; sd.push(fd[r]); si.push(fi[r]); } }
+      const fit = fitAffine(sd, si);
+      if (!fit) { P.rejects++; P.lastFit = 'zemin görünmüyor'; return false; }
+      P.lastFit = 'ok';
+      const T = new Float32Array(n);
+      for (let k = 0; k < n; k++) {
+        const inv = fit.a * disp[k] + fit.b;
+        if (!(inv > 1 / 7.5)) continue;
+        const t = 1 / inv;
+        const x = dirs[k * 3] * t, z = dirs[k * 3 + 2] * t;
+        if (Math.hypot(x, z) > 6.5) continue;
+        T[k] = t;
+      }
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
+      addKeyframe(buildKeyframe(gw, gh, dirs, T, eye, fwd));
+      return true;
+    }
+
+    function buildKeyframe(gw, gh, dirs, T, eye, fwd) {
+      const n = gw * gh;
+      const occ = new Float32Array(n * 3), col = new Float32Array(n * 3), cl = new Float32Array(n * 3);
+      const ok = new Uint8Array(n), flo = new Uint8Array(n);
+      const pts = [];
+      const c = new THREE.Color();
+      for (let k = 0; k < n; k++) {
+        const t = T[k];
+        if (!t) continue;
+        ok[k] = 1;
+        const dx = dirs[k * 3], dy = dirs[k * 3 + 1], dz = dirs[k * 3 + 2];
+        const x = dx * t, y = eye + dy * t, z = dz * t;
+        // örtü yüzeyi biraz geriye itilir → karakterin ayakları yüzeye gömülmez
+        const to = t * 1.04;
+        occ[k * 3] = dx * to; occ[k * 3 + 1] = eye + dy * to; occ[k * 3 + 2] = dz * to;
+        cl[k * 3] = x; cl[k * 3 + 1] = Math.max(y, 0.005); cl[k * 3 + 2] = z;
+        pts.push(x, y, z);
+        if (y < 0.08) { flo[k] = 1; c.setRGB(0.05, 0.45, 0.8); }
+        else c.setHSL(clamp(0.11 - y * 0.08, 0.0, 0.12) + (y > 1.6 ? 0.55 : 0), 1, 0.55);
+        col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+      }
+      const idx = [];
+      for (let gy = 0; gy < gh - 1; gy++) {
+        for (let gx = 0; gx < gw - 1; gx++) {
+          const a = gy * gw + gx, b = a + 1, cc = a + gw, d = cc + 1;
+          if (!ok[a] || !ok[b] || !ok[cc] || !ok[d]) continue;
+          if (flo[a] && flo[b] && flo[cc] && flo[d]) continue;
+          const tmin = Math.min(T[a], T[b], T[cc], T[d]), tmax = Math.max(T[a], T[b], T[cc], T[d]);
+          if (tmax / tmin > 1.1) continue; // nesne kenarında "lastik perde" oluşmasın
+          idx.push(a, cc, b, b, cc, d);
+        }
+      }
+      const og = new THREE.BufferGeometry();
+      og.setAttribute('position', new THREE.BufferAttribute(occ, 3));
+      og.setIndex(idx);
+      const mesh = new THREE.Mesh(og, occMat);
+      mesh.renderOrder = -10; mesh.frustumCulled = false;
+      const cg = new THREE.BufferGeometry();
+      cg.setAttribute('position', new THREE.BufferAttribute(cl, 3));
+      cg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const cloud = new THREE.Points(cg, cloudMat);
+      cloud.frustumCulled = false;
+      return { pts: new Float32Array(pts), mesh, cloud, dir: fwd, born: performance.now(), tris: idx.length / 3 };
+    }
+
+    function addKeyframe(kf) {
+      let replaced = -1;
+      for (let i = 0; i < W.kfs.length; i++) if (W.kfs[i].dir.angleTo(kf.dir) < 0.36) { replaced = i; break; }
+      if (replaced >= 0) disposeKf(W.kfs.splice(replaced, 1)[0]);
+      W.kfs.push(kf);
+      while (W.kfs.length > 18) disposeKf(W.kfs.shift());
+      W.group.add(kf.mesh, kf.cloud);
+      W.dirty = true;
+      if (game.phase === 'SCAN') Sfx.scan();
+    }
+    function disposeKf(kf) {
+      W.group.remove(kf.mesh, kf.cloud);
+      kf.mesh.geometry.dispose(); kf.cloud.geometry.dispose();
+    }
+    function clearWorld() { while (W.kfs.length) disposeKf(W.kfs.pop()); rebuildGrid(); }
+
+    // ---- Derinlik modeli (Depth Anything V2, tarayıcıda: WebGPU → WASM) ----
+    const P = { status: 'off', device: '', progress: 0, infer: null, frames: 0, rejects: 0, fails: 0, lastMs: 0, lastFit: '', msg: '' };
+    const cap = document.createElement('canvas');
+    const capCtx = cap.getContext('2d', { willReadFrequently: true });
+
+    async function loadPerception() {
+      if (P.status === 'loading' || P.status === 'ready' || !settings.ai) return;
+      if (window.__mockDepth) { P.infer = window.__mockDepth; P.device = 'mock'; P.status = 'ready'; updateAiChip(); return; }
+      P.status = 'loading'; P.progress = 0; updateAiChip();
+      try {
+        const T = await import(TRANSFORMERS_URL);
+        T.env.allowLocalModels = false;
+        let useGpu = false;
+        try { if (navigator.gpu) useGpu = !!(await navigator.gpu.requestAdapter()); } catch (_) {}
+        const files = {};
+        const progress_callback = (e) => {
+          if (e.status === 'progress' && e.file) {
+            files[e.file] = { l: e.loaded || 0, t: e.total || 0 };
+            let l = 0, t = 0; Object.values(files).forEach((f) => { l += f.l; t += f.t; });
+            P.progress = t ? l / t : 0; updateAiChip();
+          }
+        };
+        let pipe = null;
+        if (useGpu) {
+          try { pipe = await T.pipeline('depth-estimation', MODEL_ID, { device: 'webgpu', dtype: 'fp16', progress_callback }); P.device = 'webgpu'; }
+          catch (e) { console.warn('webgpu', e); pipe = null; }
+        }
+        if (!pipe) { pipe = await T.pipeline('depth-estimation', MODEL_ID, { device: 'wasm', dtype: 'q8', progress_callback }); P.device = 'wasm'; }
+        const proc = pipe.processor;
+        const ip = proc.image_processor || proc;
+        P.infer = async (rgb, w, h) => {
+          ip.size = { width: w, height: h };
+          const raw = new T.RawImage(rgb, w, h, 3);
+          const inputs = await proc(raw);
+          const out = await pipe.model(inputs);
+          let t = out.predicted_depth;
+          if (t.type !== 'float32') t = t.to('float32');
+          const dims = t.dims;
+          return { data: t.data, dw: dims[dims.length - 1], dh: dims[dims.length - 2] };
+        };
+        P.status = 'ready';
+      } catch (e) {
+        console.warn('perception', e);
+        P.status = 'error'; P.msg = String((e && e.message) || e).slice(0, 90);
+      }
+      updateAiChip();
+    }
+
+    async function perceptionLoop() {
+      for (;;) {
+        await sleep(P.device === 'wasm' ? 220 : 90);
+        if (P.status !== 'ready' || !settings.ai || document.hidden || !P.infer) continue;
+        if (!game.hasCamera && !window.__mockDepth) continue;
+        if (['SEEK', 'HANDOVER'].includes(game.phase)) continue; // arayan sırasında harita sabit
+        if (angVel > 0.6) continue; // hızlı dönerken görüntü bulanık
+        const v = $('camera');
+        const vw = v.videoWidth || 1080, vh = v.videoHeight || 1920;
+        const portrait = vh >= vw;
+        const long = P.device === 'wasm' ? 280 : 350;
+        const short = Math.max(112, Math.round(long * (portrait ? vw / vh : vh / vw) / 14) * 14);
+        const w = portrait ? short : long, h = portrait ? long : short;
+        const q = targetQ.clone();
+        const geo = { tanX: camGeo.tanX, tanY: camGeo.tanY };
+        let rgb = null;
+        if (game.hasCamera) {
+          cap.width = w; cap.height = h;
+          capCtx.drawImage(v, 0, 0, w, h);
+          const id = capCtx.getImageData(0, 0, w, h).data;
+          rgb = new Uint8ClampedArray(w * h * 3);
+          for (let i = 0, j = 0; i < id.length; i += 4, j += 3) { rgb[j] = id[i]; rgb[j + 1] = id[i + 1]; rgb[j + 2] = id[i + 2]; }
+        }
+        try {
+          const t0 = performance.now();
+          const res = await P.infer(rgb, w, h, q, geo);
+          P.lastMs = performance.now() - t0;
+          integrateDepth(res, q, geo);
+          P.frames++;
+        } catch (e) {
+          console.warn('infer', e);
+          if (++P.fails > 6) { P.status = 'error'; P.msg = 'Çıkarım hatası'; updateAiChip(); }
+        }
+      }
+    }
+
+    function updateAiChip() {
+      const c = $('ai-chip');
+      c.classList.remove('ok', 'err');
+      if (!settings.ai) { c.textContent = '🧠 Algı kapalı'; }
+      else if (P.status === 'loading') c.textContent = `🧠 Oda algılayıcı yükleniyor ${Math.round(P.progress * 100)}%`;
+      else if (P.status === 'ready') { c.classList.add('ok'); c.textContent = `🧠 Oda algısı aktif • ${W.kfs.length} görüş`; }
+      else if (P.status === 'error') { c.classList.add('err'); c.textContent = '⚠️ Oda algısı yüklenemedi'; }
+      else c.textContent = '🧠 Oda algılayıcı';
+      $('set-ai-info').textContent = P.status === 'ready' ? `Aktif • ${P.device.toUpperCase()} • ${Math.round(P.lastMs)} ms` : P.status === 'error' ? ('Hata: ' + P.msg) : 'Yapay zekâ ile odadaki eşyaları tanır';
+    }
+
+    // ---- Işık tahmini: kamera parlaklığına göre karakter aydınlatması ----
+    const lc = document.createElement('canvas'); lc.width = lc.height = 8;
+    const lctx = lc.getContext('2d', { willReadFrequently: true });
+    const light = { level: 1, tint: new THREE.Color(1, 1, 1), t: 0 };
+    function updateLight(dt) {
+      light.t -= dt;
+      if (light.t <= 0 && game.hasCamera) {
+        light.t = 0.5;
+        const v = $('camera');
+        if (v.videoWidth) {
+          lctx.drawImage(v, 0, 0, 8, 8);
+          const d = lctx.getImageData(0, 0, 8, 8).data;
+          let r = 0, g = 0, b = 0;
+          for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+          const n = d.length / 4; r /= n * 255; g /= n * 255; b /= n * 255;
+          const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          light.level = clamp(L * 2.3, 0.22, 1.25);
+          const m = Math.max(r, g, b, 0.01);
+          light.tint.setRGB(lerp(1, r / m, 0.45), lerp(1, g / m, 0.45), lerp(1, b / m, 0.45));
+        }
+      }
+      const k = 1 - Math.exp(-3 * dt);
+      hemi.intensity = lerp(hemi.intensity, 1.6 * light.level, k);
+      sun.intensity = lerp(sun.intensity, 1.6 * light.level, k);
+      rim.intensity = lerp(rim.intensity, 0.7 * light.level, k);
+      hemi.color.lerp(light.tint, k);
+    }
+
+    // =====================================================================
+    //  KIVILCIM
     // =====================================================================
     const player = {
       group: new THREE.Group(), bodyPivot: new THREE.Group(),
-      x: 0, y: 0, z: -2, vy: 0, yaw: 0,
+      x: 0, y: 0, z: -2, vy: 0, yaw: 0, speed: 0,
       sprinting: false, flying: false, crouch: false, prone: false, crawling: false, stealth: false,
       jumping: false, flipActive: false, flipAngle: 0,
       hovering: false, ascending: false, descending: false, vSpeed: 0, targetAlt: null,
       perched: false, perch: { x: 0, y: 0, z: 0, yaw: 0 },
-      moving: false, pop: 1,
+      moving: false, pop: 1, ground: 0,
+      stagger: 0, staggerCd: 0, dazed: 0, freeRun: 0, kbx: 0, kbz: 0, stepDist: 0,
       mixer: null, actions: {}, currentClip: null, clipOverride: null,
-      feet: []
+      feet: [], footRest: 0.05, model: null,
+      clipSpeed: { walk: 0.45, run: 1.6, swim: 0.15 }, walkDur: 2.33
     };
     player.group.add(player.bodyPivot);
     scene.add(player.group);
     player.group.visible = false;
+    const playerR = () => 0.13 * settings.scale + 0.02;
+    const bodyH = (crouch = player.crouch, prone = player.prone) => CFG.MODEL_H * settings.scale * (prone ? 0.32 : crouch ? 0.72 : 1);
 
     function createFallbackHero(colorHex, s = 1) {
       const root = new THREE.Group();
@@ -630,20 +1060,20 @@
       const skin = new THREE.MeshStandardMaterial({ color: 0xfdba74, roughness: 0.6 });
       const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.24, 6, 12), body); torso.position.y = 0.45;
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 18), skin); head.position.y = 0.74;
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.135, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), body); cap.position.y = 0.76;
+      const cap2 = new THREE.Mesh(new THREE.SphereGeometry(0.135, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), body); cap2.position.y = 0.76;
       const eyeM = new THREE.MeshStandardMaterial({ color: 0x111827 });
       const eL = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), eyeM); eL.position.set(-0.045, 0.75, 0.118);
       const eR = eL.clone(); eR.position.x = 0.045;
       const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.22, 4, 8), dark); legL.position.set(-0.075, 0.16, 0);
       const legR = legL.clone(); legR.position.x = 0.075;
-      root.add(torso, head, cap, eL, eR, legL, legR);
+      root.add(torso, head, cap2, eL, eR, legL, legR);
       root.scale.setScalar(s);
       return root;
     }
     const fallbackMesh = createFallbackHero(0xf97316, 1.0);
     player.bodyPivot.add(fallbackMesh);
 
-    // jet alevleri (ayak kemiklerini takip eder)
+    // jet alevleri
     const jets = [];
     function makeJet() {
       const g = new THREE.Group();
@@ -656,22 +1086,51 @@
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.7 }));
       glow.scale.setScalar(0.22); glow.position.y = -0.05;
       g.add(outer, inner, glow);
-      g.userData = { outer, inner, glow };
+      g.userData = { glow };
       g.visible = false;
       scene.add(g);
       return g;
     }
     jets.push(makeJet(), makeJet());
 
-    // zemin gölgesi, hedef halkası, yükseklik çizgisi
+    // afallama yıldızları
+    const stars = new THREE.Group();
+    const starMat = new THREE.SpriteMaterial({ map: starTexture(), transparent: true, depthWrite: false });
+    for (let i = 0; i < 3; i++) { const s = new THREE.Sprite(starMat); s.scale.setScalar(0.07); stars.add(s); }
+    stars.visible = false;
+    scene.add(stars);
+
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
-    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.004; scene.add(shadow);
+    shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.27, 0.31, 48), new THREE.MeshBasicMaterial({ color: 0xffa53d, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide }));
-    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.006; scene.add(ring);
+    ring.rotation.x = -Math.PI / 2; scene.add(ring);
     const altLine = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.7, depthWrite: false }));
     scene.add(altLine);
 
+    // ---- model yükleme + animasyon hazırlığı ----
     let modelReady = false;
+    const _fv = new THREE.Vector3();
+    function prepareClips(model, animations) {
+      const k = model.scale.x; // klip birimi → normalize model birimi
+      animations.forEach((clip) => {
+        const name = clip.name.toLowerCase();
+        const tr = clip.tracks.find((t) => /hips\.position$/i.test(t.name));
+        if (!tr) return;
+        const v = tr.values, n = v.length / 3;
+        // kök hareketinin hızı = animasyonun "doğal" ilerleme hızı (ayak kaymasın diye)
+        const dist = Math.hypot(v[(n - 1) * 3] - v[0], v[(n - 1) * 3 + 2] - v[2]);
+        const sp = dist / Math.max(clip.duration, 0.01) * k;
+        if (name.startsWith('walk')) { player.clipSpeed.walk = sp > 0.05 ? sp : 0.45; player.walkDur = clip.duration; }
+        if (name.startsWith('run.') || name === 'run') player.clipSpeed.run = sp > 0.1 ? sp : 1.6;
+        if (name.startsWith('swim')) player.clipSpeed.swim = sp > 0.02 ? sp : 0.15;
+        // yerinde oynat: yatay kök hareketini sil (dikey sallanma kalsın)
+        const flatY = /^(jump|flip|climb|run_upstairs)/.test(name);
+        for (let i = 0; i < n; i++) {
+          v[i * 3] = v[0]; v[i * 3 + 2] = v[2];
+          if (flatY) v[i * 3 + 1] = v[1];
+        }
+      });
+    }
     const modelPromise = new Promise((resolve) => {
       new GLTFLoader().load('./kivilcim.glb', (gltf) => {
         const model = gltf.scene;
@@ -687,13 +1146,20 @@
           if (o.isMesh) {
             o.frustumCulled = false;
             const mats = Array.isArray(o.material) ? o.material : [o.material];
-            mats.forEach((m) => { if (m && 'metalness' in m) { m.metalness = 0; m.roughness = Math.max(0.55, m.roughness ?? 1); } });
+            mats.forEach((m) => { if (m && 'metalness' in m) { m.metalness = 0; m.roughness = Math.max(0.6, m.roughness ?? 1); } });
           }
           if (o.isBone && /(left|right)foot$/i.test(o.name.replace(/^mixamorig[:_]?/i, ''))) player.feet.push(o);
         });
         player.bodyPivot.remove(fallbackMesh);
         player.bodyPivot.add(model);
+        player.model = model;
+        // bağlama pozunda ayak bileğinin yerden yüksekliği
+        player.group.updateMatrixWorld(true);
+        if (player.feet.length) {
+          player.footRest = Math.min(...player.feet.map((f) => { f.getWorldPosition(_fv); player.bodyPivot.worldToLocal(_fv); return _fv.y; }));
+        }
         if (gltf.animations && gltf.animations.length) {
+          prepareClips(model, gltf.animations);
           player.mixer = new THREE.AnimationMixer(model);
           gltf.animations.forEach((clip) => { player.actions[clip.name.toLowerCase()] = player.mixer.clipAction(clip); });
         }
@@ -701,8 +1167,8 @@
         resolve(true);
       }, undefined, () => resolve(false));
     });
+    const hasClip = (kw) => !!findClipKey([kw]);
 
-    // ---- animasyon klipleri ----
     function findClipKey(keywords) {
       const keys = Object.keys(player.actions);
       for (const kw of keywords) {
@@ -715,36 +1181,50 @@
       }
       return null;
     }
-    function playClip(keywords, fade = 0.22) {
+    function playClip(keywords, fade = 0.22, timeScale = 1) {
       if (!player.mixer) return;
       const key = findClipKey(keywords);
       if (!key) return;
       const next = player.actions[key];
-      if (player.currentClip === next) return;
-      next.reset(); next.enabled = true; next.setEffectiveTimeScale(1); next.setEffectiveWeight(1); next.play();
-      if (player.currentClip) player.currentClip.crossFadeTo(next, fade, false); else next.fadeIn(fade);
-      player.currentClip = next;
+      if (player.currentClip !== next) {
+        next.reset(); next.enabled = true; next.setEffectiveWeight(1); next.play();
+        if (player.currentClip) player.currentClip.crossFadeTo(next, fade, false); else next.fadeIn(fade);
+        player.currentClip = next;
+      }
+      next.setEffectiveTimeScale(timeScale);
     }
-    function overrideClip(keywords, seconds) { player.clipOverride = { keywords, until: performance.now() + seconds * 1000 }; playClip(keywords); }
+    function overrideClip(keywords, seconds, timeScale = 1) { player.clipOverride = { keywords, until: performance.now() + seconds * 1000, timeScale }; playClip(keywords, 0.2, timeScale); }
     function chooseClip() {
+      if (player.clipOverride && player.moving && game.phase === 'HIDE') player.clipOverride = null; // yürürken el sallamaz → ayak kaymaz
       if (player.clipOverride) {
-        if (performance.now() < player.clipOverride.until) { playClip(player.clipOverride.keywords); return; }
+        if (performance.now() < player.clipOverride.until) { playClip(player.clipOverride.keywords, 0.2, player.clipOverride.timeScale); return; }
         player.clipOverride = null;
       }
+      const s = settings.scale;
       if (intro.active) return playClip(FLY_CLIPS);
+      if (player.stagger > 0) return playClip(['idle'], 0.12, 1.6);
+      if (player.dazed > 0 && !player.moving) return playClip(['look_around', 'idle'], 0.3);
       if (player.perched) return playClip(player.y > 0.01 ? ['perch', 'sit', 'idle'] : ['idle', 'perch', 'sit']);
-      if (player.prone) return playClip(player.moving ? ['crawl', 'climb', 'sneak'] : ['prone', 'lie', 'idle']);
-      if (player.flying || player.ascending || (player.descending && player.y > 0.01)) return playClip(FLY_CLIPS);
-      if (player.flipActive) return playClip(['flip', 'roll', 'jump']);
+      if (player.prone) {
+        // yere yatık sürünme: yüzme klibi yatay gövdeyle birebir "asker sürünmesi" gibi görünür
+        const ts = player.moving ? clamp(player.speed / (player.clipSpeed.swim * s), 0.4, 3) : 0.12;
+        return playClip(['crawl', 'swim', 'prone'], 0.3, ts);
+      }
+      if (player.flying || player.ascending || (player.descending && player.y > player.ground + 0.01)) return playClip(FLY_CLIPS);
+      if (player.flipActive || (player.jumping && player.vy > 0 && player.flipQueued)) return playClip(['flip', 'roll', 'jump']);
       if (player.jumping) return playClip(['jump', 'leap', 'hop']);
-      if (player.moving) return playClip(player.crouch ? ['sneak', 'crouch', 'walk'] : player.sprinting ? ['run', 'sprint', 'walk'] : ['walk', 'move']);
+      if (player.moving) {
+        const vW = player.clipSpeed.walk * s, vR = player.clipSpeed.run * s;
+        if (player.speed > (vW + vR) * 0.5 && !player.crouch) return playClip(['run', 'sprint', 'walk'], 0.25, clamp(player.speed / vR, 0.6, 1.6));
+        return playClip(['walk', 'move'], 0.25, clamp(player.speed / vW, 0.35, 1.8));
+      }
       if (player.crouch) return playClip(['crouch', 'squat', 'idle']);
       if (player.stealth) return playClip(['stealth', 'hide', 'look_around', 'idle']);
       return playClip(['idle', 'stand']);
     }
 
     // =====================================================================
-    //  BOTLAR (yem karakterler)
+    //  BOTLAR
     // =====================================================================
     const bots = [
       { name: 'BUZUL', color: 0x38bdf8 }, { name: 'GÖLGE', color: 0x22c55e }, { name: 'DEMİR', color: 0xa855f7 }
@@ -757,7 +1237,8 @@
       bots.forEach((b, i) => {
         const a = base + (i - 1) * 0.9 + (Math.random() - 0.5) * 0.5;
         const r = 1.4 + Math.random() * 2.0;
-        b.x = b.tx = -Math.sin(a) * r; b.z = b.tz = -Math.cos(a) * r;
+        const p = findFreeSpot(-Math.sin(a) * r, -Math.cos(a) * r, 0, 0.5);
+        b.x = b.tx = p.x; b.z = b.tz = p.z;
         b.timer = Math.random() * 2; b.found = false; b.flash = 0;
       });
     }
@@ -766,12 +1247,26 @@
     //  GİRİŞ: KARAKTER UÇARAK GELİR
     // =====================================================================
     const intro = { active: false, t: 0, dur: 2.6, p0: new THREE.Vector3(), p1: new THREE.Vector3(), p2: new THREE.Vector3(), onDone: null };
+    function findLanding() {
+      const yaw = currentYaw();
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      const h = bodyH(false, false), r = playerR();
+      for (let d = 1.6; d <= 3.2; d += 0.1) {
+        const x = fx * d, z = fz * d;
+        if (!blockedAt(x, z, 0, h, r) && groundAt(x, z, 0) < 0.05) return { x, z };
+      }
+      for (let d = 1.6; d >= 0.9; d -= 0.1) {
+        const x = fx * d, z = fz * d;
+        if (!blockedAt(x, z, 0, h, r)) return { x, z };
+      }
+      return findFreeSpot(fx * 2, fz * 2, 0, h);
+    }
     function flyIn(onDone, dur = 2.6) {
       const yaw = currentYaw();
       const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
       const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
-      const land = fwd.clone().multiplyScalar(2.0);
-      intro.p2.copy(land);
+      const land = findLanding();
+      intro.p2.set(land.x, 0, land.z);
       intro.p0.copy(fwd).multiplyScalar(5.5).addScaledVector(right, 2.6).setY(3.0);
       intro.p1.copy(fwd).multiplyScalar(2.6).addScaledVector(right, -1.2).setY(1.9);
       intro.t = 0; intro.dur = dur; intro.active = true; intro.onDone = onDone;
@@ -794,7 +1289,7 @@
       player.x = nx; player.y = Math.max(0, ny); player.z = nz;
       if (u >= 1) {
         intro.active = false;
-        player.y = 0;
+        player.y = 0; player.ground = 0;
         puff(player.x, 0.05, player.z, 10, 0.6);
         Sfx.land();
         overrideClip(['greet', 'wave', 'bow', 'idle'], 2.4);
@@ -802,15 +1297,15 @@
         if (cb) cb();
       }
     }
-    function lerpAngle(a, b, t) { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI; if (d < -Math.PI) d += Math.PI * 2; return a + d * t; }
 
     function resetPlayerState() {
       Object.assign(player, {
-        vy: 0, sprinting: false, flying: false, crouch: false, prone: false, crawling: false, stealth: false,
-        jumping: false, flipActive: false, flipAngle: 0, hovering: false, ascending: false, descending: false,
-        vSpeed: 0, targetAlt: null, perched: false, moving: false
+        vy: 0, speed: 0, sprinting: false, flying: false, crouch: false, prone: false, crawling: false, stealth: false,
+        jumping: false, flipActive: false, flipAngle: 0, flipQueued: false, hovering: false, ascending: false, descending: false,
+        vSpeed: 0, targetAlt: null, perched: false, moving: false, stagger: 0, dazed: 0, ground: 0
       });
       player.bodyPivot.rotation.set(0, 0, 0);
+      player.bodyPivot.position.set(0, 0, 0);
       player.bodyPivot.scale.set(1, 1, 1);
       setStealthMaterials(false);
       syncButtons();
@@ -860,12 +1355,14 @@
     function unperch() {
       if (!player.perched) return;
       player.perched = false;
-      if (player.y > 0.001) { player.flying = true; player.hovering = true; } else { player.flying = false; player.hovering = false; }
+      if (player.y > player.ground + 0.001) { player.flying = true; player.hovering = true; } else { player.flying = false; player.hovering = false; }
       player.vy = 0;
     }
     function landOnGround() {
-      player.y = 0; player.vy = 0; player.vSpeed = 0; player.targetAlt = null;
-      if (player.flying) { Sfx.land(); puff(player.x, 0.04, player.z, 6, 0.4); }
+      const g = groundAt(player.x, player.z, player.y);
+      const wasFlying = player.flying;
+      player.y = g; player.ground = g; player.vy = 0; player.vSpeed = 0; player.targetAlt = null;
+      if (wasFlying) { Sfx.land(); puff(player.x, g + 0.04, player.z, 6, 0.4); }
       player.flying = false; player.hovering = false; player.jumping = false;
       syncButtons();
     }
@@ -890,31 +1387,34 @@
       $('rail-down').classList.toggle('holding', player.descending);
       $('joy').style.opacity = player.perched ? 0.5 : 1;
     }
+    // ayağa kalkmaya yer var mı? (masa altındaysa kalkamaz)
+    function canStand(crouch = false) {
+      return ceilingAt(player.x, player.z, player.y) > player.y + bodyH(crouch, false) + 0.02;
+    }
 
-    // UÇ / İN
     bindTap($('b-fly'), () => {
-      if (player.flying) {
-        unperch(); player.perched = false;
-        player.targetAlt = 0; player.hovering = true;
-      } else {
+      if (player.flying) { unperch(); player.targetAlt = player.ground; player.hovering = true; }
+      else {
         unperch();
+        if (!canStand()) { toast('🙅 Burada yer yok — önce dışarı çık!'); return; }
         player.flying = true; player.hovering = true;
         player.crouch = false; player.prone = false; player.crawling = false;
-        player.targetAlt = clamp(Math.max(player.y + 0.5, 0.6), 0, CFG.MAX_ALT);
+        player.targetAlt = clamp(Math.max(player.y + 0.5, 0.6), 0, Math.min(CFG.MAX_ALT, ceilingAt(player.x, player.z, player.y) - bodyH(false, false) - 0.02));
         Sfx.whoosh();
       }
       syncButtons();
     });
-    // EĞİL
     bindTap($('b-crouch'), () => {
       unperch();
+      if (player.crouch && !canStand(false)) { toast('🙇 Tavan alçak — burada ayağa kalkamaz!'); return; }
+      if (player.prone && !canStand(true)) { toast('🪖 Çok dar — önce sürünerek çık!'); return; }
       player.crouch = !player.crouch;
-      if (player.crouch) { player.prone = false; player.crawling = false; player.sprinting = false; if (player.flying) { player.targetAlt = 0; } }
+      if (player.crouch) { player.prone = false; player.crawling = false; player.sprinting = false; if (player.flying) player.targetAlt = player.ground; }
       syncButtons();
     });
-    // UZAN
     bindTap($('b-prone'), () => {
       unperch();
+      if (player.prone && !canStand(player.crouch)) { toast('🪖 Çok dar — sürünerek dışarı çık!'); return; }
       player.prone = !player.prone;
       if (player.prone) {
         player.crouch = false; player.sprinting = false;
@@ -922,41 +1422,42 @@
       }
       syncButtons();
     });
-    // KOŞ
     bindTap($('b-run'), () => { unperch(); player.sprinting = !player.sprinting; if (player.sprinting) { player.crouch = false; player.prone = false; } syncButtons(); });
-    // SAKLAN (yarı saydam + arayan için daha küçük hedef)
     bindTap($('b-stealth'), () => { player.stealth = !player.stealth; setStealthMaterials(player.stealth); syncButtons(); });
-    // YERLEŞTİR (KON) — aç/kapa
     bindTap($('b-place'), () => {
       if (player.perched) { unperch(); syncButtons(); return; }
       releaseRise(); releaseSink(); releaseJoy();
       player.ascending = player.descending = false; player.targetAlt = null;
-      player.vy = 0; player.vSpeed = 0; player.jumping = false; player.flipActive = false; player.flipAngle = 0; player.sprinting = false;
+      player.vy = 0; player.vSpeed = 0; player.speed = 0; player.jumping = false; player.flipActive = false; player.flipAngle = 0; player.sprinting = false;
       player.y = clamp(player.y, 0, CFG.MAX_ALT);
       player.perch = { x: player.x, y: player.y, z: player.z, yaw: player.yaw };
       player.perched = true;
-      if (player.y > 0.001) { player.flying = true; player.hovering = true; player.prone = false; player.crouch = false; }
+      if (player.y > player.ground + 0.001) { player.flying = true; player.hovering = true; player.prone = false; player.crouch = false; }
       else { player.flying = false; player.hovering = false; }
       puff(player.x, player.y + 0.05, player.z, 5, 0.3);
       syncButtons();
     });
-    // ZIPLA (kısa = zıpla, basılı = takla)
     {
       const btn = $('b-jump'); let timer = null, flipped = false, down = false;
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault(); Sfx.init(); down = true; btn.classList.add('pressed');
-        unperch(); player.prone = false; player.crawling = false; player.crouch = false; syncButtons();
+        if (player.stagger > 0) return;
+        unperch(); player.prone = false; player.crawling = false;
+        if (player.crouch && !canStand(false)) { toast('🙇 Tavan alçak!'); down = false; return; }
+        player.crouch = false; syncButtons();
         flipped = false;
         timer = setTimeout(() => {
-          flipped = true; player.flipActive = true; player.flipAngle = 0; player.jumping = true;
+          if (!down) return;
+          flipped = true; player.jumping = true; player.flipQueued = true;
+          player.flipActive = !hasClip('flip'); player.flipAngle = 0;
           if (!player.flying) player.vy = Math.max(player.vy, 2.3);
           Sfx.tone(300, 0.3, 'triangle', 0.12, 900);
         }, 260);
       });
       const end = () => {
         if (!down) return; down = false; btn.classList.remove('pressed'); clearTimeout(timer);
-        if (!flipped && !player.jumping) {
-          player.jumping = true;
+        if (!flipped && !player.jumping && player.stagger <= 0) {
+          player.jumping = true; player.flipQueued = false;
           if (!player.flying) player.vy = Math.max(player.vy, 1.9);
           Sfx.tone(380, 0.15, 'triangle', 0.12, 760);
         }
@@ -964,37 +1465,37 @@
       ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => btn.addEventListener(ev, end));
       btn.addEventListener('contextmenu', (e) => e.preventDefault());
     }
-    // YÜKSEL / ALÇAL (basılı tut)
     const releaseRise = bindHold($('rail-up'), () => {
       Sfx.init(); unperch();
+      if (!canStand()) { toast('🙅 Üstünde eşya var — önce dışarı çık!'); return; }
       player.descending = false; player.ascending = true; player.targetAlt = null;
       player.flying = true; player.hovering = true; player.crouch = false; player.prone = false; player.crawling = false; player.jumping = false; player.vy = 0;
       syncButtons();
     }, () => {
       player.ascending = false; player.vy = 0;
-      if (player.y > 0.001) { player.flying = true; player.hovering = true; }
+      if (player.y > player.ground + 0.001) { player.flying = true; player.hovering = true; }
       syncButtons();
     });
     const releaseSink = bindHold($('rail-down'), () => {
       Sfx.init(); unperch();
       player.ascending = false; player.descending = true; player.targetAlt = null;
       player.crouch = false; player.prone = false; player.crawling = false; player.vy = 0;
-      if (player.y > 0.001) { player.flying = true; player.hovering = true; }
+      if (player.y > player.ground + 0.001) { player.flying = true; player.hovering = true; }
       syncButtons();
     }, () => {
       player.descending = false; player.vy = 0;
-      if (player.y > 0.001) { player.flying = true; player.hovering = true; } else landOnGround();
+      if (player.y > player.ground + 0.001) { player.flying = true; player.hovering = true; } else landOnGround();
       syncButtons();
     });
-    // Yükseklik rayını sürükle → hedef yükseklik
     {
       const hit = $('rail-hit'), track = $('rail-track'); let pid = null;
       const set = (e) => {
         const r = track.getBoundingClientRect();
         const t = clamp(1 - (e.clientY - r.top) / r.height, 0, 1);
         unperch();
-        player.targetAlt = t * CFG.MAX_ALT;
-        if (player.targetAlt > 0.01) { player.flying = true; player.hovering = true; player.crouch = false; player.prone = false; player.crawling = false; }
+        const ceil = ceilingAt(player.x, player.z, player.y) - bodyH(false, false) - 0.02;
+        player.targetAlt = Math.max(player.ground, Math.min(t * CFG.MAX_ALT, ceil));
+        if (player.targetAlt > player.ground + 0.01) { player.flying = true; player.hovering = true; player.crouch = false; player.prone = false; player.crawling = false; }
         syncButtons();
       };
       hit.addEventListener('pointerdown', (e) => { e.preventDefault(); Sfx.init(); pid = e.pointerId; try { hit.setPointerCapture(pid); } catch (_) {} set(e); });
@@ -1002,20 +1503,22 @@
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => hit.addEventListener(ev, () => { pid = null; }));
     }
 
-    // Klavye (masaüstü test)
     window.addEventListener('keydown', (e) => {
+      if (keys[e.code]) return;
       keys[e.code] = true;
       if (game.phase !== 'HIDE') return;
-      if (e.code === 'Space') $('b-jump').dispatchEvent(new PointerEvent('pointerdown'));
-      if (e.code === 'KeyF') $('b-fly').dispatchEvent(new PointerEvent('pointerdown'));
-      if (e.code === 'KeyC') $('b-crouch').dispatchEvent(new PointerEvent('pointerdown'));
-      if (e.code === 'KeyX') $('b-prone').dispatchEvent(new PointerEvent('pointerdown'));
-      if (e.code === 'KeyP') $('b-place').dispatchEvent(new PointerEvent('pointerdown'));
+      const fire = (id) => $(id).dispatchEvent(new PointerEvent('pointerdown'));
+      if (e.code === 'Space') fire('b-jump');
+      if (e.code === 'KeyF') fire('b-fly');
+      if (e.code === 'KeyC') fire('b-crouch');
+      if (e.code === 'KeyX') fire('b-prone');
+      if (e.code === 'KeyP') fire('b-place');
+      if (e.code === 'ShiftLeft') fire('b-run');
     });
     window.addEventListener('keyup', (e) => {
       keys[e.code] = false;
       if (e.code === 'Space') $('b-jump').dispatchEvent(new PointerEvent('pointerup'));
-      ['b-fly', 'b-crouch', 'b-prone', 'b-place'].forEach((id) => $(id).classList.remove('pressed'));
+      ['b-fly', 'b-crouch', 'b-prone', 'b-place', 'b-run'].forEach((id) => $(id).classList.remove('pressed'));
     });
 
     const releaseEverything = () => { releaseRise(); releaseSink(); releaseJoy(); };
@@ -1023,143 +1526,260 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) releaseEverything(); });
 
     // =====================================================================
-    //  OYUNCU FİZİĞİ
+    //  OYUNCU FİZİĞİ — gerçek eşyalarla çarpışma, yüzeye basma, afallama
     // =====================================================================
-    const _f = new THREE.Vector3(), _r = new THREE.Vector3();
+    const _f = new THREE.Vector3();
+    function triggerStagger(impactX, impactZ) {
+      if (player.staggerCd > 0) return;
+      player.stagger = 0.75; player.staggerCd = 1.2; player.dazed = 0;
+      player.kbx = -Math.sin(player.yaw) * 0.55; player.kbz = -Math.cos(player.yaw) * 0.55;
+      player.speed = 0;
+      Sfx.bonk(); setTimeout(() => Sfx.tweet(), 120);
+      puff(impactX, player.y + bodyH() * 0.6, impactZ, 5, 0.35);
+      stars.userData.t = 1.7;
+    }
+    function tryMove(nx, nz) {
+      const h = bodyH(), r = playerR();
+      const rr = Math.hypot(nx, nz);
+      if (rr > CFG.R_MAX) { nx *= CFG.R_MAX / rr; nz *= CFG.R_MAX / rr; }
+      if (rr < CFG.R_MIN && rr > 1e-4) { nx *= CFG.R_MIN / rr; nz *= CFG.R_MIN / rr; }
+      if (!blockedAt(nx, nz, player.y, h, r)) { player.x = nx; player.z = nz; return 0; }
+      // duvar boyunca kay (yalnızca anlamlı bir yan hareket varsa; kafa kafaya çarpma = engel)
+      const want = Math.hypot(nx - player.x, nz - player.z) || 1e-6;
+      if (Math.abs(nx - player.x) > want * 0.3 && !blockedAt(nx, player.z, player.y, h, r)) { player.x = nx; return 1; }
+      if (Math.abs(nz - player.z) > want * 0.3 && !blockedAt(player.x, nz, player.y, h, r)) { player.z = nz; return 1; }
+      return 2;
+    }
+
     function updatePlayer(dt, controllable) {
+      const s = settings.scale;
+      player.staggerCd = Math.max(0, player.staggerCd - dt);
+      if (player.dazed > 0) player.dazed -= dt;
+      if (player.stagger > 0) {
+        player.stagger -= dt;
+        controllable = false;
+        const k = Math.exp(-7 * (0.75 - player.stagger));
+        tryMove(player.x + player.kbx * k * dt, player.z + player.kbz * k * dt);
+        if (player.stagger <= 0) player.dazed = 1.1;
+      }
+
+      // ---- yatay: ivmeli yürüyüş, önce dönüp sonra yürüme ----
       let jx = 0, jy = 0;
       if (controllable && !player.perched) {
         jx = joy.x + ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0);
         jy = joy.y + ((keys.KeyS || keys.ArrowDown) ? 1 : 0) - ((keys.KeyW || keys.ArrowUp) ? 1 : 0);
-        if (keys.KeyE && !player.ascending) { /* klavye yükseliş */ player.flying = true; player.hovering = true; player.y = Math.min(CFG.MAX_ALT, player.y + CFG.VSPEED * dt); }
-        if (keys.KeyQ && player.y > 0) { player.y = Math.max(0, player.y - CFG.VSPEED * dt); if (player.y <= 0) landOnGround(); }
+        if (keys.KeyE && !player.ascending) { player.flying = true; player.hovering = true; player.y = Math.min(CFG.MAX_ALT, ceilingAt(player.x, player.z, player.y) - bodyH(), player.y + CFG.VSPEED * dt); }
+        if (keys.KeyQ && player.flying) { player.y = Math.max(player.ground, player.y - CFG.VSPEED * dt); if (player.y <= player.ground + 0.001) landOnGround(); }
       }
       let m = Math.min(1, Math.hypot(jx, jy));
       if (m < 0.12) m = 0;
-      const speed = player.prone ? 0.42 : player.crouch ? 0.7 : player.flying ? (player.sprinting ? 1.6 : 1.2) : (player.sprinting ? 1.7 : 0.95);
-      player.moving = m > 0;
-      if (player.moving) {
+      let target = 0;
+      const airborne = player.flying || player.jumping;
+      if (m > 0) {
         _f.set(0, 0, -1).applyQuaternion(camera.quaternion); _f.y = 0;
         if (_f.lengthSq() < 0.04) { _f.set(0, 1, 0).applyQuaternion(camera.quaternion); _f.y = 0; }
         _f.normalize();
-        _r.set(-_f.z, 0, _f.x);
         const len = Math.hypot(jx, jy);
-        const mx = (_r.x * jx - _f.x * jy) / len, mz = (_r.z * jx - _f.z * jy) / len;
-        let nx = player.x + mx * speed * m * dt, nz = player.z + mz * speed * m * dt;
-        const rr = Math.hypot(nx, nz);
-        if (rr > CFG.R_MAX) { nx *= CFG.R_MAX / rr; nz *= CFG.R_MAX / rr; }
-        if (rr < CFG.R_MIN && rr > 1e-4) { nx *= CFG.R_MIN / rr; nz *= CFG.R_MIN / rr; }
-        player.x = nx; player.z = nz;
-        player.yaw = lerpAngle(player.yaw, Math.atan2(mx, mz), 1 - Math.exp(-14 * dt));
+        const mx = (-_f.z * jx - _f.x * jy) / len, mz = (_f.x * jx - _f.z * jy) / len;
+        const want = Math.atan2(mx, mz);
+        const diff = angDiff(want, player.yaw);
+        const turnRate = player.prone ? 3.2 : airborne ? 6 : 8.5;
+        player.yaw += clamp(diff, -turnRate * dt, turnRate * dt);
+        const vW = player.clipSpeed.walk * s, vR = player.clipSpeed.run * s;
+        if (player.prone) target = player.clipSpeed.swim * s * 2.2;
+        else if (player.flying) target = (player.sprinting ? 1.4 : 0.95) * s * m;
+        else if (player.sprinting) target = lerp(vW, vR, clamp((m - 0.35) / 0.65, 0, 1));
+        else target = vW * clamp(m, 0.35, 1) * (player.crouch ? 0.7 : 1);
+        // arkasını dönerken önce yerinde döner (ayak kaymaz)
+        if (!airborne) target *= Math.pow(clamp(Math.cos(diff), 0, 1), 2);
       }
+      const accel = target > player.speed ? (airborne ? 2.5 : 3.2) : (airborne ? 2.0 : 6.5);
+      player.speed += clamp(target - player.speed, -accel * dt, accel * dt);
+      if (player.speed > 0.002) {
+        const nx = player.x + Math.sin(player.yaw) * player.speed * dt;
+        const nz = player.z + Math.cos(player.yaw) * player.speed * dt;
+        const res = tryMove(nx, nz);
+        if (res === 2) {
+          // gerçekten koşarak/yürüyerek çarptıysa afallar; duvara dayanıp itiyorsa sadece durur
+          if (player.speed > 0.22 && player.freeRun > 0.35 && !player.prone) triggerStagger(nx, nz);
+          player.speed = 0; player.freeRun = 0;
+        } else if (res === 1) { player.speed *= 0.94; }
+        else player.freeRun += dt;
+      } else player.freeRun = 0;
+      player.moving = player.speed > 0.03;
       player.crawling = player.prone && player.moving;
 
-      // ---- dikey ----
+      // ayak sesi
+      if (player.moving && !airborne && !player.prone) {
+        player.stepDist += player.speed * dt;
+        const stride = player.clipSpeed.walk * s * player.walkDur / 2;
+        if (player.stepDist > stride) { player.stepDist -= stride; Sfx.step(); }
+      }
+
+      // ---- dikey: gerçek yüzeylere basar ----
+      const g = groundAt(player.x, player.z, player.y);
+      player.ground = g;
       if (player.perched) {
         player.x = player.perch.x; player.y = player.perch.y; player.z = player.perch.z; player.yaw = player.perch.yaw;
-        player.vy = 0; player.vSpeed = 0;
+        player.vy = 0; player.vSpeed = 0; player.speed = 0;
       } else if (player.ascending || player.descending) {
-        const target = player.ascending ? CFG.VSPEED : -CFG.VSPEED;
-        player.vSpeed += (target - player.vSpeed) * Math.min(1, 6 * dt);
+        const tv = player.ascending ? CFG.VSPEED : -CFG.VSPEED;
+        player.vSpeed += (tv - player.vSpeed) * Math.min(1, 6 * dt);
+        const ceil = Math.min(CFG.MAX_ALT, ceilingAt(player.x, player.z, player.y) - bodyH() - 0.02);
         player.y += player.vSpeed * dt;
-        if (player.ascending && CFG.MAX_ALT - player.y < 0.12) player.y += (CFG.MAX_ALT - player.y) * Math.min(1, 8 * dt);
-        if (player.y >= CFG.MAX_ALT) { player.y = CFG.MAX_ALT; player.vSpeed = 0; }
-        if (player.y <= 0) { player.y = 0; if (player.descending && player.flying) landOnGround(); }
+        if (player.ascending && ceil - player.y < 0.12) player.y += (ceil - player.y) * Math.min(1, 8 * dt);
+        if (player.y >= ceil) { if (player.ascending && ceil < CFG.MAX_ALT - 0.01 && player.vSpeed > 0.3) { Sfx.bonk(); stars.userData.t = 1.2; } player.y = ceil; player.vSpeed = 0; }
+        if (player.y <= g) { player.y = g; if (player.descending && player.flying) landOnGround(); }
         player.vy = 0;
       } else if (player.targetAlt !== null) {
-        const d = player.targetAlt - player.y;
+        const tA = Math.max(g, player.targetAlt);
+        const d = tA - player.y;
         const sp = CFG.VSPEED * (Math.abs(d) < 0.15 ? Math.max(0.25, Math.abs(d) / 0.15) : 1);
         player.y += Math.sign(d) * Math.min(Math.abs(d), sp * dt);
         player.vy = 0;
-        if (Math.abs(player.targetAlt - player.y) < 0.003) {
-          player.y = player.targetAlt; player.targetAlt = null;
-          if (player.y <= 0.001) landOnGround(); else { player.flying = true; player.hovering = true; }
+        if (Math.abs(tA - player.y) < 0.003) {
+          player.y = tA; player.targetAlt = null;
+          if (player.y <= g + 0.001) landOnGround(); else { player.flying = true; player.hovering = true; }
         }
       } else if (player.flying) {
-        player.vy = 0; // havada asılı
+        player.vy = 0;
+        if (player.y < g) player.y = g;
       } else {
-        player.vy -= 5.4 * dt;
-        player.y += player.vy * dt;
-        if (player.y <= 0) {
-          player.y = 0; player.vy = 0;
-          if (player.jumping) { player.jumping = false; Sfx.tone(180, 0.1, 'sine', 0.1); }
-          player.flipActive = false; player.flipAngle = 0;
+        if (player.y < g - 0.001) {
+          // ayağının altına yeni algılanan yüzey → üstüne çık
+          player.y = lerp(player.y, g, Math.min(1, 10 * dt)); player.vy = 0;
+        } else {
+          player.vy -= 5.4 * dt;
+          player.y += player.vy * dt;
+          if (player.vy > 0) {
+            const ceil = ceilingAt(player.x, player.z, player.y) - bodyH();
+            if (player.y > ceil) { player.y = ceil; player.vy = -0.5; Sfx.bonk(); stars.userData.t = 1.0; }
+          }
+          if (player.y <= g) {
+            const fall = -player.vy;
+            player.y = g; player.vy = 0;
+            if (player.jumping) { player.jumping = false; player.flipQueued = false; Sfx.tone(180, 0.1, 'sine', 0.1); }
+            else if (fall > 1.6) { Sfx.land(); puff(player.x, g + 0.03, player.z, 5, 0.35); }
+            player.flipActive = false; player.flipAngle = 0;
+          }
         }
       }
       if (player.flipActive) {
         player.flipAngle += Math.PI * 3.6 * dt;
         if (player.flipAngle >= Math.PI * 2) { player.flipAngle = 0; player.flipActive = false; }
       }
+
+      // harita güncellenince karakter bir eşyanın içinde kaldıysa dışarı it
+      if (!player.perched && W.kfs.length && blockedAt(player.x, player.z, player.y, bodyH(), playerR() * 0.8)) {
+        const p = findFreeSpot(player.x, player.z, player.y, bodyH());
+        player.x = lerp(player.x, p.x, Math.min(1, 6 * dt)); player.z = lerp(player.z, p.z, Math.min(1, 6 * dt));
+      }
     }
 
+    const _lv = new THREE.Vector3();
     function applyPlayerVisual(dt, t) {
+      const s = settings.scale;
       const airborne = player.flying || intro.active || player.ascending;
       const bob = airborne && !player.perched && !player.ascending && !player.descending ? Math.sin(t * 4) * 0.025 : 0;
-      const crawl = player.crawling ? Math.sin(t * 11) * 0.02 : 0;
-      const y = Math.max(0, player.y + bob + crawl);
-      const rotX = player.prone ? -Math.PI * 0.46 + (player.moving ? Math.sin(t * 11) * 0.05 : 0) : player.flipActive ? player.flipAngle : 0;
-      const sY = player.prone ? 0.45 : player.crouch ? 0.7 : 1;
-      const sXZ = player.prone ? 1.1 : player.crouch ? 1.12 : 1;
-      const k = 1 - Math.exp(-12 * dt);
-      player.bodyPivot.rotation.x += (rotX - player.bodyPivot.rotation.x) * k;
+      const y = Math.max(0, player.y + bob);
+      const useModelProne = modelReady && player.prone;
+      let rotX = player.prone && !useModelProne ? -Math.PI * 0.46 : player.flipActive ? player.flipAngle : 0;
+      let rotZ = 0;
+      // afallama: geri sendeleme + sağa sola yalpalama
+      if (player.stagger > 0) {
+        const tau = 0.75 - player.stagger;
+        rotX += -0.42 * Math.exp(-4.5 * tau) * Math.cos(15 * tau);
+        rotZ += 0.2 * Math.exp(-3.5 * tau) * Math.sin(11 * tau);
+      } else if (player.dazed > 0) {
+        rotZ += Math.sin(t * 6) * 0.06 * player.dazed;
+      }
+      const sY = player.prone && !useModelProne ? 0.45 : player.crouch ? 0.72 : 1;
+      const sXZ = player.prone && !useModelProne ? 1.1 : player.crouch ? 1.1 : 1;
+      const k = 1 - Math.exp(-14 * dt);
+      player.bodyPivot.rotation.x += (rotX - player.bodyPivot.rotation.x) * (player.stagger > 0 ? 1 : k);
+      player.bodyPivot.rotation.z += (rotZ - player.bodyPivot.rotation.z) * (player.stagger > 0 ? 1 : k);
       player.bodyPivot.scale.y += (sY - player.bodyPivot.scale.y) * k;
       player.bodyPivot.scale.x += (sXZ - player.bodyPivot.scale.x) * k;
       player.bodyPivot.scale.z += (sXZ - player.bodyPivot.scale.z) * k;
       player.group.position.set(player.x, y, player.z);
       player.group.rotation.y = player.yaw;
-      player.group.scale.setScalar(settings.scale * player.pop);
+      player.group.scale.setScalar(s * player.pop);
       player.group.updateMatrixWorld(true);
 
+      // ayakları yere oturt (animasyondaki küçük yükseklik farklarını düzelt)
+      const grounded = !airborne && !player.jumping && !player.prone && !player.flipActive && player.feet.length >= 2 && player.y <= player.ground + 0.01;
+      let off = 0;
+      if (grounded) {
+        let low = Infinity;
+        player.feet.forEach((f) => { f.getWorldPosition(_lv); player.group.worldToLocal(_lv); low = Math.min(low, _lv.y); });
+        off = clamp(player.bodyPivot.position.y + (player.footRest * player.bodyPivot.scale.y - low), -0.14, 0.14);
+      }
+      player.bodyPivot.position.y += (off - player.bodyPivot.position.y) * Math.min(1, 18 * dt);
+
       // jet alevleri
-      const jetOn = player.group.visible && player.pop > 0.3 && (airborne || player.descending) && y > 0.01;
+      const jetOn = player.group.visible && player.pop > 0.3 && (airborne || player.descending) && y > player.ground + 0.01;
       jets.forEach((j, i) => {
         j.visible = jetOn;
         if (!jetOn) return;
         if (player.feet[i]) player.feet[i].getWorldPosition(j.position);
-        else j.position.set(-0.075 + i * 0.15, 0.05, 0).multiplyScalar(settings.scale).applyAxisAngle(_Y, player.yaw).add(player.group.position);
+        else j.position.set(-0.075 + i * 0.15, 0.05, 0).multiplyScalar(s).applyAxisAngle(_Y, player.yaw).add(player.group.position);
         const fl = 0.8 + Math.random() * 0.45;
-        j.scale.set(settings.scale, settings.scale * fl * (player.ascending ? 1.35 : 1), settings.scale);
+        j.scale.set(s, s * fl * (player.ascending ? 1.35 : 1), s);
         j.userData.glow.material.opacity = 0.5 + Math.random() * 0.3;
       });
 
-      // gölge / halka / çizgi
+      // yıldızlar
+      if (stars.userData.t > 0 && player.group.visible) {
+        stars.userData.t -= dt;
+        stars.visible = true;
+        const hy = y + bodyH() + 0.06 * s;
+        stars.children.forEach((st, i) => {
+          const a = t * 5 + i * Math.PI * 2 / 3;
+          st.position.set(player.x + Math.cos(a) * 0.11 * s, hy + Math.sin(a * 2) * 0.015, player.z + Math.sin(a) * 0.11 * s);
+          st.material.opacity = clamp(stars.userData.t, 0, 1);
+          st.scale.setScalar(0.07 * s);
+        });
+      } else stars.visible = false;
+
+      // gölge (en yakın yüzeyin üstüne düşer), hedef halkası, yükseklik çizgisi
       const showGround = player.group.visible && player.pop > 0.2;
+      const gy = player.ground;
       shadow.visible = showGround;
-      shadow.position.set(player.x, 0.004, player.z);
-      const sh = clamp(1 - y / 2.2, 0.25, 1);
-      shadow.scale.setScalar(settings.scale * (player.prone ? 1.5 : 1) * (0.7 + sh * 0.5));
-      shadow.material.opacity = sh * 0.9;
+      shadow.position.set(player.x, gy + 0.006, player.z);
+      const sh = clamp(1 - (y - gy) / 2.2, 0.25, 1);
+      shadow.scale.setScalar(s * (player.prone ? 1.6 : 1) * (0.7 + sh * 0.5));
+      shadow.material.opacity = sh * 0.9 * light.level;
       ring.visible = showGround && game.phase === 'HIDE';
-      ring.position.set(player.x, 0.006, player.z);
-      ring.scale.setScalar(settings.scale * (1 + Math.sin(t * 5) * 0.06));
+      ring.position.set(player.x, gy + 0.008, player.z);
+      ring.scale.setScalar(s * (1 + Math.sin(t * 5) * 0.06));
       ring.material.color.set(player.perched ? 0x38bdf8 : 0xffa53d);
-      altLine.visible = ring.visible && y > 0.06;
-      if (altLine.visible) { altLine.scale.y = y; altLine.position.set(player.x, y / 2, player.z); }
+      altLine.visible = ring.visible && y - gy > 0.06;
+      if (altLine.visible) { altLine.scale.y = y - gy; altLine.position.set(player.x, gy + (y - gy) / 2, player.z); }
     }
 
     // =====================================================================
-    //  EFEKTLER: duman (3B), konfeti + lazer (2B)
+    //  EFEKTLER
     // =====================================================================
     const puffs = [];
     function puff(x, y, z, n = 14, size = 1) {
       for (let i = 0; i < n; i++) {
-        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false, opacity: 0.85, color: 0xf1f5f9 }));
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false, opacity: 0.85, color: 0xf1f5f9 }));
         const a = Math.random() * Math.PI * 2, r = Math.random() * 0.15;
-        s.position.set(x + Math.cos(a) * r, y + Math.random() * 0.2, z + Math.sin(a) * r);
-        s.scale.setScalar(0.15 * size);
-        s.userData = { vx: Math.cos(a) * (0.4 + Math.random() * 0.6) * size, vy: 0.2 + Math.random() * 0.5, vz: Math.sin(a) * (0.4 + Math.random() * 0.6) * size, life: 0, max: 0.9 + Math.random() * 0.6, grow: (0.6 + Math.random() * 0.6) * size };
-        scene.add(s); puffs.push(s);
+        sp.position.set(x + Math.cos(a) * r, y + Math.random() * 0.2, z + Math.sin(a) * r);
+        sp.scale.setScalar(0.15 * size);
+        sp.userData = { vx: Math.cos(a) * (0.4 + Math.random() * 0.6) * size, vy: 0.2 + Math.random() * 0.5, vz: Math.sin(a) * (0.4 + Math.random() * 0.6) * size, life: 0, max: 0.9 + Math.random() * 0.6, grow: (0.6 + Math.random() * 0.6) * size };
+        scene.add(sp); puffs.push(sp);
       }
     }
     function updatePuffs(dt) {
       for (let i = puffs.length - 1; i >= 0; i--) {
-        const s = puffs[i], u = s.userData;
+        const sp = puffs[i], u = sp.userData;
         u.life += dt;
-        s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt;
+        sp.position.x += u.vx * dt; sp.position.y += u.vy * dt; sp.position.z += u.vz * dt;
         u.vx *= 0.94; u.vz *= 0.94;
-        s.scale.setScalar(s.scale.x + u.grow * dt);
-        s.material.opacity = 0.85 * (1 - u.life / u.max);
-        if (u.life >= u.max) { scene.remove(s); s.material.dispose(); puffs.splice(i, 1); }
+        sp.scale.setScalar(sp.scale.x + u.grow * dt);
+        sp.material.opacity = 0.85 * (1 - u.life / u.max) * light.level;
+        if (u.life >= u.max) { scene.remove(sp); sp.material.dispose(); puffs.splice(i, 1); }
       }
     }
 
@@ -1202,17 +1822,17 @@
           rg.addColorStop(0, 'rgba(255,255,230,.95)'); rg.addColorStop(0.35, 'rgba(255,120,60,.7)'); rg.addColorStop(1, 'rgba(255,40,40,0)');
           fctx.fillStyle = rg; fctx.beginPath(); fctx.arc(cx, cy, 90 * (0.6 + u), 0, Math.PI * 2); fctx.fill();
           fctx.strokeStyle = 'rgba(255,120,90,.95)'; fctx.lineWidth = 2.4; fctx.shadowBlur = 12;
-          laser.sparks.forEach((s) => {
-            const r0 = 30 + s.s * u, r1 = r0 + s.l * (1 - u * 0.5);
+          laser.sparks.forEach((sp) => {
+            const r0 = 30 + sp.s * u, r1 = r0 + sp.l * (1 - u * 0.5);
             fctx.globalAlpha = 1 - u;
-            fctx.beginPath(); fctx.moveTo(cx + Math.cos(s.a) * r0, cy + Math.sin(s.a) * r0); fctx.lineTo(cx + Math.cos(s.a) * r1, cy + Math.sin(s.a) * r1); fctx.stroke();
+            fctx.beginPath(); fctx.moveTo(cx + Math.cos(sp.a) * r0, cy + Math.sin(sp.a) * r0); fctx.lineTo(cx + Math.cos(sp.a) * r1, cy + Math.sin(sp.a) * r1); fctx.stroke();
           });
           fctx.restore();
         } else laser.t = -1;
       }
       for (let i = confetti.length - 1; i >= 0; i--) {
         const p = confetti[i];
-        p.life += dt; p.vy += 26 * dt; p.vx *= 0.99; p.x += p.vx * 60 * dt * 0.5; p.y += p.vy * 60 * dt * 0.5; p.rot += p.vr;
+        p.life += dt; p.vy += 26 * dt; p.vx *= 0.99; p.x += p.vx * 30 * dt; p.y += p.vy * 30 * dt; p.rot += p.vr;
         fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.rot); fctx.scale(1, Math.abs(Math.cos(p.rot * 1.7)) * 0.8 + 0.2);
         fctx.fillStyle = p.c; fctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); fctx.restore();
         if (p.y > FH + 30 || p.life > 6) confetti.splice(i, 1);
@@ -1220,24 +1840,64 @@
     }
 
     // =====================================================================
-    //  ARAYÜZ YARDIMCILARI
+    //  ARAYÜZ
     // =====================================================================
-    const SCREENS = ['scr-cam', 'scr-lobby', 'scr-prep', 'scr-hand', 'scr-round', 'scr-settings'];
+    const SCREENS = ['scr-cam', 'scr-lobby', 'scr-scan', 'scr-prep', 'scr-hand', 'scr-round', 'scr-settings'];
     const HIDE_HUD = ['hint', 'alt-rail', 'joy', 'actions', 'ready', 'callout'];
     const show = (id, on = true) => $(id).classList.toggle('hidden', !on);
-    function showScreen(id) { SCREENS.forEach((s) => show(s, s === id)); }
+    function showScreen(id) { SCREENS.forEach((sc) => show(sc, sc === id)); }
     let toastTimer = null;
     function toast(msg, ms = 1800) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms); }
     function banner(title, sub, red = false, ms = 2600) {
       const b = $('banner'); b.classList.toggle('red', red);
       $('banner-title').textContent = title; $('banner-sub').textContent = sub;
       b.classList.remove('hidden');
-      // animasyonları yeniden başlat
       b.querySelectorAll('.badge, #banner-title, #banner-sub').forEach((el) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
       clearTimeout(banner._t); banner._t = setTimeout(() => b.classList.add('hidden'), ms);
     }
-    function fmtTime(s) { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+    function fmtTime(sec) { sec = Math.max(0, Math.ceil(sec)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
     function setRoundLabel(mode) { $('round-label').textContent = `TUR ${game.round}/${CFG.ROUNDS} • ${mode}`; }
+
+    // radar (tarama kapsaması)
+    const RADAR_SECTORS = 12;
+    const scan = { baseYaw: 0, uiT: 0 };
+    {
+      const svg = $('radar');
+      let html = '<circle r="54" fill="rgba(8,47,73,.65)" stroke="rgba(165,243,252,.4)" stroke-width="2"/>';
+      for (let i = 0; i < RADAR_SECTORS; i++) {
+        const a0 = (i / RADAR_SECTORS) * Math.PI * 2 - Math.PI / 2 - Math.PI / RADAR_SECTORS, a1 = a0 + Math.PI * 2 / RADAR_SECTORS;
+        const r0 = 16, r1 = 50;
+        const p = (r, a) => `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`;
+        html += `<path class="sec" id="sec${i}" d="M${p(r0, a0)} L${p(r1, a0)} A${r1} ${r1} 0 0 1 ${p(r1, a1)} L${p(r0, a1)} A${r0} ${r0} 0 0 0 ${p(r0, a0)}Z"/>`;
+      }
+      html += '<g class="sweep"><path d="M0 0 L0 -52" stroke="#a5f3fc" stroke-width="3" stroke-linecap="round"/></g><circle r="9" fill="#f97316" stroke="#fff" stroke-width="2.5"/><text y="4" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">📱</text>';
+      svg.innerHTML = html;
+    }
+    function scanCoverage() {
+      const on = new Array(RADAR_SECTORS).fill(false);
+      W.kfs.forEach((kf) => {
+        const yaw = Math.atan2(-kf.dir.x, -kf.dir.z);
+        const rel = ((-(yaw - scan.baseYaw)) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+        on[Math.round(rel / (Math.PI * 2) * RADAR_SECTORS) % RADAR_SECTORS] = true;
+      });
+      return on;
+    }
+    function updateScanUI(dt) {
+      scan.uiT -= dt;
+      if (scan.uiT > 0) return;
+      scan.uiT = 0.25;
+      const on = scanCoverage();
+      on.forEach((v, i) => $('sec' + i).classList.toggle('on', v));
+      const covered = on.filter(Boolean).length;
+      let st;
+      if (!settings.ai) st = '🧠 Algı kapalı (Ayarlar)';
+      else if (P.status === 'loading') st = `🧠 Yapay zekâ yükleniyor… %${Math.round(P.progress * 100)} (ilk sefer ~30 MB)`;
+      else if (P.status === 'error') st = '⚠️ Algılayıcı yüklenemedi — taramadan devam edebilirsin';
+      else if (P.status === 'ready') st = W.kfs.length ? `✅ ${W.kfs.length} görüş • kapsama %${Math.round(covered / RADAR_SECTORS * 100)}${P.lastFit && P.lastFit !== 'ok' ? ' • telefonu biraz yere eğ' : ''}` : (P.lastFit && P.lastFit !== 'ok' ? '📐 Telefonu biraz yere doğru eğ' : '🔎 Taranıyor…');
+      else st = '🧠 Hazırlanıyor…';
+      $('scan-status').textContent = st;
+      $('scan-done').disabled = !(W.kfs.length >= 3 || P.status === 'error' || !settings.ai);
+    }
 
     // =====================================================================
     //  OYUN AKIŞI
@@ -1247,17 +1907,24 @@
       showScreen(null);
       HIDE_HUD.forEach((id) => show(id, false));
       show('offarrow', false); show('reticle', false); show('heat', false);
-      show('topbar', !['BOOT', 'LOBBY'].includes(p));
+      show('topbar', !['BOOT', 'LOBBY', 'SCAN'].includes(p));
       releaseEverything();
 
       if (p === 'LOBBY') {
         showScreen('scr-lobby');
+      } else if (p === 'SCAN') {
+        scan.baseYaw = currentYaw(); scan.uiT = 0;
+        show('hint', true); $('hint').textContent = 'ODAYI TARA • TELEFONU YAVAŞÇA SAĞA SOLA ÇEVİR';
+        showScreen('scr-scan');
+        loadPerception();
+        overrideClip(['look_around', 'idle'], 600);
       } else if (p === 'PREP') {
+        player.clipOverride = null;
         const h = players[hiderIdx()], s = players[seekerIdx()];
         $('prep-title').textContent = `TUR ${game.round}/${CFG.ROUNDS}`;
         $('prep-role').textContent = `${h.name} SAKLIYOR`;
         $('prep-role').style.background = h.color;
-        $('prep-desc').textContent = `${s.name} gözlerini kapatsın! Kıvılcım'ı odada bir eşyanın arkasına, altına ya da rafın üstüne sakla.`;
+        $('prep-desc').textContent = `${s.name} gözlerini kapatsın! Kıvılcım'ı gerçek bir eşyanın arkasına, altına ya da üstüne sakla.`;
         setRoundLabel('HAZIRLIK'); $('timer').textContent = fmtTime(CFG.HIDE_TIME); $('timer').classList.remove('warn');
         showScreen('scr-prep');
       } else if (p === 'HIDE') {
@@ -1284,13 +1951,11 @@
         game.timeLeft = CFG.SEEK_TIME; game.shownSec = -1; game.lock = 0; game.lockTarget = null; game.heat = 0; game.pingT = 0; game.seekElapsed = 0;
         player.group.visible = false;
       } else if (p === 'REVEAL') {
-        show('reticle', false); show('heat', false);
         game.endT = 0;
       } else if (p === 'ROUND_END') {
         setRoundLabel('TUR SONU');
         renderScores($('round-scores'));
-        const last = game.round >= CFG.ROUNDS;
-        $('round-btn').textContent = last ? 'MAÇ SONUCU' : 'SONRAKİ TUR';
+        $('round-btn').textContent = game.round >= CFG.ROUNDS ? 'MAÇ SONUCU' : 'SONRAKİ TUR';
         showScreen('scr-round');
       } else if (p === 'SUMMARY') {
         setRoundLabel('MAÇ BİTTİ');
@@ -1304,6 +1969,14 @@
         showScreen('scr-round');
         confettiBurst(200); Sfx.win();
       }
+      refreshAiChip();
+    }
+    function refreshAiChip() {
+      const ph = game.phase;
+      const visible = settings.ai && (['LOBBY', 'PREP'].includes(ph) || (P.status === 'loading' && !['SEEK', 'REVEAL', 'SCAN', 'HIDDEN_FX'].includes(ph)));
+      show('ai-chip', visible);
+      $('ai-chip').classList.toggle('low', !['BOOT', 'LOBBY', 'SCAN'].includes(ph));
+      updateAiChip();
     }
 
     function renderScores(el) {
@@ -1338,19 +2011,21 @@
       }
       players.forEach((p) => { p.score += p.delta; });
     }
-
+    function faceCamera() { player.yaw = Math.atan2(-player.x, -player.z); }
     function revealFound() {
       setPhase('REVEAL');
       laserFx(); Sfx.laser();
       setTimeout(() => {
         player.group.visible = true; player.pop = 0;
         player.perched = false; player.stealth = false; setStealthMaterials(false);
-        player.prone = false; player.crouch = false; player.bodyPivot.rotation.x = 0;
-        player.yaw = Math.atan2(-player.x, -player.z);
-        if (player.y > 0.01) { player.flying = true; player.hovering = true; }
+        player.bodyPivot.rotation.x = 0;
+        faceCamera();
+        if (player.y > player.ground + 0.01 && !player.prone) { player.flying = true; player.hovering = true; }
         puff(player.x, player.y + 0.2, player.z, 18, 1.2); Sfx.poof();
-        overrideClip(['jump', 'greet'], 0.9);
-        setTimeout(() => overrideClip(['greet', 'wave', 'laugh', 'idle'], 3), 900);
+        if (!player.prone && !player.crouch) {
+          overrideClip(['jump', 'greet'], 0.9);
+          setTimeout(() => overrideClip(['greet', 'wave', 'laugh', 'idle'], 3), 900);
+        }
         banner('EBELENDİ!', 'KARAKTER BULUNDU', false, 2800);
         confettiBurst(170); Sfx.win();
         roundResult(true);
@@ -1360,16 +2035,16 @@
     function revealEscaped() {
       setPhase('REVEAL');
       player.group.visible = true; player.pop = 0; player.perched = false;
-      player.yaw = Math.atan2(-player.x, -player.z);
+      faceCamera();
       puff(player.x, player.y + 0.2, player.z, 12, 1);
-      overrideClip(['dance', 'laugh', 'greet', 'idle'], 4);
+      if (!player.prone) overrideClip(['dance', 'laugh', 'greet', 'idle'], 4);
       banner('KAÇTI!', 'SAKLANAN KAZANDI', true, 2800);
       confettiBurst(120); Sfx.fail();
       roundResult(false);
       setTimeout(() => setPhase('ROUND_END'), 3600);
     }
 
-    // ---- arayan mantığı ----
+    // ---- arayan ----
     const _v = new THREE.Vector3(), _fw = new THREE.Vector3();
     function angleTo(x, y, z) {
       _fw.set(0, 0, -1).applyQuaternion(camera.quaternion);
@@ -1377,19 +2052,17 @@
       const dist = _v.length(); _v.divideScalar(dist);
       return { ang: Math.acos(clamp(_fw.dot(_v), -1, 1)) * 180 / Math.PI, dist };
     }
-    function playerCenterY() { return player.y + (player.prone ? 0.1 : player.crouch ? 0.26 : 0.38) * settings.scale; }
-    function coneDeg(dist, size) { return Math.max(3.5, Math.atan(size / dist) * 180 / Math.PI) + 2; }
+    const playerCenterY = () => player.y + (player.prone ? 0.08 : player.crouch ? 0.26 : 0.38) * settings.scale;
+    const coneDeg = (dist, size) => Math.max(3.5, Math.atan(size / dist) * 180 / Math.PI) + 2;
 
     function updateSeek(dt) {
       game.seekElapsed += dt;
-      // ısı: yalnızca gerçek karakterden
       const pa = angleTo(player.x, playerCenterY(), player.z);
-      let size = 0.3 * settings.scale * (player.prone ? 0.72 : player.crouch ? 0.85 : 1) * (player.stealth ? 0.75 : 1);
+      const size = 0.3 * settings.scale * (player.prone ? 0.72 : player.crouch ? 0.85 : 1) * (player.stealth ? 0.75 : 1);
       const pCone = coneDeg(pa.dist, size);
       const heat = 100 * Math.pow(clamp(1 - (pa.ang - pCone) / 48, 0, 1), 1.5);
       game.heat += (heat - game.heat) * Math.min(1, 8 * dt);
 
-      // kilit hedefi
       const cands = [{ kind: 'player', ang: pa.ang, cone: pCone }];
       if (settings.bots) bots.forEach((b, i) => {
         if (b.found) return;
@@ -1417,20 +2090,15 @@
         toast(`❌ YANLIŞ! ${b.name} bir yem botu (−5 sn)`, 2000);
         game.lockTarget = null;
       }
-
-      // ping sesi
       if (game.heat > 6) {
         game.pingT -= dt;
         if (game.pingT <= 0) { Sfx.ping(game.heat); game.pingT = lerp(1.1, 0.13, game.heat / 100); }
       }
-
-      // HUD
       const h = Math.round(game.heat);
       $('heat-fill').style.width = Math.max(4, h) + '%';
       $('heat-mark').style.left = `calc(${Math.max(2, h)}% - 2px)`;
       $('heat-pct').textContent = h + '%';
-      const col = h < 35 ? 'linear-gradient(90deg,#0ea5e9,#38bdf8)' : h < 70 ? 'linear-gradient(90deg,#f59e0b,#fb923c)' : 'linear-gradient(90deg,#ea580c,#ef4444 60%,#dc2626)';
-      $('heat-fill').style.background = col;
+      $('heat-fill').style.background = h < 35 ? 'linear-gradient(90deg,#0ea5e9,#38bdf8)' : h < 70 ? 'linear-gradient(90deg,#f59e0b,#fb923c)' : 'linear-gradient(90deg,#ea580c,#ef4444 60%,#dc2626)';
       $('flames').style.opacity = h > 80 ? 1 : h > 65 ? 0.5 : 0;
       const ret = $('reticle');
       ret.classList.toggle('sonar-on', h > 30);
@@ -1452,8 +2120,12 @@
             b.tx = Math.cos(a) * r; b.tz = Math.sin(a) * r;
           }
           const dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz);
-          if (d > 0.04) { b.x += dx / d * 0.5 * dt; b.z += dz / d * 0.5 * dt; b.group.rotation.y = Math.atan2(dx, dz); }
-          b.group.position.set(b.x, Math.abs(Math.sin(t * 3 + b.x)) * 0.12, b.z);
+          if (d > 0.04) {
+            const nx = b.x + dx / d * 0.4 * dt, nz = b.z + dz / d * 0.4 * dt;
+            if (!blockedAt(nx, nz, 0, 0.5, 0.1)) { b.x = nx; b.z = nz; } else b.timer = 0;
+            b.group.rotation.y = Math.atan2(dx, dz);
+          }
+          b.group.position.set(b.x, Math.abs(Math.sin(t * 3 + b.x)) * 0.08, b.z);
         } else if (b.flash > 0) {
           b.flash -= dt;
           b.group.position.set(b.x, 0.05 + Math.abs(Math.sin(t * 10)) * 0.1, b.z);
@@ -1462,18 +2134,19 @@
       });
     }
 
-    // ---- saklayan HUD: balon, ok, ray ----
     const _p = new THREE.Vector3(), _cs = new THREE.Vector3();
-    function updateHideHud(t) {
+    function updateHideHud() {
       const yv = Math.max(0, player.y);
       const cm = Math.round(yv * 100);
+      const onSurface = player.ground > 0.05 && !player.flying;
       $('callout-alt').textContent = `YÜKSEKLİK: ${cm} cm`;
-      $('callout-tip').textContent = player.perched
-        ? (yv > 0.05 ? 'Kondu! Hazırsan HAZIR / SAKLANDIM\'a bas.' : 'Yerleşti! Hazırsan HAZIR / SAKLANDIM\'a bas.')
+      $('callout-tip').textContent = player.stagger > 0 || player.dazed > 0 ? 'Ayy! Gerçek bir eşyaya çarptı!'
+        : player.perched ? (yv > 0.05 ? 'Kondu! Hazırsan HAZIR / SAKLANDIM\'a bas.' : 'Yerleşti! Hazırsan HAZIR / SAKLANDIM\'a bas.')
+        : onSurface ? 'Eşyanın üstünde! Kenardan yürürse aşağı düşer.'
         : player.prone ? 'Sürünerek koltuğun ya da masanın altına gir!'
-        : player.flying ? 'Rafın hizasına gelince YERLEŞTİR\'e bas, oraya konsun!'
-        : player.crouch ? 'Eğildin! Eşyanın arkasına sokul.'
-        : 'Eğilip koltuk altına sürünebilir veya yukarı uçup rafa konabilir!';
+        : player.flying ? 'Bir eşyanın üstüne gelip ALÇAL — üstüne konar!'
+        : player.crouch ? 'Eğildin! Masanın altına sığabilir.'
+        : 'Eşyaların içinden geçemez — arkasına dolaş, altına sürün ya da üstüne uç!';
       $('rail-val').textContent = cm + ' cm';
       const frac = yv / CFG.MAX_ALT;
       $('rail-fill').style.height = (frac * 100) + '%';
@@ -1482,18 +2155,17 @@
       const tg = $('rail-target');
       if (player.targetAlt !== null) { tg.style.opacity = 0.9; tg.style.bottom = (player.targetAlt / CFG.MAX_ALT * 100) + '%'; } else tg.style.opacity = 0;
 
-      // ekrana yansıt
       _p.set(player.x, yv + 0.55 * settings.scale, player.z);
       _cs.copy(_p).applyMatrix4(camera.matrixWorldInverse);
       const ndc = _p.clone().project(camera);
-      const W = window.innerWidth, H = window.innerHeight;
+      const Wd = window.innerWidth, Hd = window.innerHeight;
       const onScreen = _cs.z < 0 && Math.abs(ndc.x) < 0.95 && Math.abs(ndc.y) < 0.95;
       const co = $('callout'), arr = $('offarrow');
       if (onScreen) {
-        const sx = (ndc.x + 1) / 2 * W, sy = (1 - ndc.y) / 2 * H;
-        const right = sx < W * 0.55;
-        co.style.left = clamp(right ? sx + 36 : sx - 196, 8, W - 228) + 'px';
-        co.style.top = clamp(sy, 140, H - 300) + 'px';
+        const sx = (ndc.x + 1) / 2 * Wd, sy = (1 - ndc.y) / 2 * Hd;
+        const right = sx < Wd * 0.55;
+        co.style.left = clamp(right ? sx + 36 : sx - 196, 8, Wd - 228) + 'px';
+        co.style.top = clamp(sy, 140, Hd - 300) + 'px';
         co.style.opacity = 1;
         arr.classList.add('hidden');
       } else {
@@ -1502,7 +2174,7 @@
         if (_cs.z > 0) { dx = -dx; dy = -dy; }
         if (Math.hypot(dx, dy) < 1e-3) dy = -1;
         const ang = Math.atan2(-dy, dx);
-        const ex = clamp(W / 2 + Math.cos(ang) * (W / 2 - 40), 34, W - 92), ey = clamp(H / 2 + Math.sin(ang) * (H / 2 - 120), 150, H - 330);
+        const ex = clamp(Wd / 2 + Math.cos(ang) * (Wd / 2 - 40), 34, Wd - 92), ey = clamp(Hd / 2 + Math.sin(ang) * (Hd / 2 - 120), 150, Hd - 330);
         arr.style.left = ex + 'px'; arr.style.top = ey + 'px';
         arr.firstElementChild.style.transform = `rotate(${ang}rad)`;
         arr.classList.remove('hidden');
@@ -1510,8 +2182,9 @@
     }
 
     // =====================================================================
-    //  BUTONLAR: ekranlar
+    //  EKRAN BUTONLARI
     // =====================================================================
+    let videoTrack = null, torchOn = false;
     async function startCamera() {
       show('loading', true);
       try {
@@ -1524,20 +2197,21 @@
         videoTrack = stream.getVideoTracks()[0];
         game.hasCamera = true; show('nocam-bg', false); grid.visible = false;
         show('loading', false);
+        updateCamFov();
         return true;
       } catch (_) {
         show('loading', false);
         return false;
       }
     }
-    let videoTrack = null, torchOn = false;
-    function useNoCamera() { show('nocam-bg', true); grid.visible = true; }
+    function useNoCamera() { show('nocam-bg', true); grid.visible = true; updateCamFov(); }
 
     let introStarted = false;
     async function beginIntro() {
       if (introStarted) return; introStarted = true;
       showScreen(null);
-      await Promise.race([modelPromise, new Promise((r) => setTimeout(r, 7000))]);
+      if (settings.ai) loadPerception(); // model, giriş animasyonu sırasında arkada iner
+      await Promise.race([modelPromise, sleep(7000)]);
       flyIn(() => setTimeout(() => setPhase('LOBBY'), 900), 2.8);
     }
 
@@ -1548,16 +2222,16 @@
       beginIntro();
     });
     $('nocam-btn').addEventListener('click', async () => { Sfx.init(); await requestMotion(); useNoCamera(); beginIntro(); });
-
     $('start-btn').addEventListener('click', async () => {
       Sfx.init(); Sfx.click();
       await requestMotion();
-      setPhase('PREP');
+      if (settings.ai && P.status !== 'error' && W.kfs.length < 3) setPhase('SCAN'); else setPhase('PREP');
     });
+    $('scan-done').addEventListener('click', () => { Sfx.init(); Sfx.click(); player.clipOverride = null; setPhase('PREP'); });
+    $('scan-skip').addEventListener('click', () => { Sfx.click(); player.clipOverride = null; setPhase('PREP'); });
     $('prep-btn').addEventListener('click', () => {
       Sfx.init(); Sfx.click();
       showScreen(null);
-      // her tur Kıvılcım saklayanın baktığı yere uçarak gelir
       flyIn(() => setPhase('HIDE'), 1.8);
       show('topbar', true); setRoundLabel('KIVILCIM GELİYOR');
     });
@@ -1569,7 +2243,6 @@
       game.round++; setPhase('PREP');
     });
 
-    // fener
     $('torch-btn').addEventListener('click', async () => {
       if (!videoTrack) { toast('Fener için kamera açık olmalı'); return; }
       const caps = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
@@ -1580,24 +2253,39 @@
     });
 
     // ayarlar
-    let phaseBeforeSettings = null, pausedTime = false;
-    $('settings-btn').addEventListener('click', () => { Sfx.click(); phaseBeforeSettings = SCREENS.find((s) => !$(s).classList.contains('hidden')) || null; pausedTime = true; showScreen('scr-settings'); });
-    $('set-close').addEventListener('click', () => { Sfx.click(); pausedTime = false; showScreen(phaseBeforeSettings); });
-    const toggleSw = (id, key, after) => $(id).addEventListener('click', () => { settings[key] = !settings[key]; $(id).classList.toggle('on', settings[key]); Sfx.init(); Sfx.click(); if (after) after(); });
+    let screenBeforeSettings = null, pausedTime = false;
+    $('settings-btn').addEventListener('click', () => { Sfx.click(); screenBeforeSettings = SCREENS.find((sc) => !$(sc).classList.contains('hidden')) || null; pausedTime = true; updateAiChip(); showScreen('scr-settings'); });
+    $('set-close').addEventListener('click', () => { Sfx.click(); pausedTime = false; saveSettings(); showScreen(screenBeforeSettings); });
+    const swInit = (id, key) => $(id).classList.toggle('on', !!settings[key]);
+    const toggleSw = (id, key, after) => { swInit(id, key); $(id).addEventListener('click', () => { settings[key] = !settings[key]; swInit(id, key); Sfx.init(); Sfx.click(); saveSettings(); if (after) after(); }); };
     toggleSw('set-sound', 'sound');
-    toggleSw('set-gyro', 'gyro', () => { if (!settings.gyro) look.yaw = currentYaw(); else { look.yaw = currentYaw(); calibrate(); } });
+    toggleSw('set-gyro', 'gyro', () => { look.yaw = currentYaw(); if (settings.gyro) calibrate(); });
     toggleSw('set-bots', 'bots', () => { if (!settings.bots) bots.forEach((b) => { b.group.visible = false; }); else if (game.phase === 'HIDE') { placeBots(); bots.forEach((b) => { b.group.visible = true; }); } });
+    toggleSw('set-ai', 'ai', () => { if (settings.ai) loadPerception(); W.group.visible = settings.ai; updateAiChip(); });
+    toggleSw('set-occ', 'occ');
+    toggleSw('set-map', 'showMap');
+    $('set-rescan').addEventListener('click', () => {
+      Sfx.click(); clearWorld(); pausedTime = false;
+      if (['HIDE', 'SEEK', 'HIDDEN_FX', 'HANDOVER', 'REVEAL'].includes(game.phase)) { toast('🔄 Harita temizlendi — bu tur arkada yeniden taranır'); showScreen(screenBeforeSettings); return; }
+      setPhase('SCAN');
+    });
     $('set-recal').addEventListener('click', () => {
-      // karakteri telefonun baktığı yöne getir
-      const yaw = currentYaw(), r = Math.hypot(player.x, player.z) || 2;
+      const yaw = currentYaw();
       const pAng = Math.atan2(-player.x, -player.z);
       const rot = yaw - pAng;
       const c = Math.cos(rot), s = Math.sin(rot);
       const nx = player.x * c + player.z * s, nz = -player.x * s + player.z * c;
       player.x = nx; player.z = nz; player.perch.x = nx; player.perch.z = nz;
-      toast('🧭 Yön sıfırlandı'); Sfx.click();
+      clearWorld();
+      toast('🧭 Yön sıfırlandı — oda haritası yeniden taranacak'); Sfx.click();
     });
+    $('set-scale').value = settings.scale; $('set-scale-val').textContent = settings.scale.toFixed(2) + 'x';
     $('set-scale').addEventListener('input', (e) => { settings.scale = parseFloat(e.target.value); $('set-scale-val').textContent = settings.scale.toFixed(2) + 'x'; });
+    $('set-fov').value = settings.fovLong; $('set-fov-val').textContent = settings.fovLong + '°';
+    $('set-fov').addEventListener('input', (e) => { settings.fovLong = parseFloat(e.target.value); $('set-fov-val').textContent = settings.fovLong + '°'; updateCamFov(); });
+    $('set-eye').value = settings.eye; $('set-eye-val').textContent = settings.eye.toFixed(2) + ' m';
+    $('set-eye').addEventListener('input', (e) => { settings.eye = parseFloat(e.target.value); $('set-eye-val').textContent = settings.eye.toFixed(2) + ' m'; camera.position.y = settings.eye; });
+    $('set-eye').addEventListener('change', () => { clearWorld(); toast('🧍 Yükseklik değişti — oda yeniden taranacak'); });
     $('set-restart').addEventListener('click', () => {
       players.forEach((p) => { p.score = 0; p.delta = 0; }); game.round = 1; pausedTime = false;
       player.group.visible = false; setPhase('PREP');
@@ -1607,18 +2295,20 @@
     //  ANA DÖNGÜ
     // =====================================================================
     const clock = new THREE.Clock();
+    let chipT = 0;
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
       updateLook(dt);
       camera.updateMatrixWorld(true);
+      updateLight(dt);
+      if (W.dirty) rebuildGrid();
 
       if (intro.active) updateIntro(dt);
       else if (game.phase === 'HIDE') updatePlayer(dt, true);
-      else if (game.phase === 'REVEAL' || game.phase === 'LOBBY' || game.phase === 'PREP' || game.phase === 'ROUND_END') updatePlayer(dt, false);
+      else if (['REVEAL', 'LOBBY', 'PREP', 'ROUND_END', 'SCAN', 'SUMMARY'].includes(game.phase)) updatePlayer(dt, false);
 
-      // pop (görün/kaybol)
       const popTarget = game.phase === 'HIDDEN_FX' ? 0 : 1;
       player.pop += (popTarget - player.pop) * (1 - Math.exp(-(popTarget ? 7 : 4) * dt));
       if (game.phase === 'HIDDEN_FX' && player.pop < 0.02) player.group.visible = false;
@@ -1629,7 +2319,18 @@
       updateBots(dt, t);
       updatePuffs(dt);
 
-      // zamanlayıcı
+      // algı katmanları
+      W.group.visible = settings.ai;
+      const showClouds = game.phase === 'SCAN' || settings.showMap;
+      const now = performance.now();
+      W.kfs.forEach((kf) => {
+        kf.mesh.visible = settings.occ;
+        kf.cloud.visible = showClouds;
+      });
+      cloudMat.opacity = game.phase === 'SCAN' ? 0.7 + Math.sin(t * 6) * 0.15 : 0.55;
+      if (game.phase === 'SCAN') updateScanUI(dt);
+      chipT -= dt; if (chipT <= 0) { chipT = 0.5; if (!$('ai-chip').classList.contains('hidden')) updateAiChip(); }
+
       if ((game.phase === 'HIDE' || game.phase === 'SEEK') && !pausedTime) {
         game.timeLeft -= dt;
         const sec = Math.ceil(Math.max(0, game.timeLeft));
@@ -1645,7 +2346,7 @@
         }
       }
       if (game.phase === 'SEEK' && !pausedTime) updateSeek(dt);
-      if (game.phase === 'HIDE') updateHideHud(t);
+      if (game.phase === 'HIDE') updateHideHud();
       if (game.phase === 'HIDDEN_FX') { game.endT += dt; if (game.endT > 2.3) setPhase('HANDOVER'); }
 
       renderer.render(scene, camera);
@@ -1653,23 +2354,23 @@
     }
 
     window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      updateCamFov();
       resizeFx();
     });
 
-    // test / hata ayıklama
-    window.__game = { game, player, look, camera, settings, setPhase, players };
+    window.__game = { game, player, look, camera, settings, setPhase, players, W, P, groundAt, blockedAt };
 
     // =====================================================================
-    //  AÇILIŞ: arka kamera hemen açılır, Kıvılcım uçarak gelir
+    //  AÇILIŞ
     // =====================================================================
+    updateCamFov();
     animate();
+    perceptionLoop();
     (async () => {
       const ok = await startCamera();
       if (ok) beginIntro();
-      else showScreen('scr-cam'); // tarayıcı dokunuş isterse ya da izin reddedildiyse
+      else showScreen('scr-cam');
     })();
   </script>
 </body>
