@@ -400,14 +400,18 @@ const Floor = {
     });
   },
   async askOrientation() {
-    if (!this.needsTap || this.perm === 'granted' || this.asking) return;
+    if (!this.needsTap || this.asking) return;
+    const needM = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function' && !Walk.has && this.permM !== 'granted';
+    if (this.perm === 'granted' && !needM) return;
     this.asking = true;
-    const pm = (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') ? DeviceMotionEvent.requestPermission().catch(() => 'error') : null;
-    try { this.perm = await DeviceOrientationEvent.requestPermission(); }
-    catch (e) { this.perm = 'error'; }
+    // iki istek de aynı dokunuşun içinde başlatılmalı (iOS kullanıcı etkinleştirmesi)
+    const pm = needM ? DeviceMotionEvent.requestPermission().catch(() => 'error') : null;
+    const po = this.perm === 'granted' ? null : DeviceOrientationEvent.requestPermission().catch(() => 'error');
+    if (po) this.perm = await po;
+    if (pm) this.permM = await pm;
     this.asking = false;
     this.askedAt = performance.now();
-    dlog('Hareket sensörü izni: ' + this.perm);
+    dlog('Hareket sensörü izni: ' + this.perm + ' · ivme: ' + (this.permM || '-'));
   },
   sample() { // görüntünün alt-orta bölgesi: telefon zemine eğikken zemin burada olur
     if (!camStream || cam.readyState < 2 || !cam.videoWidth) return null;
@@ -643,7 +647,7 @@ const AR = {
     if (this.kfs.length >= 90) return;
     for (const k of this.kfs) if (k.q.angleTo(q) < 12 * DEG && Math.hypot(k.pos.x - this.pos.x, k.pos.z - this.pos.z) < 0.25) return;
     const s = this.small(img); if (s.sd < 7) return; // dokusuz görüntü tanınamaz
-    this.kfs.push({ s, q: q.clone(), pos: this.pos.clone() });
+    this.kfs.push({ s, q: q.clone(), pos: this.pos.clone(), id: this.kfId = (this.kfId || 0) + 1 });
   },
   ncc(a, b, ox, oy, R) { // a karesinin b'de (ox,oy) çevresindeki en iyi kaydırması: normalize çapraz ilinti
     const W = a.W, H = a.H; let best = -1, bx = 0, by = 0;
@@ -685,33 +689,51 @@ const AR = {
     const sd = Math.sqrt(vv / n) || 1; for (let i = 0; i < o.length; i++) o[i] /= sd;
     return { o, W, H, sd };
   },
-  relocalize(img, q) { // kayıpken: şu anki görüntü, arenanın kurulduğu yerden kaydedilmiş bir kareye uyuyor mu?
-    const cand = this.kfs.map(k => [k.q.angleTo(q), k]).filter(e => e[0] < 35 * DEG).sort((a, b) => a[0] - b[0]).slice(0, 8);
-    if (!cand.length) { this.relocN = 0; return; }
+  matchKF(img, q, kfs, R, oldest = 0) { // oldest>0: bu benzerliği geçen EN ESKİ kare (kurulum anının doğru konumu) seçilir // görüntü, kayıtlı arena karelerinden birine uyuyor mu? → {c: benzerlik, C: kameranın yeri}
+    const cand = kfs.map(k => [k.q.angleTo(q), k]).filter(e => e[0] < 35 * DEG).sort((a, b) => a[0] - b[0]).slice(0, 8);
+    if (!cand.length) return null;
     const B = this.blur4(img), d = new V3(), cx = this.TW / 2, cy = this.TH / 2;
     let best = null;
     for (const [, k] of cand) {
       const w = this.warpTo(B, q, k); if (!w || w.sd < 7) continue;
-      const [c, sx, sy] = this.ncc(k.s, w, 0, 0, 6); // kalan fark yalnız konumdan: kayma
-      if (!best || c > best.c) best = { c, sx, sy, k };
+      const [c, sx, sy] = this.ncc(k.s, w, 0, 0, R); // dönüş çıkarıldı; kalan fark yalnız konumdan: kayma
+      const better = oldest ? (c >= oldest && (!best || best.c < oldest || k.id < best.k.id)) || (!best || (best.c < oldest && c > best.c)) : (!best || c > best.c);
+      if (better) best = { c, sx, sy, k };
     }
     this.lastBest = best;
-    if (!best || best.c < 0.5) { this.relocN = 0; return; }
+    if (!best) return null;
     // anahtar karenin merkezindeki zemin noktası G, şimdi (çevrilmiş görüntüde) merkez + kayma pikselinde → kameranın yeri
-    this.rayOf(cx, cy, best.k.q, d); if (d.y > -0.1) return;
+    this.rayOf(cx, cy, best.k.q, d); if (d.y > -0.1) return null;
     const G = best.k.pos.clone().addScaledVector(d, best.k.pos.y / -d.y);
-    this.rayOf(cx + best.sx * 4, cy + best.sy * 4, best.k.q, d); if (d.y > -0.1) return;
+    this.rayOf(cx + best.sx * 4, cy + best.sy * 4, best.k.q, d); if (d.y > -0.1) return null;
     const C = G.clone().addScaledVector(d, -this.H0 / -d.y); C.y = this.H0;
-    if (this.relocHit && C.distanceTo(this.relocHit) < 0.25) this.relocN++; else this.relocN = 1;
-    this.relocHit = C;
+    return { c: best.c, C };
+  },
+  relocalize(img, q) { // kayıpken: arena çevresi yeniden görülene kadar arena gizli kalır
+    const m = this.matchKF(img, q, this.kfs, 6);
+    if (!m || m.c < 0.5) { this.relocN = 0; return; }
+    if (this.relocHit && m.C.distanceTo(this.relocHit) < 0.25) this.relocN++; else this.relocN = 1;
+    this.relocHit = m.C;
     if (this.relocN >= 3) { // üç kare üst üste aynı yer → arena kendi yerinde geri gelir
-      this.pos.copy(C); this.vel.set(0, 0, 0); this.feats = []; this.prev = null;
-      this.lost = false; this.goodT = performance.now(); this.moveAcc = 0;
-      dlog(`AR: arena yeniden bulundu (eşleşme ${best.c.toFixed(2)})`);
+      this.pos.copy(m.C); this.vel.set(0, 0, 0); this.feats = []; this.prev = null;
+      this.lost = false; this.goodT = performance.now(); this.moveAcc = 0; this.walkT = 0; this.ph = [];
+      dlog(`AR: arena yeniden bulundu (eşleşme ${m.c.toFixed(2)})`);
+    }
+  },
+  loopClose(img, q) { // takip sürerken: arenanın kurulduğu çevre görünüyorsa biriken kaymayı sıfırla
+    const m = this.matchKF(img, q, this.kfs, 5, 0.6);
+    if (!m || m.c < 0.6) { this.lcN = 0; return; }
+    const dx = m.C.x - this.pos.x, dz = m.C.z - this.pos.z, e = Math.hypot(dx, dz);
+    if (this.lcHit && m.C.distanceTo(this.lcHit) < 0.15) this.lcN++; else this.lcN = 1;
+    this.lcHit = m.C;
+    if (this.lcN >= 2 && e > 0.08 && e < 4) { // tüm yerel harita birlikte kayar (noktalar arası tutarlılık bozulmaz)
+      this.pos.x += dx; this.pos.z += dz;
+      for (const f of this.feats) { f.X.x += dx; f.X.z += dz; }
+      this.lcN = 0; dlog(`AR: kayma düzeltildi ${(e * 100).toFixed(0)} cm`);
     }
   },
   start() { // zemin bulundu: kamera (0,H0,0), dünya bu andan itibaren sabit
-    this.kfs = []; this.lost = false; this.goodT = performance.now(); this.moveAcc = 0; this.relocHit = null; this.relocN = 0;
+    this.kfs = []; this.lost = false; this.goodT = performance.now(); this.moveAcc = 0; this.relocHit = null; this.relocN = 0; this.walkT = 0; this.ph = []; this.lcN = 0; this.lcHit = null;
     this.active = true; this.pos.set(0, this.H0, 0); this.vel.set(0, 0, 0); this.feats = []; this.prev = null; this.quality = 0;
     this.computeFov(); this.qAt(performance.now(), this.q);
   },
@@ -723,7 +745,11 @@ const AR = {
     if (!this.lost) {
       const bad = now - this.goodT > 400;
       this.moveAcc = bad ? this.moveAcc + Math.max(0, Walk.e - 0.35) * dt : 0;
-      if (bad && this.moveAcc > 0.45) { this.lost = true; this.relocHit = null; this.relocN = 0; dlog('AR: takip koptu, arena gizlendi'); }
+      // yürüme (ivme) sürüyor ama görüntü takibi son 2 sn'de neredeyse yer değiştirme ölçmüyorsa takip yanlıştır
+      this.walkT = Walk.e > 0.6 ? this.walkT + dt : Math.max(0, this.walkT - dt);
+      const h = this.ph; h.push([now, this.pos.x, this.pos.z]); while (h.length > 2 && now - h[0][0] > 2000) h.shift();
+      const disp = Math.hypot(this.pos.x - h[0][1], this.pos.z - h[0][2]);
+      if ((bad && this.moveAcc > 0.45) || (this.walkT > 1.0 && disp < 0.35)) { this.lost = true; this.walkT = 0; this.ph = []; this.relocHit = null; this.relocN = 0; dlog('AR: takip koptu, arena gizlendi'); }
     }
     let fresh = false;
     if (this.rvfc) { fresh = this.newFrame; this.newFrame = false; }
@@ -733,7 +759,7 @@ const AR = {
       try {
         const img = this.grab();
         if (this.lost) { if (this.frameN++ % 2 === 0) this.relocalize(img, this.q); }
-        else this.process(img, this.q);
+        else { this.process(img, this.q); if (this.kfs.length && this.frameN % 8 === 0) this.loopClose(img, this.q); }
       } catch (e) { this.prev = null; }
     }
   }
