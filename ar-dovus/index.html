@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0b0f18">
-<title>AR Dövüş · IRON SOLDIER vs RED</title>
+<title>AR Fighter</title>
 <style>
 :root{--u:min(1vw,0.52vh);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -121,7 +121,7 @@ body.scanning #hud,body.scanning #pad,body.scanning .btn,body.scanning #energy,b
 
 /* ---------- YÜKLEME / BİTİŞ ---------- */
 #load{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*3);background:radial-gradient(circle at 50% 40%,#2a1d14,#0c0806);transition:opacity .5s}
-#load h1{font-weight:900;font-style:italic;font-size:calc(var(--u)*6.6);white-space:nowrap;letter-spacing:calc(var(--u)*0.3)}
+#load h1{font-weight:900;font-style:italic;font-size:calc(var(--u)*9);white-space:nowrap;letter-spacing:calc(var(--u)*0.3)}
 #load h1 .a{color:#3fc0ff;text-shadow:0 0 calc(var(--u)*2) #1a8cff}
 #load h1 .b{color:#ff6a3a;text-shadow:0 0 calc(var(--u)*2) #ff3a10}
 #load .pb{width:calc(var(--u)*60);height:calc(var(--u)*1.6);border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
@@ -136,7 +136,7 @@ body.scanning #hud,body.scanning #pad,body.scanning .btn,body.scanning #energy,b
 body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inmenu #tools,body.inmenu #end{visibility:hidden}
 #menu{position:fixed;inset:0;z-index:18;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(30,22,16,.72),rgba(6,5,4,.9));padding:calc(var(--sat) + var(--u)*4) calc(var(--u)*5) calc(var(--sab) + var(--u)*4);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 #menu .mw{margin:auto 0;width:100%;max-width:calc(var(--u)*92);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*2.5)}
-#menu h1{font-weight:900;font-style:italic;font-size:calc(var(--u)*7);white-space:nowrap;letter-spacing:calc(var(--u)*0.3);text-align:center;line-height:1}
+#menu h1{font-weight:900;font-style:italic;font-size:calc(var(--u)*11);white-space:nowrap;letter-spacing:calc(var(--u)*0.3);text-align:center;line-height:1}
 #menu h1 .a{color:#3fc0ff;text-shadow:0 0 calc(var(--u)*2) #1a8cff}#menu h1 .b{color:#ff6a3a;text-shadow:0 0 calc(var(--u)*2) #ff3a10}
 #menu h2{font-weight:900;font-size:calc(var(--u)*5.2);letter-spacing:calc(var(--u)*0.3);color:#ffe7a0;text-shadow:0 0 calc(var(--u)*1.5) rgba(255,170,40,.8)}
 #menu .tag{font-weight:800;font-size:calc(var(--u)*3.4);letter-spacing:calc(var(--u)*0.8);color:#9fe9ff;opacity:.9}
@@ -234,11 +234,11 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
 <div id="end" class="ui"><button class="uiclick" id="again">TEKRAR OYNA</button></div>
 <div id="alignHint" class="ui"><span>Arenayı parmağınla sürükle</span><button class="uiclick" id="alignOk">TAMAM</button></div>
 
-<div id="load"><h1><span class="a">IRON SOLDIER</span> <span style="opacity:.6">vs</span> <span class="b">RED</span></h1><div class="pb"><i id="lbar"></i></div><p id="ltxt">Yükleniyor…</p></div>
+<div id="load"><h1><span class="a">AR</span> <span class="b">FIGHTER</span></h1><div class="pb"><i id="lbar"></i></div><p id="ltxt">Yükleniyor…</p></div>
 
 <div id="menu" class="uiclick"><div class="mw">
-  <h1><span class="a">IRON SOLDIER</span> <span style="opacity:.6">vs</span> <span class="b">RED</span></h1>
-  <div class="tag">AR DÖVÜŞ</div>
+  <h1><span class="a">AR</span> <span class="b">FIGHTER</span></h1>
+  <div class="tag">AR DÖVÜŞ OYUNU</div>
   <div class="scr" id="mMain">
     <button class="mb uiclick" id="bAI">YAPAY ZEKAYA KARŞI</button>
     <button class="mb green uiclick" id="bFriend">ARKADAŞINLA OYNA</button>
@@ -1335,7 +1335,7 @@ const AX_UP = P(GUARD, { hips: [0, 0, 0], spine: [-15, 0, 0], head: [-10, 0, 0],
 const AX_DN = P(AX_UP, { spine: [15, 0, 0], head: [-15, 0, 0], thR: [-45, 0, -4], shR: [5, 0, 0], ftR: [25, 0, 0], rz: 0.08 });
 const TN_AIR = P(SPK_B, { hp: [0, 0.15, 0], thL: [-90, 0, 4], shL: [120, 0, 0], ftL: [-20, 0, 0] });
 const TN_HIT = P(SPK_HIT, { hp: [0, 0.14, 0], thL: [-80, 0, 4], shL: [120, 0, 0], ftL: [-20, 0, 0] });
-// KAPOEYRİSTA: bênção (itme tekmesi), martelo (çekiç tekme), rasteira (yerden süpürme)
+// GİNGA (kız kapoeyracı): bênção (itme tekmesi), martelo (çekiç tekme), rasteira (yerden süpürme)
 const BN_CH = P(GG_M, { thR: [-95, 0, -4], shR: [110, 0, 0], ftR: [-15, 0, 0] });
 const BN_HIT = P(GG_M, { spine: [-18, 0, 0], head: [8, 0, 0], thR: [-85, 0, -4], shR: [0, 0, 0], ftR: [-10, 0, 0], hp: [0, -0.02, 0], rz: 0.06 });
 const RS_A = P(GUARD, { hips: [20, -60, 0], hp: [0, -0.28, 0], spine: [40, 0, 0], head: [-35, 40, 0], uaL: [-35, 0, 45], faL: [-10, 0, 0], uaR: [-60, 0, -30], faR: [-80, 0, 0],
@@ -1912,7 +1912,7 @@ const ATK = {
     { a: .15, b: .22, range: 1.35 * K, dmg: 5, lvl: 'high', limb: 'ftL', stun: .55, push: .05, cone: 70, hs: .04 },
     { a: .52, b: .6, range: 1.4 * K, dmg: 6, lvl: 'high', limb: 'ftR', stun: .6, push: .06, cone: 70, hs: .05 },
     { a: .82, b: .9, range: 1.35 * K, dmg: 9, lvl: 'high', limb: 'ftL', heavy: 2, launch: 2.6, push: .7, cone: 70, hs: .08 }], combo: true, lunge: [.1, .5, .3 * K] },
-  // KAPOEYRİSTA
+  // GİNGA (kız kapoeyracı)
   bencao: { clip: 'bencao', w: [{ a: .18, b: .3, range: 1.38 * K, dmg: 6, lvl: 'mid', limb: 'ftR', stun: .4, push: 1.0, cone: 40, hs: .05 }], chain: true, lunge: [.05, .2, .12 * K], cancelAt: .38 },
   martelo: { clip: 'martelo', w: [{ a: .25, b: .4, range: 1.42 * K, dmg: 10, lvl: 'high', limb: 'ftR', heavy: 1, stun: .5, push: .5, cone: 75, hs: .06 }], chain: true, lunge: [.08, .28, .15 * K], cancelAt: .52 },
   rasteira: { clip: 'rasteira', w: [{ a: .28, b: .44, range: 1.4 * K, dmg: 11, lvl: 'low', limb: 'ftR', heavy: 2, launch: 2.4, push: .4, cone: 90, hs: .08 }], lunge: [.1, .3, .2 * K] },
@@ -3366,6 +3366,7 @@ function exitToMenu() {
   game.state = 'menu'; game.paused = false; world.visible = false; game.showEnd(false);
   $('annBig').className = 'big'; $('annSmall').className = 'small'; $('combo').style.opacity = 0;
   document.body.classList.remove('scanning', 'colo', 'arlost'); Menu.show('mMain');
+  game.placed = false; AR.active = false; // oyundan çıkınca arena bırakılır: tekrar girişte zemin yeniden seçilir
 }
 function makeThumb(f) { // karakter kartı için tek seferlik çizim
   const W = 240, H = 300, ts = new THREE.Scene(); ts.environment = scene.environment;
@@ -3394,8 +3395,8 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('oBack', () => { Net.close(); Menu.show('mMain'); });
   on('oHost', async () => { game.player = slotOf(Save.data.char); await useSlot(game.player, Save.data.char); try { await Net.host(); } catch (e) {} Menu.online(Net.connected ? 'connected' : 'wait'); });
   on('oJoin', () => { const c = $('oInput').value.trim().toUpperCase(); if (c.length < 4) { Menu.toast('Oda kodunu yaz'); return; } Net.join(c).catch(e => Menu.online('error', e.message)); });
-  on('oWa', () => { const txt = (Net.colo ? 'Yanıma gel, aynı zeminde AR Dövüş kapışalım! 🥊' : "AR Dövüş'te benimle kapış! 🥊") + ` Oda kodu: ${Net.code}\n${Net.link()}`; window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); });
-  on('oShare', async () => { const url = Net.link(); try { if (navigator.share) await navigator.share({ title: 'AR Dövüş', text: `Oda kodu: ${Net.code}`, url }); else { await navigator.clipboard.writeText(url); Menu.toast('Link kopyalandı'); } } catch (e) {} });
+  on('oWa', () => { const txt = (Net.colo ? 'Yanıma gel, aynı zeminde AR Fighter\'da kapışalım! 🥊' : "AR Fighter'da benimle kapış! 🥊") + ` Oda kodu: ${Net.code}\n${Net.link()}`; window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); });
+  on('oShare', async () => { const url = Net.link(); try { if (navigator.share) await navigator.share({ title: 'AR Fighter', text: `Oda kodu: ${Net.code}`, url }); else { await navigator.clipboard.writeText(url); Menu.toast('Link kopyalandı'); } } catch (e) {} });
   on('oGo', () => beginPlay(Net.role));
   // duraklatma (⚙)
   on('pResume', () => { game.paused = false; Menu.hide(); });
@@ -3436,7 +3437,7 @@ const CHARS = [
   { name: 'AİKİDO', file: './fighter11.glb', slot: 0, desc: 'Mavi köşe · aikido ustası', atk: AIK_ATK, clips: { combat_idle: 'ak_idle' } },
   { name: 'MMA', file: './fighter12.glb', slot: 1, desc: 'Turuncu köşe · MMA dövüşçüsü', atk: MMA_ATK, clips: { combat_idle: 'mma_idle' } },
   { name: 'KARATE', file: './fighter13.glb', slot: 0, desc: 'Mavi köşe · karateka', atk: KR_ATK, clips: { combat_idle: 'kr_idle' } },
-  { name: 'KAPOEYRİSTA', file: './fighter14.glb', slot: 1, desc: 'Turuncu köşe · kapoeyra ustası (kız)', atk: KPG_ATK, clips: { combat_idle: 'ginga_danca' } },
+  { name: 'GİNGA', file: './fighter14.glb', slot: 1, desc: 'Turuncu köşe · kapoeyra ustası (kız)', atk: KPG_ATK, clips: { combat_idle: 'ginga_danca' } },
   { name: 'NAK MUAY', file: './fighter15.glb', slot: 0, desc: 'Mavi köşe · Muay Thai (kız)', atk: MT_ATK, clips: { combat_idle: 'mt_idle' } }
 ];
 const slotOf = c => CHARS[c] ? CHARS[c].slot : 0;
