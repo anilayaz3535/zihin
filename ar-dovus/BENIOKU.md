@@ -23,7 +23,7 @@ Kaydıysa ⚙ → **ARENAYI YENİDEN YERLEŞTİR** ile zemini yeniden tarayıp a
 ## Menü
 Oyun açılınca ana menü gelir:
 - **YAPAY ZEKAYA KARŞI**: zemini tara, arena yere oturunca maç başlar.
-- **ARKADAŞINLA OYNA**: önce **AYNI ARENA** ya da **FARKLI ARENA** seçilir (seçimi odayı kuran yapar, katılana otomatik geçer). **ODA KUR** ya da tek dokunuşla oda kurup daveti açan **WHATSAPP'TAN DAVET ET**; oda kurulduktan sonra **WHATSAPP DAVET** / **LİNK PAYLAŞ** da kullanılabilir.
+- **ARKADAŞINLA OYNA**: önce **AYNI ARENA** ya da **FARKLI ARENA** seçilir (seçimi odayı kuran yapar, katılana otomatik geçer). **ODA KUR** ya da tek dokunuşla oda kurup daveti açan **WHATSAPP'TAN DAVET ET**; oda kurulduktan sonra **WHATSAPP DAVET** / **LİNK PAYLAŞ** da kullanılabilir. Odayı kuran zeminini seçince **HAZIR** yazar; arkadaşı katılana kadar rakip köşe boş kalır. Davet edilen kişi linke ya da koda girince önce **karakterini seçer** (kendi köşesinin karakterleri), **SEÇ VE ZEMİNE GEÇ** ile zeminini seçer, sonra maç başlar. WhatsApp'a geçip dönünce oda kendiliğinden yeniden dinlenir.
   - **AYNI ARENA**: arkadaşın yanında olmalı; ikiniz aynı zeminde, aynı arenayı görürsünüz. Arenanın yerini **odayı kuran seçer**: yeşil nişangahı istediği noktaya getirip **BURAYA KUR**'a basar. Katılanın ekranında o zamana kadar "Arkadaşın arenanın yerini seçiyor…" yazar; sonra o da nişangahı aynı noktaya getirip **BURAYA KUR**'a basar. Arenanın yönü pusulayla eşlenir: karşılıklı durursanız biriniz dövüşü önden, diğeriniz arkadan görür. Arena boyutunu ev sahibi belirler. Ufak kayma olursa ⚙ → **İNCE AYAR**.
   - **FARKLI ARENA**: online gibi; herkes arenayı kendi seçtiği zemine kurar ve dövüşü kendi zemininde görür.
 - **ONLINE OYNA**: oda kurma yok. Oyuncu adını yaz, **RAKİP BUL**'a bas: yaklaşık 5 saniye "Rakip aranıyor…" döner, sonra puanı sana yakın bir rakip bulunur (adı, karakteri, puanı görünür). Zemini kendin seçersin (nişangah + **BURAYA KUR**). Şimdilik rakipler bottur: zorlukları puanlarına göre değişir. Kazanınca puan alırsın, kaybedince düşer (güçlü rakibi yenmek daha çok puan getirir). **PUAN TABLOSU** botlar ve senin sıranla birlikte gösterilir (telefonda saklanır).
@@ -46,7 +46,7 @@ Oyun açılınca ana menü gelir:
 | Yan + SALDIRI | Ön tekme |
 | Çömel + SALDIRI | Süpürme (alçak, yere düşürür) |
 | Havada SALDIRI | Uçan tekme |
-| SAVUNMA basılı | Blok: hasarın çoğu engellenir; mavi kıvılcım ve geri kayma olur |
+| SAVUNMA basılı | Blok: savunmadayken hiç can kaybedilmez (yumruk, tekme, alçak vuruş, özel hareket ve enerji topu dahil); mavi kıvılcım ve geri kayma olur. Yalnız kapma/fırlatma hareketleri savunmayı aşar |
 | Blokta SALDIRI | Anında karşı yumruk (rakip boşa salladıysa KONTRA) |
 | SAVUNMA + KOMBO (yakında) | Kapıp havaya kaldırma ve yere çakma |
 | KOMBO | 4 vuruşluk seri: jab, kroşe, kanca, yüksek tekme |

@@ -88,6 +88,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#140e0a;touch-action
 @keyframes efull{50%{box-shadow:0 0 calc(var(--u)*5) rgba(80,230,255,1)}}
 
 /* ---------- DUYURU ---------- */
+body.inmenu #ann{visibility:hidden} /* menü açıkken arkadaki duyuru yazısı görünmez */
 #ann{left:0;right:0;top:20%;text-align:center;pointer-events:none;z-index:7}
 #ann .big{display:inline-block;font-weight:900;font-style:italic;font-size:calc(var(--u)*19);letter-spacing:calc(var(--u)*0.4);background:linear-gradient(180deg,#fffbe0 0%,#ffe066 40%,#ff9d1a 75%,#c95200 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 calc(var(--u)*2) rgba(255,150,30,.95)) drop-shadow(0 calc(var(--u)*0.6) 0 #5a2200);opacity:0;transform:scale(2.2)}
 #ann .big.show{animation:annin .35s cubic-bezier(.2,1.6,.4,1) forwards}
@@ -155,6 +156,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*1.6)}
 .card{flex:1;min-width:0;font:inherit;color:#fff;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1);padding:calc(var(--u)*2) calc(var(--u)*1.5) calc(var(--u)*3);border-radius:calc(var(--u)*4);border:calc(var(--u)*0.6) solid rgba(255,255,255,.25);background:linear-gradient(180deg,rgba(30,40,60,.85),rgba(8,12,20,.9))}
 .card img{width:100%;aspect-ratio:1/1;object-fit:contain}
+.card.off{opacity:.3;filter:grayscale(.8)}
 .card b{font-size:calc(var(--u)*4.4);font-style:italic;font-weight:900}.card small{font-size:calc(var(--u)*2.8);color:#9fb3c8;text-align:center}
 .card.pa b{color:#7fe3ff;text-shadow:0 0 calc(var(--u)*1.5) #1a8cff}.card.pb b{color:#ffb08a;text-shadow:0 0 calc(var(--u)*1.5) #ff3a10}
 .card.pa.sel{border-color:#3fc0ff;box-shadow:0 0 calc(var(--u)*4) rgba(60,190,255,.8)}.card.pb.sel{border-color:#ff6a3a;box-shadow:0 0 calc(var(--u)*4) rgba(255,90,40,.8)}
@@ -259,6 +261,8 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
   <div class="scr" id="mChar">
     <button class="mb ghost uiclick" id="cBack">GERİ</button>
     <h2 style="text-align:center">KARAKTER SEÇ</h2>
+    <p class="mnote" id="cInvite" style="display:none"></p>
+    <button class="mb green uiclick" id="cGo" style="display:none">SEÇ VE ZEMİNE GEÇ</button>
     <div class="cards" id="mChars"></div>
     <p class="mnote">Seçtiğin karakteri sen yönetirsin; diğeri rakibin olur.</p>
   </div>
@@ -2794,6 +2798,7 @@ const Input = {
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('dblclick', e => e.preventDefault());
   addEventListener('pointerdown', () => SFX.unlock(), { capture: true });
+  document.addEventListener('visibilitychange', () => { const pr = Net.peer; if (!document.hidden && pr && Net.role === 'host' && !Net.connected && pr.disconnected && !pr.destroyed) try { pr.reconnect(); } catch (e) {} }); // uygulamaya dönünce oda yeniden dinlenir
   addEventListener('blur', () => { for (const k of ['left', 'right', 'up', 'down', 'def']) Input.held[k] = false; Input.held.mag = 0; Input.padPtr.clear(); Input.btnPtr.clear(); document.querySelectorAll('.btn.down').forEach(b => b.classList.remove('down')); });
 })();
 // ekran yönü → arena (world) zeminindeki yön: kamera neredeyse oradan bakıldığı gibi
@@ -2967,11 +2972,9 @@ const game = {
     const contact = att.tipWorld(w.limb, new V3());
     const c = def.chest(); contact.lerp(c, 0.35);
     const heavy = w.heavy || 0;
-    const canBlock = !juggling && def.blocking && !defAir && (def.state === 'block' || def.state === 'crouch') && (w.lvl !== 'low' || def.crouching) && (w.lvl !== 'air' || !def.crouching);
+    const canBlock = !juggling && def.blocking && !defAir && (def.state === 'block' || def.state === 'crouch'); // savunmada her seviye karşılanır
     if (canBlock) {
-      const chip = Math.max(1, Math.round(w.dmg * 0.18));
-      def.hp = Math.max(1, def.hp - chip);
-      def.takeHit(w, att, true, contact);
+      def.takeHit(w, att, true, contact); // savunma yapan can kaybetmez
       // savunma: soğuk mavi kıvılcım, saldırana geri sekme, tok metalik ses
       const back = new THREE.Vector2(att.pos.x - def.pos.x, att.pos.y - def.pos.y).normalize().multiplyScalar(0.9 + heavy * 0.9);
       att.vel.add(back);
@@ -3074,7 +3077,7 @@ const game = {
         const blocked = t.blocking && (t.state === 'block' || t.state === 'crouch');
         this.explode(pr.pos, pr.owner);
         if (blocked) {
-          t.hp = Math.max(1, t.hp - 4); t.takeHit(w, pr.owner, true, pr.pos); SFX.block(); t.energy = Math.min(100, t.energy + 8);
+          t.takeHit(w, pr.owner, true, pr.pos); // savunmada enerji topu / ışın can götürmez SFX.block(); t.energy = Math.min(100, t.energy + 8);
         } else {
           t.takeHit(w, pr.owner, false, pr.pos); pr.owner.energy = Math.min(100, pr.owner.energy + 6); t.energy = Math.min(100, t.energy + 4);
           this.hitStop = Math.max(this.hitStop, 0.08); this.shake(0.12, 0.35); Haptic.buzz(35, t.idx, pr.owner.idx);
@@ -3306,6 +3309,7 @@ const Net = {
     await new Promise((res, rej) => {
       const peer = this.peer = new Peer('ardovus-' + this.code.toLowerCase(), { config: ICE, debug: 0 });
       peer.on('open', () => { this.status('wait'); res(); });
+      peer.on('disconnected', () => { if (this.peer === peer && !peer.destroyed && !this.connected) setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) {} }, 500); }); // davet için WhatsApp'a geçince kopan sinyal bağlantısı
       peer.on('connection', c => { if (this.conn) { c.close(); return; } this.attach(c); });
       peer.on('error', e => {
         if (e.type === 'unavailable-id') { peer.destroy(); this.code = this.newCode(); this.host().then(res, rej); }
@@ -3332,7 +3336,7 @@ const Net = {
   hostConnected() {
     this.connected = true; this.send({ t: 'cfg', hostChar: game.player, hc: Save.data.char, colo: this.colo, fr: Menu.friend }); this.status('connected'); SFX.gong(0.3);
     if (this.colo && game.placed) Anchor.share(); // aynı arena: ev sahibi yeri önceden seçtiyse konuk hemen öğrenir
-    if (game.state === 'wait') game.announce('RAKİP BAĞLANDI', 'Arkadaşın zemini tarıyor', 0);
+    if (game.state === 'wait') game.announce('BAĞLANDI', 'Arkadaşın zeminini seçiyor', 0);
   },
   send(o) {
     if (this.bc) this.bc.postMessage(Object.assign({ from: this.role }, o));
@@ -3342,7 +3346,7 @@ const Net = {
     if (!o || (this.bc && o.from === this.role)) return;
     switch (o.t) {
       case 'hello': if (this.role === 'host' && !this.connected) this.hostConnected(); break;
-      case 'cfg': if (this.role === 'guest') { this.connected = true; game.player = 1 - o.hostChar; useSlot(o.hostChar, o.hc).then(() => useSlot(game.player, Save.data.char)); Menu.mode(!!o.colo, o.fr != null ? !!o.fr : !!o.colo); this.status('connected'); SFX.gong(0.3); } break;
+      case 'cfg': if (this.role === 'guest') { this.connected = true; game.player = 1 - o.hostChar; useSlot(o.hostChar, o.hc).then(() => useSlot(game.player, Save.data.char)); Menu.mode(!!o.colo, o.fr != null ? !!o.fr : !!o.colo); this.status('connected'); SFX.gong(0.3); if (game.state === 'menu') Menu.choose(game.player); } break;
       case 'ready': if (this.role === 'host') { (o.ch != null ? useSlot(1 - game.player, o.ch) : Promise.resolve()).then(() => { this.peerReady = true; if (this.colo && game.placed) Anchor.share(); this.tryStart(); }); } break;
       case 'anc': if (this.role === 'guest') { this.anc = o; if (game.placed && AR.active) Anchor.fromHost(o); } break;
       case 's': if (this.role === 'guest') { this.snap = o; this.snapNew = true; } break;
@@ -3353,7 +3357,7 @@ const Net = {
     }
   },
   tryStart() {
-    if (this.role === 'host' && this.peerReady && game.placed && game.state === 'wait') { game.newMatch(); this.send({ t: 'start' }); }
+    if (this.role === 'host' && this.peerReady && game.placed && game.state === 'wait') { showFighter(game.fighters[1 - game.player], true); game.newMatch(); this.send({ t: 'start' }); }
   },
   lost() {
     if (!this.role) return;
@@ -3460,14 +3464,20 @@ function applySettings() {
   if (CAM_LONG_FOV !== SET.fov) { CAM_LONG_FOV = SET.fov; frameCamera(); }
 }
 const Menu = {
-  cur: null, back: 'mMain', thumbs: [],
+  cur: null, back: 'mMain', thumbs: [], pick: null,
+  choose(slot) { // davetli: bağlanınca önce karakter seçer → zemin → dövüş
+    this.pick = slot; if (slotOf(Save.data.char) !== slot) { Save.data.char = slot; Save.store(); }
+    this.show('mChar');
+  },
   show(id) {
     $('menu').style.display = 'flex'; document.body.classList.add('inmenu');
     for (const el of document.querySelectorAll('#menu .scr')) el.style.display = el.id === id ? 'flex' : 'none';
     this.cur = id; $('menu').classList.toggle('see', id === 'mFine');
     if (id === 'mMain') this.stats();
     if (id === 'mFine') this.fine();
-    if (id === 'mChar') this.renderChars();
+    if (id === 'mChar') { const inv = this.pick != null; $('cGo').style.display = inv ? '' : 'none'; $('cInvite').style.display = inv ? '' : 'none'; $('cBack').textContent = inv ? 'VAZGEÇ' : 'GERİ';
+      if (inv) $('cInvite').textContent = 'Arkadaşının odasına bağlandın. Önce karakterini seç (' + (this.pick ? 'turuncu' : 'mavi') + ' köşe), sonra zeminini seçip dövüşe başla.';
+      this.renderChars(); }
     if (id === 'mSet') this.renderSettings();
     if (id === 'mRank') Rank.render();
     if (id === 'mBoard') Rank.board();
@@ -3499,9 +3509,10 @@ const Menu = {
   renderChars() {
     const box = $('mChars'); box.innerHTML = '';
     CHARS.forEach((f, i) => {
-      const d = document.createElement('button'); d.className = 'card uiclick ' + (f.slot ? 'pb' : 'pa') + (Save.data.char === i ? ' sel' : '');
+      const off = this.pick != null && f.slot !== this.pick; // davetli: yalnız kendi köşesinin karakterleri
+      const d = document.createElement('button'); d.className = 'card uiclick ' + (f.slot ? 'pb' : 'pa') + (Save.data.char === i ? ' sel' : '') + (off ? ' off' : '');
       d.innerHTML = `<img src="${this.thumbs[i] || ''}" alt=""><b${f.name.length > 6 ? ' style="font-size:calc(var(--u)*3.1)"' : ''}>${f.name}</b><small>${f.desc}</small>`;
-      d.addEventListener('click', () => { ensureChar(i); Save.data.char = i; game.player = f.slot; Save.store(); SFX.unlock(); SFX.tick('atk'); this.renderChars(); });
+      d.addEventListener('click', () => { if (off) { Menu.toast(this.pick ? 'Sen turuncu köşedesin' : 'Sen mavi köşedesin'); return; } ensureChar(i); Save.data.char = i; game.player = f.slot; Save.store(); SFX.unlock(); SFX.tick('atk'); this.renderChars(); });
       box.appendChild(d);
     });
   },
@@ -3599,7 +3610,7 @@ function beginPlay(mode) {
 function afterPlaced() {
   if (Net.colo && game.mode === 'host' && Net.connected) Anchor.share();
   if (Net.colo && game.mode === 'guest' && Net.anc && AR.active) Anchor.fromHost(Net.anc);
-  if (game.mode === 'host') { const [a, b] = game.fighters; a.reset(-1.05 * K); b.reset(1.05 * K); game.state = 'wait'; game.announce('RAKİP BEKLENİYOR', 'Arkadaşın zemini tarıyor', 0); Net.tryStart(); }
+  if (game.mode === 'host') { const [a, b] = game.fighters; a.reset(-1.05 * K); b.reset(1.05 * K); game.state = 'wait'; if (!Net.peerReady) showFighter(game.fighters[1 - game.player], false); game.announce('HAZIR', Net.connected ? 'Arkadaşın zeminini seçiyor' : 'Arkadaşın katılınca maç başlar', 0); Net.tryStart(); } // arkadaş gelene kadar rakip köşe boş
   else if (game.mode === 'guest') { game.state = 'netwait'; Net.send({ t: 'ready', ch: Save.data.char }); game.announce('BAĞLANDI', 'Rakip hazır olunca başlar', 1.6); }
   else game.newMatch();
 }
@@ -3607,7 +3618,7 @@ function exitToMenu() {
   Net.close(); game.timers = []; for (const p of game.projectiles) p.kill(); game.projectiles = [];
   game.state = 'menu'; game.paused = false; world.visible = false; game.showEnd(false);
   $('annBig').className = 'big'; $('annSmall').className = 'small'; $('combo').style.opacity = 0;
-  document.body.classList.remove('scanning', 'colo', 'pick', 'arlost'); Menu.show('mMain');
+  document.body.classList.remove('scanning', 'colo', 'pick', 'arlost'); Menu.pick = null; Menu.show('mMain');
   game.placed = false; AR.active = false; // oyundan çıkınca arena bırakılır: tekrar girişte zemin yeniden seçilir
 }
 function makeThumb(f) { // karakter kartı için tek seferlik çizim
@@ -3639,7 +3650,8 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('bChar', () => Menu.show('mChar'));
   on('bSet', () => { Menu.back = 'mMain'; Menu.show('mSet'); });
   on('bSave', () => Menu.toast(Save.store() ? 'Kaydedildi ✓' : 'Kaydedilemedi'));
-  on('cBack', () => Menu.show('mMain'));
+  on('cBack', () => { if (Menu.pick != null) { Menu.pick = null; Net.close(); } Menu.show('mMain'); });
+  on('cGo', async () => { if (Menu.pick == null) return; Menu.pick = null; await useSlot(game.player, Save.data.char); if (Net.role === 'guest' && Net.connected) beginPlay('guest'); else { Menu.toast('Bağlantı koptu'); Menu.show('mMain'); } });
   on('sBack', () => Menu.show(Menu.back));
   on('oBack', () => { Net.close(); Menu.show('mMain'); });
   on('oHost', async () => { game.player = slotOf(Save.data.char); await useSlot(game.player, Save.data.char); try { await Net.host(); } catch (e) {} Menu.mode(Net.colo, Menu.friend); Menu.online(Net.connected ? 'connected' : 'wait'); });
@@ -3707,6 +3719,7 @@ function setSlot(slot, c) { // bu köşede kim dövüşecek (köşeye ait olmaya
   if (cur !== want) { want.reset(cur.pos.x || (slot ? 1.05 : -1.05) * K); game.fighters[slot] = want; }
   $('nm' + (slot + 1)).textContent = want.name; $('nm' + (slot + 1)).style.fontSize = want.name.length > 7 ? '0.8em' : '';
 }
+function showFighter(f, on) { if (!f) return; f.root.visible = on; f.trail.mesh.visible = on; f.glows.forEach(g => g.visible = on); }
 function setSlots(c) { setSlot(0, c); setSlot(1, c); } // tek oyunculu: seçtiğin karakter + karşı köşenin asıl karakteri
 // Karakterler gerektiğinde yüklenir (açılışta yalnız dövüşecek ikisi): telefon belleği ve açılış hızı için
 const charLoads = [];
