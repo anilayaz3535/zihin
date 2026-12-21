@@ -2178,6 +2178,10 @@ class Fighter {
       const slashing = this.state === 'attack' && this.atk && this.atk.w.some(w => w.sword);
       if (toOpp) dir.addScaledVector(toOpp.clone().sub(hp).setY(0).normalize(), key === 'haR' ? 0.9 : 0.6);
       dir.y += k.up != null ? k.up : key === 'haR' ? 0.15 : -0.1; dir.normalize();
+      if (this.beam && key === 'haR' && this.state === 'attack' && this.atkName === 'special_move' && toOpp) { // büyü: asa havaya kalkar, kristal rakibe bakar
+        const fr = this.t / this.atkDur * this.procDur, wU = smooth(clamp(fr / 0.35, 0, 1)) * clamp((this.procDur - fr) / 0.2, 0, 1);
+        dir.lerp(toOpp.clone().sub(hp).setY(0).normalize().multiplyScalar(0.45).add(new V3(0, 0.9, 0)).normalize(), wU).normalize();
+      }
       const sw = slashing && key === 'haR' && this.atk.swing;
       if (sw) { // kesik yayı: yatayda soldan sağa, dikeyde baş üstünden öne-aşağı (karakterin kendi yönüne göre)
         const fr = this.t / this.atkDur * this.procDur, [type, t0, t1] = sw;
@@ -2470,6 +2474,23 @@ class AI {
 /* =====================================================================
    12) OYUN DÖNGÜSÜ: raund, vuruş çözümü, juice
    ===================================================================== */
+// Mor ışın (BÜYÜCÜ özel hareketi): kristalden topa uzanan parlayan sütun
+const BEAM_HEX = 0xb45cff, BEAM_COL = new THREE.Color(BEAM_HEX);
+const fxHex = f => f && f.beam ? BEAM_HEX : f.theme.fx, fxColor = f => f && f.beam ? BEAM_COL : f.color;
+const BEAM_GEO = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true).translate(0, 0.5, 0);
+function makeBeam() {
+  const g = new THREE.Group(), mk = (c, o) => { const m = new THREE.Mesh(BEAM_GEO, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, ...ADD })); m.frustumCulled = false; m.renderOrder = 12; g.add(m); return m; };
+  g.userData.outer = mk(BEAM_HEX, 0.55); g.userData.inner = mk(0xffffff, 0.9); world.add(g); return g;
+}
+function setBeam(g, a, b, r) {
+  const d = b.clone().sub(a), L = d.length(); if (L < 1e-4) return;
+  g.position.copy(a); g.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.divideScalar(L));
+  g.userData.outer.scale.set(r, L, r); g.userData.inner.scale.set(r * 0.35, L, r * 0.35);
+}
+function fadeBeam(g) {
+  let t = 0; const step = () => { t += 1 / 60; const k = 1 - t / 0.3; if (k <= 0) { world.remove(g); g.children.forEach(m => m.material.dispose()); return; }
+    g.userData.outer.material.opacity = 0.55 * k; g.userData.inner.material.opacity = 0.9 * k; requestAnimationFrame(step); }; step();
+}
 const game = {
   state: 'loading', round: 1, time: ROUND_TIME, wins: [0, 0], fighters: [], ai: new AI(), projectiles: [],
   hitStop: 0, slowmo: 0, shakeT: 0, shakeMag: 0, shakeDur: 0.2, pulse: 0, timers: [],
@@ -2585,21 +2606,24 @@ const game = {
     const p = owner.limbWorld('haR', new V3()).lerp(owner.limbWorld('haL', new V3()), 0.5);
     const dir = owner.dirTo(target).clone().normalize();
     p.y = ARENA_TOP + FH * 0.66;
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: owner.theme.fx, transparent: true, depthWrite: false, ...ADD }));
+    const beam = owner.beam ? makeBeam() : null, from = beam ? owner.tipWorld('haR', new V3()) : null; // BÜYÜCÜ: asanın kristalinden mor ışın
+    if (beam) p.copy(from);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: fxHex(owner), transparent: true, depthWrite: false, ...ADD }));
     sprite.scale.setScalar(0.9); sprite.position.copy(p); sprite.renderOrder = 12; world.add(sprite);
     const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xffffff, transparent: true, depthWrite: false, ...ADD }));
     core.scale.setScalar(0.4); sprite.add(core); core.scale.setScalar(0.45);
-    const pr = { owner, target, pos: p, dir, alive: true, sprite, t: 0,
-      kill() { if (!this.alive) return; this.alive = false; world.remove(this.sprite); this.sprite.material.dispose(); core.material.dispose(); } };
+    const pr = { owner, target, pos: p, dir, alive: true, sprite, t: 0, beam, from, speed: beam ? 12 : 7.5,
+      kill() { if (!this.alive) return; this.alive = false; world.remove(this.sprite); this.sprite.material.dispose(); core.material.dispose(); if (this.beam) fadeBeam(this.beam); } };
     this.projectiles.push(pr); SFX.whoosh(1);
-    shocks.spawn(p, owner.color, 1.4, 0.25); shocks.flash(p, owner.color, 1.2, 0.15);
+    const fc = fxColor(owner); shocks.spawn(p, fc, 1.4, 0.25); shocks.flash(p, fc, 1.2, 0.15);
   },
   updateProjectiles(dt) {
     for (const pr of this.projectiles) {
       if (!pr.alive) continue;
-      pr.t += dt; pr.pos.addScaledVector(pr.dir, 7.5 * K * dt); pr.sprite.position.copy(pr.pos);
+      pr.t += dt; pr.pos.addScaledVector(pr.dir, pr.speed * K * dt); pr.sprite.position.copy(pr.pos);
+      if (pr.beam) { pr.pos.y += (ARENA_TOP + FH * 0.62 - pr.pos.y) * Math.min(1, dt * 9); pr.from.copy(pr.owner.tipWorld('haR', new V3())); setBeam(pr.beam, pr.from, pr.pos, 0.05 + Math.sin(pr.t * 50) * 0.012); }
       pr.sprite.material.rotation += dt * 8; pr.sprite.scale.setScalar(0.9 + Math.sin(pr.t * 40) * 0.08);
-      for (let k = 0; k < 3; k++) particles.spawn(pr.pos.clone().add(new V3(rand(-.12, .12), rand(-.12, .12), rand(-.12, .12))), pr.dir.clone().multiplyScalar(-rand(0.5, 1.5)).add(new V3(0, rand(-.3, .3), 0)), pr.owner.color, rand(0.08, 0.16), 0.3, 0);
+      for (let k = 0; k < 3; k++) particles.spawn(pr.pos.clone().add(new V3(rand(-.12, .12), rand(-.12, .12), rand(-.12, .12))), pr.dir.clone().multiplyScalar(-rand(0.5, 1.5)).add(new V3(0, rand(-.3, .3), 0)), fxColor(pr.owner), rand(0.08, 0.16), 0.3, 0);
       const t = pr.target, dx = t.pos.x - pr.pos.x, dz = t.pos.y - pr.pos.z;
       const hd = Math.hypot(dx, dz), along = dx * pr.dir.x + dz * pr.dir.z;
       const overhead = t.air && t.y > 0.55 * K;
@@ -2615,12 +2639,12 @@ const game = {
           if (t.hp <= 0) this.onKO(t, pr.owner);
         }
         pr.kill();
-      } else if (along < -1 || pr.pos.length() > ARENA_R + 1 || pr.t > 2) { this.explode(pr.pos, pr.owner, true); pr.kill(); }
+      } else if (along < -1 || Math.hypot(pr.pos.x, pr.pos.z) > ARENA_R + 1 || pr.t > 2) { this.explode(pr.pos, pr.owner, true); pr.kill(); }
     }
     this.projectiles = this.projectiles.filter(p => p.alive);
   },
   explode(p, owner, small = false) {
-    const c = owner.color, hot = new THREE.Color(1, 0.75, 0.35).lerp(c, 0.4);
+    const c = fxColor(owner), hot = new THREE.Color(1, 0.75, 0.35).lerp(c, 0.4);
     particles.burst(p, hot, small ? 20 : 70, small ? 3 : 7, 0.14, 0.7);
     particles.burst(p, new THREE.Color(1, 1, 1), small ? 6 : 16, 3, 0.2, 0.25);
     shocks.spawn(p, c, small ? 1.4 : 3, 0.35); shocks.flash(p, hot, small ? 1.2 : 3.2, 0.22);
@@ -2920,7 +2944,7 @@ const Net = {
     const r3 = v => Math.round(v * 1000) / 1000;
     this.send({ t: 's', g: [game.state, r3(game.time), game.round, game.wins[0], game.wins[1], game.hitStop > 0 ? 1 : 0],
       f: game.fighters.map(f => [r3(f.pos.x), r3(f.pos.y), r3(f.y), r3(f.yaw), f.state, f.curName, f.cur ? r3(f.cur.time) : 0, f.hp, Math.round(f.energy), r3(f.sway.rotation.y), f.state === 'attack' ? f.atkName : '', r3(f.t), f.crouching ? 1 : 0, f.chargeFx > 0 ? 1 : 0]),
-      p: game.projectiles.filter(p => p.alive).map(p => [r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), p.owner.idx]) });
+      p: game.projectiles.filter(p => p.alive).map(p => [r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), p.owner.idx, p.beam ? 1 : 0]) });
   },
   // konuk: tuşları yolla
   sendInput(inp) {
@@ -2963,9 +2987,12 @@ const Net = {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, transparent: true, depthWrite: false, ...ADD })); sp.scale.setScalar(0.9); sp.renderOrder = 12; world.add(sp); this.proj.push(sp);
     }
     this.proj.forEach((sp, i) => {
-      const q = S.p[i]; sp.visible = !!q; if (!q) return;
-      sp.position.set(q[0], q[1], q[2]); sp.material.color.setHex(game.fighters[q[3]].theme.fx); sp.material.rotation += rdt * 8;
-      particles.spawn(sp.position.clone().add(new V3(rand(-.12, .12), rand(-.12, .12), rand(-.12, .12))), new V3(rand(-.5, .5), rand(-.3, .3), rand(-.5, .5)), game.fighters[q[3]].color, rand(0.08, 0.16), 0.3, 0);
+      const q = S.p[i]; sp.visible = !!q;
+      if (!q) { if (sp.userData.beam) { fadeBeam(sp.userData.beam); sp.userData.beam = null; } return; }
+      const ow = game.fighters[q[3]];
+      sp.position.set(q[0], q[1], q[2]); sp.material.color.setHex(fxHex(ow)); sp.material.rotation += rdt * 8;
+      if (q[4]) { if (!sp.userData.beam) sp.userData.beam = makeBeam(); setBeam(sp.userData.beam, ow.tipWorld('haR', new V3()), sp.position, 0.05); }
+      particles.spawn(sp.position.clone().add(new V3(rand(-.12, .12), rand(-.12, .12), rand(-.12, .12))), new V3(rand(-.5, .5), rand(-.3, .3), rand(-.5, .5)), fxColor(ow), rand(0.08, 0.16), 0.3, 0);
     });
     return true;
   }
@@ -3137,7 +3164,7 @@ const CHARS = [
   { name: 'NİNJA', file: './fighter3.glb', slot: 0, desc: 'Mavi köşe · iki katanalı ninja', swords: 'ninja' },
   { name: 'SAMURAY', file: './fighter4.glb', slot: 1, desc: 'Turuncu köşe · iki kılıçlı samuray', swords: 'samurai' },
   { name: 'GLADYATÖR', file: './fighter5.glb', slot: 0, desc: 'Mavi köşe · kılıç ve kalkanlı savaşçı', swords: 'gladiator', shield: 'gladiator', atk: GLAD_ATK },
-  { name: 'BÜYÜCÜ', file: './fighter6.glb', slot: 1, desc: 'Turuncu köşe · asalı büyücü', swords: 'wizard' }
+  { name: 'BÜYÜCÜ', file: './fighter6.glb', slot: 1, desc: 'Turuncu köşe · asalı büyücü', swords: 'wizard', beam: true }
 ];
 const slotOf = c => CHARS[c] ? CHARS[c].slot : 0;
 function setSlot(slot, c) { // bu köşede kim dövüşecek (köşeye ait olmayan seçimde köşenin asıl karakteri)
@@ -3158,6 +3185,7 @@ function ensureChar(i, onProg) {
     if (c.shield) try { equipShield(d, SHIELDS[c.shield]); } catch (e) { dlog(c.name + ': kalkan takılamadı: ' + e.message); }
     if (c.swords) try { equipKatanas(d, SWORDS[c.swords]); } catch (e) { dlog(c.name + ': kılıç takılamadı: ' + e.message); }
     if (c.atk) d.swordAtk = c.atk;
+    if (c.beam) d.beam = true;
     const f = new Fighter(c.slot, c.name, d, THEMES[c.slot]);
     f.root.visible = false; f.trail.mesh.visible = false; f.glows.forEach(g => g.visible = false);
     f.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (m[k]) renderer.initTexture(m[k]); });
