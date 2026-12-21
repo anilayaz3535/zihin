@@ -48,7 +48,7 @@ Oyun açılınca ana menü gelir:
 | Yan + SALDIRI | Ön tekme |
 | Çömel + SALDIRI | Süpürme (alçak, yere düşürür) |
 | Havada SALDIRI | Uçan tekme |
-| SAVUNMA basılı | Blok: savunmadayken hiç can kaybedilmez (yumruk, tekme, alçak vuruş, özel hareket ve enerji topu dahil); mavi kıvılcım ve geri kayma olur. Yalnız kapma/fırlatma hareketleri savunmayı aşar |
+| SAVUNMA basılı | Blok: savunmadayken hiç can kaybedilmez (yumruk, tekme, alçak vuruş, özel hareket ve enerji topu dahil); mavi kıvılcım ve geri kayma olur. Savunmayı aşanlar: kapma/fırlatma hareketleri; **ayakta** savunma yapana **eğilip vurmak** (EĞİL + SALDIRI); **eğilerek** savunma yapana **zıplayıp vurmak** (ZIPLA + SALDIRI) |
 | Blokta SALDIRI | Anında karşı yumruk (rakip boşa salladıysa KONTRA) |
 | SAVUNMA + KOMBO (yakında) | Kapıp havaya kaldırma ve yere çakma |
 | KOMBO | 4 vuruşluk seri: jab, kroşe, kanca, yüksek tekme |

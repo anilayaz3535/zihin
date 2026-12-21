@@ -2977,7 +2977,9 @@ const game = {
     const contact = att.tipWorld(w.limb, new V3());
     const c = def.chest(); contact.lerp(c, 0.35);
     const heavy = w.heavy || 0;
-    const canBlock = !juggling && def.blocking && !defAir && (def.state === 'block' || def.state === 'crouch'); // savunmada her seviye karşılanır
+    const lowAtk = !!(att.atk && att.atk.crouch), airAtk = !!((att.atk && att.atk.air) || att.air); // eğilip vurma / zıplayıp vurma
+    const guardBroken = (def.state === 'block' && lowAtk) || (def.state === 'crouch' && airAtk); // ayakta savunmayı eğilip vuran, eğik savunmayı zıplayıp vuran kırar
+    const canBlock = !juggling && def.blocking && !defAir && !guardBroken && (def.state === 'block' || def.state === 'crouch');
     if (canBlock) {
       def.takeHit(w, att, true, contact); // savunma yapan can kaybetmez
       // savunma: soğuk mavi kıvılcım, saldırana geri sekme, tok metalik ses
