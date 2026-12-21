@@ -99,7 +99,14 @@ html,body{width:100%;height:100%;overflow:hidden;background:#140e0a;touch-action
 #scan{display:none;left:50%;top:50%;transform:translate(-50%,-50%);flex-direction:column;align-items:center;gap:calc(var(--u)*4);pointer-events:none;z-index:7}
 body.scanning #scan{display:flex}
 #scan button{display:none;pointer-events:auto;font:inherit;font-weight:900;font-size:calc(var(--u)*4.4);padding:calc(var(--u)*2.4) calc(var(--u)*6);border-radius:99px;border:0;background:#2fb8ff;color:#00131f;box-shadow:0 0 calc(var(--u)*3) rgba(47,184,255,.8)}
-#scan.need button{display:block}
+#scan.need #permBtn{display:block}
+#scan.can #placeBtn{display:block;background:#2fd36f;color:#00210d;box-shadow:0 0 calc(var(--u)*3) rgba(40,220,110,.8)}
+body.colo #scan{top:auto;bottom:calc(var(--sab) + var(--u)*14);transform:translateX(-50%)}
+body.colo #scan i{display:none}
+#aim{display:none;left:50%;top:59%;width:calc(var(--u)*16);height:calc(var(--u)*16);transform:translate(-50%,-50%);border-radius:50%;border:calc(var(--u)*0.7) solid #7dffb0;box-shadow:0 0 calc(var(--u)*2) rgba(60,255,150,.8),inset 0 0 calc(var(--u)*2) rgba(60,255,150,.5);pointer-events:none;z-index:7}
+#aim::before,#aim::after{content:"";position:absolute;left:50%;top:50%;background:#7dffb0;transform:translate(-50%,-50%)}
+#aim::before{width:calc(var(--u)*24);height:calc(var(--u)*0.5)}#aim::after{width:calc(var(--u)*0.5);height:calc(var(--u)*24)}
+body.scanning.colo #aim{display:block}
 #scan i{width:calc(var(--u)*30);height:calc(var(--u)*30);border-radius:50%;--p:0;background:conic-gradient(#8fe3ff calc(var(--p)*1%),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%);filter:drop-shadow(0 0 calc(var(--u)*1.5) rgba(80,200,255,.8))}
 #scan.ok i{background:conic-gradient(#7dffb0 calc(var(--p)*1%),rgba(255,255,255,.25) 0)}
 #scan span{font-weight:800;font-size:calc(var(--u)*4.4);text-align:center;padding:calc(var(--u)*1.6) calc(var(--u)*4);border-radius:99px;background:rgba(0,0,0,.55);text-shadow:0 1px 3px #000;white-space:nowrap}
@@ -154,6 +161,10 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
 #oInput{font:inherit;font-weight:900;font-size:calc(var(--u)*6);letter-spacing:calc(var(--u)*1.5);text-align:center;text-transform:uppercase;padding:calc(var(--u)*2.4);border-radius:calc(var(--u)*3);border:calc(var(--u)*0.5) solid rgba(143,208,255,.6);background:rgba(8,14,24,.9);color:#fff;width:100%}
 .orow{display:flex;gap:calc(var(--u)*2)}.orow>*{flex:1}
 .wa{border-color:#7dffb0;background:linear-gradient(180deg,#25d366,#0e7a3a)}
+#menu.see{background:linear-gradient(180deg,transparent 45%,rgba(6,5,4,.85));align-items:flex-end}
+#menu.see h1,#menu.see .tag{display:none}
+.frow{display:flex;align-items:center;gap:calc(var(--u)*2.5)}.frow span{width:calc(var(--u)*24);font-weight:800;font-size:calc(var(--u)*3.4);color:#dfe8f3}.frow b{width:calc(var(--u)*13);text-align:right;font-size:calc(var(--u)*3.4);color:#9fe9ff}
+.frow input{flex:1;height:calc(var(--u)*9);accent-color:#3aa2ff;touch-action:none}
 #toast{position:fixed;left:50%;bottom:calc(var(--sab) + var(--u)*10);transform:translateX(-50%);z-index:19;padding:calc(var(--u)*2) calc(var(--u)*5);border-radius:99px;background:rgba(10,16,26,.92);border:1px solid rgba(125,255,176,.6);font-weight:900;font-size:calc(var(--u)*3.8);color:#7dffb0;opacity:0;transition:opacity .25s;pointer-events:none}
 
 /* ---------- DEBUG PANELİ ---------- */
@@ -183,7 +194,8 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
 <video id="cam" playsinline muted autoplay></video>
 <canvas id="gl"></canvas>
 <div id="flash"></div>
-<div id="scan" class="ui"><i></i><span>Zemin aranıyor…</span><button id="permBtn" class="uiclick">ARENAYI YERE SABİTLE</button></div>
+<div id="scan" class="ui"><i></i><span>Zemin aranıyor…</span><button id="permBtn" class="uiclick">ARENAYI YERE SABİTLE</button><button id="placeBtn" class="uiclick">BURAYA KUR</button></div>
+<div id="aim" class="ui"></div>
 <div id="camNote" class="ui uiclick">Arka kamera izni gerekli<br><button id="camRetry" class="uiclick">KAMERAYI AÇ</button></div>
 
 <div id="hud" class="ui">
@@ -224,8 +236,9 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
   <div class="tag">AR DÖVÜŞ</div>
   <div class="scr" id="mMain">
     <button class="mb uiclick" id="bAI">YAPAY ZEKAYA KARŞI</button>
-    <button class="mb green uiclick" id="bOnline">ARKADAŞINLA OYNA</button>
-    <button class="mb blue uiclick" id="bChar">KARAKTER SEÇ</button>
+    <button class="mb green uiclick" id="bFriend">ARKADAŞINLA OYNA</button>
+    <button class="mb blue uiclick" id="bOnline">ONLINE OYNA</button>
+    <button class="mb ghost uiclick" id="bChar">KARAKTER SEÇ</button>
     <div class="orow"><button class="mb ghost uiclick" id="bSet">AYARLAR</button><button class="mb ghost uiclick" id="bSave">KAYDET</button></div>
     <div class="mstat" id="mStat"></div>
   </div>
@@ -236,7 +249,8 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
     <button class="mb ghost uiclick" id="cBack">GERİ</button>
   </div>
   <div class="scr" id="mOnline">
-    <h2 style="text-align:center">ARKADAŞINLA OYNA</h2>
+    <h2 style="text-align:center" id="oTitle">ARKADAŞINLA OYNA</h2>
+    <p class="mnote" id="oNote"></p>
     <button class="mb green uiclick" id="oHost">ODA KUR</button>
     <div id="oHostBox">
       <div class="mnote">Oda kodu</div><div id="oCode"></div>
@@ -258,8 +272,17 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
     <button class="mb uiclick" id="pResume">DEVAM ET</button>
     <button class="mb blue uiclick" id="pRestart">MAÇI YENİDEN BAŞLAT</button>
     <button class="mb blue uiclick" id="pPlace">ARENAYI YENİDEN YERLEŞTİR</button>
+    <button class="mb blue uiclick" id="pFine">İNCE AYAR</button>
     <div class="orow"><button class="mb ghost uiclick" id="pSave">KAYDET</button><button class="mb ghost uiclick" id="pSet">AYARLAR</button></div>
     <button class="mb red uiclick" id="pExit">OYUNDAN ÇIK</button>
+  </div>
+  <div class="scr" id="mFine">
+    <h2 style="text-align:center">İNCE AYAR</h2>
+    <p class="mnote" id="fNote">Arenayı gerçek yerine oturt.</p>
+    <div class="frow"><span>Döndür</span><input type="range" class="uiclick" id="fRot" min="-60" max="60" step="1" value="0"><b id="fRotV">0°</b></div>
+    <div class="frow"><span>İleri / geri</span><input type="range" class="uiclick" id="fFwd" min="-60" max="60" step="1" value="0"><b id="fFwdV">0 cm</b></div>
+    <div class="frow"><span>Sağ / sol</span><input type="range" class="uiclick" id="fSide" min="-60" max="60" step="1" value="0"><b id="fSideV">0 cm</b></div>
+    <div class="orow"><button class="mb ghost uiclick" id="fReset">SIFIRLA</button><button class="mb uiclick" id="fOk">TAMAM</button></div>
   </div>
 </div></div>
 <div id="toast"></div>
@@ -365,6 +388,7 @@ const Floor = {
     // iOS bu izni yalnız "kullanıcı etkinleştirmesi" olan olaylarda verir (touchend/click); pointerdown yetmez
     for (const ev of ['touchend', 'click', 'pointerup']) addEventListener(ev, () => this.askOrientation(), { capture: true });
     $('permBtn').addEventListener('click', () => this.askOrientation());
+    $('placeBtn').addEventListener('click', () => { this.askOrientation(); this.placeNow(); });
   },
   async askOrientation() {
     if (!this.needsTap || this.perm === 'granted' || this.asking) return;
@@ -418,8 +442,14 @@ const Floor = {
     const sc = $('scan'); sc.querySelector('span').textContent = this.reason; sc.style.setProperty('--p', Math.round(this.progress * 100));
     sc.classList.toggle('ok', ok);
     sc.classList.toggle('need', this.needsTap && !this.hasOrient && this.perm !== 'granted' && this.perm !== 'denied');
-    if (this.okTime >= 1.0) { this.found = true; placeArena(); }
-  }
+    if (this.okTime >= 1.0) {
+      if (!Net.colo) { this.found = true; placeArena(); return; }
+      this.can = true; // aynı yerde: oyuncu ortak noktaya nişan alıp kendisi kurar
+    }
+    if (Net.colo && this.can) { sc.classList.add('can'); sc.querySelector('span').textContent = 'Arkadaşınla aynı noktaya nişan al'; }
+    else sc.classList.remove('can');
+  },
+  placeNow() { if (this.found || !this.can) return; this.found = true; $('scan').classList.remove('can'); placeArena(); }
 };
 
 /* ---------- AR DÜNYA SABİTLEME (360°) ----------
@@ -607,6 +637,37 @@ function bil(img, w, h, x, y) { // çift doğrusal örnekleme
   const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0 * w + x0;
   return (img[i] * (1 - fx) + img[i + 1] * fx) * (1 - fy) + (img[i + w] * (1 - fx) + img[i + w + 1] * fx) * fy;
 }
+
+/* ---------- PUSULA (aynı yerde iki telefon için ortak yön) ----------
+   AR dünyası jiroskobun keyfi başlangıç yönüne göredir; her telefonda farklıdır.
+   Pusula, o dünyada "kuzey"in hangi açıda olduğunu verir (N). Arena yönü kuzeye göre
+   paylaşılınca iki telefon da arenayı gerçek odada aynı yöne çevirir. */
+function arQuat(e) {
+  const so = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
+  const eu = new THREE.Euler(e.beta * DEG, e.alpha * DEG, -(e.gamma || 0) * DEG, 'YXZ');
+  return new Q().setFromEuler(eu).multiply(AR_Q1).multiply(new Q().setFromAxisAngle(AR_ZEE, -so * DEG));
+}
+function yawOfQ(q) { const f = new V3(0, 0, -1).applyQuaternion(q); return Math.atan2(-f.x, -f.z); } // kameranın yatay bakış açısı (world.rotation.y ile aynı ölçü)
+const Compass = {
+  cx: 0, sy: 0, n: 0, lastT: 0,
+  init() {
+    addEventListener('deviceorientation', e => { // iPhone: olayın içinde gerçek pusula yönü var
+      if (e.alpha == null || e.beta == null || typeof e.webkitCompassHeading !== 'number') return;
+      if (e.webkitCompassAccuracy != null && e.webkitCompassAccuracy < 0) return;
+      this.add(yawOfQ(arQuat(e)) + e.webkitCompassHeading * DEG);
+    });
+    addEventListener('deviceorientationabsolute', e => { // Android: mutlak (kuzeye göre) yön ayrı olayla gelir
+      if (e.alpha == null || e.beta == null || !AR.hist.length) return;
+      this.add(yawOfQ(AR.hist[AR.hist.length - 1].q) - yawOfQ(arQuat(e)));
+    });
+  },
+  add(N) { // açıların dairesel ortalaması (yumuşatılmış)
+    const k = this.n < 20 ? 1 / (this.n + 1) : 0.05;
+    this.cx += (Math.cos(N) - this.cx) * k; this.sy += (Math.sin(N) - this.sy) * k; this.n++; this.lastT = performance.now();
+  },
+  ok() { return this.n > 15 && performance.now() - this.lastT < 1500 && Math.hypot(this.cx, this.sy) > 0.6; },
+  north() { return Math.atan2(this.sy, this.cx); }
+};
 
 
 
@@ -2473,10 +2534,10 @@ function mirror(obj, key, names) { // efekt/ses çağrıları ev sahibinde kayde
   }
 }
 const Net = {
-  role: null, code: '', conn: null, peer: null, bc: null, connected: false, peerReady: false,
+  role: null, colo: false, anc: null, code: '', conn: null, peer: null, bc: null, connected: false, peerReady: false,
   snap: null, snapNew: false, rin: null, used: { atk: 0, cmb: 0, sp: 0, dn: 0 }, cnt: { atk: 0, cmb: 0, sp: 0, dn: 0 }, sendT: 0, onStatus: null, proj: [],
   newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[Math.floor(Math.random() * A.length)]; return c; },
-  link() { return location.origin + location.pathname + '?oda=' + this.code; },
+  link() { return location.origin + location.pathname + '?oda=' + this.code + (this.colo ? '&yan=1' : ''); },
   local() { return new URLSearchParams(location.search).has('yerel'); },
   async loadPeer() {
     if (window.Peer) return;
@@ -2515,7 +2576,7 @@ const Net = {
     c.on('error', () => this.lost());
   },
   hostConnected() {
-    this.connected = true; this.send({ t: 'cfg', hostChar: game.player }); this.status('connected'); SFX.gong(0.3);
+    this.connected = true; this.send({ t: 'cfg', hostChar: game.player, colo: this.colo }); this.status('connected'); SFX.gong(0.3);
     if (game.state === 'wait') game.announce('RAKİP BAĞLANDI', 'Arkadaşın zemini tarıyor', 0);
   },
   send(o) {
@@ -2526,8 +2587,9 @@ const Net = {
     if (!o || (this.bc && o.from === this.role)) return;
     switch (o.t) {
       case 'hello': if (this.role === 'host' && !this.connected) this.hostConnected(); break;
-      case 'cfg': if (this.role === 'guest') { this.connected = true; game.player = 1 - o.hostChar; this.status('connected'); SFX.gong(0.3); } break;
-      case 'ready': if (this.role === 'host') { this.peerReady = true; this.tryStart(); } break;
+      case 'cfg': if (this.role === 'guest') { this.connected = true; game.player = 1 - o.hostChar; Menu.mode(!!o.colo); this.status('connected'); SFX.gong(0.3); } break;
+      case 'ready': if (this.role === 'host') { this.peerReady = true; if (this.colo && game.placed) Anchor.share(); this.tryStart(); } break;
+      case 'anc': if (this.role === 'guest') { this.anc = o; if (game.placed && AR.active) Anchor.fromHost(o); } break;
       case 's': if (this.role === 'guest') { this.snap = o; this.snapNew = true; } break;
       case 'fx': if (this.role === 'guest') for (const [k, a] of o.l) { const fn = NET_TARGETS[k]; if (fn) try { fn(...a.map(netDe)); } catch (e) {} } break;
       case 'i': if (this.role === 'host') this.rin = o; break;
@@ -2550,7 +2612,7 @@ const Net = {
     try { this.conn && this.conn.close(); } catch (e) {}
     try { this.peer && this.peer.destroy(); } catch (e) {}
     try { this.bc && this.bc.close(); } catch (e) {}
-    this.conn = this.peer = this.bc = null; this.role = null; this.connected = false; this.peerReady = false; this.snap = null; this.rin = null;
+    this.conn = this.peer = this.bc = null; this.role = null; this.anc = null; this.connected = false; this.peerReady = false; this.snap = null; this.rin = null;
     this.used = { atk: 0, cmb: 0, sp: 0, dn: 0 }; this.cnt = { atk: 0, cmb: 0, sp: 0, dn: 0 }; NET_FX.out = [];
     for (const s of this.proj) world.remove(s); this.proj = [];
   },
@@ -2636,7 +2698,7 @@ const SETTINGS_UI = [
 ];
 function applySettings() {
   SFX.set(SET.sound); $('sndw').style.display = SET.sound ? '' : 'none'; $('sndx').style.display = SET.sound ? 'none' : '';
-  arenaCfg.scale = SET.arena; if (placeT < 0) applyArena();
+  if (!(Net.colo && Net.role === 'guest')) { arenaCfg.scale = SET.arena; if (placeT < 0) applyArena(); }
   if (CAM_LONG_FOV !== SET.fov) { CAM_LONG_FOV = SET.fov; frameCamera(); }
 }
 const Menu = {
@@ -2644,13 +2706,26 @@ const Menu = {
   show(id) {
     $('menu').style.display = 'flex'; document.body.classList.add('inmenu');
     for (const el of document.querySelectorAll('#menu .scr')) el.style.display = el.id === id ? 'flex' : 'none';
-    this.cur = id;
+    this.cur = id; $('menu').classList.toggle('see', id === 'mFine');
     if (id === 'mMain') this.stats();
+    if (id === 'mFine') this.fine();
     if (id === 'mChar') this.renderChars();
     if (id === 'mSet') this.renderSettings();
-    if (id === 'mPause') { $('pRestart').style.display = Net.role === 'guest' ? 'none' : ''; $('pPlace').style.display = Net.role ? 'none' : ''; }
+    if (id === 'mPause') { $('pFine').style.display = game.placed && AR.active ? '' : 'none'; $('pRestart').style.display = Net.role === 'guest' ? 'none' : ''; $('pPlace').style.display = Net.role ? 'none' : ''; }
   },
   hide() { $('menu').style.display = 'none'; if (game.state !== 'menu') document.body.classList.remove('inmenu'); },
+  mode(colo) { // ARKADAŞINLA OYNA (aynı yerde) / ONLINE OYNA (uzaktan)
+    Net.colo = colo;
+    $('oTitle').textContent = colo ? 'ARKADAŞINLA OYNA' : 'ONLINE OYNA';
+    $('oNote').textContent = colo
+      ? 'Arkadaşın yanında olmalı: aynı zeminde, aynı arenada dövüşürsünüz. Yerde ortak bir nokta seçin (ayakkabı, bardak…); ikiniz de ona nişan alıp BURAYA KUR\'a basın.'
+      : 'Arkadaşın nerede olursa olsun: herkes kendi zemininde oynar.';
+  },
+  fine() {
+    const set = (id, v, u) => { $(id).value = v; $(id + 'V').textContent = v + u; };
+    set('fRot', Anchor.rot, '°'); set('fFwd', Anchor.fwd, ' cm'); set('fSide', Anchor.side, ' cm');
+    $('fNote').textContent = Net.colo && Net.role ? 'Arenayı arkadaşının telefonundakiyle aynı yere oturt.' : 'Arenayı gerçek yerine oturt.';
+  },
   toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(this._t); this._t = setTimeout(() => el.style.opacity = 0, 1600); },
   stats() {
     const s = Save.data.stats, c = game.fighters[Save.data.char];
@@ -2695,10 +2770,15 @@ Net.onStatus = (s, i) => Menu.online(s, i);
 function beginPlay(mode) {
   game.mode = mode; game.paused = false; Menu.hide(); document.body.classList.remove('inmenu');
   game.ai.enabled = mode === 'ai';
+  document.body.classList.toggle('colo', !!(Net.colo && Net.role));
+  if (Net.colo && Net.role) { game.placed = false; AR.active = false; }
+  Floor.can = false;
   if (!game.placed) { game.state = 'scan'; world.visible = false; document.body.classList.add('scanning'); Floor.found = false; Floor.okTime = 0; return; }
   world.visible = true; afterPlaced();
 }
 function afterPlaced() {
+  if (Net.colo && game.mode === 'host' && Net.connected) Anchor.share();
+  if (Net.colo && game.mode === 'guest' && Net.anc && AR.active) Anchor.fromHost(Net.anc);
   if (game.mode === 'host') { const [a, b] = game.fighters; a.reset(-1.05 * K); b.reset(1.05 * K); game.state = 'wait'; game.announce('RAKİP BEKLENİYOR', 'Arkadaşın zemini tarıyor', 0); Net.tryStart(); }
   else if (game.mode === 'guest') { game.state = 'netwait'; Net.send({ t: 'ready' }); game.announce('BAĞLANDI', 'Rakip hazır olunca başlar', 1.6); }
   else game.newMatch();
@@ -2707,7 +2787,7 @@ function exitToMenu() {
   Net.close(); game.timers = []; for (const p of game.projectiles) p.kill(); game.projectiles = [];
   game.state = 'menu'; game.paused = false; world.visible = false; game.showEnd(false);
   $('annBig').className = 'big'; $('annSmall').className = 'small'; $('combo').style.opacity = 0;
-  document.body.classList.remove('scanning'); Menu.show('mMain');
+  document.body.classList.remove('scanning', 'colo'); Menu.show('mMain');
 }
 function makeThumb(f) { // karakter kartı için tek seferlik çizim
   const W = 240, H = 300, ts = new THREE.Scene(); ts.environment = scene.environment;
@@ -2725,8 +2805,9 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
 }
 (function setupMenu() {
   const on = (id, fn) => $(id).addEventListener('click', e => { SFX.unlock(); SFX.tick('atk'); fn(e); });
-  on('bAI', () => { Net.close(); game.player = Save.data.char; beginPlay('ai'); });
-  on('bOnline', () => { Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; });
+  on('bAI', () => { Net.close(); Net.colo = false; game.player = Save.data.char; beginPlay('ai'); });
+  on('bFriend', () => { Net.close(); Menu.mode(true); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; });
+  on('bOnline', () => { Net.close(); Menu.mode(false); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; });
   on('bChar', () => Menu.show('mChar'));
   on('bSet', () => { Menu.back = 'mMain'; Menu.show('mSet'); });
   on('bSave', () => Menu.toast(Save.store() ? 'Kaydedildi ✓' : 'Kaydedilemedi'));
@@ -2735,7 +2816,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('oBack', () => { Net.close(); Menu.show('mMain'); });
   on('oHost', async () => { game.player = Save.data.char; try { await Net.host(); } catch (e) {} Menu.online(Net.connected ? 'connected' : 'wait'); });
   on('oJoin', () => { const c = $('oInput').value.trim().toUpperCase(); if (c.length < 4) { Menu.toast('Oda kodunu yaz'); return; } Net.join(c).catch(e => Menu.online('error', e.message)); });
-  on('oWa', () => { const txt = `AR Dövüş'te benimle kapış! 🥊 Oda kodu: ${Net.code}\n${Net.link()}`; window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); });
+  on('oWa', () => { const txt = (Net.colo ? 'Yanıma gel, aynı zeminde AR Dövüş kapışalım! 🥊' : "AR Dövüş'te benimle kapış! 🥊") + ` Oda kodu: ${Net.code}\n${Net.link()}`; window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); });
   on('oShare', async () => { const url = Net.link(); try { if (navigator.share) await navigator.share({ title: 'AR Dövüş', text: `Oda kodu: ${Net.code}`, url }); else { await navigator.clipboard.writeText(url); Menu.toast('Link kopyalandı'); } } catch (e) {} });
   on('oGo', () => beginPlay(Net.role));
   // duraklatma (⚙)
@@ -2745,6 +2826,11 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('pSave', () => Menu.toast(Save.store() ? 'Kaydedildi ✓' : 'Kaydedilemedi'));
   on('pSet', () => { Menu.back = 'mPause'; Menu.show('mSet'); });
   on('pExit', () => exitToMenu());
+  on('pFine', () => Menu.show('mFine'));
+  on('fOk', () => Menu.show('mPause'));
+  on('fReset', () => { Anchor.rot = Anchor.fwd = Anchor.side = 0; Anchor.apply(); Menu.fine(); });
+  for (const [id, key, u] of [['fRot', 'rot', '°'], ['fFwd', 'fwd', ' cm'], ['fSide', 'side', ' cm']])
+    $(id).addEventListener('input', () => { Anchor[key] = +$(id).value; $(id + 'V').textContent = $(id).value + u; Anchor.apply(); });
 })();
 mirror(particles, 'P', ['burst']); mirror(shocks, 'S', ['spawn', 'flash']);
 mirror(SFX, 'A', ['whoosh', 'hit', 'block', 'combo', 'dash', 'grab', 'charge', 'blast', 'gong', 'ko', 'jump', 'land', 'fall']);
@@ -2780,14 +2866,14 @@ async function boot() {
   lb.style.width = '100%';
   await camReady;
   setTimeout(() => { $('load').style.opacity = 0; setTimeout(() => $('load').style.display = 'none', 500); }, 250);
-  Floor.init(); AR.init();
+  Floor.init(); AR.init(); Compass.init();
   game.player = Save.data.char;
   try { Menu.thumbs = game.fighters.map(makeThumb); } catch (e) { dlog('Kart görseli çizilemedi: ' + e.message); }
   applySettings();
   // açılış: ana menü (davet linkiyle geldiysen doğrudan odaya bağlanır)
   game.state = 'menu'; world.visible = false;
   const inv = new URLSearchParams(location.search).get('oda');
-  if (inv) { Menu.show('mOnline'); $('oInput').value = inv.toUpperCase(); Net.join(inv).catch(e => Menu.online('error', e.message)); }
+  if (inv) { Menu.mode(new URLSearchParams(location.search).has('yan')); Menu.show('mOnline'); $('oInput').value = inv.toUpperCase(); Net.join(inv).catch(e => Menu.online('error', e.message)); }
   else Menu.show('mMain');
   requestAnimationFrame(loop);
 }
@@ -2871,6 +2957,30 @@ function renderFrame(rdt) {
 function frameCameraPos() { if (AR.active) camera.position.copy(AR.pos); else camera.position.copy(camPose().pos); } // sarsıntı sonrası temel konum
 // Zemin bulundu: sanal kamera açısını telefonun eğimine eşitle, çember + karakterler zeminde belirsin
 let placeT = -1;
+/* Arenanın çapası + İNCE AYAR. Aynı yerde oynarken ev sahibinin arena yönü kuzeye göre paylaşılır:
+   konuk kendi pusulasıyla aynı gerçek yöne çevirir, ölçeği de ev sahibininkine eşitler. */
+const Anchor = {
+  x: 0, z: 0, yaw: 0, view: 0, rot: 0, fwd: 0, side: 0, north: null,
+  set(x, z, yaw) { this.x = x; this.z = z; this.yaw = this.view = yaw; this.rot = this.fwd = this.side = 0; this.north = Compass.ok() ? Compass.north() : null; },
+  apply() {
+    const v = this.view, f = this.fwd / 100, r = this.side / 100;
+    arenaCfg.yaw = this.yaw + this.rot * DEG;
+    arenaCfg.x = this.x - Math.sin(v) * f + Math.cos(v) * r;
+    arenaCfg.z = this.z - Math.cos(v) * f - Math.sin(v) * r;
+    if (placeT < 0) applyArena();
+  },
+  share() { // ev sahibi → konuk
+    const N = Compass.ok() ? Compass.north() : this.north;
+    Net.send({ t: 'anc', ry: N == null ? null : this.yaw - N, base: arenaCfg.base, sc: arenaCfg.scale });
+  },
+  fromHost(o) { // konuk: ev sahibinin arenasıyla aynı yön ve boy
+    arenaCfg.base = o.base; arenaCfg.scale = o.sc;
+    const N = Compass.ok() ? Compass.north() : this.north;
+    if (o.ry != null && N != null) { this.yaw = N + o.ry; this.rot = 0; }
+    else Menu.toast('Pusula yok: ⚙ → İNCE AYAR ile döndür');
+    this.apply(); applyArena();
+  }
+};
 function arAnchor() {
   {
     // gerçek AR: ekranın ortasının biraz altındaki zemin noktasına arena çapalanır
@@ -2886,6 +2996,7 @@ function arAnchor() {
     const rM = clamp(dist * Math.tan(hf / 2) * 0.95 / 1.18, 0.28, 1.1);
     arenaCfg.base = rM / ARENA_R; arenaCfg.scale = SET.arena; arenaCfg.x = hit.x; arenaCfg.z = hit.z;
     arenaCfg.yaw = Math.atan2(-fwd.x, -fwd.z);
+    Anchor.set(hit.x, hit.z, arenaCfg.yaw);
     applyArena();
     dlog(`AR çapa: ${dist.toFixed(2)} m ileride, arena yarıçapı ${rM.toFixed(2)} m, görüş açısı ${camera.fov.toFixed(1)}°`);
   }

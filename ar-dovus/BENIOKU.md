@@ -20,11 +20,12 @@ Kaydıysa ⚙ → **ARENAYI YENİDEN YERLEŞTİR** ile zemini yeniden tarayıp a
 ## Menü
 Oyun açılınca ana menü gelir:
 - **YAPAY ZEKAYA KARŞI**: zemini tara, arena yere oturunca maç başlar.
-- **ARKADAŞINLA OYNA**: **ODA KUR** 5 haneli bir kod üretir. **WHATSAPP DAVET** kodu ve linki WhatsApp'tan gönderir; **LİNK PAYLAŞ** paylaşım menüsünü açar. Arkadaşın linke dokunur ya da kodu yazıp **KATIL**'a basar. İki taraf da kendi zeminini tarar; ev sahibi maçı yönetir, ikiniz aynı dövüşü kendi odanızda AR olarak görürsünüz.
+- **ARKADAŞINLA OYNA** (aynı yerde): arkadaşın yanında olmalı; ikiniz aynı zeminde, aynı arenayı görürsünüz. **ODA KUR** → **WHATSAPP DAVET** ya da **LİNK PAYLAŞ**. Yerde ortak bir nokta seçin (ayakkabı, bardak…). İkiniz de yeşil nişangahı o noktaya getirip **BURAYA KUR**'a basın. Arenanın yönü pusulayla eşlenir: karşılıklı durursanız biriniz dövüşü önden, diğeriniz arkadan görür. Arena boyutunu ev sahibi belirler. Ufak kayma olursa ⚙ → **İNCE AYAR**.
+- **ONLINE OYNA** (uzaktan): arkadaşın nerede olursa olsun; herkes kendi zemininde, kendi arenasında oynar. Oda kurma ve davet aynı.
 - **KARAKTER SEÇ**: DENİZ ya da BATU; seçtiğini sen yönetirsin, diğeri rakip olur.
 - **AYARLAR**: ses, titreşim, yapay zeka zorluğu, raunt süresi, arena boyutu, AR kamera açısı.
 - **KAYDET**: karakter, ayarlar ve galibiyet/mağlubiyet sayıları telefonda saklanır (otomatik de kaydedilir).
-- Maç içinde sağ üstteki dişli: **DEVAM ET**, **MAÇI YENİDEN BAŞLAT**, **ARENAYI YENİDEN YERLEŞTİR**, **KAYDET**, **AYARLAR**, **OYUNDAN ÇIK** (ana menüye döner).
+- Maç içinde sağ üstteki dişli: **DEVAM ET**, **MAÇI YENİDEN BAŞLAT**, **ARENAYI YENİDEN YERLEŞTİR**, **İNCE AYAR** (arenayı döndür, ileri/geri, sağa/sola kaydır), **KAYDET**, **AYARLAR**, **OYUNDAN ÇIK** (ana menüye döner).
 
 Çevrimiçi notlar: bağlantı WebRTC ile doğrudan telefondan telefona kurulur (eşleştirme için ücretsiz PeerJS sunucusu kullanılır). Bazı mobil operatör ağlarında doğrudan bağlantı kurulamayabilir; o durumda iki telefonu da Wi-Fi'ye bağlayın. iPhone Safari titreşimi desteklemez.
 
