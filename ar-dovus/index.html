@@ -320,6 +320,192 @@ const Floor = {
   }
 };
 
+/* ---------- AR DÜNYA SABİTLEME (360°) ----------
+   iPhone Safari web'e ARKit/WebXR açmaz. Kamera YÖNÜ jiroskoptan (DeviceOrientation),
+   kamera KONUMU zemindeki doku noktalarının optik akışından (piramit Lucas-Kanade) bulunur.
+   Her nokta bulunduğu anda gerçek zemine (y=0) çapalanır; telefon döndükçe/yürüdükçe
+   noktaların yeni görüş ışınları kameranın yerini verir → arena gerçek yerinde sabit kalır:
+   uzaklaşınca küçülür, yaklaşınca büyür, etrafında dönünce arkası görünür. */
+const CAM_LONG_FOV = 65;              // arka geniş kamera: görüntünün uzun kenarının görüş açısı (°)
+const AR_Q1 = new Q(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+const AR_ZEE = new V3(0, 0, 1);
+const AR = {
+  active: false, hasOrient: false, hist: [], lat: 0.05,
+  q: new Q(), pos: new V3(0, 1.3, 0), vel: new V3(), H0: 1.3, fovV: 60, aspect: 1, f: 1,
+  TW: 128, TH: 0, cv: null, g: null, prev: null, feats: [], frameN: 0, newFrame: false, lastCT: -1,
+  quality: 0, euler: new THREE.Euler(),
+  init() {
+    addEventListener('deviceorientation', e => this.onOrient(e));
+    if ('requestVideoFrameCallback' in cam) { const cb = () => { this.newFrame = true; cam.requestVideoFrameCallback(cb); }; cam.requestVideoFrameCallback(cb); this.rvfc = true; }
+  },
+  onOrient(e) {
+    if (e.alpha == null || e.beta == null) return;
+    this.hasOrient = true;
+    const so = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
+    this.euler.set(e.beta * DEG, e.alpha * DEG, -(e.gamma || 0) * DEG, 'YXZ');
+    const q = new Q().setFromEuler(this.euler).multiply(AR_Q1).multiply(new Q().setFromAxisAngle(AR_ZEE, -so * DEG));
+    const h = this.hist, last = h[h.length - 1];
+    if (last && last.q.dot(q) < 0) { q.x = -q.x; q.y = -q.y; q.z = -q.z; q.w = -q.w; } // süreklilik
+    h.push({ t: performance.now(), q }); while (h.length > 120) h.shift();
+  },
+  qAt(t, out) { // video gecikmesine eşlenmiş yön (görüntü ile 3D aynı anı göstersin)
+    const h = this.hist; if (!h.length) return out.set(0, 0, 0, 1);
+    if (t >= h[h.length - 1].t) return out.copy(h[h.length - 1].q);
+    for (let i = h.length - 1; i > 0; i--) {
+      if (h[i - 1].t <= t) { const a = h[i - 1], b = h[i], u = (t - a.t) / Math.max(1e-3, b.t - a.t); return out.slerpQuaternions(a.q, b.q, u); }
+    }
+    return out.copy(h[0].q);
+  },
+  computeFov() { // ekranda görünen (object-fit:cover) kırpılmış görüntünün dikey açısı
+    const vw = cam.videoWidth || 480, vh = cam.videoHeight || 640, W = innerWidth, H = innerHeight;
+    const fpx = (Math.max(vw, vh) / 2) / Math.tan(CAM_LONG_FOV * DEG / 2);
+    const sc = Math.max(W / vw, H / vh), visH = H / sc;
+    this.fovV = 2 * Math.atan((visH / 2) / fpx) / DEG; this.aspect = W / H;
+    this.TH = Math.max(32, Math.round(this.TW * H / W));
+    this.f = (this.TH / 2) / Math.tan(this.fovV * DEG / 2);
+    return this.fovV;
+  },
+  rayOf(u, v, q, out) { // görüntü pikseli → dünya ışını
+    out.set((u + 0.5 - this.TW / 2) / this.f, -(v + 0.5 - this.TH / 2) / this.f, -1).normalize();
+    return out.applyQuaternion(q);
+  },
+  project(X, q, C, qi) { // dünya noktası → piksel (yoksa null)
+    _v3.copy(X).sub(C).applyQuaternion(qi);
+    if (_v3.z > -0.05) return null;
+    const xc = _v3.x / -_v3.z, yc = _v3.y / -_v3.z;
+    return [xc * this.f + this.TW / 2 - 0.5, -yc * this.f + this.TH / 2 - 0.5];
+  },
+  grab() { // kameranın görünen kısmı → gri seviye piramit
+    const W = this.TW, H = this.TH;
+    if (!this.cv || this.cv.height !== H) { this.cv = document.createElement('canvas'); this.cv.width = W; this.cv.height = H; this.g = this.cv.getContext('2d', { willReadFrequently: true }); this.prev = null; this.feats = []; }
+    const vw = cam.videoWidth, vh = cam.videoHeight, sc = Math.max(innerWidth / vw, innerHeight / vh), cw = innerWidth / sc, ch = innerHeight / sc;
+    this.g.drawImage(cam, (vw - cw) / 2, (vh - ch) / 2, cw, ch, 0, 0, W, H);
+    const d = this.g.getImageData(0, 0, W, H).data, img = new Float32Array(W * H);
+    for (let i = 0, j = 0; i < img.length; i++, j += 4) img[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
+    return img;
+  },
+  pyramid(img0, W, H) {
+    const W1 = W >> 1, H1 = H >> 1, img1 = new Float32Array(W1 * H1);
+    for (let y = 0; y < H1; y++) for (let x = 0; x < W1; x++) { const i = 2 * y * W + 2 * x; img1[y * W1 + x] = 0.25 * (img0[i] + img0[i + 1] + img0[i + W] + img0[i + W + 1]); }
+    const L = [img0, img1], w = [W, W1], h = [H, H1], gx = [], gy = [];
+    for (let l = 0; l < 2; l++) {
+      const im = L[l], ww = w[l], hh = h[l], X = new Float32Array(ww * hh), Y = new Float32Array(ww * hh);
+      for (let y = 1; y < hh - 1; y++) for (let x = 1; x < ww - 1; x++) { const i = y * ww + x; X[i] = 0.5 * (im[i + 1] - im[i - 1]); Y[i] = 0.5 * (im[i + ww] - im[i - ww]); }
+      gx.push(X); gy.push(Y);
+    }
+    return { L, w, h, gx, gy };
+  },
+  lk(P, C, x, y, ux, uy) { // piramit Lucas-Kanade: P'deki (x,y) noktası C'de nerede? (ux,uy) tahmin
+    const R = 4, N = (2 * R + 1) * (2 * R + 1), tI = this._tI || (this._tI = new Float32Array(N)), tX = this._tX || (this._tX = new Float32Array(N)), tY = this._tY || (this._tY = new Float32Array(N));
+    let dx = (ux - x) * 0.5, dy = (uy - y) * 0.5;
+    for (let l = 1; l >= 0; l--) {
+      if (l === 0) { dx *= 2; dy *= 2; }
+      const s = l ? 0.5 : 1, px = x * s, py = y * s, w = P.w[l], h = P.h[l];
+      if (px < R + 1 || py < R + 1 || px > w - R - 2 || py > h - R - 2) return null;
+      let a = 0, b = 0, c = 0, k = 0;
+      for (let wy = -R; wy <= R; wy++) for (let wx = -R; wx <= R; wx++, k++) {
+        const ix = bil(P.gx[l], w, h, px + wx, py + wy), iy = bil(P.gy[l], w, h, px + wx, py + wy);
+        tI[k] = bil(P.L[l], w, h, px + wx, py + wy); tX[k] = ix; tY[k] = iy; a += ix * ix; b += ix * iy; c += iy * iy;
+      }
+      const det = a * c - b * b; if (det < 1e-3 * N || (a + c) < 2 * N) return null;
+      for (let it = 0; it < 10; it++) {
+        let ex = 0, ey = 0; k = 0;
+        for (let wy = -R; wy <= R; wy++) for (let wx = -R; wx <= R; wx++, k++) {
+          const e = tI[k] - bil(C.L[l], w, h, px + wx + dx, py + wy + dy); ex += e * tX[k]; ey += e * tY[k];
+        }
+        const vx = (c * ex - b * ey) / det, vy = (a * ey - b * ex) / det; dx += vx; dy += vy;
+        if (vx * vx + vy * vy < 0.0004) break;
+      }
+      if (!isFinite(dx) || !isFinite(dy)) return null;
+    }
+    return [x + dx, y + dy];
+  },
+  detect(P, q) { // boş hücrelere yeni köşe noktaları (Shi-Tomasi), zemine çapalı
+    const W = P.w[0], H = P.h[0], GX = P.gx[0], GY = P.gy[0], cell = 11;
+    const cols = Math.ceil(W / cell), rows = Math.ceil(H / cell), occ = new Uint8Array(cols * rows);
+    for (const f of this.feats) { const ci = Math.floor(f.x / cell), ri = Math.floor(f.y / cell); if (ci >= 0 && ri >= 0 && ci < cols && ri < rows) occ[ri * cols + ci] = 1; }
+    // yapı tensörü (integral görüntülerle 5x5 kutu)
+    const W1 = W + 1, Sxx = new Float64Array(W1 * (H + 1)), Sxy = new Float64Array(W1 * (H + 1)), Syy = new Float64Array(W1 * (H + 1));
+    for (let y = 0; y < H; y++) { let rxx = 0, rxy = 0, ryy = 0; for (let x = 0; x < W; x++) { const i = y * W + x, gx = GX[i], gy = GY[i]; rxx += gx * gx; rxy += gx * gy; ryy += gy * gy; const o = (y + 1) * W1 + x + 1; Sxx[o] = Sxx[o - W1] + rxx; Sxy[o] = Sxy[o - W1] + rxy; Syy[o] = Syy[o - W1] + ryy; } }
+    const box = (S, x, y) => S[(y + 3) * W1 + x + 3] - S[(y - 2) * W1 + x + 3] - S[(y + 3) * W1 + x - 2] + S[(y - 2) * W1 + x - 2];
+    const d = new V3(), out = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      if (occ[r * cols + c]) continue;
+      let best = 0, bx = -1, by = -1;
+      for (let y = Math.max(8, r * cell + 1); y < Math.min(H - 8, (r + 1) * cell - 1); y += 2) for (let x = Math.max(8, c * cell + 1); x < Math.min(W - 8, (c + 1) * cell - 1); x += 2) {
+        const a = box(Sxx, x, y), b = box(Sxy, x, y), cc = box(Syy, x, y), l = (a + cc) / 2 - Math.sqrt(((a - cc) / 2) ** 2 + b * b);
+        if (l > best) { best = l; bx = x; by = y; }
+      }
+      if (best < 250) continue; // dokusuz bölge
+      this.rayOf(bx, by, q, d);
+      if (d.y > -0.14) continue;               // ufka yakın / zemin değil
+      const t = this.pos.y / -d.y; if (t > 4.5) continue;
+      out.push({ x: bx, y: by, X: new V3().copy(this.pos).addScaledVector(d, t), s: best });
+    }
+    out.sort((a, b) => b.s - a.s);
+    for (const f of out) { if (this.feats.length >= 80) break; this.feats.push(f); }
+  },
+  process(img, q) { // bir video karesi + o anki yön → kamera konumu
+    const P = this.pyramid(img, this.TW, this.TH);
+    const qi = q.clone().invert(), d = new V3();
+    const pred = this._pred || (this._pred = new V3()); pred.copy(this.pos).add(this.vel); // sabit hız öngörüsü
+    if (this.prev) {
+      const keep = [], ests = [];
+      for (const f of this.feats) {
+        const pr = this.project(f.X, q, pred, qi); if (!pr) continue;
+        const fw = this.lk(this.prev, P, f.x, f.y, pr[0], pr[1]); if (!fw) continue;
+        if (Math.hypot(fw[0] - pr[0], fw[1] - pr[1]) > 18) continue;
+        const bw = this.lk(P, this.prev, fw[0], fw[1], f.x, f.y); if (!bw || Math.hypot(bw[0] - f.x, bw[1] - f.y) > 0.8) continue;
+        if (fw[0] < 6 || fw[1] < 6 || fw[0] > this.TW - 7 || fw[1] > this.TH - 7) continue;
+        f.x = fw[0]; f.y = fw[1];
+        this.rayOf(f.x, f.y, q, d);
+        if (d.y > -0.12) continue;
+        const t = this.pos.y / -d.y; if (t > 6) continue;
+        keep.push(f); ests.push([f.X.x - d.x * t, f.X.z - d.z * t, f]);
+      }
+      this.feats = keep;
+      if (ests.length >= 8) { // medyan + MAD aykırı ayıklama
+        const med = a => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
+        const mx = med(ests.map(e => e[0])), mz = med(ests.map(e => e[1]));
+        const dev = ests.map(e => Math.hypot(e[0] - mx, e[1] - mz)), mad = Math.max(0.01, med(dev));
+        let sx = 0, sz = 0, n = 0; const bad = new Set();
+        ests.forEach((e, i) => { if (dev[i] < 3 * mad) { sx += e[0]; sz += e[1]; n++; } else bad.add(e[2]); });
+        if (bad.size && bad.size < ests.length / 2) this.feats = this.feats.filter(f => !bad.has(f));
+        if (n >= 6) {
+          const nx = sx / n, nz = sz / n, jump = Math.hypot(nx - this.pos.x, nz - this.pos.z);
+          if (jump < 0.35) {
+            const ox = this.pos.x, oz = this.pos.z, k = 0.85; this.pos.x += (nx - ox) * k; this.pos.z += (nz - oz) * k;
+            this.vel.set((this.pos.x - ox) * 0.8, 0, (this.pos.z - oz) * 0.8);
+          } else this.vel.multiplyScalar(0.5);
+          this.quality = Math.min(1, n / 30);
+        } else { this.quality *= 0.9; this.vel.multiplyScalar(0.5); }
+      } else { this.quality *= 0.9; this.vel.multiplyScalar(0.5); }
+    }
+    if (this.feats.length < 55 && (this.frameN % 2 === 0 || this.feats.length < 20)) this.detect(P, q);
+    this.prev = P; this.frameN++;
+  },
+  start() { // zemin bulundu: kamera (0,H0,0), dünya bu andan itibaren sabit
+    this.active = true; this.pos.set(0, this.H0, 0); this.vel.set(0, 0, 0); this.feats = []; this.prev = null; this.quality = 0;
+    this.computeFov(); this.qAt(performance.now(), this.q);
+  },
+  update(now) { // her karede: gecikmeli yön + yeni video karesinde optik akış
+    this.qAt(now - this.lat * 1000, this.q);
+    let fresh = false;
+    if (this.rvfc) { fresh = this.newFrame; this.newFrame = false; }
+    else if (cam.currentTime !== this.lastCT) { this.lastCT = cam.currentTime; fresh = true; }
+    if (fresh && camStream && cam.readyState >= 2 && cam.videoWidth) {
+      if (Math.abs(this.aspect - innerWidth / innerHeight) > 1e-3) this.computeFov();
+      try { this.process(this.grab(), this.q); } catch (e) { this.prev = null; }
+    }
+  }
+};
+function bil(img, w, h, x, y) { // çift doğrusal örnekleme
+  if (x < 0) x = 0; else if (x > w - 1.001) x = w - 1.001;
+  if (y < 0) y = 0; else if (y > h - 1.001) y = h - 1.001;
+  const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0 * w + x0;
+  return (img[i] * (1 - fx) + img[i + 1] * fx) * (1 - fy) + (img[i + w] * (1 - fx) + img[i + w + 1] * fx) * fy;
+}
+
 
 
 /* =====================================================================
@@ -1519,7 +1705,7 @@ function updateHUD() {
 /* =====================================================================
    14) KAMERA KADRAJI, HİZALAMA, ÖLÇEK
    ===================================================================== */
-const arenaCfg = { scale: 1, x: 0, z: 0 };
+const arenaCfg = { scale: 1, x: 0, z: 0, yaw: 0, base: 1 }; // base: AR'da metre ölçeği
 let camElevDeg = null; // zemin bulununca telefonun gerçek eğiminden
 function camPose() {
   const portrait = innerHeight > innerWidth;
@@ -1534,6 +1720,12 @@ function camPose() {
 }
 function frameCamera() {
   const w = innerWidth, h = innerHeight; camera.aspect = w / h;
+  if (AR.active) { // gerçek kamera ile aynı görüş açısı, sanal kamera jiroskop + zemin takibiyle hareket eder
+    camera.fov = AR.computeFov(); camera.near = 0.02; camera.far = 80; camera.clearViewOffset(); camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+    particles.uni.uPx.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y / (2 * Math.tan(camera.fov * DEG / 2));
+    drawFallbackBG(); return;
+  }
   const portrait = h > w;
   camera.fov = portrait ? 46 : 40;
   const vf = camera.fov * DEG;
@@ -1544,14 +1736,23 @@ function frameCamera() {
   particles.uni.uPx.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y / (2 * Math.tan(vf / 2));
   drawFallbackBG();
 }
-function applyArena() { world.scale.setScalar(arenaCfg.scale); world.position.set(arenaCfg.x, 0, arenaCfg.z); particles.uni.uScale.value = arenaCfg.scale; }
+let LIGHT_K = 1; // ölçek küçülünce noktasal ışık şiddeti fiziksel olarak dengelenir
+function worldScale() { return arenaCfg.base * arenaCfg.scale; }
+function applyArena() {
+  const s = worldScale();
+  world.scale.setScalar(s); world.position.set(arenaCfg.x, 0, arenaCfg.z); world.rotation.y = arenaCfg.yaw;
+  particles.uni.uScale.value = s;
+  LIGHT_K = Math.pow(s, 1.6); pBlue.distance = pOrange.distance = 5.5 * s;
+  const sc = sun.shadow.camera; Object.assign(sc, { left: -4 * s, right: 4 * s, top: 4 * s, bottom: -4 * s, near: 1 * s, far: 20 * s }); sc.updateProjectionMatrix();
+  sun.shadow.normalBias = 0.025 * s;
+}
 let aligning = false;
 (function setupAlign() {
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new V3(0, 1, 0), 0), ndc = new THREE.Vector2();
   let drag = null;
   const hit = e => { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(plane, new V3()); };
   canvas.addEventListener('pointerdown', e => { if (!aligning) return; const p = hit(e); if (p) drag = { id: e.pointerId, p, x: arenaCfg.x, z: arenaCfg.z }; });
-  canvas.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const p = hit(e); if (!p) return; arenaCfg.x = clamp(drag.x + p.x - drag.p.x, -4, 4); arenaCfg.z = clamp(drag.z + p.z - drag.p.z, -5, 3); applyArena(); });
+  canvas.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const p = hit(e); if (!p) return; arenaCfg.x = clamp(drag.x + p.x - drag.p.x, -30, 30); arenaCfg.z = clamp(drag.z + p.z - drag.p.z, -30, 30); applyArena(); });
   const end = () => drag = null; canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
   $('alignOk').addEventListener('click', () => { aligning = false; $('alignHint').style.display = 'none'; });
 })();
@@ -1631,7 +1832,7 @@ async function boot() {
   setTimeout(() => { $('load').style.opacity = 0; setTimeout(() => $('load').style.display = 'none', 500); }, 250);
   // uygun zemin bulunana kadar karakter ve çember görünmez
   game.state = 'scan'; world.visible = false; document.body.classList.add('scanning');
-  Floor.init();
+  Floor.init(); AR.init();
   requestAnimationFrame(loop);
 }
 const camBase = new V3();
@@ -1649,9 +1850,10 @@ function loop(now) {
   const dt = rdt * scale;
   const [p1, p2] = game.fighters;
   if (game.state === 'scan') { Floor.update(rdt); renderer.render(scene, camera); return; }
+  if (AR.active) { AR.update(now); camera.quaternion.copy(AR.q); camera.position.copy(AR.pos); }
   if (placeT >= 0) { // belirme: çember ve karakterler zeminden açılır
     placeT += rdt; const k = smooth(clamp(placeT / 0.6, 0, 1));
-    world.scale.setScalar(arenaCfg.scale * (0.02 + 0.98 * k));
+    world.scale.setScalar(worldScale() * (0.02 + 0.98 * k));
     if (placeT >= 0.6) { placeT = -1; applyArena(); }
   }
   game.update(dt, rdt);
@@ -1679,21 +1881,38 @@ function loop(now) {
   textRing.rotation.z += rdt * 0.03;
   // ışıklar dövüşçüleri takip etsin
   pBlue.position.set(p1.pos.x - 0.8, 1.8, p1.pos.y + 0.9); pOrange.position.set(p2.pos.x + 0.8, 1.8, p2.pos.y + 0.9);
-  pBlue.intensity = 5 + (p1.state === 'attack' ? 3 : 0); pOrange.intensity = 5 + (p2.state === 'attack' ? 3 : 0);
+  pBlue.intensity = (5 + (p1.state === 'attack' ? 3 : 0)) * LIGHT_K; pOrange.intensity = (5 + (p2.state === 'attack' ? 3 : 0)) * LIGHT_K;
   // kamera sarsıntısı
   if (game.shakeT > 0) {
     game.shakeT -= rdt; const m = game.shakeMag * Math.max(0, game.shakeT / game.shakeDur);
-    camera.position.x += rand(-m, m); camera.position.y += rand(-m, m) * 0.7;
+    const ms = m * (AR.active ? worldScale() : 1);
+    camera.position.x += rand(-ms, ms); camera.position.y += rand(-ms, ms) * 0.7;
     renderer.render(scene, camera);
     frameCameraPos();
   } else renderer.render(scene, camera);
   updateHUD();
 }
-function frameCameraPos() { camera.position.copy(camPose().pos); } // sarsıntı sonrası temel konum
+function frameCameraPos() { if (AR.active) camera.position.copy(AR.pos); else camera.position.copy(camPose().pos); } // sarsıntı sonrası temel konum
 // Zemin bulundu: sanal kamera açısını telefonun eğimine eşitle, çember + karakterler zeminde belirsin
 let placeT = -1;
 function placeArena() {
-  if (Floor.hasOrient && Floor.beta != null) camElevDeg = clamp(90 - Floor.beta, 22, 70);
+  if (AR.hasOrient && AR.hist.length) {
+    // gerçek AR: ekranın ortasının biraz altındaki zemin noktasına arena çapalanır
+    AR.start(); frameCamera();
+    camera.quaternion.copy(AR.q); camera.position.copy(AR.pos); camera.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(0, -0.18), camera);
+    let hit = ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), new V3());
+    const fwd = new V3(0, 0, -1).applyQuaternion(AR.q); fwd.y = 0; if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1); fwd.normalize();
+    let dist = hit ? hit.distanceTo(camera.position) : 99;
+    if (!hit || dist > 3.2) { dist = 1.5; hit = new V3(AR.pos.x, 0, AR.pos.z).addScaledVector(fwd, 1.4); }
+    // ilk görüşte arena ekrana sığsın (dar dikey ekranın yatay açısına göre); sonra oyuncu istediği gibi yaklaşır/uzaklaşır
+    const hf = 2 * Math.atan(Math.tan(camera.fov * DEG / 2) * camera.aspect);
+    const rM = clamp(dist * Math.tan(hf / 2) * 0.95 / 1.18, 0.28, 1.1);
+    arenaCfg.base = rM / ARENA_R; arenaCfg.scale = 1; arenaCfg.x = hit.x; arenaCfg.z = hit.z;
+    arenaCfg.yaw = Math.atan2(-fwd.x, -fwd.z);
+    applyArena();
+    dlog(`AR çapa: ${dist.toFixed(2)} m ileride, arena yarıçapı ${rM.toFixed(2)} m, görüş açısı ${camera.fov.toFixed(1)}°`);
+  } else if (Floor.hasOrient && Floor.beta != null) camElevDeg = clamp(90 - Floor.beta, 22, 70);
   frameCamera();
   document.body.classList.remove('scanning');
   world.visible = true; placeT = 0;
@@ -1701,7 +1920,7 @@ function placeArena() {
   dlog('Zemin bulundu' + (camElevDeg != null ? `, kamera eğimi ${camElevDeg.toFixed(0)}°` : ''));
   game.newMatch();
 }
-window.__game = game; window.__three = { camera, scene, renderer, world, THREE }; window.__preview = previewClip;
+window.__ar = AR; window.__game = game; window.__three = { camera, scene, renderer, world, THREE }; window.__preview = previewClip;
 boot().catch(e => { $('ltxt').textContent = 'Hata: ' + e.message; console.error(e); });
 </script>
 </body>
