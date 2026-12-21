@@ -94,3 +94,6 @@ Görünüşü korunacak iskeletsiz Tripo modeline, iskeletli bir GLB'nin iskelet
 - Açılışta yalnız dövüşecek iki karakter yüklenir; diğerleri kartı seçilince yüklenir.
 - Karakter kartlarının resimleri `kartlar/` klasöründe hazır durur (açılışta model çizilmez).
 - Model dokuları 1024 piksele küçültülmüştür (`araclar/doku-kucult.py giris.glb cikis.glb 1024`); telefonda görüntü farkı yoktur, bellek 4 kat azalır.
+
+## Müzik
+- `muzik.m4a`: oyun müziği (gönderilen videonun sesi, ~3 dk). İlk dokunuşta başlar, döngüde çalar; sağ üstteki ses tuşu kapatınca müzik de susar.

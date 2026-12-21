@@ -244,6 +244,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 <div id="end" class="ui"><button class="uiclick" id="again">TEKRAR OYNA</button></div>
 <div id="alignHint" class="ui"><span>Arenayı parmağınla sürükle</span><button class="uiclick" id="alignOk">TAMAM</button></div>
 
+<audio id="bgm" src="./muzik.m4a" loop preload="auto" playsinline></audio>
 <div id="load"><h1><span class="a">AR</span> <span class="b">FIGHTER</span></h1><div class="pb"><i id="lbar"></i></div><p id="ltxt">Yükleniyor…</p></div>
 
 <div id="menu" class="uiclick"><div class="mw">
@@ -1067,6 +1068,23 @@ class Trail { // yumruk/tekme enerji izi
 /* =====================================================================
    5) SES (Web Audio, prosedürel)
    ===================================================================== */
+const Music = { // oyun müziği: ilk dokunuşta başlar, döngüde çalar; ses tuşu kapatınca susar
+  g: null, started: false, VOL: 0.5,
+  el() { return document.getElementById('bgm'); },
+  start() {
+    const el = this.el(); if (!el || this.started) return;
+    if (SFX.ctx && !this.g) { try { const src = SFX.ctx.createMediaElementSource(el); this.g = SFX.ctx.createGain(); src.connect(this.g); this.g.connect(SFX.ctx.destination); } catch (e) { this.g = null; } }
+    this.vol(); if (!SFX.on) return;
+    const pr = el.play(); this.started = true; if (pr && pr.catch) pr.catch(() => { this.started = false; });
+  },
+  vol() {
+    const el = this.el(); if (!el) return;
+    if (this.g) this.g.gain.value = SFX.on ? this.VOL : 0; else el.volume = SFX.on ? this.VOL : 0;
+    el.muted = !SFX.on;
+  },
+  apply() { this.vol(); if (SFX.on && !this.started && SFX.ctx) this.start(); }
+};
+document.addEventListener('visibilitychange', () => { const el = Music.el(); if (!el || !Music.started) return; if (document.hidden) el.pause(); else if (SFX.on) el.play().catch(() => {}); });
 const SFX = {
   ctx: null, on: true, master: null, nb: null,
   unlock() {
@@ -1082,8 +1100,9 @@ const SFX = {
       const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0);
     }
     if (this.ctx.state !== 'running') this.ctx.resume();
+    Music.start();
   },
-  set(on) { this.on = on; if (this.master) this.master.gain.value = on ? 0.85 : 0; },
+  set(on) { this.on = on; if (this.master) this.master.gain.value = on ? 0.85 : 0; Music.apply(); },
   ok() { return this.ctx && this.on && this.ctx.state === 'running'; },
   noise(dur, f0, f1, q, gain, type = 'bandpass', t0 = 0) {
     const c = this.ctx, t = c.currentTime + t0, s = c.createBufferSource(); s.buffer = this.nb;
