@@ -150,7 +150,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
 .mstat{text-align:center;font-size:calc(var(--u)*3.3);line-height:1.5;color:#c9d6e6;padding:calc(var(--u)*1.5) calc(var(--u)*3);border-radius:calc(var(--u)*3);background:rgba(10,16,26,.6)}
 .mstat.good{color:#7dffb0}.mstat.bad{color:#ff9a8a}
 .mnote{font-size:calc(var(--u)*3);color:#9fb3c8;text-align:center;line-height:1.4}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*2)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*1.6)}
 .card{flex:1;min-width:0;font:inherit;color:#fff;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1);padding:calc(var(--u)*2) calc(var(--u)*1.5) calc(var(--u)*3);border-radius:calc(var(--u)*4);border:calc(var(--u)*0.6) solid rgba(255,255,255,.25);background:linear-gradient(180deg,rgba(30,40,60,.85),rgba(8,12,20,.9))}
 .card img{width:100%;aspect-ratio:1/1;object-fit:contain}
 .card b{font-size:calc(var(--u)*4.4);font-style:italic;font-weight:900}.card small{font-size:calc(var(--u)*2.8);color:#9fb3c8;text-align:center}
@@ -319,7 +319,7 @@ const ROUND_TIME = 99;
 const SAVE_KEY = 'ardovus.v1';
 const Save = {
   data: { char: 0, settings: { sound: true, vib: true, level: 1, roundTime: 99, arena: 1, fov: 65 }, stats: { win: 0, loss: 0, onlineWin: 0, onlineLoss: 0 } },
-  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.char >= 0 && d.char <= 5 && Number.isInteger(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
+  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.char >= 0 && d.char <= 6 && Number.isInteger(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
   store() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); return true; } catch (e) { return false; } }
 };
 Save.load();
@@ -1759,6 +1759,8 @@ const SWORDS = {
   ninja: [ // sırtta çapraz: sol omuzdaki sap sağ ele, sağ omuzdaki sol ele
     { a: [0.142, 0.936, -0.068], b: [-0.158, 0.436, -0.109], hilt: 0.135, r: 0.022, back: true, hand: 'haR' },
     { a: [-0.145, 0.937, -0.068], b: [0.155, 0.436, -0.110], hilt: 0.135, r: 0.022, back: true, hand: 'haL' }],
+  knight: [ // sol kalçada çıplak uzun kılıç (modelde ayrı parça): a kabza topuzu, b uç; tamamı sağ ele
+    { a: [0.0558, 0.618, 0.1364], b: [0.2169, 0.1542, -0.0885], part: true, grip: 0.09, up: 0.15, hand: 'haR' }],
   wizard: [ // sırtta çapraz asa: tamamı sağ ele geçer (bıçak yok); alt uç a, kristal uç b; grip: tutma noktası, rTop: kristal başı daha kalın
     { a: [0.2572, 0.2209, -0.0756], b: [-0.2159, 1.0103, -0.0748], staff: true, grip: 0.36, rTop: [0.75, 0.05], r: 0.02, up: 0.55, hand: 'haR' }],
   gladiator: [ // sağ kalçada kısa kılıç (gladius): sap → kabza → kın ucu, hafif kırık eksen (m: kabza)
@@ -1771,20 +1773,30 @@ function segDist(p, a, b) { const ab = b.clone().sub(a), t = clamp(p.clone().sub
 /* Kalkan (GLADYATÖR): modelde sırttaki kalkan ayrı bir parça. Gövdeden ayrılır, sol ön kola takılır;
    her karede ön kola dik, rakibe dönük tutulur (savunmada kol kalkınca kalkan da kalkar).
    c: kalkan merkezi, n: dış yüzün yönü, r: yarıçap (modelin kendi uzayında) */
-const SHIELDS = { gladiator: { c: [-0.002, 0.662, -0.072], n: [0, 0, -1], r: 0.17, arm: 'L' } };
+const SHIELDS = { gladiator: { c: [-0.002, 0.662, -0.072], n: [0, 0, -1], r: 0.17, arm: 'L' },
+  knight: { c: [0, 0.6543, -0.1087], n: [0, 0, -1], box: { z: -0.076, y: [0.43, 0.865], x: 0.17 }, arm: 'L' } };
+function meshParts(P, idx) { // aynı konumdaki noktaları birleştirip bağlı parçaları bulur (her nokta için parça kökü)
+  const n = P.count, par = new Int32Array(n).map((_, i) => i), find = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; }, v = new V3(), key = new Map();
+  for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i); const k = Math.round(v.x * 1e4) + ',' + Math.round(v.y * 1e4) + ',' + Math.round(v.z * 1e4); const j = key.get(k); if (j === undefined) key.set(k, i); else par[find(i)] = find(j); }
+  for (let f = 0; f < idx.length; f += 3) { const c = find(idx[f + 2]); par[find(idx[f])] = c; par[find(idx[f + 1])] = find(c); }
+  return Int32Array.from({ length: n }, (_, i) => find(i));
+}
 function equipShield(d, S) {
   let sm = null; d.model.traverse(o => { if (o.isSkinnedMesh && !sm) sm = o; });
   const R = d.roles, fa = R['fa' + S.arm], ha = R['ha' + S.arm]; if (!sm || !sm.geometry.index || !fa || !ha) return;
   const g = sm.geometry, P = g.attributes.position, idx = g.index.array, n = P.count, C = new V3(...S.c), v = new V3();
   // aynı konumdaki noktaları birleştirip bağlı parçaları bul; tamamı kalkan küresinin içinde kalan parça kalkandır
-  const par = new Int32Array(n).map((_, i) => i), find = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
-  const key = new Map();
-  for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i); const k = Math.round(v.x * 1e4) + ',' + Math.round(v.y * 1e4) + ',' + Math.round(v.z * 1e4); const j = key.get(k); if (j === undefined) key.set(k, i); else par[find(i)] = find(j); }
-  for (let f = 0; f < idx.length; f += 3) { const c = find(idx[f + 2]); par[find(idx[f])] = c; par[find(idx[f + 1])] = find(c); }
-  const out = new Set(); for (let i = 0; i < n; i++) if (v.fromBufferAttribute(P, i).distanceTo(C) > S.r) out.add(find(i));
-  const isSh = i => !out.has(find(i));
+  let isSh;
+  if (S.box) { // gövdeye kaynaklı kalkan: kutunun içindeki üçgenler
+    const b = S.box, inB = new Uint8Array(n);
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i); inB[i] = v.z < b.z && v.y > b.y[0] && v.y < b.y[1] && Math.abs(v.x) < b.x ? 1 : 0; }
+    isSh = i => inB[i];
+  } else { // ayrı parça: tamamı kalkan küresinin içinde kalan parça
+    const root = meshParts(P, idx), out = new Set(); for (let i = 0; i < n; i++) if (v.fromBufferAttribute(P, i).distanceTo(C) > S.r) out.add(root[i]);
+    isSh = i => !out.has(root[i]);
+  }
   const keep = [], sh = [];
-  for (let f = 0; f < idx.length; f += 3) (isSh(idx[f]) ? sh : keep).push(idx[f], idx[f + 1], idx[f + 2]);
+  for (let f = 0; f < idx.length; f += 3) (isSh(idx[f]) && (!S.box || (isSh(idx[f + 1]) && isSh(idx[f + 2]))) ? sh : keep).push(idx[f], idx[f + 1], idx[f + 2]);
   if (!sh.length) { dlog('Kalkan bulunamadı'); return; }
   g.setIndex(keep);
   const hg = new THREE.BufferGeometry(); hg.setAttribute('position', P); if (g.attributes.normal) hg.setAttribute('normal', g.attributes.normal); if (g.attributes.uv) hg.setAttribute('uv', g.attributes.uv); hg.setIndex(sh);
@@ -1804,17 +1816,24 @@ function equipKatanas(d, KATANAS) {
   d.katana = {};
   for (const K0 of KATANAS) {
     const A = new V3(...K0.a), B = new V3(...K0.b), L = A.distanceTo(B), u = B.clone().sub(A).normalize(), Mm = K0.m ? new V3(...K0.m) : null, _w = new V3();
-    const t = new Float32Array(n), part = new Int8Array(n); // 0: yok, 1: sap/kabza, 2: kın
+    const t = new Float32Array(n), part = new Int8Array(n), cand = new Uint8Array(n); // 0: yok, 1: sap/kabza, 2: kın
     for (let i = 0; i < n; i++) {
       v.fromBufferAttribute(P, i).sub(A); const ti = v.dot(u); const px = v.addScaledVector(u, -ti);
       const dd = Mm ? Math.min(segDist(_w.fromBufferAttribute(P, i), A, Mm), segDist(_w, Mm, B)) : px.length();
+      if (K0.part) { if (ti > -0.03 && ti < L + 0.03 && dd < 0.03) cand[i] = 1; continue; }
       if (ti > -0.03 && ti < L + 0.03 && dd < (K0.rTop && ti > K0.rTop[0] ? K0.rTop[1] : K0.r) && (!K0.back || px.z < 0.012)) { t[i] = ti; part[i] = K0.staff || ti < K0.hilt ? 1 : 2; }
+    }
+    if (K0.part) { // modelde ayrı parça olan silah: çizgiye en çok değen (gövde olmayan) parçanın tamamı
+      const root = meshParts(P, idx), cnt = new Map(), size = new Map();
+      for (let i = 0; i < n; i++) { size.set(root[i], (size.get(root[i]) || 0) + 1); if (cand[i]) cnt.set(root[i], (cnt.get(root[i]) || 0) + 1); }
+      let best = -1, bc = 0; for (const [rt, c] of cnt) if (c > bc && size.get(rt) < n / 3) { best = rt; bc = c; }
+      for (let i = 0; i < n; i++) if (root[i] === best) part[i] = 1;
     }
     const hilt = [], sheath = [];
     for (let f = 0; f < idx.length; f += 3) {
       const a = part[idx[f]], b = part[idx[f + 1]], c = part[idx[f + 2]];
       if (!a || !b || !c) continue;
-      const ht = K0.staff ? 3 : (a === 1) + (b === 1) + (c === 1);
+      const ht = K0.staff || K0.part ? 3 : (a === 1) + (b === 1) + (c === 1);
       if (ht >= 2) { hilt.push(idx[f], idx[f + 1], idx[f + 2]); keepTri[f / 3] = 0; } else sheath.push(idx[f], idx[f + 1], idx[f + 2]);
     }
     // sap: aynı noktalar, gövdeden ayrı (deri ağırlığı yok)
@@ -3049,7 +3068,7 @@ const Menu = {
     const box = $('mChars'); box.innerHTML = '';
     CHARS.forEach((f, i) => {
       const d = document.createElement('button'); d.className = 'card uiclick ' + (f.slot ? 'pb' : 'pa') + (Save.data.char === i ? ' sel' : '');
-      d.innerHTML = `<img src="${this.thumbs[i] || ''}" alt=""><b${f.name.length > 7 ? ' style="font-size:calc(var(--u)*3.6)"' : ''}>${f.name}</b><small>${f.desc}</small>`;
+      d.innerHTML = `<img src="${this.thumbs[i] || ''}" alt=""><b${f.name.length > 6 ? ' style="font-size:calc(var(--u)*3.1)"' : ''}>${f.name}</b><small>${f.desc}</small>`;
       d.addEventListener('click', () => { ensureChar(i); Save.data.char = i; game.player = f.slot; Save.store(); SFX.unlock(); SFX.tick('atk'); this.renderChars(); });
       box.appendChild(d);
     });
@@ -3164,7 +3183,8 @@ const CHARS = [
   { name: 'NİNJA', file: './fighter3.glb', slot: 0, desc: 'Mavi köşe · iki katanalı ninja', swords: 'ninja' },
   { name: 'SAMURAY', file: './fighter4.glb', slot: 1, desc: 'Turuncu köşe · iki kılıçlı samuray', swords: 'samurai' },
   { name: 'GLADYATÖR', file: './fighter5.glb', slot: 0, desc: 'Mavi köşe · kılıç ve kalkanlı savaşçı', swords: 'gladiator', shield: 'gladiator', atk: GLAD_ATK },
-  { name: 'BÜYÜCÜ', file: './fighter6.glb', slot: 1, desc: 'Turuncu köşe · asalı büyücü', swords: 'wizard', beam: true }
+  { name: 'BÜYÜCÜ', file: './fighter6.glb', slot: 1, desc: 'Turuncu köşe · asalı büyücü', swords: 'wizard', beam: true },
+  { name: 'ŞÖVALYE', file: './fighter7.glb', slot: 0, desc: 'Mavi köşe · kılıç ve kalkanlı şövalye', swords: 'knight', shield: 'knight' }
 ];
 const slotOf = c => CHARS[c] ? CHARS[c].slot : 0;
 function setSlot(slot, c) { // bu köşede kim dövüşecek (köşeye ait olmayan seçimde köşenin asıl karakteri)
