@@ -17,6 +17,17 @@ uzaklaşınca küçülür, yaklaşınca büyür, etrafında 360° dönünce arka
 Telefonun yönü jiroskoptan, yeri ise zemindeki doku noktalarının optik akışından hesaplanır (Lucas-Kanade).
 Kaydıysa ⚙ panelindeki **Yeniden Hizala** ile arenayı sürükleyebilirsin.
 
+## Menü
+Oyun açılınca ana menü gelir:
+- **YAPAY ZEKAYA KARŞI**: zemini tara, arena yere oturunca maç başlar.
+- **ARKADAŞINLA OYNA**: **ODA KUR** 5 haneli bir kod üretir. **WHATSAPP DAVET** kodu ve linki WhatsApp'tan gönderir; **LİNK PAYLAŞ** paylaşım menüsünü açar. Arkadaşın linke dokunur ya da kodu yazıp **KATIL**'a basar. İki taraf da kendi zeminini tarar; ev sahibi maçı yönetir, ikiniz aynı dövüşü kendi odanızda AR olarak görürsünüz.
+- **KARAKTER SEÇ**: DENİZ ya da BATU; seçtiğini sen yönetirsin, diğeri rakip olur.
+- **AYARLAR**: ses, titreşim, yapay zeka zorluğu, raunt süresi, arena boyutu, AR kamera açısı.
+- **KAYDET**: karakter, ayarlar ve galibiyet/mağlubiyet sayıları telefonda saklanır (otomatik de kaydedilir).
+- Maç içinde sağ üstteki dişli: **DEVAM ET**, **MAÇI YENİDEN BAŞLAT**, **ARENAYI YENİDEN YERLEŞTİR**, **KAYDET**, **AYARLAR**, **OYUNDAN ÇIK** (ana menüye döner).
+
+Çevrimiçi notlar: bağlantı WebRTC ile doğrudan telefondan telefona kurulur (eşleştirme için ücretsiz PeerJS sunucusu kullanılır). Bazı mobil operatör ağlarında doğrudan bağlantı kurulamayabilir; o durumda iki telefonu da Wi-Fi'ye bağlayın. iPhone Safari titreşimi desteklemez.
+
 ## Kontroller (Tekken tarzı)
 | Tuş | Hareket |
 |---|---|
