@@ -319,7 +319,7 @@ const ROUND_TIME = 99;
 const SAVE_KEY = 'ardovus.v1';
 const Save = {
   data: { char: 0, settings: { sound: true, vib: true, level: 1, roundTime: 99, arena: 1, fov: 65 }, stats: { win: 0, loss: 0, onlineWin: 0, onlineLoss: 0 } },
-  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.char >= 0 && d.char <= 4 && Number.isInteger(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
+  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.char >= 0 && d.char <= 5 && Number.isInteger(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
   store() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); return true; } catch (e) { return false; } }
 };
 Save.load();
@@ -1759,6 +1759,8 @@ const SWORDS = {
   ninja: [ // sırtta çapraz: sol omuzdaki sap sağ ele, sağ omuzdaki sol ele
     { a: [0.142, 0.936, -0.068], b: [-0.158, 0.436, -0.109], hilt: 0.135, r: 0.022, back: true, hand: 'haR' },
     { a: [-0.145, 0.937, -0.068], b: [0.155, 0.436, -0.110], hilt: 0.135, r: 0.022, back: true, hand: 'haL' }],
+  wizard: [ // sırtta çapraz asa: tamamı sağ ele geçer (bıçak yok); alt uç a, kristal uç b; grip: tutma noktası, rTop: kristal başı daha kalın
+    { a: [0.2572, 0.2209, -0.0756], b: [-0.2159, 1.0103, -0.0748], staff: true, grip: 0.36, rTop: [0.75, 0.05], r: 0.02, up: 0.55, hand: 'haR' }],
   gladiator: [ // sağ kalçada kısa kılıç (gladius): sap → kabza → kın ucu, hafif kırık eksen (m: kabza)
     { a: [-0.0723, 0.5988, 0.0875], m: [-0.0906, 0.4756, 0.078], b: [-0.150, 0.273, 0.039], hilt: 0.13, r: 0.022, hand: 'haR' }],
   samurai: [ // sol kalçada belde iki kılıç (daisho): üstteki uzun saplı katana sağ ele, diğeri sol ele
@@ -1806,13 +1808,13 @@ function equipKatanas(d, KATANAS) {
     for (let i = 0; i < n; i++) {
       v.fromBufferAttribute(P, i).sub(A); const ti = v.dot(u); const px = v.addScaledVector(u, -ti);
       const dd = Mm ? Math.min(segDist(_w.fromBufferAttribute(P, i), A, Mm), segDist(_w, Mm, B)) : px.length();
-      if (ti > -0.03 && ti < L + 0.03 && dd < K0.r && (!K0.back || px.z < 0.012)) { t[i] = ti; part[i] = ti < K0.hilt ? 1 : 2; }
+      if (ti > -0.03 && ti < L + 0.03 && dd < (K0.rTop && ti > K0.rTop[0] ? K0.rTop[1] : K0.r) && (!K0.back || px.z < 0.012)) { t[i] = ti; part[i] = K0.staff || ti < K0.hilt ? 1 : 2; }
     }
     const hilt = [], sheath = [];
     for (let f = 0; f < idx.length; f += 3) {
       const a = part[idx[f]], b = part[idx[f + 1]], c = part[idx[f + 2]];
       if (!a || !b || !c) continue;
-      const ht = (a === 1) + (b === 1) + (c === 1);
+      const ht = K0.staff ? 3 : (a === 1) + (b === 1) + (c === 1);
       if (ht >= 2) { hilt.push(idx[f], idx[f + 1], idx[f + 2]); keepTri[f / 3] = 0; } else sheath.push(idx[f], idx[f + 1], idx[f + 2]);
     }
     // sap: aynı noktalar, gövdeden ayrı (deri ağırlığı yok)
@@ -1820,20 +1822,20 @@ function equipKatanas(d, KATANAS) {
     // bıçak: kının biçimi, eksene dik yönde inceltilmiş (yassı, keskin)
     const e1 = new V3().crossVectors(u, fwd).normalize(), e2 = new V3().crossVectors(u, e1).normalize();
     const bp = new Float32Array(sheath.length * 3);
-    sheath.forEach((i, k) => { v.fromBufferAttribute(P, i).sub(A); const ti = v.dot(u), x = v.dot(e1), y = v.dot(e2), taper = 1 - 0.55 * clamp((ti - K0.hilt) / (L - K0.hilt), 0, 1);
+    sheath.forEach((i, k) => { v.fromBufferAttribute(P, i).sub(A); const ti = v.dot(u), x = v.dot(e1), y = v.dot(e2), taper = 1 - 0.55 * clamp((ti - (K0.hilt || 0)) / (L - (K0.hilt || 0)), 0, 1);
       const w = A.clone().addScaledVector(u, ti).addScaledVector(e1, x * 0.7 * taper).addScaledVector(e2, y * 0.22); bp.set([w.x, w.y, w.z], k * 3); });
     const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(bp, 3)); bg.computeVertexNormals();
     const grp = new THREE.Group(); grp.name = 'Katana_' + K0.hand;
     const hm = new THREE.Mesh(hg, sm.material), bm = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ color: 0xe8eef5, metalness: 0.85, roughness: 0.2, emissive: 0x6f8396, emissiveIntensity: 0.35, side: THREE.DoubleSide }));
-    for (const m of [hm, bm]) { m.castShadow = true; m.frustumCulled = false; grp.add(m); }
+    for (const m of sheath.length ? [hm, bm] : [hm]) { m.castShadow = true; m.frustumCulled = false; grp.add(m); }
     const tip = new THREE.Object3D(); tip.position.copy(B); grp.add(tip);
     // ele yerleştir: sapın ortası avuç içine, bıçak ileri ve biraz aşağı
     const hand = R[K0.hand], mid = hand.children.find(c => c.isBone && /mid.?1|middle.?1|middle_?0?1/i.test(c.name));
     const palm = loc(hand); if (mid) palm.lerp(loc(mid), 0.55);
-    const grip = A.clone().addScaledVector(u, 0.06), dir = fwd.clone().addScaledVector(new V3(0, -1, 0), 0.25).normalize();
+    const gT = K0.grip != null ? K0.grip : 0.06, grip = A.clone().addScaledVector(u, gT), dir = fwd.clone().addScaledVector(new V3(0, -1, 0), 0.25).normalize();
     grp.quaternion.setFromUnitVectors(u, dir); grp.position.copy(palm).sub(grip.applyQuaternion(grp.quaternion));
     sm.add(grp); grp.updateMatrixWorld(true); hand.attach(grp);
-    d.katana[K0.hand] = { grp, tip, reach: L - 0.06, u: u.clone(), grip: A.clone().addScaledVector(u, 0.06), mid };
+    d.katana[K0.hand] = { grp, tip, reach: L - gT, u: u.clone(), grip: A.clone().addScaledVector(u, gT), mid, up: K0.up };
   }
   // sırtta yalnız kınlar kalsın
   const ni = []; for (let f = 0; f < idx.length; f += 3) if (keepTri[f / 3]) ni.push(idx[f], idx[f + 1], idx[f + 2]);
@@ -2175,7 +2177,7 @@ class Fighter {
       const dir = hp.clone().sub(fa.getWorldPosition(new V3())).normalize();
       const slashing = this.state === 'attack' && this.atk && this.atk.w.some(w => w.sword);
       if (toOpp) dir.addScaledVector(toOpp.clone().sub(hp).setY(0).normalize(), key === 'haR' ? 0.9 : 0.6);
-      dir.y += key === 'haR' ? 0.15 : -0.1; dir.normalize();
+      dir.y += k.up != null ? k.up : key === 'haR' ? 0.15 : -0.1; dir.normalize();
       const sw = slashing && key === 'haR' && this.atk.swing;
       if (sw) { // kesik yayı: yatayda soldan sağa, dikeyde baş üstünden öne-aşağı (karakterin kendi yönüne göre)
         const fr = this.t / this.atkDur * this.procDur, [type, t0, t1] = sw;
@@ -3134,7 +3136,8 @@ const CHARS = [
   { name: 'BATU', file: './fighter2.glb', slot: 1, desc: 'Turuncu köşe · dövüş sanatçısı' },
   { name: 'NİNJA', file: './fighter3.glb', slot: 0, desc: 'Mavi köşe · iki katanalı ninja', swords: 'ninja' },
   { name: 'SAMURAY', file: './fighter4.glb', slot: 1, desc: 'Turuncu köşe · iki kılıçlı samuray', swords: 'samurai' },
-  { name: 'GLADYATÖR', file: './fighter5.glb', slot: 0, desc: 'Mavi köşe · kılıç ve kalkanlı savaşçı', swords: 'gladiator', shield: 'gladiator', atk: GLAD_ATK }
+  { name: 'GLADYATÖR', file: './fighter5.glb', slot: 0, desc: 'Mavi köşe · kılıç ve kalkanlı savaşçı', swords: 'gladiator', shield: 'gladiator', atk: GLAD_ATK },
+  { name: 'BÜYÜCÜ', file: './fighter6.glb', slot: 1, desc: 'Turuncu köşe · asalı büyücü', swords: 'wizard' }
 ];
 const slotOf = c => CHARS[c] ? CHARS[c].slot : 0;
 function setSlot(slot, c) { // bu köşede kim dövüşecek (köşeye ait olmayan seçimde köşenin asıl karakteri)
