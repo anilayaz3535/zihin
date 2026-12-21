@@ -134,7 +134,7 @@ body.scanning #hud,body.scanning #pad,body.scanning .btn,body.scanning #energy,b
 
 /* ---------- MENÜ ---------- */
 body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inmenu #tools,body.inmenu #end{visibility:hidden}
-#menu{position:fixed;inset:0;z-index:18;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(30,22,16,.72),rgba(6,5,4,.9));padding:calc(var(--sat) + var(--u)*4) calc(var(--u)*5) calc(var(--sab) + var(--u)*4);overflow:auto;touch-action:pan-y}
+#menu{position:fixed;inset:0;z-index:18;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(30,22,16,.72),rgba(6,5,4,.9));padding:calc(var(--sat) + var(--u)*4) calc(var(--u)*5) calc(var(--sab) + var(--u)*4);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 #menu .mw{margin:auto 0;width:100%;max-width:calc(var(--u)*92);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*2.5)}
 #menu h1{font-weight:900;font-style:italic;font-size:calc(var(--u)*10);letter-spacing:calc(var(--u)*0.3);text-align:center;line-height:1}
 #menu h1 .a{color:#3fc0ff;text-shadow:0 0 calc(var(--u)*2) #1a8cff}#menu h1 .b{color:#ff6a3a;text-shadow:0 0 calc(var(--u)*2) #ff3a10}
@@ -146,6 +146,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
 .mb.blue{border-color:#8fd0ff;background:linear-gradient(180deg,#3aa2ff,#0b3f9c);box-shadow:0 0 calc(var(--u)*2.5) rgba(60,150,255,.65),inset 0 calc(var(--u)*0.8) calc(var(--u)*1) rgba(255,255,255,.3)}
 .mb.red{border-color:#ff8a76;background:linear-gradient(180deg,#ff4a3a,#7a0a08);box-shadow:0 0 calc(var(--u)*2.5) rgba(255,60,40,.6),inset 0 calc(var(--u)*0.8) calc(var(--u)*1) rgba(255,255,255,.3)}
 .mb.green{border-color:#7dffb0;background:linear-gradient(180deg,#2fd36f,#0b6b33);box-shadow:0 0 calc(var(--u)*2.5) rgba(40,220,110,.6),inset 0 calc(var(--u)*0.8) calc(var(--u)*1) rgba(255,255,255,.3)}
+#cBack{position:sticky;top:calc(var(--sat) + var(--u)*1);z-index:3;background:rgba(20,26,38,.96)} /* karakter seçiminde GERİ üstte ve kaydırırken hep görünür */
 .mb.ghost{border-color:rgba(255,255,255,.35);background:rgba(20,26,38,.75);box-shadow:none;font-size:calc(var(--u)*4)}
 .mstat{text-align:center;font-size:calc(var(--u)*3.3);line-height:1.5;color:#c9d6e6;padding:calc(var(--u)*1.5) calc(var(--u)*3);border-radius:calc(var(--u)*3);background:rgba(10,16,26,.6)}
 .mstat.good{color:#7dffb0}.mstat.bad{color:#ff9a8a}
@@ -247,10 +248,10 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
     <div class="mstat" id="mStat"></div>
   </div>
   <div class="scr" id="mChar">
+    <button class="mb ghost uiclick" id="cBack">GERİ</button>
     <h2 style="text-align:center">KARAKTER SEÇ</h2>
     <div class="cards" id="mChars"></div>
     <p class="mnote">Seçtiğin karakteri sen yönetirsin; diğeri rakibin olur.</p>
-    <button class="mb ghost uiclick" id="cBack">GERİ</button>
   </div>
   <div class="scr" id="mOnline">
     <h2 style="text-align:center" id="oTitle">ARKADAŞINLA OYNA</h2>
@@ -336,7 +337,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
 const smooth = t => t * t * (3 - 2 * t);
 const CLIP_NAMES = ['combat_idle','walk_forward','walk_backward','jump','crouch','light_punch','heavy_punch','light_kick','heavy_kick','crouch_attack','combo_attack','special_move','block','hit_reaction','knockdown','get_up',
-  'uppercut','spin_kick','flying_kick','throw','thrown','launch','hit_body','slash_h','slash_v','stab','elbow','knee','mt_combo','ginga','meia_lua','compasso','cap_combo','flying_knee','au','chain_punch','palm','double_kick','kote_gaeshi','irimi_nage','superman','takedown'];
+  'uppercut','spin_kick','flying_kick','throw','thrown','launch','hit_body','slash_h','slash_v','stab','elbow','knee','mt_combo','ginga','meia_lua','compasso','cap_combo','flying_knee','au','chain_punch','palm','double_kick','kote_gaeshi','irimi_nage','superman','takedown','gyaku_zuki','mae_geri','mawashi_geri','kiai_zuki'];
 const LOG = [];
 // Saydam (AR) tuvalde eklemeli karışım: renk eklenir, alfa kanalına yazılmaz (kamerayı karartmaz)
 const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
@@ -1308,6 +1309,16 @@ const TD_DOWN = P(TD_DRIVE, { hips: [30, 0, 0], hp: [0, -0.25, 0.08], spine: [50
 const GP_UP = P(GUARD, { hips: [10, 0, 0], hp: [0, -0.27, 0.05], spine: [28, 0, 0], chest: [6, 0, 0], head: [-30, 0, 0], uaR: [-140, 0, 10], faR: [-95, 0, 0], uaL: [-55, 0, -20], faL: [-40, 0, 0],
   thL: [-95, 0, 10], shL: [125, 0, 0], ftL: [-30, 0, 0], thR: [-25, 0, -10], shR: [130, 0, 0], ftR: [10, 0, 0] });
 const GP_HIT = P(GP_UP, { spine: [45, 0, 0], chest: [12, 0, 0], head: [-35, 0, 0], uaR: [-50, 0, 0], faR: [-10, 0, 0], rz: 0.05 });
+// KARATE: gyaku zuki (kalçadan dönen ters yumruk), mae geri (ön tekme), mawashi geri (başa yüksek tekme), kiai'li bitirici
+const KR_STANCE = { thL: [-45, 0, 6], shL: [42, 0, 0], ftL: [-8, 0, 0], thR: [25, 0, -6], shR: [10, 0, 0], ftR: [-30, 0, 0], hp: [0, -0.06, 0] };
+const GZ_CH = P(GUARD, Object.assign({ hips: [0, -40, 0], spine: [4, -8, 0], head: [-4, 40, 0], uaR: [12, 0, -15], faR: [-112, 0, 0], uaL: [-80, 0, -10], faL: [-15, 0, 0] }, KR_STANCE));
+const GZ_HIT = P(GUARD, Object.assign({ hips: [0, 25, 0], spine: [8, 12, 0], chest: [4, 10, 0], head: [-6, -30, 0], uaR: [-88, 0, 6], faR: [-3, 0, 0], uaL: [15, 0, 22], faL: [-112, 0, 0], rz: 0.1 }, KR_STANCE));
+const MG_CH = P(GUARD, { hips: [0, -10, 0], spine: [-4, 0, 0], thR: [-100, 0, -4], shR: [115, 0, 0], ftR: [-10, 0, 0], thL: [-8, 0, 4], shL: [20, 0, 0] });
+const MG_HIT = P(MG_CH, { spine: [-12, 0, 0], head: [6, 0, 0], thR: [-92, 0, -4], shR: [4, 0, 0], ftR: [35, 0, 0], hp: [0, 0, 0.03], rz: 0.06 });
+const MW_CH = P(GUARD, { hips: [0, 55, 0], spine: [0, 0, 12], head: [-4, -45, 0], thR: [-55, 0, -55], shR: [115, 0, 0], ftR: [-10, 0, 0], thL: [-5, 0, 6], shL: [22, 0, 0], ftL: [-10, 0, 0] });
+const MW_HIT = P(MW_CH, { hips: [0, 80, 0], spine: [0, 0, 28], head: [-6, -70, 0], thR: [-100, 0, -75], shR: [8, 0, 0], ftR: [30, 0, 0], rz: 0.05 });
+const KZ_CH = P(GZ_CH, { hp: [0, -0.1, 0], spine: [8, -10, 0] });
+const KZ_HIT = P(GZ_HIT, { hp: [0, -0.09, 0.07], spine: [14, 14, 0], thL: [-60, 0, 6], shL: [60, 0, 0], thR: [35, 0, -6], shR: [5, 0, 0], rz: 0.14 });
 const z360 = (pose, y) => P(pose, { hips: [pose.hips[0], y ?? pose.hips[1], -360] });
 
 // Klip tanımları: dur (sn), loop, keys: [t, poz]
@@ -1337,6 +1348,10 @@ const SPEC = {
   irimi_nage: { dur: 1.3, keys: [[0, GUARD], [0.12, IR_ENTER], [0.3, IR_ENTER], [0.5, IR_UP], [0.66, IR_DOWN], [0.95, IR_DOWN], [1.3, GUARD]] },
   superman: { dur: 0.7, keys: [[0, GUARD], [0.12, SM_PREP], [0.3, SM_AIR], [0.4, SM_AIR], [0.7, GUARD]] },
   takedown: { dur: 1.9, keys: [[0, GUARD], [0.14, TD_SHOOT], [0.3, TD_DRIVE], [0.5, TD_DRIVE], [0.66, TD_DOWN], [0.82, GP_UP], [0.92, GP_HIT], [1.04, GP_UP], [1.14, GP_HIT], [1.26, GP_UP], [1.38, GP_HIT], [1.6, GP_UP], [1.9, GUARD]] },
+  gyaku_zuki: { dur: 0.55, keys: [[0, GUARD], [0.14, GZ_CH], [0.24, GZ_HIT], [0.34, GZ_HIT], [0.55, GUARD]] },
+  mae_geri: { dur: 0.55, keys: [[0, GUARD], [0.12, MG_CH], [0.22, MG_HIT], [0.3, MG_HIT], [0.42, MG_CH], [0.55, GUARD]] },
+  mawashi_geri: { dur: 0.7, keys: [[0, GUARD], [0.16, MW_CH], [0.3, MW_HIT], [0.4, MW_HIT], [0.54, MW_CH], [0.7, GUARD]] },
+  kiai_zuki: { dur: 0.8, keys: [[0, GUARD], [0.2, KZ_CH], [0.32, KZ_HIT], [0.46, KZ_HIT], [0.8, GUARD]] },
   flying_knee: { dur: 1.0, keys: [[0, GUARD], [0.18, KN_CH], [0.36, FKN_UP], [0.48, FKN_HIT], [0.62, FKN_HIT], [0.8, P(KN_CH, { hp: [0, -0.08, 0] })], [1.0, GUARD]] },
   au: { dur: 1.4, keys: [[0, GG_M], [0.14, AU_A], [0.3, AU_1], [0.44, AU_2], [0.58, AU_3], [0.72, AU_L], [0.86, z360(ML_A)], [0.98, z360(ML_MID)], [1.08, z360(ML_END)], [1.16, z360(ML_END)], [1.4, z360(GUARD)]] },
   cap_combo: { dur: 1.55, keys: [[0, GG_M], [0.12, ML_A], [0.24, ML_MID], [0.34, ML_END], [0.44, ML_END], [0.56, GG_M], [0.72, CMP_A], [0.86, P(CMP_A, { hips: [0, 165, 0] })], [0.96, CMP_HIT], [1.08, CMP_HIT], [1.28, CMP_REC], [1.55, P(GUARD, { hips: [0, 340, 0] })]] },
@@ -1820,6 +1835,11 @@ const ATK = {
   // MMA
   superman: { clip: 'superman', w: [{ a: .3, b: .42, range: 1.2 * K, dmg: 12, lvl: 'high', limb: 'haR', heavy: 1, stun: .55, push: .6, cone: 42, hs: .07 }], chain: true, lunge: [.1, .36, .5 * K], cancelAt: .5 },
   takedown: { clip: 'takedown', w: [], grab: [.12, .32], reach: 1.25, arc: 0.22, slamAt: .66, dmg: 8, slamText: 'YERE İNDİRDİ!', lunge: [0, .3, .3 * K], pound: [.92, 1.14, 1.38], poundDmg: [4, 4, 6] },
+  // KARATE
+  gyaku_zuki: { clip: 'gyaku_zuki', w: [{ a: .2, b: .32, range: 1.15 * K, dmg: 10, lvl: 'mid', limb: 'haR', heavy: 1, stun: .48, push: .35, cone: 42, hs: .06 }], chain: true, lunge: [.08, .24, .22 * K], cancelAt: .4 },
+  mae_geri: { clip: 'mae_geri', w: [{ a: .18, b: .3, range: 1.35 * K, dmg: 8, lvl: 'mid', limb: 'ftR', stun: .42, push: .75, cone: 40, hs: .05 }], lunge: [.06, .2, .12 * K] },
+  mawashi_geri: { clip: 'mawashi_geri', w: [{ a: .27, b: .42, range: 1.42 * K, dmg: 12, lvl: 'high', limb: 'ftR', heavy: 1, stun: .52, push: .5, cone: 75, hs: .07 }], chain: true, lunge: [.1, .3, .15 * K], cancelAt: .55 },
+  kiai_zuki: { clip: 'kiai_zuki', w: [{ a: .28, b: .4, range: 1.15 * K, dmg: 15, lvl: 'mid', limb: 'haR', heavy: 2, launch: 4.8, push: .6, cone: 40, hs: .09 }], lunge: [.12, .32, .45 * K], shout: 'KİAİ!' },
   // AİKİDO tutuşları (kapma gibi çalışır: tutar, çevirip yere atar)
   kote_gaeshi: { clip: 'kote_gaeshi', w: [], grab: [.1, .24], slamAt: .66, dmg: 18, slamText: 'KOTE GAESHİ!' },
   irimi_nage: { clip: 'irimi_nage', w: [], grab: [.1, .3], reach: 1.35, slamAt: .66, dmg: 16, slamText: 'İRİMİ NAGE!', lunge: [0, .26, .35 * K] },
@@ -1865,6 +1885,7 @@ const CAP_ATK = { light_punch: 'meia_lua', heavy_punch: 'armada', uppercut: 'com
 const KF_ATK = { light_punch: 'chain_punch', heavy_punch: 'palm', uppercut: 'double_kick' }; // Kung fu: zincir yumruk → avuç içi → yan tekme → havada çift tekme
 const AIK_ATK = { throw: 'kote_gaeshi', combo_attack: 'irimi_nage', counter: 'aiki_counter' }; // Aikido: tutuş → bilek çevirme, KOMBO → yanına girip devirme, savunmadan karşılama
 const MMA_ATK = { heavy_punch: 'superman', throw: 'takedown' }; // MMA: jab → superman yumruğu → tekme → aparkat; KAPMA → yere indirme + yerde yumruk
+const KR_ATK = { heavy_punch: 'gyaku_zuki', light_kick: 'mae_geri', heavy_kick: 'mawashi_geri', uppercut: 'kiai_zuki' }; // Karate: jab → gyaku zuki → mawashi geri → kiai'li bitirici; TEKME → mae geri
 const LOOP_CLIPS = new Set(['combat_idle', 'walk_forward', 'walk_backward']);
 const BUF_TIME = 0.3; // tuş tamponu: hamle bitmeden basılan komut kaybolmaz
 
@@ -2043,6 +2064,7 @@ class Fighter {
     SFX.whoosh(heavy ? 1 : 0, this.chainIdx);
     if (name === 'special_move' || def.special) { SFX.charge(); this.chargeFx = 0.5; }
     if (def.combo) game.comboText(this, 'KOMBO');
+    if (def.shout) game.comboText(this, def.shout); // karate: kiai bağırışı
   }
   onFinished(a) {
     if (this.preview) return;
@@ -2502,7 +2524,7 @@ const Input = {
   // iOS jestlerini engelle
   // tarama sırasında dokunuş engellenmez: iOS izin penceresi gerçek dokunuş ister
   document.addEventListener('touchstart', e => { if (!e.target.closest('.uiclick') && !document.body.classList.contains('scanning')) e.preventDefault(); }, { passive: false });
-  document.addEventListener('touchmove', e => { if (!e.target.closest('#dbg')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (!e.target.closest('#dbg, #menu')) e.preventDefault(); }, { passive: false }); // menü parmakla kayabilsin
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('dblclick', e => e.preventDefault());
   addEventListener('pointerdown', () => SFX.unlock(), { capture: true });
@@ -3325,7 +3347,7 @@ const CHARS = [
   { name: 'KUNG FU', file: './fighter10.glb', slot: 1, desc: 'Turuncu köşe · kung fu ustası', atk: KF_ATK },
   { name: 'AİKİDO', file: './fighter11.glb', slot: 0, desc: 'Mavi köşe · aikido ustası', atk: AIK_ATK },
   { name: 'MMA', file: './fighter12.glb', slot: 1, desc: 'Turuncu köşe · MMA dövüşçüsü', atk: MMA_ATK },
-  { name: 'KARATE', file: './fighter13.glb', slot: 0, desc: 'Mavi köşe · karateka' }
+  { name: 'KARATE', file: './fighter13.glb', slot: 0, desc: 'Mavi köşe · karateka', atk: KR_ATK }
 ];
 const slotOf = c => CHARS[c] ? CHARS[c].slot : 0;
 function setSlot(slot, c) { // bu köşede kim dövüşecek (köşeye ait olmayan seçimde köşenin asıl karakteri)
