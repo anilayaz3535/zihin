@@ -2848,13 +2848,13 @@ const Input = {
   function padUpdate() {
     let kx = 0, ky = 0, any = false;
     for (const v of Input.padPtr.values()) { kx = v.kx; ky = v.ky; any = true; }
-    const len = Math.hypot(kx, ky), dz = 0.15;
+    const len = Math.hypot(kx, ky), dz = 0.08;
     const ang = Math.atan2(kx, -ky); // 0 = yukarı
     const on = any && len > dz;
     // yön kolu her yöne yalnız yürütür/koşturur; zıplama ve eğilme alttaki ayrı tuşlarda
     const T = Input.tap, now = performance.now();
     const u = false, d = false;
-    const mag = on ? clamp((len - dz) / (0.45 - dz), 0, 1) + (len > 0.85 ? 0.5 : 0) : 0; // topu yarıya kadar çekince tam hızla yürür, kenara kadar çekince koşar
+    const mag = on ? clamp((len - dz) / (0.25 - dz), 0, 1) + (len > 0.75 ? 0.5 : 0) : 0; // hassas: topu az kaydırınca tam hızla yürür, kenara yakın koşar
     Object.assign(Input.held, { up: u, down: d, kx: mag ? kx / len : 0, ky: mag ? ky / len : 0, mag, left: on && kx / Math.max(len, 1e-6) < -0.42, right: on && kx / Math.max(len, 1e-6) > 0.42 });
     // çift dokunuş → atılma
     if (mag > 0.5) {
@@ -2865,10 +2865,10 @@ const Input = {
       }
     } else if (len < 0.3) T.wasOff = true;
     pad.classList.toggle('on', any);
-    knob.style.transform = `translate(${kx * 97}%,${ky * 97}%)`; // top parmağın altında
+    knob.style.transform = `translate(${kx * 74}%,${ky * 74}%)`; // top parmağın altında
   }
   function padRead(e) { // klasik kol: top parmağı izler; topun merkezden uzaklığı yön ve hızdır
-    const rc = pad.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2, R = rc.width / 2 * 0.66; // topun gidebileceği en uzak yer: halkanın kenarı
+    const rc = pad.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2, R = rc.width / 2 * 0.5; // topun en uzak yeri (kısa yol: az kaydırma yeter)
     let dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R; const len = Math.hypot(dx, dy);
     if (len > 1) { dx /= len; dy /= len; }
     Input.padPtr.set(e.pointerId, { kx: dx, ky: dy });
