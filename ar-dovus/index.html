@@ -320,7 +320,7 @@ const ROUND_TIME = 99;
 const SAVE_KEY = 'ardovus.v1';
 const Save = {
   data: { char: 0, settings: { sound: true, vib: true, level: 1, roundTime: 99, arena: 1, fov: 65 }, stats: { win: 0, loss: 0, onlineWin: 0, onlineLoss: 0 } },
-  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.char >= 0 && d.char <= 13 && Number.isInteger(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
+  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.char >= 0 && d.char <= 14 && Number.isInteger(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
   store() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); return true; } catch (e) { return false; } }
 };
 Save.load();
@@ -3430,13 +3430,14 @@ const CHARS = [
   { name: 'GLADYATÖR', file: './fighter5.glb', slot: 0, desc: 'Mavi köşe · kılıç ve kalkanlı savaşçı', swords: 'gladiator', shield: 'gladiator', atk: GLAD_ATK },
   { name: 'BÜYÜCÜ', file: './fighter6.glb', slot: 1, desc: 'Turuncu köşe · asalı büyücü', swords: 'wizard', beam: true },
   { name: 'ŞÖVALYE', file: './fighter7.glb', slot: 0, desc: 'Mavi köşe · kılıç ve kalkanlı şövalye', swords: 'knight', shield: 'knight' },
-  { name: 'MUAY THAI', file: './fighter8.glb', slot: 1, desc: 'Turuncu köşe · Tay boksu dövüşçüsü', atk: MT_ATK, clips: { combat_idle: 'mt_idle' } },
+  { name: 'MUAY THAI', file: './fighter8.glb', slot: 1, desc: 'Turuncu köşe · Muay Thai (erkek)', atk: MT_ATK, clips: { combat_idle: 'mt_idle' } },
   { name: 'KAPOEYRA', file: './fighter9.glb', slot: 0, desc: 'Mavi köşe · kapoeyra ustası (erkek)', atk: CAP_ATK, clips: { combat_idle: 'ginga' } },
   { name: 'KUNG FU', file: './fighter10.glb', slot: 1, desc: 'Turuncu köşe · kung fu ustası', atk: KF_ATK, clips: { combat_idle: 'kf_idle' } },
   { name: 'AİKİDO', file: './fighter11.glb', slot: 0, desc: 'Mavi köşe · aikido ustası', atk: AIK_ATK, clips: { combat_idle: 'ak_idle' } },
   { name: 'MMA', file: './fighter12.glb', slot: 1, desc: 'Turuncu köşe · MMA dövüşçüsü', atk: MMA_ATK, clips: { combat_idle: 'mma_idle' } },
   { name: 'KARATE', file: './fighter13.glb', slot: 0, desc: 'Mavi köşe · karateka', atk: KR_ATK, clips: { combat_idle: 'kr_idle' } },
-  { name: 'KAPOEYRİSTA', file: './fighter14.glb', slot: 1, desc: 'Turuncu köşe · kapoeyra ustası (kız)', atk: KPG_ATK, clips: { combat_idle: 'ginga_danca' } }
+  { name: 'KAPOEYRİSTA', file: './fighter14.glb', slot: 1, desc: 'Turuncu köşe · kapoeyra ustası (kız)', atk: KPG_ATK, clips: { combat_idle: 'ginga_danca' } },
+  { name: 'NAK MUAY', file: './fighter15.glb', slot: 0, desc: 'Mavi köşe · Muay Thai (kız)', atk: MT_ATK, clips: { combat_idle: 'mt_idle' } }
 ];
 const slotOf = c => CHARS[c] ? CHARS[c].slot : 0;
 function setSlot(slot, c) { // bu köşede kim dövüşecek (köşeye ait olmayan seçimde köşenin asıl karakteri)
