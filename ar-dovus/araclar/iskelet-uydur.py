@@ -198,6 +198,122 @@ def main(tgt_p, src_p, out_p):
         W[r] = w / max(w.sum(), 1e-9)
     print('nokta sayısı:', len(TP), 'kemik sayısı:', nj)
 
+    tri_keep = None
+    # 4) kol temizliği: eller bedene/eteğe değiyorsa, oradaki noktalar da kol ağırlığı alır ve kol
+    #    kalkınca o parça kola yapışıp uzar. Kol ağırlığı yalnız kolun kendisine (ona bağlı yüzeye) kalsın.
+    if 'indices' in tprim:
+        names = [nodes[j].get('name', '') for j in joints]
+        armk = {side: np.array([k for k, nm in enumerate(names) if nm.startswith(side + '_') and
+                                any(t in nm for t in ('Upperarm', 'Forearm', 'Elbow', 'Hand', 'Pinky', 'Ring', 'Mid', 'Index', 'Thumb'))])
+                for side in ('L', 'R')}
+        # aynı konumdaki noktaları birleştir (doku dikişleri)
+        key = np.round(TP / 1e-5).astype(np.int64)
+        _, wid = np.unique(key, axis=0, return_inverse=True)
+        wid = wid.reshape(-1)
+        nwv = wid.max() + 1
+        tri = acc(tj, tb, tprim['indices']).reshape(-1, 3).astype(np.int64)
+        tw = wid[tri]
+        from scipy.sparse import coo_matrix
+        e = np.concatenate([tw[:, [0, 1]], tw[:, [1, 2]], tw[:, [2, 0]]])
+        A = coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(nwv, nwv)).tocsr()
+        from scipy.sparse.csgraph import connected_components, breadth_first_order
+        from scipy.sparse.csgraph import shortest_path
+        cleaned = 0
+        for side, ks in armk.items():
+            if not len(ks):
+                continue
+            aw = np.zeros(len(TP))
+            for c in range(4):
+                aw += np.where(np.isin(J[:, c], ks), W[:, c], 0)
+            awv = np.zeros(nwv); np.maximum.at(awv, wid, aw)
+            core = awv > 0.5
+            sub = A[core][:, core]
+            nc, lab = connected_components(sub, directed=False)
+            if nc == 0:
+                continue
+            big = np.argmax(np.bincount(lab))
+            arm_v = np.where(core)[0][lab == big]
+            # kolun kendisinden 4 adım uzağa kadar olan noktalar (omuz/bilek geçişi) kol ağırlığını korur
+            keep = np.zeros(nwv, bool); keep[arm_v] = True
+            front = keep.copy()
+            for _ in range(4):
+                front = (A @ front.astype(np.float64)) > 0
+                keep |= front
+            # kol bölgesi: ana koldan, kol ağırlığı olan komşulara yayılarak (el ve bilek dahil)
+            reg = np.zeros(nwv, bool); reg[arm_v] = True
+            hasaw = awv > 0.02
+            while True:
+                nxt = reg | (((A @ reg.astype(np.float64)) > 0) & hasaw)
+                if nxt.sum() == reg.sum():
+                    break
+                reg = nxt
+            # kol bölgesinde bacak/kalça ağırlığı olmasın (el bacağa değiyorsa kol kalkınca bacağa doğru uzar)
+            legk = np.array([k for k, nm in enumerate(names) if any(t in nm for t in ('Thigh', 'Calf', 'Foot', 'Toe', 'Knee', 'Pelvis', 'Hip', 'BoneRoot', 'Waist'))])
+            for r in np.where(reg[wid])[0]:
+                m = np.isin(J[r], legk) & (W[r] > 0)
+                if not m.any():
+                    continue
+                W[r][m] = 0
+                if W[r].sum() < 1e-6:
+                    d2, i2 = tree_s.query(TP[r], k=40)
+                    accw = np.zeros(nj)
+                    for dk, si in zip(d2, i2):
+                        np.add.at(accw, SJ[si], SW[si] / (dk + 1e-4))
+                    accw[legk] = 0
+                    top = np.argsort(-accw)[:4]
+                    J[r] = top; W[r] = accw[top]
+                W[r] /= max(W[r].sum(), 1e-9)
+                cleaned += 1
+            bad = (~keep[wid]) & (aw > 0)
+            for r in np.where(bad)[0]:
+                m = np.isin(J[r], ks)
+                W[r][m] = 0
+                if W[r].sum() < 1e-6:  # yalnız kol ağırlığı vardı: koldan olmayan en yakın kaynak noktalar
+                    d2, i2 = tree_s.query(TP[r], k=40)
+                    accw = np.zeros(nj)
+                    for dk, si in zip(d2, i2):
+                        np.add.at(accw, SJ[si], SW[si] / (dk + 1e-4))
+                    accw[ks] = 0
+                    top = np.argsort(-accw)[:4]
+                    J[r] = top; W[r] = accw[top]
+                W[r] /= max(W[r].sum(), 1e-9)
+                cleaned += 1
+        print('kol temizliği: kola yapışan', cleaned, 'nokta ayrıldı')
+        # el bedene kaynaşmışsa (model elleri bedene/eteğe değerek yapılmış): el çevresinde kol/beden
+        # ayrımını keskinleştir ve iki tarafı birleştiren üçgenleri kes; el kalkınca şerit gibi uzamasın.
+        hgt = np.ptp(TP[:, 1])
+        cut = np.zeros(len(tri), bool)
+        for side, ks in armk.items():
+            hk = [k for k, nm in enumerate(names) if nm == side + '_Hand']
+            if not hk or not len(ks):
+                continue
+            hp_ = newpos[hk[0]]
+            zone = np.linalg.norm(TP - hp_, axis=1) < 0.12 * hgt
+            aw = np.zeros(len(TP))
+            for c in range(4):
+                aw += np.where(np.isin(J[:, c], ks), W[:, c], 0)
+            isa = aw > 0.5
+            for r in np.where(zone)[0]:
+                m = np.isin(J[r], ks)
+                if isa[r]:
+                    W[r][~m] = 0
+                else:
+                    W[r][m] = 0
+                    if W[r].sum() < 1e-6:
+                        d2, i2 = tree_s.query(TP[r], k=40)
+                        accw = np.zeros(nj)
+                        for dk, si in zip(d2, i2):
+                            np.add.at(accw, SJ[si], SW[si] / (dk + 1e-4))
+                        accw[ks] = 0
+                        top = np.argsort(-accw)[:4]
+                        J[r] = top; W[r] = accw[top]
+                W[r] /= max(W[r].sum(), 1e-9)
+            tz = zone[tri].any(1)
+            ta = isa[tri]
+            cut |= tz & ta.any(1) & ~ta.all(1)
+        tri_keep = ~cut
+        print('el-beden kaynağı: kesilen üçgen', int(cut.sum()))
+
     # ---- yaz ----
     blob = bytearray()
     bvs, accs = [], []
@@ -230,6 +346,8 @@ def main(tgt_p, src_p, out_p):
     prim = {'attributes': attrs, 'material': 0, 'mode': tprim.get('mode', 4)}
     if 'indices' in tprim:
         ia = acc(tj, tb, tprim['indices']).reshape(-1).astype(np.uint32)
+        if tri_keep is not None:
+            ia = ia.reshape(-1, 3)[tri_keep].reshape(-1)
         prim['indices'] = add_acc(ia.reshape(-1, 1), 5125, 'SCALAR', 34963)
     images = []
     for im in tj.get('images', []):
