@@ -170,6 +170,14 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
 #menu.see h1,#menu.see .tag{display:none}
 .frow{display:flex;align-items:center;gap:calc(var(--u)*2.5)}.frow span{width:calc(var(--u)*24);font-weight:800;font-size:calc(var(--u)*3.4);color:#dfe8f3}.frow b{width:calc(var(--u)*13);text-align:right;font-size:calc(var(--u)*3.4);color:#9fe9ff}
 .frow input{flex:1;height:calc(var(--u)*9);accent-color:#3aa2ff;touch-action:none}
+.spin{width:calc(var(--u)*16);height:calc(var(--u)*16);margin:0 auto;border-radius:50%;border:calc(var(--u)*1.4) solid rgba(143,208,255,.25);border-top-color:#3fc0ff;border-right-color:#ff6a3a;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#rSearch{display:none;flex-direction:column;gap:calc(var(--u)*3);align-items:center}
+#rName{font:inherit;font-weight:900;font-size:calc(var(--u)*4.6);text-align:center;text-transform:uppercase;padding:calc(var(--u)*2);border-radius:calc(var(--u)*3);border:calc(var(--u)*0.5) solid rgba(143,208,255,.6);background:rgba(8,14,24,.9);color:#fff;width:100%}
+#bList{display:flex;flex-direction:column;gap:calc(var(--u)*1)}
+.brow{display:flex;align-items:center;gap:calc(var(--u)*2.5);padding:calc(var(--u)*1.8) calc(var(--u)*3);border-radius:calc(var(--u)*2.5);background:rgba(10,16,26,.7);font-size:calc(var(--u)*3.5);font-weight:800;color:#dfe8f3}
+.brow i{font-style:normal;width:calc(var(--u)*7);color:#9fb3c8}.brow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brow b{color:#9fe9ff}
+.brow.top i{color:#ffd45a}.brow.me{background:linear-gradient(90deg,rgba(58,162,255,.45),rgba(11,63,156,.45));border:1px solid #8fd0ff;color:#fff}
 #toast{position:fixed;left:50%;bottom:calc(var(--sab) + var(--u)*10);transform:translateX(-50%);z-index:19;padding:calc(var(--u)*2) calc(var(--u)*5);border-radius:99px;background:rgba(10,16,26,.92);border:1px solid rgba(125,255,176,.6);font-weight:900;font-size:calc(var(--u)*3.8);color:#7dffb0;opacity:0;transition:opacity .25s;pointer-events:none}
 
 /* ---------- DEBUG PANELİ ---------- */
@@ -254,6 +262,20 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
     <div class="cards" id="mChars"></div>
     <p class="mnote">Seçtiğin karakteri sen yönetirsin; diğeri rakibin olur.</p>
   </div>
+  <div class="scr" id="mRank">
+    <h2 style="text-align:center">ONLINE OYNA</h2>
+    <input id="rName" class="uiclick" maxlength="12" placeholder="OYUNCU ADIN" autocomplete="off" autocapitalize="characters">
+    <div class="mstat" id="rMe"></div>
+    <button class="mb blue uiclick" id="rFind">RAKİP BUL</button>
+    <div id="rSearch"><div class="spin"></div><div class="mstat" id="rTxt">Rakip aranıyor…</div></div>
+    <button class="mb ghost uiclick" id="rBoard">PUAN TABLOSU</button>
+    <button class="mb ghost uiclick" id="rBack">GERİ</button>
+  </div>
+  <div class="scr" id="mBoard">
+    <h2 style="text-align:center">PUAN TABLOSU</h2>
+    <div id="bList"></div>
+    <button class="mb ghost uiclick" id="bdBack">GERİ</button>
+  </div>
   <div class="scr" id="mOnline">
     <h2 style="text-align:center" id="oTitle">ARKADAŞINLA OYNA</h2>
     <div class="seg" id="oArena"><button class="uiclick" id="oSame">AYNI ARENA</button><button class="uiclick" id="oDiff">FARKLI ARENA</button></div>
@@ -321,8 +343,8 @@ const ROUND_TIME = 99;
 // ---- kayıt (localStorage): ayarlar, karakter, istatistik ----
 const SAVE_KEY = 'ardovus.v1';
 const Save = {
-  data: { char: 0, settings: { sound: true, vib: true, level: 1, roundTime: 99, arena: 1, fov: 65 }, stats: { win: 0, loss: 0, onlineWin: 0, onlineLoss: 0 } },
-  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.char >= 0 && d.char <= 15 && Number.isInteger(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
+  data: { char: 0, settings: { sound: true, vib: true, level: 1, roundTime: 99, arena: 1, fov: 65 }, stats: { win: 0, loss: 0, onlineWin: 0, onlineLoss: 0 }, rank: { name: '', pts: 1000, w: 0, l: 0, bots: {} } },
+  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.rank) Object.assign(this.data.rank, d.rank); if (d.char >= 0 && d.char <= 15 && Number.isInteger(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
   store() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); return true; } catch (e) { return false; } }
 };
 Save.load();
@@ -455,12 +477,12 @@ const Floor = {
     sc.classList.toggle('ok', ok);
     sc.classList.toggle('need', this.needsTap && !this.hasOrient && this.perm !== 'granted' && this.perm !== 'denied');
     if (this.okTime >= 0.25) {
-      if (!Net.role) { this.found = true; placeArena(); return; } // yapay zekaya karşı: bulunca kurulur
+      if (!userPick()) { this.found = true; placeArena(); return; } // yapay zekaya karşı: bulunca kurulur
       this.can = true; // online / arkadaşla: oyuncu yeri kendisi seçip BURAYA KUR'a basar
     }
     const waitHost = Net.colo && Net.role === 'guest' && !Net.anc; // aynı arena: yeri odayı kuran seçer
     if (this.can && waitHost) { sc.classList.remove('can'); sc.querySelector('span').textContent = 'Arkadaşın arenanın yerini seçiyor…'; }
-    else if (this.can && Net.role) {
+    else if (this.can && userPick()) {
       sc.classList.add('can');
       sc.querySelector('span').textContent = !Net.colo ? 'Arenayı kurmak istediğin yere nişan al' : Net.role === 'host' ? 'Arenanın kurulacağı noktaya nişan al' : 'Arkadaşının seçtiği noktaya nişan al';
     }
@@ -2807,7 +2829,7 @@ class AI {
     const dir = new THREE.Vector2(dv.x / dl, dv.z / dl), perp = new THREE.Vector2(-dir.y, dir.x);
     // oyuncunun saldırısına tepki (insanca gecikme)
     if (op.state === 'attack' && op.atkId !== this.seenAtk && op.atk) {
-      const L = SET.level; this.seenAtk = op.atkId; this.react = rand(0.13, 0.27) + [0.1, 0, -0.05][L];
+      const L = aiLevel(); this.seenAtk = op.atkId; this.react = rand(0.13, 0.27) + [0.1, 0, -0.05][L];
       const w0 = op.atk.w[0], lvl = w0 ? w0.lvl : 'mid', heavy = op.atk.w.some(w => w.heavy);
       const r = Math.random();
       if (op.atk && op.atk.grab) this.reaction = r < 0.25 ? 'backdash' : null;
@@ -2847,7 +2869,7 @@ class AI {
     }
     this.think -= dt; this.intentT -= dt;
     if (this.think <= 0 && (me.neutral || me.state === 'crouch')) {
-      this.think = rand(0.22, 0.5) * [1.5, 1, 0.7][SET.level];
+      this.think = rand(0.22, 0.5) * [1.5, 1, 0.7][aiLevel()];
       const r = Math.random();
       const melee = me.atkMap && me.atkMap.special_move; // yakın dövüş özel hareketi (uçan diz, au)
       if (me.energy >= 50 && (melee ? d > 0.9 * K && d < 1.6 * K : d > 1.6 * K && d < 3.4 * K) && r < 0.2) { this.plan.push({ t: 0, k: 'sp' }); this.intent = 'idle'; }
@@ -3097,7 +3119,8 @@ const game = {
       const champ = w[0] > w[1] ? this.fighters[0] : w[1] > w[0] ? this.fighters[1] : null;
       this.announce(champ ? 'K.O.!' : 'BERABERE', champ ? champ.name + ' KAZANDI' : '', 0, champ && champ.idx === 1);
       this.showEnd(true);
-      if (champ) { // istatistik kaydı
+      if (champ && this.mode === 'bot') Rank.result(champ.idx === this.player); // online (bot) maçı: puan tablosu
+      else if (champ) { // istatistik kaydı
         const st = Save.data.stats, on = Net.role ? 'online' : '';
         if (champ.idx === this.player) st[on ? 'onlineWin' : 'win']++; else st[on ? 'onlineLoss' : 'loss']++;
         Save.store();
@@ -3446,6 +3469,8 @@ const Menu = {
     if (id === 'mFine') this.fine();
     if (id === 'mChar') this.renderChars();
     if (id === 'mSet') this.renderSettings();
+    if (id === 'mRank') Rank.render();
+    if (id === 'mBoard') Rank.board();
     if (id === 'mPause') { $('pFine').style.display = game.placed && AR.active ? '' : 'none'; $('pRestart').style.display = Net.role === 'guest' ? 'none' : ''; $('pPlace').style.display = Net.role ? 'none' : ''; }
   },
   hide() { $('menu').style.display = 'none'; if (game.state !== 'menu') document.body.classList.remove('inmenu'); },
@@ -3469,7 +3494,7 @@ const Menu = {
   toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(this._t); this._t = setTimeout(() => el.style.opacity = 0, 1600); },
   stats() {
     const s = Save.data.stats, c = CHARS[Save.data.char];
-    $('mStat').innerHTML = `Karakterin: <b>${c ? c.name : ''}</b><br>Yapay zekaya karşı: ${s.win} galibiyet · ${s.loss} mağlubiyet<br>Arkadaşlarla: ${s.onlineWin} galibiyet · ${s.onlineLoss} mağlubiyet`;
+    $('mStat').innerHTML = `Karakterin: <b>${c ? c.name : ''}</b><br>Yapay zekaya karşı: ${s.win} galibiyet · ${s.loss} mağlubiyet<br>Arkadaşlarla: ${s.onlineWin} galibiyet · ${s.onlineLoss} mağlubiyet<br>Online puan: ${Save.data.rank.pts} · ${Rank.place()}. sıra`;
   },
   renderChars() {
     const box = $('mChars'); box.innerHTML = '';
@@ -3507,10 +3532,65 @@ const Menu = {
   }
 };
 Net.onStatus = (s, i) => Menu.online(s, i);
+/* ---------- ONLINE OYNA (şimdilik botlar): rakip bulma + puan tablosu (cihazda saklanır) ---------- */
+const BOT_NAMES = ['KaraKartal', 'Fırtına34', 'GeceKurdu', 'DemirYumruk', 'Şimşek_07', 'KobraKral', 'SessizGölge', 'AlevKız', 'BuzDağı', 'TayfunX',
+  'YıldırımTR', 'KurtPençe', 'MaviEjder', 'ÇelikBilek', 'RüzgarGülü', 'KaplanGözü', 'Anka_35', 'GölgeAvcı', 'TitanTR', 'ParsBey'];
+const aiLevel = () => game.mode === 'bot' && Rank.cur ? Rank.cur.lvl : SET.level;
+const userPick = () => !!Net.role || game.mode === 'bot'; // online/arkadaş/bot maçında zemini oyuncu seçer
+const Rank = {
+  cur: null, timer: 0,
+  R() { return Save.data.rank; },
+  bots() { // botların puanı: ilk açılışta dağıtılır, maçlarla değişir
+    const R = this.R();
+    BOT_NAMES.forEach((n, i) => { if (R.bots[n] == null) R.bots[n] = Math.round(1750 - i * 42 + ((i * 37) % 29)); });
+    return BOT_NAMES.map(n => ({ name: n, pts: R.bots[n] }));
+  },
+  me() { const R = this.R(); return R.name || 'SEN'; },
+  list() { return this.bots().concat([{ name: this.me(), pts: this.R().pts, me: true }]).sort((a, b) => b.pts - a.pts || (a.me ? -1 : 1)); },
+  place() { return this.list().findIndex(r => r.me) + 1; },
+  render() {
+    const R = this.R(); $('rName').value = R.name || '';
+    $('rMe').innerHTML = `Puanın: <b>${R.pts}</b> · Sıran: <b>${this.place()}</b>/${BOT_NAMES.length + 1}<br>${R.w} galibiyet · ${R.l} mağlubiyet`;
+    $('rFind').style.display = ''; $('rSearch').style.display = 'none';
+  },
+  board() {
+    const box = $('bList'); box.innerHTML = '';
+    this.list().forEach((r, i) => { const d = document.createElement('div'); d.className = 'brow' + (r.me ? ' me' : '') + (i < 3 ? ' top' : ''); d.innerHTML = `<i>${i + 1}.</i><span></span><b>${r.pts}</b>`; d.querySelector('span').textContent = r.name; box.appendChild(d); });
+    const me = box.querySelector('.me'); if (me) me.scrollIntoView({ block: 'nearest' });
+  },
+  cancel() { clearTimeout(this.timer); this.timer = 0; },
+  find() {
+    if (this.timer) return;
+    const R = this.R(); R.name = $('rName').value.trim().toUpperCase().slice(0, 12); Save.store();
+    $('rFind').style.display = 'none'; $('rSearch').style.display = 'flex'; $('rSearch').querySelector('.spin').style.display = ''; $('rTxt').textContent = 'Rakip aranıyor…';
+    // rakip: puanı sana yakın botlardan biri; karakteri karşı köşeden rastgele
+    const near = this.bots().sort((a, b) => Math.abs(a.pts - R.pts) - Math.abs(b.pts - R.pts)).slice(0, 6), bot = near[Math.floor(Math.random() * near.length)];
+    const mySlot = slotOf(Save.data.char), pool = CHARS.map((c, i) => i).filter(i => CHARS[i].slot !== mySlot), ch = pool[Math.floor(Math.random() * pool.length)];
+    const diff = bot.pts - R.pts;
+    this.cur = { name: bot.name, pts: bot.pts, ch, lvl: diff > 120 ? 2 : diff < -120 ? 0 : 1 };
+    const load = ensureChar(ch); // arama sürerken rakibin modeli yüklenir
+    this.timer = setTimeout(async () => {
+      $('rSearch').querySelector('.spin').style.display = 'none';
+      $('rTxt').innerHTML = `RAKİP BULUNDU!<br><b></b><br>${CHARS[ch].name} · ${bot.pts} puan`; $('rTxt').querySelector('b').textContent = bot.name;
+      SFX.gong(0.3); await load;
+      this.timer = setTimeout(async () => {
+        this.timer = 0; if (Menu.cur !== 'mRank') return;
+        game.player = mySlot; await useSlot(mySlot, Save.data.char); await useSlot(1 - mySlot, ch); beginPlay('bot');
+      }, 1600);
+    }, 5000);
+  },
+  result(won) { // ELO benzeri: güçlü rakibi yenmek daha çok puan
+    const R = this.R(), b = this.cur; if (!b) return;
+    const d = (b.pts - R.pts) / 40, ch = won ? Math.round(clamp(20 + d, 8, 40)) : -Math.round(clamp(15 - d, 5, 30));
+    R.pts = Math.max(0, R.pts + ch); R.bots[b.name] = Math.max(0, b.pts - ch); b.pts = R.bots[b.name];
+    if (won) R.w++; else R.l++;
+    Save.store(); Menu.toast(`${ch > 0 ? '+' : ''}${ch} PUAN · ${R.pts} · ${this.place()}. sıra`);
+  }
+};
 function beginPlay(mode) {
   game.mode = mode; game.paused = false; Menu.hide(); document.body.classList.remove('inmenu');
-  game.ai.enabled = mode === 'ai';
-  document.body.classList.toggle('colo', !!(Net.colo && Net.role)); document.body.classList.toggle('pick', !!(Net.role && !Net.colo));
+  game.ai.enabled = mode === 'ai' || mode === 'bot';
+  document.body.classList.toggle('colo', !!(Net.colo && Net.role)); document.body.classList.toggle('pick', !!((Net.role && !Net.colo) || mode === 'bot'));
   if (Net.colo && Net.role) { game.placed = false; AR.active = false; }
   Floor.can = false;
   if (!game.placed) { game.state = 'scan'; world.visible = false; document.body.classList.add('scanning'); Floor.found = false; Floor.okTime = 0; return; }
@@ -3550,7 +3630,12 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('bFriend', () => { Net.close(); Menu.mode(true, true); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; });
   on('oSame', () => { if (!Net.role) Menu.mode(true, true); });
   on('oDiff', () => { if (!Net.role) Menu.mode(false, true); });
-  on('bOnline', () => { Net.close(); Menu.mode(false, false); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; });
+  on('bOnline', () => { Net.close(); Net.colo = false; Menu.show('mRank'); });
+  on('rFind', () => Rank.find());
+  on('rBoard', () => { Rank.cancel(); Menu.show('mBoard'); });
+  on('bdBack', () => Menu.show('mRank'));
+  on('rBack', () => { Rank.cancel(); Menu.show('mMain'); });
+  $('rName').addEventListener('change', () => { Save.data.rank.name = $('rName').value.trim().toUpperCase().slice(0, 12); Save.store(); });
   on('bChar', () => Menu.show('mChar'));
   on('bSet', () => { Menu.back = 'mMain'; Menu.show('mSet'); });
   on('bSave', () => Menu.toast(Save.store() ? 'Kaydedildi ✓' : 'Kaydedilemedi'));
@@ -3673,7 +3758,7 @@ async function boot() {
   // açılış: ana menü (davet linkiyle geldiysen doğrudan odaya bağlanır)
   game.state = 'menu'; world.visible = false;
   const inv = new URLSearchParams(location.search).get('oda');
-  if (inv) { const q = new URLSearchParams(location.search); Menu.mode(q.has('yan'), q.has('yan') || q.has('ark')); Menu.show('mOnline'); $('oInput').value = inv.toUpperCase(); Net.join(inv).catch(e => Menu.online('error', e.message)); }
+  if (inv) { const q = new URLSearchParams(location.search); Menu.mode(q.has('yan'), true); Menu.show('mOnline'); $('oInput').value = inv.toUpperCase(); Net.join(inv).catch(e => Menu.online('error', e.message)); }
   else Menu.show('mMain');
   requestAnimationFrame(loop);
 }
