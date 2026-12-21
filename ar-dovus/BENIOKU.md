@@ -22,6 +22,7 @@ Kaydıysa ⚙ → **ARENAYI YENİDEN YERLEŞTİR** ile zemini yeniden tarayıp a
 
 ## Menü
 Oyun açılınca ana menü gelir:
+- **Açılış:** oyun açılınca ilk ekran **KARAKTER SEÇ**'tir; karakterini seçip **SEÇ VE DEVAM ET**'e basınca ana menü gelir. Ana menüde de KARAKTER SEÇ en üsttedir.
 - **YAPAY ZEKAYA KARŞI**: zemini tara, arena yere oturunca maç başlar.
 - **ARKADAŞINLA OYNA**: önce **AYNI ARENA** ya da **FARKLI ARENA** seçilir (seçimi odayı kuran yapar, katılana otomatik geçer). **ODA KUR** ya da tek dokunuşla oda kurup daveti açan **WHATSAPP'TAN DAVET ET**; oda kurulduktan sonra **WHATSAPP DAVET** / **LİNK PAYLAŞ** da kullanılabilir. Odayı kuran zeminini seçince **HAZIR** yazar; arkadaşı katılana kadar rakip köşe boş kalır. Davet edilen kişi linke ya da koda girince önce **karakterini seçer** (kendi köşesinin karakterleri), **SEÇ VE ZEMİNE GEÇ** ile zeminini seçer, sonra maç başlar. WhatsApp'a geçip dönünce oda kendiliğinden yeniden dinlenir.
   - **AYNI ARENA**: arkadaşın yanında olmalı; ikiniz aynı zeminde, aynı arenayı görürsünüz. Arenanın yerini **odayı kuran seçer**: yeşil nişangahı istediği noktaya getirip **BURAYA KUR**'a basar. Katılanın ekranında o zamana kadar "Arkadaşın arenanın yerini seçiyor…" yazar; sonra o da nişangahı aynı noktaya getirip **BURAYA KUR**'a basar. Arenanın yönü pusulayla eşlenir: karşılıklı durursanız biriniz dövüşü önden, diğeriniz arkadan görür. Arena boyutunu ev sahibi belirler. Ufak kayma olursa ⚙ → **İNCE AYAR**.
@@ -38,7 +39,7 @@ Oyun açılınca ana menü gelir:
 | Tuş | Hareket |
 |---|---|
 | Yön kolu (her yön) | Ekranda o yöne yürü; kolu sonuna kadar itince **koş**. Parmağı kolun neresine koyarsan orası merkez olur (ok işaretine basınca hemen o yöne gider), halkanın biraz dışına dokunmak da algılanır. Vuruş bittikten sonra toparlanma beklenmez: kolu itince hemen yürür. Karakterler hep birbirine döner: rakibe doğru ileri, ters yön geri, yana basınca rakibin etrafında yay çizer |
-| ZIPLA (yön kolunun altında) | Zıpla (yön koluyla birlikte o yöne zıplar; basılı tutunca art arda) |
+| ZIPLA (yön kolunun altında, büyük yeşil tuş) | Zıpla (yön koluyla birlikte o yöne zıplar; basılı tutunca art arda) |
 | EĞİL (yön kolunun altında) | Basılı tuttukça çömel (EĞİL + SALDIRI süpürme, EĞİL + SAVUNMA çömelerek savunma) |
 | Aynı yöne çift dokunuş | Atılma: ileri dash, geri backdash, yana basınca yana adım (doğrusal vuruşlardan kaçar) |
 | SALDIRI art arda | 1-2-3-4 zinciri: jab → gövde yumruğu → yüksek yan tekme → aparkat (havaya kaldırır) |
@@ -52,6 +53,7 @@ Oyun açılınca ana menü gelir:
 | SAVUNMA + KOMBO (yakında) | Kapıp havaya kaldırma ve yere çakma |
 | KOMBO | 4 vuruşluk seri: jab, kroşe, kanca, yüksek tekme |
 | ÖZEL | %50 enerjiyle enerji topu |
+| KARAKTER DEĞİŞTİR (ortada, eski enerji göstergesinin yeri) | Maç sürerken basılırsa onay sorulur: maçı bırakıp karakter değiştiren **maçı kaybeder** (yapay zekaya karşı mağlubiyet, online'da puan kaybı; arkadaş maçında rakibe "KAZANDIN" yazar). Maç bittiyse kayıpsız değiştirilir. Yapay zekaya karşı arena yerinde kalır ve yeni karakterle yeni maç başlar; online'da yeni rakip aranır |
 
 Vuruş hissiyatı:
 - **Tuş tamponu:** hamle bitmeden basılan komut kaybolmaz.

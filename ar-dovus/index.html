@@ -76,19 +76,15 @@ html,body{width:100%;height:100%;overflow:hidden;background:#140e0a;touch-action
 .b-def{--hi:#7fc8ff;--mid:#1f6fd8;--lo:#0b2f78;--rim:#8fd0ff;--gl:rgba(60,150,255,.8);right:calc(var(--sar) + var(--u)*27);bottom:calc(var(--sab) + var(--u)*31);width:calc(var(--u)*15.5);height:calc(var(--u)*15.5)}
 .b-cmb{--hi:#ff8f80;--mid:#e0231d;--lo:#7a0a08;--rim:#ff8a76;--gl:rgba(255,50,40,.8);right:calc(var(--sar) + var(--u)*11);bottom:calc(var(--sab) + var(--u)*21.6);width:calc(var(--u)*15.5);height:calc(var(--u)*15.5)}
 .b-sp{--hi:#d79bff;--mid:#8a2ee0;--lo:#3d0b78;--rim:#d4a2ff;--gl:rgba(170,80,255,.8);right:calc(var(--sar) + var(--u)*27.5);bottom:calc(var(--sab) + var(--u)*12.9);width:calc(var(--u)*15.5);height:calc(var(--u)*15.5)}
-.b-jmp,.b-dck{z-index:7;border-radius:99px;width:calc(var(--u)*14.5);height:calc(var(--u)*8.4);font-size:calc(var(--u)*3);bottom:calc(var(--sab) + var(--u)*5.6)} /* yön kolunun altında: ZIPLA / EĞİL */
-.b-jmp{--hi:#9dffd0;--mid:#16b873;--lo:#06582f;--rim:#7dffb0;--gl:rgba(40,220,120,.7);left:calc(var(--sal) + var(--u)*(11.4 - 14.5))}
-.b-dck{--hi:#c9d4e4;--mid:#5f6f86;--lo:#232c3a;--rim:#d5e0ef;--gl:rgba(170,195,230,.55);left:calc(var(--sal) + var(--u)*(27.8 - 14.5))}
+.b-jmp,.b-dck{z-index:7;border-radius:99px;width:calc(var(--u)*17);height:calc(var(--u)*10.8);font-size:calc(var(--u)*3.7);bottom:calc(var(--sab) + var(--u)*6.4)} /* yön kolunun altında: ZIPLA / EĞİL */
+.b-jmp{--hi:#9dffd0;--mid:#16b873;--lo:#06582f;--rim:#7dffb0;--gl:rgba(40,220,120,.7);left:calc(var(--sal) + var(--u)*(10.2 - 17))}
+.b-dck{--hi:#c9d4e4;--mid:#5f6f86;--lo:#232c3a;--rim:#d5e0ef;--gl:rgba(170,195,230,.55);left:calc(var(--sal) + var(--u)*(29 - 17))}
 .b-sp.off{filter:saturate(.35) brightness(.55);box-shadow:inset 0 calc(var(--u)*-1.4) calc(var(--u)*2) rgba(0,0,0,.45)}
 .b-sp.ready{animation:spready 1s ease-in-out infinite}
 @keyframes spready{50%{box-shadow:0 0 calc(var(--u)*5) rgba(200,120,255,1),0 0 calc(var(--u)*9) rgba(170,80,255,.7),inset 0 calc(var(--u)*-1.4) calc(var(--u)*2) rgba(0,0,0,.45)}}
-#energy{position:fixed;z-index:6;left:50%;bottom:calc(var(--sab) + var(--u)*16.8);width:calc(var(--u)*18);height:calc(var(--u)*18);transform:translate(-50%,50%);border-radius:50%;background:conic-gradient(from 0deg,#5ff3ff 0,#1ec8ff calc(var(--e)*1%),rgba(30,60,80,.55) calc(var(--e)*1%));box-shadow:0 0 calc(var(--u)*2.5) rgba(40,200,255,.75);--e:0;pointer-events:none}
-#energy:before{content:"";position:absolute;inset:calc(var(--u)*1.5);border-radius:50%;background:radial-gradient(circle at 50% 35%,#1d3550,#0b1626 70%);border:calc(var(--u)*0.35) solid rgba(140,220,255,.55)}
-#energy .et{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
-#energy small{font-size:calc(var(--u)*2.7);font-weight:800;color:#9fe9ff;letter-spacing:calc(var(--u)*0.15)}
-#energy b{font-size:calc(var(--u)*5);font-weight:900;margin-top:calc(var(--u)*0.6)}
-#energy.full{animation:efull .8s ease-in-out infinite}
-@keyframes efull{50%{box-shadow:0 0 calc(var(--u)*5) rgba(80,230,255,1)}}
+#swap{position:fixed;z-index:6;left:50%;bottom:calc(var(--sab) + var(--u)*16.8);width:calc(var(--u)*18);height:calc(var(--u)*18);transform:translate(-50%,50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;text-align:center;color:#fff;font:inherit;font-weight:900;font-size:calc(var(--u)*2.7);letter-spacing:calc(var(--u)*0.1);background:radial-gradient(circle at 50% 35%,#1d3550,#0b1626 70%);border:calc(var(--u)*0.6) solid rgba(140,220,255,.7);box-shadow:0 0 calc(var(--u)*2.5) rgba(40,200,255,.6);touch-action:manipulation;padding:0}
+#swap svg{width:calc(var(--u)*5.2);height:calc(var(--u)*5.2);fill:none;stroke:#9fe9ff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:calc(var(--u)*0.6)}
+#swap:active{transform:translate(-50%,50%) scale(.92);filter:brightness(1.3)}
 
 /* ---------- DUYURU ---------- */
 body.inmenu #ann{visibility:hidden} /* menü açıkken arkadaki duyuru yazısı görünmez */
@@ -118,7 +114,7 @@ body.arlost:not(.inmenu) #lost{display:flex}
 #scan i{width:calc(var(--u)*30);height:calc(var(--u)*30);border-radius:50%;--p:0;background:conic-gradient(#8fe3ff calc(var(--p)*1%),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%);filter:drop-shadow(0 0 calc(var(--u)*1.5) rgba(80,200,255,.8))}
 #scan.ok i{background:conic-gradient(#7dffb0 calc(var(--p)*1%),rgba(255,255,255,.25) 0)}
 #scan span{font-weight:800;font-size:calc(var(--u)*4.4);text-align:center;padding:calc(var(--u)*1.6) calc(var(--u)*4);border-radius:99px;background:rgba(0,0,0,.55);text-shadow:0 1px 3px #000;white-space:nowrap}
-body.scanning #hud,body.scanning #pad,body.scanning .btn,body.scanning #energy,body.scanning #tools{visibility:hidden}
+body.scanning #hud,body.scanning #pad,body.scanning .btn,body.scanning #swap,body.scanning #tools{visibility:hidden}
 #camNote{display:none;left:50%;top:calc(var(--sat) + var(--u)*24);transform:translateX(-50%);z-index:8;text-align:center;padding:calc(var(--u)*2) calc(var(--u)*4);border-radius:calc(var(--u)*3);background:rgba(10,14,22,.85);border:1px solid rgba(120,200,255,.5);font-weight:800;font-size:calc(var(--u)*3.6)}
 #camNote button{margin-top:calc(var(--u)*1.5);font:inherit;padding:calc(var(--u)*1.2) calc(var(--u)*4);border-radius:99px;border:0;background:#2fb8ff;color:#00131f;font-weight:900}
 #flash{position:fixed;inset:0;z-index:5;pointer-events:none;background:radial-gradient(circle,rgba(255,240,200,.75),rgba(255,140,40,.25) 60%,transparent);opacity:0}
@@ -138,7 +134,7 @@ body.scanning #hud,body.scanning #pad,body.scanning .btn,body.scanning #energy,b
 #alignHint button{font:inherit;padding:calc(var(--u)*1) calc(var(--u)*2.6);border-radius:99px;border:0;background:#2fb8ff;color:#00131f;font-weight:900}
 
 /* ---------- MENÜ ---------- */
-body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inmenu #tools,body.inmenu #end{visibility:hidden}
+body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #swap,body.inmenu #tools,body.inmenu #end{visibility:hidden}
 #menu{position:fixed;inset:0;z-index:18;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(30,22,16,.72),rgba(6,5,4,.9));padding:calc(var(--sat) + var(--u)*4) calc(var(--u)*5) calc(var(--sab) + var(--u)*4);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 #menu .mw{margin:auto 0;width:100%;max-width:calc(var(--u)*92);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*2.5)}
 #menu h1{font-weight:900;font-style:italic;font-size:calc(var(--u)*11);white-space:nowrap;letter-spacing:calc(var(--u)*0.3);text-align:center;line-height:1}
@@ -243,7 +239,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
 <div class="btn b-sp off" data-k="sp">ÖZEL</div>
 <div class="btn b-jmp" data-k="jmp">ZIPLA</div>
 <div class="btn b-dck" data-k="dck">EĞİL</div>
-<div id="energy"><div class="et"><small>ENERJİ</small><b id="etxt">%0</b></div></div>
+<button id="swap" class="uiclick" aria-label="Karakter değiştir"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.2"/><path d="M3.5 19c0-3.3 2.5-5.6 5.5-5.6"/><path d="M14 13.5h7l-2.4-2.4M21 17.5h-7l2.4 2.4"/></svg>KARAKTER<br>DEĞİŞTİR</button>
 
 <div id="ann" class="ui"><div class="big" id="annBig">RAUNT 1</div><br><div class="small" id="annSmall"></div></div>
 <div id="combo">KOMBO</div>
@@ -256,10 +252,10 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
   <h1><span class="a">AR</span> <span class="b">FIGHTER</span></h1>
   <div class="tag">AR DÖVÜŞ OYUNU</div>
   <div class="scr" id="mMain">
+    <button class="mb ghost uiclick" id="bChar">KARAKTER SEÇ</button>
     <button class="mb uiclick" id="bAI">YAPAY ZEKAYA KARŞI</button>
     <button class="mb green uiclick" id="bFriend">ARKADAŞINLA OYNA</button>
     <button class="mb blue uiclick" id="bOnline">ONLINE OYNA</button>
-    <button class="mb ghost uiclick" id="bChar">KARAKTER SEÇ</button>
     <div class="orow"><button class="mb ghost uiclick" id="bSet">AYARLAR</button><button class="mb ghost uiclick" id="bSave">KAYDET</button></div>
     <div class="mstat" id="mStat"></div>
   </div>
@@ -304,6 +300,12 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
     <h2 style="text-align:center">AYARLAR</h2>
     <div id="mSets" style="display:flex;flex-direction:column;gap:calc(var(--u)*2)"></div>
     <button class="mb ghost uiclick" id="sBack">GERİ</button>
+  </div>
+  <div class="scr" id="mSwap">
+    <h2 style="text-align:center">KARAKTER DEĞİŞTİR</h2>
+    <p class="mnote">Maç bitmeden karakter değiştirirsen bu maçı <b>kaybetmiş</b> sayılırsın.</p>
+    <button class="mb red uiclick" id="swYes">MAÇI BIRAK VE DEĞİŞTİR</button>
+    <button class="mb ghost uiclick" id="swNo">VAZGEÇ</button>
   </div>
   <div class="scr" id="mPause">
     <h2 style="text-align:center">DURAKLATILDI</h2>
@@ -3151,7 +3153,7 @@ const game = {
 /* =====================================================================
    13) HUD
    ===================================================================== */
-const hud = { hp: [$('hp1'), $('hp2')], tr: [$('tr1'), $('tr2')], dots: [$('dots1'), $('dots2')], tm: $('tm'), etxt: $('etxt'), en: $('energy'), sp: document.querySelector('.b-sp'), last: {} };
+const hud = { hp: [$('hp1'), $('hp2')], tr: [$('tr1'), $('tr2')], dots: [$('dots1'), $('dots2')], tm: $('tm'), sp: document.querySelector('.b-sp'), last: {} };
 function setIf(key, val, fn) { if (hud.last[key] !== val) { hud.last[key] = val; fn(val); } }
 function updateHUD() {
   game.fighters.forEach((f, i) => {
@@ -3163,7 +3165,7 @@ function updateHUD() {
   const t = Math.ceil(game.time);
   setIf('tm', t, v => { hud.tm.textContent = Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); hud.tm.classList.toggle('warn', v <= 10); });
   const e = Math.floor(game.fighters[game.player].energy);
-  setIf('en', e, v => { hud.en.style.setProperty('--e', v); hud.etxt.textContent = '%' + v; hud.en.classList.toggle('full', v >= 100); hud.sp.classList.toggle('off', v < 50); hud.sp.classList.toggle('ready', v >= 50); });
+  setIf('en', e, v => { hud.sp.classList.toggle('off', v < 50); hud.sp.classList.toggle('ready', v >= 50); });
 }
 
 /* =====================================================================
@@ -3359,6 +3361,9 @@ const Net = {
       case 'i': if (this.role === 'host') this.rin = o; break;
       case 'again': if (this.role === 'host' && game.state === 'matchEnd') game.newMatch(); break;
       case 'bye': this.lost(); break;
+      case 'ff': { // rakip maçı bırakıp karakter değiştirdi → kazandın
+        if (matchLive()) { Save.data.stats.onlineWin++; Save.store(); }
+        this.close(false); game.announce('KAZANDIN', 'Rakip maçı bıraktı', 0); SFX.gong(0.4); setTimeout(() => { if (game.state !== 'menu') exitToMenu(); }, 2600); } break;
     }
   },
   tryStart() {
@@ -3469,9 +3474,9 @@ function applySettings() {
   if (CAM_LONG_FOV !== SET.fov) { CAM_LONG_FOV = SET.fov; frameCamera(); }
 }
 const Menu = {
-  cur: null, back: 'mMain', thumbs: [], pick: null,
+  cur: null, back: 'mMain', thumbs: [], pick: null, chMode: null, swapFrom: null,
   choose(slot) { // davetli: bağlanınca önce karakter seçer → zemin → dövüş
-    this.pick = slot; if (slotOf(Save.data.char) !== slot) { Save.data.char = slot; Save.store(); }
+    this.pick = slot; this.chMode = null; if (slotOf(Save.data.char) !== slot) { Save.data.char = slot; Save.store(); }
     this.show('mChar');
   },
   show(id) {
@@ -3480,8 +3485,11 @@ const Menu = {
     this.cur = id; $('menu').classList.toggle('see', id === 'mFine');
     if (id === 'mMain') this.stats();
     if (id === 'mFine') this.fine();
-    if (id === 'mChar') { const inv = this.pick != null; $('cGo').style.display = inv ? '' : 'none'; $('cInvite').style.display = inv ? '' : 'none'; $('cBack').textContent = inv ? 'VAZGEÇ' : 'GERİ';
+    if (id === 'mChar') { const inv = this.pick != null, m = inv ? null : this.chMode; // m: 'intro' (açılış) | 'swap' (maç içinden değiştir)
+      $('cGo').style.display = inv || m ? '' : 'none'; $('cInvite').style.display = inv || m === 'swap' ? '' : 'none'; $('cBack').textContent = inv ? 'VAZGEÇ' : m === 'swap' ? 'ANA MENÜ' : 'GERİ'; $('cBack').style.display = m === 'intro' ? 'none' : '';
+      $('cGo').textContent = inv ? 'SEÇ VE ZEMİNE GEÇ' : m === 'intro' ? 'SEÇ VE DEVAM ET' : m === 'swap' ? (this.swapFrom === 'ai' ? 'SEÇ VE YENİ MAÇA BAŞLA' : this.swapFrom === 'bot' ? 'SEÇ VE RAKİP BUL' : 'SEÇ VE DEVAM ET') : '';
       if (inv) $('cInvite').textContent = 'Arkadaşının odasına bağlandın. Önce karakterini seç (' + (this.pick ? 'turuncu' : 'mavi') + ' köşe), sonra zeminini seçip dövüşe başla.';
+      else if (m === 'swap') $('cInvite').textContent = 'Maçı bıraktın, mağlubiyet sayıldı. Yeni karakterini seç.';
       this.renderChars(); }
     if (id === 'mSet') this.renderSettings();
     if (id === 'mRank') Rank.render();
@@ -3619,12 +3627,25 @@ function afterPlaced() {
   else if (game.mode === 'guest') { game.state = 'netwait'; Net.send({ t: 'ready', ch: Save.data.char }); game.announce('BAĞLANDI', 'Rakip hazır olunca başlar', 1.6); }
   else game.newMatch();
 }
-function exitToMenu() {
+function exitToMenu(keepArena = false) {
   Net.close(); game.timers = []; for (const p of game.projectiles) p.kill(); game.projectiles = [];
   game.state = 'menu'; game.paused = false; world.visible = false; game.showEnd(false);
   $('annBig').className = 'big'; $('annSmall').className = 'small'; $('combo').style.opacity = 0;
   document.body.classList.remove('scanning', 'colo', 'pick', 'arlost'); Menu.pick = null; Menu.show('mMain');
-  game.placed = false; AR.active = false; // oyundan çıkınca arena bırakılır: tekrar girişte zemin yeniden seçilir
+  if (!keepArena) { game.placed = false; AR.active = false; } // oyundan çıkınca arena bırakılır: tekrar girişte zemin yeniden seçilir
+}
+function matchLive() { // maç sürüyor mu (rakip sahada, maç bitmemiş)
+  return !['menu', 'scan', 'wait', 'netwait', 'matchEnd'].includes(game.state);
+}
+function swapChar(forfeit) { // maçı bırakıp karakter seçimine geç; maç sürüyorsa mağlubiyet yazılır
+  const from = Net.role ? 'net' : game.mode;
+  if (forfeit) {
+    if (game.mode === 'bot') Rank.result(false);
+    else { const st = Save.data.stats; st[Net.role ? 'onlineLoss' : 'loss']++; Save.store(); }
+    if (Net.role) Net.send({ t: 'ff' }); // rakip galip sayılır
+  }
+  exitToMenu(from === 'ai' || from === 'bot'); // yapay zeka / online: arena yerinde kalır
+  Menu.chMode = 'swap'; Menu.swapFrom = from; Menu.show('mChar');
 }
 function makeThumb(f) { // karakter kartı için tek seferlik çizim
   const W = 240, H = 300, ts = new THREE.Scene(); ts.environment = scene.environment;
@@ -3652,11 +3673,19 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('bdBack', () => Menu.show('mRank'));
   on('rBack', () => { Rank.cancel(); Menu.show('mMain'); });
   $('rName').addEventListener('change', () => { Save.data.rank.name = $('rName').value.trim().toUpperCase().slice(0, 12); Save.store(); });
-  on('bChar', () => Menu.show('mChar'));
+  on('bChar', () => { Menu.chMode = null; Menu.show('mChar'); });
   on('bSet', () => { Menu.back = 'mMain'; Menu.show('mSet'); });
   on('bSave', () => Menu.toast(Save.store() ? 'Kaydedildi ✓' : 'Kaydedilemedi'));
-  on('cBack', () => { if (Menu.pick != null) { Menu.pick = null; Net.close(); } Menu.show('mMain'); });
-  on('cGo', async () => { if (Menu.pick == null) return; Menu.pick = null; await useSlot(game.player, Save.data.char); if (Net.role === 'guest' && Net.connected) beginPlay('guest'); else { Menu.toast('Bağlantı koptu'); Menu.show('mMain'); } });
+  on('cBack', () => { if (Menu.pick != null) { Menu.pick = null; Net.close(); } if (Menu.chMode === 'swap') { game.placed = false; AR.active = false; } Menu.chMode = null; Menu.show('mMain'); });
+  on('cGo', async () => {
+    if (Menu.pick == null && Menu.chMode) { // açılış seçimi ya da maç içinden karakter değişimi
+      const m = Menu.chMode, from = Menu.swapFrom; Menu.chMode = Menu.swapFrom = null;
+      if (m === 'swap' && from === 'ai') { Net.colo = false; game.player = slotOf(Save.data.char); await useSlots(Save.data.char); beginPlay('ai'); return; } // arena yerinde kalır, yeni maç
+      if (m === 'swap' && from === 'bot') { Menu.show('mRank'); return; }
+      if (m === 'swap') { game.placed = false; AR.active = false; }
+      Menu.show('mMain'); return;
+    }
+    if (Menu.pick == null) return; Menu.pick = null; await useSlot(game.player, Save.data.char); if (Net.role === 'guest' && Net.connected) beginPlay('guest'); else { Menu.toast('Bağlantı koptu'); Menu.show('mMain'); } });
   on('sBack', () => Menu.show(Menu.back));
   on('oBack', () => { Net.close(); Menu.show('mMain'); });
   on('oHost', async () => { game.player = slotOf(Save.data.char); await useSlot(game.player, Save.data.char); try { await Net.host(); } catch (e) {} Menu.mode(Net.colo, Menu.friend); Menu.online(Net.connected ? 'connected' : 'wait'); });
@@ -3679,6 +3708,12 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('pSave', () => Menu.toast(Save.store() ? 'Kaydedildi ✓' : 'Kaydedilemedi'));
   on('pSet', () => { Menu.back = 'mPause'; Menu.show('mSet'); });
   on('pExit', () => exitToMenu());
+  $('swap').addEventListener('click', () => { // KARAKTER DEĞİŞTİR: maç sürüyorsa önce onay (bırakan kaybeder)
+    SFX.unlock(); SFX.tick('atk'); if (game.state === 'menu' || !game.fighters.length) return;
+    if (matchLive()) { game.paused = !Net.role; Menu.show('mSwap'); } else swapChar(false);
+  });
+  on('swYes', () => swapChar(true));
+  on('swNo', () => { game.paused = false; Menu.hide(); });
   on('pFine', () => Menu.show('mFine'));
   on('fOk', () => Menu.show('mPause'));
   on('fReset', () => { Anchor.rot = Anchor.fwd = Anchor.side = 0; Anchor.apply(); Menu.fine(); });
@@ -3777,7 +3812,7 @@ async function boot() {
   game.state = 'menu'; world.visible = false;
   const inv = new URLSearchParams(location.search).get('oda');
   if (inv) { const q = new URLSearchParams(location.search); Menu.mode(q.has('yan'), true); Menu.show('mOnline'); $('oInput').value = inv.toUpperCase(); Net.join(inv).catch(e => Menu.online('error', e.message)); }
-  else Menu.show('mMain');
+  else { Menu.chMode = 'intro'; Menu.show('mChar'); } // açılış: önce karakter seç, sonra menü
   requestAnimationFrame(loop);
 }
 const camBase = new V3();
