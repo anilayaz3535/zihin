@@ -15,6 +15,9 @@ Zemin kararı: telefon eğimi (zemine bakıyor mu), görüntünün alt-orta böl
 Arena, ekranın ortasının biraz altındaki zemin noktasına çapalanır. Telefonu çevirdiğinde ya da yürüdüğünde gerçek yerinde kalır:
 uzaklaşınca küçülür, yaklaşınca büyür, etrafında 360° dönünce arka tarafı görünür.
 Telefonun yönü jiroskoptan, yeri ise zemindeki doku noktalarının optik akışından hesaplanır (Lucas-Kanade).
+Arena kurulduğu yerden **asla başka bir yere taşınmaz**. Başka odaya yürürken ya da kamera zemini göremezken telefonun yeri ölçülemezse arena gizlenir, maç bekler ve ekranda "Arena kurduğun yerde duruyor · oraya dön ve zemine bak" yazar. Kurulduğu yere dönüp zemine baktığında arena, o çevreden kaydedilen görüntülerle eşleştirilerek kendi yerinde geri gelir. 7 metreden fazla uzaklaşınca da gizlenir.
+
+Zemin sabitleme: telefonu yere doğru eğmen yeter, arena yaklaşık yarım saniyede kurulur ve maç başlar. Beklemek istemezsen ekrana dokun, hemen kurulur.
 Kaydıysa ⚙ → **ARENAYI YENİDEN YERLEŞTİR** ile zemini yeniden tarayıp arenayı tekrar koyabilirsin.
 
 ## Menü
