@@ -279,6 +279,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
     <button class="mb blue uiclick" id="pFine">İNCE AYAR</button>
     <div class="orow"><button class="mb ghost uiclick" id="pSave">KAYDET</button><button class="mb ghost uiclick" id="pSet">AYARLAR</button></div>
     <button class="mb red uiclick" id="pExit">OYUNDAN ÇIK</button>
+    <p class="mnote" id="pDiag" style="font-size:calc(var(--u)*2.6);opacity:.7"></p>
   </div>
   <div class="scr" id="mFine">
     <h2 style="text-align:center">İNCE AYAR</h2>
@@ -316,7 +317,7 @@ const FH = 2.5;               // dövüşçü boyu (dünya birimi)
 const K = FH / 2.0;           // oynanış mesafe ölçeği
 const ROUND_TIME = 99;
 // ---- kayıt (localStorage): ayarlar, karakter, istatistik ----
-const VERSION = 8; // menüde görünür: telefonda yeni sürümün açıldığı buradan anlaşılır
+const VERSION = 12; // menüde görünür: telefonda yeni sürümün açıldığı buradan anlaşılır
 const SAVE_KEY = 'ardovus.v1';
 const Save = {
   data: { char: 0, settings: { sound: true, vib: true, level: 1, roundTime: 99, arena: 1, fov: 65 }, stats: { win: 0, loss: 0, onlineWin: 0, onlineLoss: 0 } },
@@ -478,7 +479,7 @@ const AR_ZEE = new V3(0, 0, 1);
 const AR = {
   active: false, hasOrient: false, hist: [], lat: 0.05,
   q: new Q(), pos: new V3(0, 1.3, 0), vel: new V3(), H0: 1.3, fovV: 60, aspect: 1, f: 1,
-  TW: 128, TH: 0, cv: null, g: null, prev: null, feats: [], frameN: 0, newFrame: false, lastCT: -1,
+  TW: 192, TH: 0, cornerThr: 120, cv: null, g: null, prev: null, feats: [], frameN: 0, newFrame: false, lastCT: -1,
   quality: 0, euler: new THREE.Euler(),
   init() {
     addEventListener('deviceorientation', e => this.onOrient(e));
@@ -579,10 +580,10 @@ const AR = {
       if (occ[r * cols + c]) continue;
       let best = 0, bx = -1, by = -1;
       for (let y = Math.max(8, r * cell + 1); y < Math.min(H - 8, (r + 1) * cell - 1); y += 2) for (let x = Math.max(8, c * cell + 1); x < Math.min(W - 8, (c + 1) * cell - 1); x += 2) {
-        const a = box(Sxx, x, y), b = box(Sxy, x, y), cc = box(Syy, x, y), l = (a + cc) / 2 - Math.sqrt(((a - cc) / 2) ** 2 + b * b);
-        if (l > best) { best = l; bx = x; by = y; }
+        const a = box(Sxx, x, y), b = box(Sxy, x, y), cc = box(Syy, x, y), m = Math.sqrt(((a - cc) / 2) ** 2 + b * b), l = (a + cc) / 2 - m, L = (a + cc) / 2 + m;
+        if (l > best && l > 0.3 * L) { best = l; bx = x; by = y; } // yalnız gerçek köşe: çizgi/kenar üstündeki nokta çizgi boyunca kayar, hareketi eksik ölçer
       }
-      if (best < 250) continue; // dokusuz bölge
+      if (best < this.cornerThr) continue; // dokusuz bölge (eşik zemine göre uyarlanır: çizgili halı, düz parke…)
       this.rayOf(bx, by, q, d);
       if (d.y > -0.14) continue;               // ufka yakın / zemin değil
       const t = this.pos.y / -d.y; if (t > 4.5) continue;
@@ -590,6 +591,8 @@ const AR = {
     }
     out.sort((a, b) => b.s - a.s);
     for (const f of out) { if (this.feats.length >= 80) break; this.feats.push(f); }
+    // uyarlanır köşe eşiği: zeminin en belirgin köşelerine göre (düşük kontrastlı / çizgili desende de nokta bulunsun)
+    if (out.length) this.cornerThr = clamp(0.05 * out[0].s, 30, 250); else this.cornerThr = Math.max(30, this.cornerThr * 0.7);
   },
   process(img, q) { // bir video karesi + o anki yön → kamera konumu
     const P = this.pyramid(img, this.TW, this.TH);
@@ -600,7 +603,7 @@ const AR = {
       for (const f of this.feats) {
         const pr = this.project(f.X, q, pred, qi); if (!pr) continue;
         const fw = this.lk(this.prev, P, f.x, f.y, pr[0], pr[1]); if (!fw) continue;
-        if (Math.hypot(fw[0] - pr[0], fw[1] - pr[1]) > 18) continue;
+        if (Math.hypot(fw[0] - pr[0], fw[1] - pr[1]) > 27) continue;
         const bw = this.lk(P, this.prev, fw[0], fw[1], f.x, f.y); if (!bw || Math.hypot(bw[0] - f.x, bw[1] - f.y) > 0.8) continue;
         if (fw[0] < 6 || fw[1] < 6 || fw[0] > this.TW - 7 || fw[1] > this.TH - 7) continue;
         f.x = fw[0]; f.y = fw[1];
@@ -629,7 +632,7 @@ const AR = {
       } else { this.quality *= 0.9; this.vel.multiplyScalar(0.5); }
     }
     // arena hafızası: kurulduğu ilk kare her zaman; telefon yerinde durup yalnız dönerken de (konum kesin bilinir)
-    if (!this.kfs.length || (Walk.has && Walk.e < 0.2 && this.moveAcc === 0)) this.addKF(img, q);
+    if (!this.kfs.length || (Walk.has && Walk.e < 0.2 && !this.walkT)) this.addKF(img, q);
     if (this.feats.length < 55 && (this.frameN % 2 === 0 || this.feats.length < 20)) this.detect(P, q);
     this.prev = P; this.frameN++;
   },
@@ -646,9 +649,12 @@ const AR = {
   },
   addKF(img, q) { // arena çevresinin görüntü hafızası: iyi takipte her yeni bakış açısında bir kare
     if (this.kfs.length >= 90) return;
+    if (this.kfs.length && (this.vFail || performance.now() - (this.vOkT || 0) > 1000)) return; // yalnız az önce doğrulanmış yerden
     for (const k of this.kfs) if (k.q.angleTo(q) < 12 * DEG && Math.hypot(k.pos.x - this.pos.x, k.pos.z - this.pos.z) < 0.25) return;
     const s = this.small(img); if (s.sd < 7) return; // dokusuz görüntü tanınamaz
     this.kfs.push({ s, q: q.clone(), pos: this.pos.clone(), id: this.kfId = (this.kfId || 0) + 1 });
+    // zincir: doğrulanmış kareye bitişik yeni bakış açısı da güvenilir sayılır (yalnız arenanın çevresinde, kesintisiz takipte)
+    if (Math.hypot(this.pos.x - this.kfs[0].pos.x, this.pos.z - this.kfs[0].pos.z) < 2.5) this.vOkT = performance.now();
   },
   ncc(a, b, ox, oy, R) { // a karesinin b'de (ox,oy) çevresindeki en iyi kaydırması: normalize çapraz ilinti
     const W = a.W, H = a.H; let best = -1, bx = 0, by = 0;
@@ -691,7 +697,7 @@ const AR = {
     return { o, W, H, sd };
   },
   matchKF(img, q, kfs, R, oldest = 0) { // oldest>0: bu benzerliği geçen EN ESKİ kare (kurulum anının doğru konumu) seçilir // görüntü, kayıtlı arena karelerinden birine uyuyor mu? → {c: benzerlik, C: kameranın yeri}
-    const cand = kfs.map(k => [k.q.angleTo(q), k]).filter(e => e[0] < 35 * DEG).sort((a, b) => a[0] - b[0]).slice(0, 8);
+    const cand = kfs.map(k => [k.q.angleTo(q), k]).filter(e => e[0] < 45 * DEG).sort((a, b) => a[0] - b[0]).slice(0, 8);
     if (!cand.length) return null;
     const B = this.blur4(img), d = new V3(), cx = this.TW / 2, cy = this.TH / 2;
     let best = null;
@@ -713,14 +719,23 @@ const AR = {
   relocalize(img, q) { // kayıpken: arena çevresi yeniden görülene kadar arena gizli kalır
     const m = this.matchKF(img, q, this.kfs, 6);
     if (!m || m.c < 0.5) { this.relocN = 0; return; }
-    if (this.relocHit && m.C.distanceTo(this.relocHit) < 0.25) this.relocN++; else this.relocN = 1;
+    if (this.relocHit && m.C.distanceTo(this.relocHit) < 0.3) this.relocN++; else this.relocN = 1;
     this.relocHit = m.C;
-    if (this.relocN >= 3) { // üç kare üst üste aynı yer → arena kendi yerinde geri gelir
-      this.pos.copy(m.C); this.vel.set(0, 0, 0); this.feats = []; this.prev = null;
+    if (this.relocN >= 2) { // iki kare üst üste aynı yer → arena kendi yerinde geri gelir
+      this.pos.copy(m.C); this.vel.set(0, 0, 0); this.feats = []; this.prev = null; this.vFail = 0; this.vOkT = performance.now();
       this.lost = false; this.goodT = performance.now(); this.moveAcc = 0; this.walkT = 0; this.ph = []; Walk.steps = [];
       dlog(`AR: arena yeniden bulundu (eşleşme ${m.c.toFixed(2)})`);
     }
   },
+  verify(img, q, now) { // takip "arenanın yanındayım" diyorsa kamera görüntüsü de kayıtlı arena görüntülerine benzemeli
+    const near = this.kfs.filter(k => k.q.angleTo(q) < 22 * DEG && Math.hypot(k.pos.x - this.pos.x, k.pos.z - this.pos.z) < 0.4);
+    if (!near.length) return;                            // bu bakış açısında karşılaştırılacak kayıt yok
+    this.matchKF(img, q, near, 4);
+    const c = this.lastBest ? this.lastBest.c : -1;
+    if (c >= 0.3) { this.vFail = 0; this.vOkT = now; } else this.vFail = (this.vFail || 0) + 1;
+    if (this.vFail >= 5) { this.vFail = 0; this.setLost('görüntü arena çevresine uymuyor'); }
+  },
+  setLost(why) { if (this.lost) return; this.lost = true; this.lostMap = -1; this.lostN = (this.lostN || 0) + 1; this.relocHit = null; this.relocN = 0; dlog('AR: arena gizlendi (' + why + ')'); },
   loopClose(img, q) { // takip sürerken: arenanın kurulduğu çevre görünüyorsa biriken kaymayı sıfırla
     const m = this.matchKF(img, q, this.kfs, 5, 0.6);
     if (!m || m.c < 0.6) { this.lcN = 0; return; }
@@ -734,7 +749,7 @@ const AR = {
     }
   },
   start() { // zemin bulundu: kamera (0,H0,0), dünya bu andan itibaren sabit
-    this.kfs = []; this.lost = false; this.goodT = performance.now(); this.moveAcc = 0; this.relocHit = null; this.relocN = 0; this.walkT = 0; this.ph = []; this.lcN = 0; this.lcHit = null; this.startT = performance.now(); Walk.steps = [];
+    this.kfs = []; this.lost = false; this.goodT = performance.now(); this.moveAcc = 0; this.relocHit = null; this.relocN = 0; this.walkT = 0; this.ph = []; this.lcN = 0; this.lcHit = null; this.startT = performance.now(); Walk.steps = []; this.vFail = 0; this.vOkT = performance.now();
     this.active = true; this.pos.set(0, this.H0, 0); this.vel.set(0, 0, 0); this.feats = []; this.prev = null; this.quality = 0;
     this.computeFov(); this.qAt(performance.now(), this.q);
   },
@@ -745,22 +760,13 @@ const AR = {
     // arena YENİ BİR YERE KONMAZ, gizlenir; ilk kurulduğu yere dönülünce kendi yerinde geri gelir.
     if (!this.lost) {
       const bad = now - this.goodT > 400;
-      this.moveAcc = bad ? this.moveAcc + Math.max(0, Walk.e - 0.35) * dt : 0;
       // yürüme (ivme) sürüyor ama görüntü takibi son 2 sn'de neredeyse yer değiştirme ölçmüyorsa takip yanlıştır
-      this.walkT = Walk.e > 0.5 ? this.walkT + dt : Math.max(0, this.walkT - dt);
+      this.walkT = Walk.walking(now) ? this.walkT + dt : 0;
       const h = this.ph; h.push([now, this.pos.x, this.pos.z]); while (h.length > 2 && now - h[0][0] > 5000) h.shift();
-      let h2 = h[0]; for (const e of h) if (now - e[0] <= 2000) { h2 = e; break; }
+      let h2 = h[0]; for (const e of h) if (now - e[0] <= 3000) { h2 = e; break; }
       const disp = Math.hypot(this.pos.x - h2[1], this.pos.z - h2[2]);
-      const st = Walk.recent(now, 5000);
-      let stepFail = false;
-      if (st.n >= 4) { // 4+ ritmik adım: kamera bu sürede en az beklenen yolun %40'ını ölçmüş olmalı
-        let p0 = null; for (const e of this.ph) if (e[0] >= st.t0) { p0 = e; break; }
-        if (!p0) p0 = h[0];
-        const vis = Math.hypot(this.pos.x - p0[1], this.pos.z - p0[2]);
-        stepFail = vis < 0.4 * (st.n - 1) * 0.5;
-      }
-      const noImu = !Walk.has && now - this.startT > 2500 && now - this.goodT > 1200; // ivme izni yoksa: görüntü koparsa gizle
-      if ((bad && this.moveAcc > 0.45) || (this.walkT > 0.8 && disp < 0.35) || stepFail || noImu) { this.lost = true; this.walkT = 0; this.ph = []; this.relocHit = null; this.relocN = 0; dlog('AR: takip koptu, arena gizlendi'); }
+      // yalnız gerçek, sürekli yürüyüş: buton basışlarının sarsıntısı ve kısa el hareketleri sayılmaz
+      if ((bad && this.walkT > 0.3) || (this.walkT > 1.2 && disp < 0.3)) { this.lost = true; this.lostN = (this.lostN || 0) + 1; this.walkT = 0; this.ph = []; this.relocHit = null; this.relocN = 0; dlog('AR: takip koptu, arena gizlendi'); }
     }
     let fresh = false;
     if (this.rvfc) { fresh = this.newFrame; this.newFrame = false; }
@@ -770,7 +776,7 @@ const AR = {
       try {
         const img = this.grab();
         if (this.lost) { if (this.frameN++ % 2 === 0) this.relocalize(img, this.q); }
-        else { this.process(img, this.q); if (this.kfs.length && this.frameN % 8 === 0) this.loopClose(img, this.q); }
+        else { this.process(img, this.q); if (this.frameN % 3 === 0) this.verify(img, this.q, now); if (!this.lost && this.kfs.length && this.frameN % 8 === 0) this.loopClose(img, this.q); }
       } catch (e) { this.prev = null; }
     }
   }
@@ -786,25 +792,29 @@ function bil(img, w, h, x, y) { // çift doğrusal örnekleme
    AR dünyası jiroskobun keyfi başlangıç yönüne göredir; her telefonda farklıdır.
    Pusula, o dünyada "kuzey"in hangi açıda olduğunu verir (N). Arena yönü kuzeye göre
    paylaşılınca iki telefon da arenayı gerçek odada aynı yöne çevirir. */
-const Walk = { // telefonun yürüyüp yürümediği: yerçekimsiz ivme büyüklüğü + adım sayacı
-  e: 0, f: 0, has: false, steps: [], up: false,
+const Walk = { // yürüyüş algısı: yerçekimi yönündeki ivmeden ritmik adımlar
+  e: 0, vf: 0, has: false, steps: [], up: false,
   init() {
     addEventListener('devicemotion', ev => {
-      const a = ev.acceleration; if (!a || a.x == null) return;
+      const a = ev.acceleration, gi = ev.accelerationIncludingGravity; if (!a || a.x == null) return;
       this.has = true;
-      const m = Math.hypot(a.x, a.y, a.z), t = performance.now();
-      this.e += (m - this.e) * 0.08; this.f += (m - this.f) * 0.35;
-      // adım: ivme tepe noktası (histerezisli); iki adım arası 0.28–1.2 sn
+      const t = performance.now();
+      this.e += (Math.hypot(a.x, a.y, a.z) - this.e) * 0.08;
+      if (!gi || gi.x == null) return;
+      const gx = gi.x - a.x, gy = gi.y - a.y, gz = gi.z - a.z, gl = Math.hypot(gx, gy, gz) || 1;
+      const v = (a.x * gx + a.y * gy + a.z * gz) / gl; // dikey ivme (yalnız iniş-kalkış; ekrana basma yönü büyük ölçüde dışarıda)
+      this.vf += (v - this.vf) * 0.3;
       const last = this.steps.length ? this.steps[this.steps.length - 1] : 0;
-      if (!this.up && this.f > 1.1 && t - last > 280) { this.up = true; this.steps.push(t); if (this.steps.length > 20) this.steps.shift(); }
-      else if (this.up && this.f < 0.5) this.up = false;
+      if (!this.up && this.vf > 0.9 && t - last > 300) { this.up = true; this.steps.push(t); if (this.steps.length > 24) this.steps.shift(); }
+      else if (this.up && this.vf < 0.2) this.up = false;
     });
   },
-  recent(now, win) { // son 'win' ms içindeki düzenli adımlar (yürüme ritmi)
-    const s = this.steps.filter(t => now - t < win);
-    let n = s.length ? 1 : 0;
-    for (let i = s.length - 1; i > 0; i--) { const d = s[i] - s[i - 1]; if (d > 280 && d < 1200) n++; else break; }
-    return { n, t0: s.length ? s[s.length - n] : now };
+  walking(now, need = 4) { // son adımlar yürüyüş ritminde mi? (0.35–0.9 sn aralık, düzenli)
+    const s = this.steps; if (s.length < need || now - s[s.length - 1] > 1200) return false;
+    const iv = []; for (let i = s.length - 1; i > 0 && iv.length < need - 1; i--) { const d = s[i] - s[i - 1]; if (d < 350 || d > 900) return false; iv.push(d); }
+    if (iv.length < need - 1) return false;
+    const m = iv.reduce((x, y) => x + y, 0) / iv.length, sd = Math.sqrt(iv.reduce((x, y) => x + (y - m) ** 2, 0) / iv.length);
+    return sd / m < 0.3;
   }
 };
 function arQuat(e) {
@@ -2876,7 +2886,7 @@ const Menu = {
     if (id === 'mFine') this.fine();
     if (id === 'mChar') this.renderChars();
     if (id === 'mSet') this.renderSettings();
-    if (id === 'mPause') { $('pFine').style.display = game.placed && AR.active ? '' : 'none'; $('pRestart').style.display = Net.role === 'guest' ? 'none' : ''; $('pPlace').style.display = Net.role ? 'none' : ''; }
+    if (id === 'mPause') { $('pDiag').textContent = `Sürüm ${VERSION} · AR ${AR.active ? 'açık' : 'kapalı'} · ivme ${Walk.has ? Walk.e.toFixed(2) : 'yok'} · adım ${Walk.steps.length} · takip ${((performance.now() - (AR.goodT || 0)) / 1000).toFixed(1)} sn önce iyi · nokta ${AR.feats.length} · hafıza ${(AR.kfs || []).length} · kayıp ${AR.lostN || 0} · uzak ${AR.far ? 'evet' : 'hayır'}`; $('pFine').style.display = game.placed && AR.active ? '' : 'none'; $('pRestart').style.display = Net.role === 'guest' ? 'none' : ''; $('pPlace').style.display = Net.role ? 'none' : ''; }
   },
   hide() { $('menu').style.display = 'none'; if (game.state !== 'menu') document.body.classList.remove('inmenu'); },
   mode(colo) { // ARKADAŞINLA OYNA (aynı yerde) / ONLINE OYNA (uzaktan)
@@ -3188,7 +3198,7 @@ function placeArena() {
   dlog('Zemin bulundu' + (camElevDeg != null ? `, kamera eğimi ${camElevDeg.toFixed(0)}°` : ''));
   game.placed = true; afterPlaced();
 }
-window.__ar = AR; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE }; window.__preview = previewClip;
+window.__ar = AR; window.__walk = Walk; window.__placeArena = placeArena; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE }; window.__preview = previewClip;
 boot().catch(e => { $('ltxt').textContent = 'Hata: ' + e.message; console.error(e); });
 </script>
 </body>
