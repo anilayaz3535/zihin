@@ -30,7 +30,7 @@
     button { font-family: inherit; touch-action: manipulation; cursor: pointer; color: #fff; }
     #joy, #actions button, #alt-rail button, #rail-hit, #look-layer { touch-action: none; }
     .hidden { display: none !important; }
-    .glass { background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--stroke); }
+    .glass { background: rgba(15, 23, 42, 0.8); border: 1px solid var(--stroke); }
 
     /* ---------- katmanlar ---------- */
     #camera { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; background: #000; }
@@ -105,7 +105,7 @@
     #joy {
       position: fixed; z-index: 11; left: 14px; bottom: calc(74px + var(--sab)); width: 128px; height: 128px; border-radius: 50%;
       background: radial-gradient(circle, rgba(255,255,255,.1), rgba(255,255,255,.02) 70%), rgba(15,23,42,.42);
-      border: 2px solid rgba(255,255,255,.3); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); touch-action: none;
+      border: 2px solid rgba(255,255,255,.3); touch-action: none;
     }
     #joy-label { position: absolute; top: -21px; left: -10px; right: -10px; text-align: center; font-size: 11px; font-weight: 800; text-shadow: 0 1px 3px #000, 0 0 8px #000; letter-spacing: .3px; }
     #joy .ar { position: absolute; font-size: 13px; opacity: .75; pointer-events: none; }
@@ -204,8 +204,8 @@
     .screen { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; padding: 16px 14px calc(18px + var(--sab)); pointer-events: none; }
     .screen.center { align-items: center; background: rgba(2, 6, 23, .45); pointer-events: auto; }
     .card { pointer-events: auto; width: 100%; max-width: 420px; border-radius: 26px; padding: 18px 18px 16px; text-align: center;
-      background: linear-gradient(160deg, rgba(49, 46, 129, .88), rgba(15, 23, 42, .93)); border: 1px solid rgba(255,255,255,.2);
-      box-shadow: 0 22px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.15); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      background: linear-gradient(160deg, rgba(49, 46, 129, .94), rgba(15, 23, 42, .96)); border: 1px solid rgba(255,255,255,.2);
+      box-shadow: 0 22px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.15);
       animation: slideUp .4s cubic-bezier(.2, 1.2, .4, 1) both; }
     .logo { font-size: 34px; font-weight: 800; line-height: .95; letter-spacing: .5px;
       background: linear-gradient(90deg, #fde047, #fb923c 45%, #f43f5e); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
@@ -258,8 +258,10 @@
     #radar .sec { fill: rgba(255,255,255,.08); stroke: rgba(15,23,42,.9); stroke-width: 1.5; transition: fill .3s; }
     #radar .sec.on { fill: #22d3ee; }
     #radar .sweep { transform-origin: 0 0; animation: spin 2.2s linear infinite; }
-    .scan-status { margin-top: 6px; font-size: 12px; font-weight: 800; color: #a5f3fc; }
+    .scan-status { margin-top: 6px; font-size: 12px; font-weight: 800; color: #a5f3fc; overflow-wrap: anywhere; max-height: 3.9em; overflow: hidden; }
     .cta:disabled { filter: grayscale(.8) brightness(.75); }
+    .cta.ready-pulse { animation: readyPulse .8s infinite alternate; }
+    @keyframes readyPulse { from { transform: scale(1); } to { transform: scale(1.04); box-shadow: 0 5px 0 #14532d, 0 0 30px rgba(74,222,128,.8); } }
     .card.scroll { max-height: 84vh; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
     .set-row .switch { touch-action: manipulation; flex: none; }
   </style>
@@ -401,8 +403,9 @@
           <div class="scan-status" id="scan-status">🧠 Hazırlanıyor…</div>
         </div>
       </div>
-      <button class="cta green" id="scan-done" disabled>TARAMA TAMAM</button>
-      <button class="link-btn" id="scan-skip">Taramadan devam et</button>
+      <button class="cta green" id="scan-done" disabled>%0 TARANDI</button>
+      <button class="link-btn hidden" id="scan-retry">🔄 Algılayıcıyı tekrar yükle</button>
+      <button class="link-btn hidden" id="scan-skip">Algı olmadan oyna (önerilmez)</button>
     </div>
   </div>
 
@@ -562,8 +565,19 @@
     //  RENDERER / SAHNE
     // =====================================================================
     const canvas = $('scene');
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance' });
+    // Uyarlanabilir çözünürlük: telefon yavaşsa piksel yoğunluğunu düşür, hızlıysa artır
+    const perf = { dpr: Math.min(window.devicePixelRatio || 1, 1.5), max: Math.min(window.devicePixelRatio || 1, 2), acc: 0, n: 0, t: 0 };
+    renderer.setPixelRatio(perf.dpr);
+    function adaptQuality(dt) {
+      perf.acc += dt; perf.n++; perf.t += dt;
+      if (perf.t < 2) return;
+      const avg = perf.acc / perf.n; perf.acc = 0; perf.n = 0; perf.t = 0;
+      let next = perf.dpr;
+      if (avg > 0.026) next = Math.max(1, perf.dpr - 0.25);
+      else if (avg < 0.017) next = Math.min(perf.max, perf.dpr + 0.25);
+      if (next !== perf.dpr) { perf.dpr = next; renderer.setPixelRatio(next); renderer.setSize(window.innerWidth, window.innerHeight); }
+    }
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.1;
@@ -897,7 +911,7 @@
       for (let i = 0; i < W.kfs.length; i++) if (W.kfs[i].dir.angleTo(kf.dir) < 0.36) { replaced = i; break; }
       if (replaced >= 0) disposeKf(W.kfs.splice(replaced, 1)[0]);
       W.kfs.push(kf);
-      while (W.kfs.length > 18) disposeKf(W.kfs.shift());
+      while (W.kfs.length > 36) disposeKf(W.kfs.shift());
       W.group.add(kf.mesh, kf.cloud);
       W.dirty = true;
       if (game.phase === 'SCAN') Sfx.scan();
@@ -906,77 +920,110 @@
       W.group.remove(kf.mesh, kf.cloud);
       kf.mesh.geometry.dispose(); kf.cloud.geometry.dispose();
     }
-    function clearWorld() { while (W.kfs.length) disposeKf(W.kfs.pop()); rebuildGrid(); }
+    function clearWorld() { while (W.kfs.length) disposeKf(W.kfs.pop()); rebuildGrid(); scan.baseYaw = null; }
 
     // ---- Derinlik modeli (Depth Anything V2, tarayıcıda: WebGPU → WASM) ----
-    const P = { status: 'off', device: '', progress: 0, infer: null, frames: 0, rejects: 0, fails: 0, lastMs: 0, lastFit: '', msg: '' };
+    const P = { status: 'off', device: '', progress: 0, infer: null, frames: 0, rejects: 0, fails: 0, lastMs: 0, lastFit: '', msg: '', worker: false };
     const cap = document.createElement('canvas');
     const capCtx = cap.getContext('2d', { willReadFrequently: true });
+
+    // Yapay zekâ AYRI BİR İŞ PARÇACIĞINDA (Web Worker) çalışır → oyun hiç donmaz
+    const WORKER_SRC = `
+      let pipe = null, T = null;
+      self.onmessage = async (e) => {
+        const m = e.data;
+        if (m.type === 'load') {
+          try {
+            T = await import(m.url);
+            T.env.allowLocalModels = false;
+            let useGpu = false;
+            try { if (self.navigator && self.navigator.gpu) useGpu = !!(await self.navigator.gpu.requestAdapter()); } catch (_) {}
+            const files = {};
+            const progress_callback = (ev) => {
+              if (ev.status === 'progress' && ev.file) {
+                files[ev.file] = { l: ev.loaded || 0, t: ev.total || 0 };
+                let l = 0, t = 0; for (const f of Object.values(files)) { l += f.l; t += f.t; }
+                self.postMessage({ type: 'progress', p: t ? l / t : 0 });
+              }
+            };
+            let device = '';
+            if (useGpu) {
+              try { pipe = await T.pipeline('depth-estimation', m.model, { device: 'webgpu', dtype: 'fp16', progress_callback }); device = 'webgpu'; }
+              catch (err) { pipe = null; }
+            }
+            if (!pipe) { pipe = await T.pipeline('depth-estimation', m.model, { device: 'wasm', dtype: 'q8', progress_callback }); device = 'wasm'; }
+            self.postMessage({ type: 'ready', device });
+          } catch (err) { self.postMessage({ type: 'error', msg: String((err && err.message) || err) }); }
+        } else if (m.type === 'infer') {
+          try {
+            const proc = pipe.processor; const ip = proc.image_processor || proc;
+            ip.size = { width: m.w, height: m.h };
+            const raw = new T.RawImage(new Uint8ClampedArray(m.rgb), m.w, m.h, 3);
+            const inputs = await proc(raw);
+            const out = await pipe.model(inputs);
+            let t = out.predicted_depth;
+            if (t.type !== 'float32') t = t.to('float32');
+            const dims = t.dims;
+            const data = new Float32Array(t.data);
+            self.postMessage({ type: 'depth', id: m.id, data, dw: dims[dims.length - 1], dh: dims[dims.length - 2] }, [data.buffer]);
+          } catch (err) { self.postMessage({ type: 'inferError', id: m.id, msg: String((err && err.message) || err) }); }
+        }
+      };`;
 
     async function loadPerception() {
       if (P.status === 'loading' || P.status === 'ready' || !settings.ai) return;
       if (window.__mockDepth) { P.infer = window.__mockDepth; P.device = 'mock'; P.status = 'ready'; updateAiChip(); return; }
-      P.status = 'loading'; P.progress = 0; updateAiChip();
-      try {
-        const T = await import(TRANSFORMERS_URL);
-        T.env.allowLocalModels = false;
-        let useGpu = false;
-        try { if (navigator.gpu) useGpu = !!(await navigator.gpu.requestAdapter()); } catch (_) {}
-        const files = {};
-        const progress_callback = (e) => {
-          if (e.status === 'progress' && e.file) {
-            files[e.file] = { l: e.loaded || 0, t: e.total || 0 };
-            let l = 0, t = 0; Object.values(files).forEach((f) => { l += f.l; t += f.t; });
-            P.progress = t ? l / t : 0; updateAiChip();
+      P.status = 'loading'; P.progress = 0; P.fails = 0; updateAiChip();
+      let worker = null;
+      try { worker = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })), { type: 'module' }); }
+      catch (_) { worker = null; }
+      if (!worker) { P.status = 'error'; P.msg = 'Bu tarayıcı arka plan iş parçacığını desteklemiyor'; updateAiChip(); return; }
+      P.worker = true;
+      const pending = new Map(); let nextId = 1;
+      await new Promise((resolve) => {
+        worker.onmessage = (e) => {
+          const m = e.data;
+          if (m.type === 'progress') { P.progress = m.p; }
+          else if (m.type === 'ready') { P.device = m.device; P.status = 'ready'; updateAiChip(); resolve(); }
+          else if (m.type === 'error') { P.status = 'error'; P.msg = m.msg.slice(0, 90); updateAiChip(); resolve(); }
+          else if (m.type === 'depth' || m.type === 'inferError') {
+            const cb = pending.get(m.id); pending.delete(m.id);
+            if (cb) m.type === 'depth' ? cb.ok({ data: m.data, dw: m.dw, dh: m.dh }) : cb.fail(new Error(m.msg));
           }
         };
-        let pipe = null;
-        if (useGpu) {
-          try { pipe = await T.pipeline('depth-estimation', MODEL_ID, { device: 'webgpu', dtype: 'fp16', progress_callback }); P.device = 'webgpu'; }
-          catch (e) { console.warn('webgpu', e); pipe = null; }
-        }
-        if (!pipe) { pipe = await T.pipeline('depth-estimation', MODEL_ID, { device: 'wasm', dtype: 'q8', progress_callback }); P.device = 'wasm'; }
-        const proc = pipe.processor;
-        const ip = proc.image_processor || proc;
-        P.infer = async (rgb, w, h) => {
-          ip.size = { width: w, height: h };
-          const raw = new T.RawImage(rgb, w, h, 3);
-          const inputs = await proc(raw);
-          const out = await pipe.model(inputs);
-          let t = out.predicted_depth;
-          if (t.type !== 'float32') t = t.to('float32');
-          const dims = t.dims;
-          return { data: t.data, dw: dims[dims.length - 1], dh: dims[dims.length - 2] };
-        };
-        P.status = 'ready';
-      } catch (e) {
-        console.warn('perception', e);
-        P.status = 'error'; P.msg = String((e && e.message) || e).slice(0, 90);
-      }
-      updateAiChip();
+        worker.onerror = (e) => { P.status = 'error'; P.msg = 'İş parçacığı hatası: ' + (e.message || ''); updateAiChip(); resolve(); };
+        worker.postMessage({ type: 'load', url: TRANSFORMERS_URL, model: MODEL_ID });
+      });
+      if (P.status !== 'ready') { worker.terminate(); return; }
+      P.infer = (rgb, w, h) => new Promise((ok, fail) => {
+        const id = nextId++;
+        pending.set(id, { ok, fail });
+        worker.postMessage({ type: 'infer', id, rgb: rgb.buffer, w, h }, [rgb.buffer]);
+      });
     }
 
     async function perceptionLoop() {
       for (;;) {
-        await sleep(P.device === 'wasm' ? 220 : 90);
+        // tarama sırasında hızlı, oyun sırasında seyrek (pil ve akıcılık için)
+        const scanning = game.phase === 'SCAN';
+        await sleep(scanning ? 60 : 700);
         if (P.status !== 'ready' || !settings.ai || document.hidden || !P.infer) continue;
         if (!game.hasCamera && !window.__mockDepth) continue;
-        if (['SEEK', 'HANDOVER'].includes(game.phase)) continue; // arayan sırasında harita sabit
+        if (['SEEK', 'HANDOVER', 'REVEAL', 'HIDDEN_FX'].includes(game.phase)) continue;
         if (angVel > 0.6) continue; // hızlı dönerken görüntü bulanık
         const v = $('camera');
         const vw = v.videoWidth || 1080, vh = v.videoHeight || 1920;
         const portrait = vh >= vw;
-        const long = P.device === 'wasm' ? 280 : 350;
+        const long = P.device === 'wasm' ? 252 : 336;
         const short = Math.max(112, Math.round(long * (portrait ? vw / vh : vh / vw) / 14) * 14);
         const w = portrait ? short : long, h = portrait ? long : short;
         const q = targetQ.clone();
         const geo = { tanX: camGeo.tanX, tanY: camGeo.tanY };
-        let rgb = null;
+        let rgb = new Uint8ClampedArray(w * h * 3);
         if (game.hasCamera) {
           cap.width = w; cap.height = h;
           capCtx.drawImage(v, 0, 0, w, h);
           const id = capCtx.getImageData(0, 0, w, h).data;
-          rgb = new Uint8ClampedArray(w * h * 3);
           for (let i = 0, j = 0; i < id.length; i += 4, j += 3) { rgb[j] = id[i]; rgb[j + 1] = id[i + 1]; rgb[j + 2] = id[i + 2]; }
         }
         try {
@@ -984,10 +1031,10 @@
           const res = await P.infer(rgb, w, h, q, geo);
           P.lastMs = performance.now() - t0;
           integrateDepth(res, q, geo);
-          P.frames++;
+          P.frames++; P.fails = 0;
         } catch (e) {
           console.warn('infer', e);
-          if (++P.fails > 6) { P.status = 'error'; P.msg = 'Çıkarım hatası'; updateAiChip(); }
+          if (++P.fails > 6) { P.status = 'error'; P.msg = 'Çıkarım hatası: ' + String(e.message || e).slice(0, 60); updateAiChip(); }
         }
       }
     }
@@ -1855,12 +1902,17 @@
       b.querySelectorAll('.badge, #banner-title, #banner-sub').forEach((el) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
       clearTimeout(banner._t); banner._t = setTimeout(() => b.classList.add('hidden'), ms);
     }
+    const _ui = new Map();
+    function setText(id, v) { const k = id + '|t'; if (_ui.get(k) !== v) { _ui.set(k, v); $(id).textContent = v; } }
+    function setStyle(id, prop, v) { const k = id + '|' + prop; if (_ui.get(k) !== v) { _ui.set(k, v); $(id).style[prop] = v; } }
+    function setCls(id, cls, on) { const k = id + '|c' + cls; if (_ui.get(k) !== on) { _ui.set(k, on); $(id).classList.toggle(cls, on); } }
+    function setAttr(id, a, v) { const k = id + '|a' + a; if (_ui.get(k) !== v) { _ui.set(k, v); $(id).setAttribute(a, v); } }
     function fmtTime(sec) { sec = Math.max(0, Math.ceil(sec)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
     function setRoundLabel(mode) { $('round-label').textContent = `TUR ${game.round}/${CFG.ROUNDS} • ${mode}`; }
 
     // radar (tarama kapsaması)
     const RADAR_SECTORS = 12;
-    const scan = { baseYaw: 0, uiT: 0 };
+    const scan = { baseYaw: null, uiT: 0, wasFull: false };
     {
       const svg = $('radar');
       let html = '<circle r="54" fill="rgba(8,47,73,.65)" stroke="rgba(165,243,252,.4)" stroke-width="2"/>';
@@ -1870,7 +1922,7 @@
         const p = (r, a) => `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`;
         html += `<path class="sec" id="sec${i}" d="M${p(r0, a0)} L${p(r1, a0)} A${r1} ${r1} 0 0 1 ${p(r1, a1)} L${p(r0, a1)} A${r0} ${r0} 0 0 0 ${p(r0, a0)}Z"/>`;
       }
-      html += '<g class="sweep"><path d="M0 0 L0 -52" stroke="#a5f3fc" stroke-width="3" stroke-linecap="round"/></g><circle r="9" fill="#f97316" stroke="#fff" stroke-width="2.5"/><text y="4" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">📱</text>';
+      html += '<g id="radar-needle"><path d="M0 0 L0 -53" stroke="#fde047" stroke-width="3.5" stroke-linecap="round"/><path d="M-6 -44 L0 -55 L6 -44Z" fill="#fde047"/></g><circle r="9" fill="#f97316" stroke="#fff" stroke-width="2.5"/><text y="4" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">📱</text>';
       svg.innerHTML = html;
     }
     function scanCoverage() {
@@ -1882,21 +1934,50 @@
       });
       return on;
     }
+    function relSector(yaw) {
+      const rel = ((-(yaw - scan.baseYaw)) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      return { rel, idx: Math.round(rel / (Math.PI * 2) * RADAR_SECTORS) % RADAR_SECTORS };
+    }
+    const isFullyScanned = () => scanCoverage().every(Boolean);
     function updateScanUI(dt) {
       scan.uiT -= dt;
       if (scan.uiT > 0) return;
-      scan.uiT = 0.25;
+      scan.uiT = 0.15;
       const on = scanCoverage();
-      on.forEach((v, i) => $('sec' + i).classList.toggle('on', v));
+      on.forEach((v, i) => setCls('sec' + i, 'on', v));
       const covered = on.filter(Boolean).length;
-      let st;
-      if (!settings.ai) st = '🧠 Algı kapalı (Ayarlar)';
-      else if (P.status === 'loading') st = `🧠 Yapay zekâ yükleniyor… %${Math.round(P.progress * 100)} (ilk sefer ~30 MB)`;
-      else if (P.status === 'error') st = '⚠️ Algılayıcı yüklenemedi — taramadan devam edebilirsin';
-      else if (P.status === 'ready') st = W.kfs.length ? `✅ ${W.kfs.length} görüş • kapsama %${Math.round(covered / RADAR_SECTORS * 100)}${P.lastFit && P.lastFit !== 'ok' ? ' • telefonu biraz yere eğ' : ''}` : (P.lastFit && P.lastFit !== 'ok' ? '📐 Telefonu biraz yere doğru eğ' : '🔎 Taranıyor…');
-      else st = '🧠 Hazırlanıyor…';
-      $('scan-status').textContent = st;
-      $('scan-done').disabled = !(W.kfs.length >= 3 || P.status === 'error' || !settings.ai);
+      const pct = Math.round(covered / RADAR_SECTORS * 100);
+      const cur = relSector(currentYaw());
+      const deg = (cur.rel * 180 / Math.PI).toFixed(0);
+      setAttr('radar-needle', 'transform', `rotate(${deg})`);
+      const full = covered === RADAR_SECTORS && P.status === 'ready';
+      let st, hint;
+      if (!settings.ai) { st = '🧠 Algı kapalı (Ayarlar)'; hint = 'ODA ALGISI KAPALI'; }
+      else if (P.status === 'loading') { st = `🧠 Yapay zekâ iniyor… %${Math.round(P.progress * 100)} (ilk sefer ~30 MB, Wi-Fi önerilir)`; hint = 'ODA ALGILAYICI HAZIRLANIYOR…'; }
+      else if (P.status === 'error') { st = '⚠️ Algılayıcı yüklenemedi (internet?) — ' + P.msg.slice(0, 40); hint = 'ALGILAYICI YÜKLENEMEDİ'; }
+      else if (P.status === 'ready') {
+        st = `${full ? '✅' : '🔎'} Kapsama %${pct} • ${W.kfs.length} görüş${P.lastFit && P.lastFit !== 'ok' ? ' • telefonu biraz yere eğ' : ''}`;
+        if (full) hint = '✅ ODA TAMAMEN TARANDI!';
+        else if (!on[cur.idx]) hint = P.lastFit && P.lastFit !== 'ok' ? '📐 TELEFONU BİRAZ YERE EĞ, SABİT TUT' : '⏳ BU YÖN TARANIYOR — SABİT TUT';
+        else {
+          let dir = '';
+          for (let k = 1; k <= RADAR_SECTORS / 2 && !dir; k++) {
+            if (!on[(cur.idx + k) % RADAR_SECTORS]) dir = 'SAĞA ⟶';
+            else if (!on[(cur.idx - k + RADAR_SECTORS) % RADAR_SECTORS]) dir = '⟵ SOLA';
+          }
+          hint = `YAVAŞÇA ${dir} DÖN • ODANIN TAMAMINI TARA`;
+        }
+      } else { st = '🧠 Hazırlanıyor…'; hint = 'ODAYI TARA'; }
+      setText('scan-status', st);
+      setText('hint', hint);
+      const btn = $('scan-done');
+      btn.disabled = !full;
+      setText('scan-done', full ? 'ODA HAZIR — OYUNA BAŞLA' : `%${pct} TARANDI`);
+      setCls('scan-done', 'ready-pulse', full);
+      if (full && !scan.wasFull) { Sfx.win(); confettiBurst(60); }
+      scan.wasFull = full;
+      setCls('scan-retry', 'hidden', P.status !== 'error');
+      setCls('scan-skip', 'hidden', !(P.status === 'error' || !settings.ai));
     }
 
     // =====================================================================
@@ -1904,6 +1985,7 @@
     // =====================================================================
     function setPhase(p) {
       game.phase = p;
+      _ui.clear();
       showScreen(null);
       HIDE_HUD.forEach((id) => show(id, false));
       show('offarrow', false); show('reticle', false); show('heat', false);
@@ -1913,7 +1995,7 @@
       if (p === 'LOBBY') {
         showScreen('scr-lobby');
       } else if (p === 'SCAN') {
-        scan.baseYaw = currentYaw(); scan.uiT = 0;
+        scan.baseYaw = scan.baseYaw ?? currentYaw(); scan.uiT = 0; scan.wasFull = isFullyScanned();
         show('hint', true); $('hint').textContent = 'ODAYI TARA • TELEFONU YAVAŞÇA SAĞA SOLA ÇEVİR';
         showScreen('scr-scan');
         loadPerception();
@@ -2095,19 +2177,18 @@
         if (game.pingT <= 0) { Sfx.ping(game.heat); game.pingT = lerp(1.1, 0.13, game.heat / 100); }
       }
       const h = Math.round(game.heat);
-      $('heat-fill').style.width = Math.max(4, h) + '%';
-      $('heat-mark').style.left = `calc(${Math.max(2, h)}% - 2px)`;
-      $('heat-pct').textContent = h + '%';
-      $('heat-fill').style.background = h < 35 ? 'linear-gradient(90deg,#0ea5e9,#38bdf8)' : h < 70 ? 'linear-gradient(90deg,#f59e0b,#fb923c)' : 'linear-gradient(90deg,#ea580c,#ef4444 60%,#dc2626)';
-      $('flames').style.opacity = h > 80 ? 1 : h > 65 ? 0.5 : 0;
-      const ret = $('reticle');
-      ret.classList.toggle('sonar-on', h > 30);
-      ret.style.setProperty('--sd', lerp(1.4, 0.35, h / 100).toFixed(2) + 's');
+      setStyle('heat-fill', 'width', Math.max(4, h) + '%');
+      setStyle('heat-mark', 'left', `calc(${Math.max(2, h)}% - 2px)`);
+      setText('heat-pct', h + '%');
+      setStyle('heat-fill', 'background', h < 35 ? 'linear-gradient(90deg,#0ea5e9,#38bdf8)' : h < 70 ? 'linear-gradient(90deg,#f59e0b,#fb923c)' : 'linear-gradient(90deg,#ea580c,#ef4444 60%,#dc2626)');
+      setStyle('flames', 'opacity', h > 80 ? 1 : h > 65 ? 0.5 : 0);
+      setCls('reticle', 'sonar-on', h > 30);
+      const sd = lerp(1.4, 0.35, h / 100).toFixed(1) + 's'; if (_ui.get('sd') !== sd) { _ui.set('sd', sd); $('reticle').style.setProperty('--sd', sd); }
       const locking = game.lock > 0.01;
-      ret.classList.toggle('locking', locking);
-      $('lock-bg').setAttribute('opacity', locking ? 1 : 0);
-      $('lock-ring').setAttribute('stroke-dashoffset', (389.6 * (1 - game.lock)).toFixed(1));
-      $('lock-sec').textContent = (CFG.LOCK_TIME * (1 - game.lock)).toFixed(1) + ' sn';
+      setCls('reticle', 'locking', locking);
+      setAttr('lock-bg', 'opacity', locking ? 1 : 0);
+      setAttr('lock-ring', 'stroke-dashoffset', (389.6 * (1 - game.lock)).toFixed(1));
+      setText('lock-sec', (CFG.LOCK_TIME * (1 - game.lock)).toFixed(1) + ' sn');
     }
 
     function updateBots(dt, t) {
@@ -2139,21 +2220,20 @@
       const yv = Math.max(0, player.y);
       const cm = Math.round(yv * 100);
       const onSurface = player.ground > 0.05 && !player.flying;
-      $('callout-alt').textContent = `YÜKSEKLİK: ${cm} cm`;
-      $('callout-tip').textContent = player.stagger > 0 || player.dazed > 0 ? 'Ayy! Gerçek bir eşyaya çarptı!'
+      setText('callout-alt', `YÜKSEKLİK: ${cm} cm`);
+      setText('callout-tip', player.stagger > 0 || player.dazed > 0 ? 'Ayy! Gerçek bir eşyaya çarptı!'
         : player.perched ? (yv > 0.05 ? 'Kondu! Hazırsan HAZIR / SAKLANDIM\'a bas.' : 'Yerleşti! Hazırsan HAZIR / SAKLANDIM\'a bas.')
         : onSurface ? 'Eşyanın üstünde! Kenardan yürürse aşağı düşer.'
         : player.prone ? 'Sürünerek koltuğun ya da masanın altına gir!'
         : player.flying ? 'Bir eşyanın üstüne gelip ALÇAL — üstüne konar!'
         : player.crouch ? 'Eğildin! Masanın altına sığabilir.'
-        : 'Eşyaların içinden geçemez — arkasına dolaş, altına sürün ya da üstüne uç!';
-      $('rail-val').textContent = cm + ' cm';
+        : 'Eşyaların içinden geçemez — arkasına dolaş, altına sürün ya da üstüne uç!');
+      setText('rail-val', cm + ' cm');
       const frac = yv / CFG.MAX_ALT;
-      $('rail-fill').style.height = (frac * 100) + '%';
-      $('rail-thumb').style.bottom = (frac * 100) + '%';
-      $('alt-rail').classList.toggle('flying', player.flying || player.ascending);
-      const tg = $('rail-target');
-      if (player.targetAlt !== null) { tg.style.opacity = 0.9; tg.style.bottom = (player.targetAlt / CFG.MAX_ALT * 100) + '%'; } else tg.style.opacity = 0;
+      setStyle('rail-fill', 'height', (frac * 100).toFixed(1) + '%');
+      setStyle('rail-thumb', 'bottom', (frac * 100).toFixed(1) + '%');
+      setCls('alt-rail', 'flying', player.flying || player.ascending);
+      if (player.targetAlt !== null) { setStyle('rail-target', 'opacity', '0.9'); setStyle('rail-target', 'bottom', (player.targetAlt / CFG.MAX_ALT * 100).toFixed(1) + '%'); } else setStyle('rail-target', 'opacity', '0');
 
       _p.set(player.x, yv + 0.55 * settings.scale, player.z);
       _cs.copy(_p).applyMatrix4(camera.matrixWorldInverse);
@@ -2164,20 +2244,20 @@
       if (onScreen) {
         const sx = (ndc.x + 1) / 2 * Wd, sy = (1 - ndc.y) / 2 * Hd;
         const right = sx < Wd * 0.55;
-        co.style.left = clamp(right ? sx + 36 : sx - 196, 8, Wd - 228) + 'px';
-        co.style.top = clamp(sy, 140, Hd - 300) + 'px';
-        co.style.opacity = 1;
-        arr.classList.add('hidden');
+        setStyle('callout', 'left', Math.round(clamp(right ? sx + 36 : sx - 196, 8, Wd - 228)) + 'px');
+        setStyle('callout', 'top', Math.round(clamp(sy, 140, Hd - 300)) + 'px');
+        setStyle('callout', 'opacity', '1');
+        setCls('offarrow', 'hidden', true);
       } else {
-        co.style.opacity = 0;
+        setStyle('callout', 'opacity', '0');
         let dx = ndc.x, dy = ndc.y;
         if (_cs.z > 0) { dx = -dx; dy = -dy; }
         if (Math.hypot(dx, dy) < 1e-3) dy = -1;
         const ang = Math.atan2(-dy, dx);
         const ex = clamp(Wd / 2 + Math.cos(ang) * (Wd / 2 - 40), 34, Wd - 92), ey = clamp(Hd / 2 + Math.sin(ang) * (Hd / 2 - 120), 150, Hd - 330);
-        arr.style.left = ex + 'px'; arr.style.top = ey + 'px';
-        arr.firstElementChild.style.transform = `rotate(${ang}rad)`;
-        arr.classList.remove('hidden');
+        setStyle('offarrow', 'left', Math.round(ex) + 'px'); setStyle('offarrow', 'top', Math.round(ey) + 'px');
+        const ak = 'arr|rot', av = ang.toFixed(2); if (_ui.get(ak) !== av) { _ui.set(ak, av); arr.firstElementChild.style.transform = `rotate(${av}rad)`; }
+        setCls('offarrow', 'hidden', false);
       }
     }
 
@@ -2225,9 +2305,10 @@
     $('start-btn').addEventListener('click', async () => {
       Sfx.init(); Sfx.click();
       await requestMotion();
-      if (settings.ai && P.status !== 'error' && W.kfs.length < 3) setPhase('SCAN'); else setPhase('PREP');
+      if (settings.ai && !isFullyScanned()) setPhase('SCAN'); else setPhase('PREP');
     });
-    $('scan-done').addEventListener('click', () => { Sfx.init(); Sfx.click(); player.clipOverride = null; setPhase('PREP'); });
+    $('scan-done').addEventListener('click', () => { if ($('scan-done').disabled) return; Sfx.init(); Sfx.click(); player.clipOverride = null; setPhase('PREP'); });
+    $('scan-retry').addEventListener('click', () => { Sfx.click(); P.status = 'off'; P.msg = ''; loadPerception(); });
     $('scan-skip').addEventListener('click', () => { Sfx.click(); player.clipOverride = null; setPhase('PREP'); });
     $('prep-btn').addEventListener('click', () => {
       Sfx.init(); Sfx.click();
@@ -2301,6 +2382,7 @@
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
       updateLook(dt);
+      adaptQuality(dt);
       camera.updateMatrixWorld(true);
       updateLight(dt);
       if (W.dirty) rebuildGrid();
