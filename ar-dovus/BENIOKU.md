@@ -15,7 +15,7 @@ Zemin kararı: telefon eğimi (zemine bakıyor mu), görüntünün alt-orta böl
 Arena, ekranın ortasının biraz altındaki zemin noktasına çapalanır. Telefonu çevirdiğinde ya da yürüdüğünde gerçek yerinde kalır:
 uzaklaşınca küçülür, yaklaşınca büyür, etrafında 360° dönünce arka tarafı görünür.
 Telefonun yönü jiroskoptan, yeri ise zemindeki doku noktalarının optik akışından hesaplanır (Lucas-Kanade).
-Kaydıysa ⚙ panelindeki **Yeniden Hizala** ile arenayı sürükleyebilirsin.
+Kaydıysa ⚙ → **ARENAYI YENİDEN YERLEŞTİR** ile zemini yeniden tarayıp arenayı tekrar koyabilirsin.
 
 ## Menü
 Oyun açılınca ana menü gelir:
