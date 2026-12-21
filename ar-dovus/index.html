@@ -76,6 +76,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#140e0a;touch-action
 .b-def{--hi:#7fc8ff;--mid:#1f6fd8;--lo:#0b2f78;--rim:#8fd0ff;--gl:rgba(60,150,255,.8);right:calc(var(--sar) + var(--u)*27);bottom:calc(var(--sab) + var(--u)*31);width:calc(var(--u)*15.5);height:calc(var(--u)*15.5)}
 .b-cmb{--hi:#ff8f80;--mid:#e0231d;--lo:#7a0a08;--rim:#ff8a76;--gl:rgba(255,50,40,.8);right:calc(var(--sar) + var(--u)*11);bottom:calc(var(--sab) + var(--u)*21.6);width:calc(var(--u)*15.5);height:calc(var(--u)*15.5)}
 .b-sp{--hi:#d79bff;--mid:#8a2ee0;--lo:#3d0b78;--rim:#d4a2ff;--gl:rgba(170,80,255,.8);right:calc(var(--sar) + var(--u)*27.5);bottom:calc(var(--sab) + var(--u)*12.9);width:calc(var(--u)*15.5);height:calc(var(--u)*15.5)}
+.b-jmp,.b-dck{z-index:7;border-radius:99px;width:calc(var(--u)*14.5);height:calc(var(--u)*8.4);font-size:calc(var(--u)*3);bottom:calc(var(--sab) + var(--u)*5.6)} /* yön kolunun altında: ZIPLA / EĞİL */
+.b-jmp{--hi:#9dffd0;--mid:#16b873;--lo:#06582f;--rim:#7dffb0;--gl:rgba(40,220,120,.7);left:calc(var(--sal) + var(--u)*(11.4 - 14.5))}
+.b-dck{--hi:#c9d4e4;--mid:#5f6f86;--lo:#232c3a;--rim:#d5e0ef;--gl:rgba(170,195,230,.55);left:calc(var(--sal) + var(--u)*(27.8 - 14.5))}
 .b-sp.off{filter:saturate(.35) brightness(.55);box-shadow:inset 0 calc(var(--u)*-1.4) calc(var(--u)*2) rgba(0,0,0,.45)}
 .b-sp.ready{animation:spready 1s ease-in-out infinite}
 @keyframes spready{50%{box-shadow:0 0 calc(var(--u)*5) rgba(200,120,255,1),0 0 calc(var(--u)*9) rgba(170,80,255,.7),inset 0 calc(var(--u)*-1.4) calc(var(--u)*2) rgba(0,0,0,.45)}}
@@ -238,6 +241,8 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
 <div class="btn b-def" data-k="def">SAVUNMA</div>
 <div class="btn b-cmb" data-k="cmb">KOMBO</div>
 <div class="btn b-sp off" data-k="sp">ÖZEL</div>
+<div class="btn b-jmp" data-k="jmp">ZIPLA</div>
+<div class="btn b-dck" data-k="dck">EĞİL</div>
 <div id="energy"><div class="et"><small>ENERJİ</small><b id="etxt">%0</b></div></div>
 
 <div id="ann" class="ui"><div class="big" id="annBig">RAUNT 1</div><br><div class="small" id="annSmall"></div></div>
@@ -2399,7 +2404,8 @@ class Fighter {
       else if (inp.mv && inp.mag > 0.2) {
         mv = inp.mv; const fw = mv.x * dir.x + mv.y * dir.z;
         const ns = fw > 0.45 ? 'walkF' : fw < -0.45 ? 'walkB' : 'walkS';
-        if (st !== ns) { this.state = ns; this.play(ns === 'walkB' ? 'walk_backward' : ns === 'walkF' ? 'walk_forward' : 'combat_idle', 0.12); }
+        if (st !== ns) { this.state = ns; this.play(ns === 'walkB' ? 'walk_backward' : ns === 'walkF' ? 'walk_forward' : 'combat_idle', 0.08); }
+        if (ns !== 'walkS' && this.cur) this.cur.timeScale = inp.mag > 1 ? 1.5 : Math.max(0.75, inp.mag); // koşarken adımlar hızlanır
       }
       else if (st !== 'idle') { this.state = 'idle'; this.play('combat_idle', 0.15); }
     } else if (st === 'dash') {
@@ -2424,6 +2430,8 @@ class Fighter {
       // zincir iptali: tamponda komut varsa darbe sonrası toparlanma kısalır (1-2-3-4 akışı)
       if (this.atk.chain && this.atk.cancelAt && this.buf && this.buf.k === 'atk' && fr >= this.atk.cancelAt && (this.done.size > 0 || fr > this.atk.cancelAt + 0.08) && !this.buf.down) {
         this.endAttack();
+      } else if (this.atk.w.length && !this.atk.grab && !this.atk.air && !this.air && fr > Math.max(...this.atk.w.map(w => w.b)) + 0.06 && ((inp.mv && inp.mag > 0.45) || inp.def)) {
+        this.endAttack(); // toparlanma beklenmez: hemen yürü / savun
       } else {
         if (this.atk === ATK.special_move && !this.projDone && this.t >= this.atkDur * ATK.special_move.projectileAt) { this.projDone = true; game.fireProjectile(this, opp); }
         if (this.atk && this.atk.invuln && fr >= this.atk.invuln[0] && fr <= this.atk.invuln[1]) this.inv = Math.max(this.inv, 0.05); // au: takla sırasında vurulmaz
@@ -2556,7 +2564,7 @@ class Fighter {
     if (mv) {
       const l = Math.hypot(mv.x, mv.y) || 1, nx = mv.x / l, nz = mv.y / l;
       const fw = nx * dir.x + nz * dir.z, lat = nx * -dir.z + nz * dir.x;
-      const spF = fw > 0 ? 1.6 * K : 1.3 * K, spL = 1.45 * K, m = Math.min(1, mag);
+      const spF = fw > 0 ? 1.9 * K : 1.55 * K, spL = 1.7 * K, m = Math.min(1.5, mag); // mag > 1: koşu
       this.pos.x += dir.x * fw * spF * m * dt; this.pos.y += dir.z * fw * spF * m * dt;
       const r = this.dist(opp);
       if (r > 0.2 && Math.abs(lat) > 0.05) { // rakip etrafında dönme
@@ -2726,7 +2734,7 @@ class Fighter {
    10) GİRDİ — analog D-Pad (kameraya göre 360° hareket) + butonlar
    Yön kolu: her yön (yukarı/aşağı dahil) = ekranda o yöne yürü (karakterler hep birbirine döner;
               rakibe doğru = ileri, ters = geri, yana = rakibin etrafında yay çizerek dön)
-              merkezden hızlı yukarı fiske = zıpla · hızlı aşağı fiske (basılı) = çömel · aynı yöne çift dokun = atılma (dash / yana adım)
+              ZIPLA / EĞİL tuşları yön kolunun altında · aynı yöne çift dokun = atılma (dash / yana adım)
    SALDIRI: art arda 1-2-3-4 zincir · ileri+SALDIRI aparkat · geri+SALDIRI döner tekme
             yan+SALDIRI ön tekme · çömel+SALDIRI süpürme · havada uçan tekme
    SAVUNMA: basılı tut = blok · blokta SALDIRI = anında karşı yumruk
@@ -2734,8 +2742,8 @@ class Fighter {
    KOMBO: 4 vuruşluk seri · ÖZEL: %50 enerji ile enerji topu
    ===================================================================== */
 const Input = {
-  held: { left: false, right: false, up: false, down: false, def: false, kx: 0, ky: 0, mag: 0 },
-  presses: { atk: 0, cmb: 0, sp: 0 }, padPtr: new Map(), btnPtr: new Map(), dash: null,
+  held: { left: false, right: false, up: false, down: false, def: false, jmp: false, dck: false, kx: 0, ky: 0, mag: 0 },
+  presses: { atk: 0, cmb: 0, sp: 0 }, padPtr: new Map(), padOrg: new Map(), btnPtr: new Map(), dash: null,
   tap: { lastOn: -1, lastAng: 0, wasOff: true, c: -1, mode: null }
 };
 (function setupInput() {
@@ -2746,17 +2754,10 @@ const Input = {
     const len = Math.hypot(kx, ky), dz = 0.12;
     const ang = Math.atan2(kx, -ky); // 0 = yukarı
     const on = any && len > dz;
-    // yukarı/aşağı da yürür; zıplama/çömelme yalnız merkezden hızlı fiske (kaydırma) ile
+    // yön kolu her yöne yalnız yürütür/koşturur; zıplama ve eğilme alttaki ayrı tuşlarda
     const T = Input.tap, now = performance.now();
-    if (!any) { T.c = -1; T.mode = null; }
-    else {
-      if (len < 0.35) { T.c = now; T.mode = null; }
-      else if (!T.mode && T.c > 0 && len > 0.7 && now - T.c < 220) { T.mode = Math.abs(ang) < 40 * DEG ? 'u' : Math.abs(ang) > 140 * DEG ? 'd' : null; T.c = -1; }
-      if (T.mode === 'u' && !(Math.abs(ang) < 55 * DEG && len > 0.45)) T.mode = null;
-      if (T.mode === 'd' && !(Math.abs(ang) > 125 * DEG && len > 0.45)) T.mode = null;
-    }
-    const u = on && T.mode === 'u', d = on && T.mode === 'd';
-    const mag = on && !u && !d ? clamp((len - dz) / (0.5 - dz), 0, 1) : 0; // yarım itişte tam hız
+    const u = false, d = false;
+    const mag = on ? clamp((len - dz) / (0.3 - dz), 0, 1) + (len > 0.7 ? 0.5 : 0) : 0; // az itiş tam hızla yürür, sona kadar itiş koşturur
     Object.assign(Input.held, { up: u, down: d, kx: mag ? kx / len : 0, ky: mag ? ky / len : 0, mag, left: on && kx / Math.max(len, 1e-6) < -0.42, right: on && kx / Math.max(len, 1e-6) > 0.42 });
     // çift dokunuş → atılma
     if (mag > 0.5) {
@@ -2769,23 +2770,27 @@ const Input = {
     arrows.l.classList.toggle('on', Input.held.left); arrows.r.classList.toggle('on', Input.held.right); arrows.u.classList.toggle('on', u || (on && ky / Math.max(len, 1e-6) < -0.5)); arrows.d.classList.toggle('on', d || (on && ky / Math.max(len, 1e-6) > 0.5));
     knob.style.transform = `translate(${kx * 32}%,${ky * 32}%)`;
   }
-  function padRead(e) {
+  function padRead(e, first) { // serbest merkez: parmağın ilk değdiği yer merkez olur; dışarı taşınca merkez parmağı izler
     const rc = pad.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
-    let dx = (e.clientX - cx) / (rc.width / 2), dy = (e.clientY - cy) / (rc.height / 2);
-    const len = Math.hypot(dx, dy); if (len > 1) { dx /= len; dy /= len; }
+    const px = (e.clientX - cx) / (rc.width / 2), py = (e.clientY - cy) / (rc.height / 2);
+    let o = Input.padOrg.get(e.pointerId);
+    if (first || !o) { o = Math.hypot(px, py) < 0.5 ? { x: px, y: py } : { x: 0, y: 0 }; Input.padOrg.set(e.pointerId, o); } // ok tuşuna basıldıysa merkez sabit: hemen o yöne gider
+    let dx = px - o.x, dy = py - o.y; const len = Math.hypot(dx, dy);
+    if (len > 1) { o.x = px - dx / len; o.y = py - dy / len; dx /= len; dy /= len; }
     Input.padPtr.set(e.pointerId, { kx: dx, ky: dy });
     padUpdate();
   }
-  const padEnd = e => { Input.padPtr.delete(e.pointerId); padUpdate(); };
-  pad.addEventListener('pointerdown', e => { e.preventDefault(); SFX.unlock(); try { pad.setPointerCapture(e.pointerId); } catch (_) {} Input.tap.c = -1; padRead(e); });
+  const padEnd = e => { Input.padPtr.delete(e.pointerId); Input.padOrg.delete(e.pointerId); padUpdate(); };
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); SFX.unlock(); try { pad.setPointerCapture(e.pointerId); } catch (_) {} padRead(e, true); });
   pad.addEventListener('pointermove', e => { if (Input.padPtr.has(e.pointerId)) padRead(e); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(ev, padEnd);
   pad.addEventListener('pointerleave', e => { if (!pad.hasPointerCapture || !pad.hasPointerCapture(e.pointerId)) padEnd(e); });
 
   document.querySelectorAll('.btn').forEach(b => {
     const k = b.dataset.k;
-    const down = e => { e.preventDefault(); SFX.unlock(); try { b.setPointerCapture(e.pointerId); } catch (_) {} Input.btnPtr.set(e.pointerId, k); b.classList.add('down'); SFX.tick(k); if (k === 'def') Input.held.def = true; else Input.presses[k]++; };
-    const up = e => { if (Input.btnPtr.get(e.pointerId) !== k) return; Input.btnPtr.delete(e.pointerId); if (![...Input.btnPtr.values()].includes(k)) { b.classList.remove('down'); if (k === 'def') Input.held.def = false; } };
+    const HOLD = k === 'def' || k === 'jmp' || k === 'dck'; // basılı tutulan tuşlar
+    const down = e => { e.preventDefault(); SFX.unlock(); try { b.setPointerCapture(e.pointerId); } catch (_) {} Input.btnPtr.set(e.pointerId, k); b.classList.add('down'); SFX.tick(k === 'jmp' || k === 'dck' ? 'def' : k); if (HOLD) Input.held[k] = true; else Input.presses[k]++; };
+    const up = e => { if (Input.btnPtr.get(e.pointerId) !== k) return; Input.btnPtr.delete(e.pointerId); if (![...Input.btnPtr.values()].includes(k)) { b.classList.remove('down'); if (HOLD) Input.held[k] = false; } };
     b.addEventListener('pointerdown', down);
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
     b.addEventListener('pointerleave', e => { if (!b.hasPointerCapture || !b.hasPointerCapture(e.pointerId)) up(e); });
@@ -2799,7 +2804,7 @@ const Input = {
   document.addEventListener('dblclick', e => e.preventDefault());
   addEventListener('pointerdown', () => SFX.unlock(), { capture: true });
   document.addEventListener('visibilitychange', () => { const pr = Net.peer; if (!document.hidden && pr && Net.role === 'host' && !Net.connected && pr.disconnected && !pr.destroyed) try { pr.reconnect(); } catch (e) {} }); // uygulamaya dönünce oda yeniden dinlenir
-  addEventListener('blur', () => { for (const k of ['left', 'right', 'up', 'down', 'def']) Input.held[k] = false; Input.held.mag = 0; Input.padPtr.clear(); Input.btnPtr.clear(); document.querySelectorAll('.btn.down').forEach(b => b.classList.remove('down')); });
+  addEventListener('blur', () => { for (const k of ['left', 'right', 'up', 'down', 'def', 'jmp', 'dck']) Input.held[k] = false; Input.held.mag = 0; Input.padPtr.clear(); Input.padOrg.clear(); Input.btnPtr.clear(); document.querySelectorAll('.btn.down').forEach(b => b.classList.remove('down')); });
 })();
 // ekran yönü → arena (world) zeminindeki yön: kamera neredeyse oradan bakıldığı gibi
 function screenToArena(kx, ky) {
@@ -2814,7 +2819,7 @@ function screenToArena(kx, ky) {
 function readP1(p1, p2) {
   const H = Input.held;
   if (game.state !== 'fight') { Input.presses.atk = Input.presses.cmb = Input.presses.sp = 0; Input.dash = null; }
-  const inp = { mv: H.mag > 0 ? screenToArena(H.kx, H.ky) : null, mag: H.mag, up: H.up, down: H.down, def: H.def,
+  const inp = { mv: H.mag > 0 ? screenToArena(H.kx, H.ky) : null, mag: H.mag, up: H.jmp, down: H.dck, def: H.def,
     atk: Input.presses.atk > 0, cmb: Input.presses.cmb > 0, sp: Input.presses.sp > 0, dash: Input.dash ? screenToArena(Input.dash.kx, Input.dash.ky) : null };
   Input.dash = null;
   if (inp.atk) Input.presses.atk--; if (inp.cmb) Input.presses.cmb--; if (inp.sp) Input.presses.sp--;

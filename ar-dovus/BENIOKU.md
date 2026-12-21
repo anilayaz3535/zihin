@@ -37,8 +37,9 @@ Oyun açılınca ana menü gelir:
 ## Kontroller (Tekken tarzı)
 | Tuş | Hareket |
 |---|---|
-| Yön kolu (her yön: sağ/sol/yukarı/aşağı/çapraz) | Ekranda o yöne yürü; kolu yarıya kadar itmek tam hız için yeter, halkanın biraz dışına dokunmak da algılanır. Karakterler hep birbirine döner: rakibe doğru ileri, ters yön geri, yana basınca rakibin etrafında yay çizer |
-| Ortadan hızlı yukarı kaydır / hızlı aşağı kaydır ve tut | Zıpla / çömel (yavaş itiş zıplatmaz, yürütür) |
+| Yön kolu (her yön) | Ekranda o yöne yürü; kolu sonuna kadar itince **koş**. Parmağı kolun neresine koyarsan orası merkez olur (ok işaretine basınca hemen o yöne gider), halkanın biraz dışına dokunmak da algılanır. Vuruş bittikten sonra toparlanma beklenmez: kolu itince hemen yürür. Karakterler hep birbirine döner: rakibe doğru ileri, ters yön geri, yana basınca rakibin etrafında yay çizer |
+| ZIPLA (yön kolunun altında) | Zıpla (yön koluyla birlikte o yöne zıplar; basılı tutunca art arda) |
+| EĞİL (yön kolunun altında) | Basılı tuttukça çömel (EĞİL + SALDIRI süpürme, EĞİL + SAVUNMA çömelerek savunma) |
 | Aynı yöne çift dokunuş | Atılma: ileri dash, geri backdash, yana basınca yana adım (doğrusal vuruşlardan kaçar) |
 | SALDIRI art arda | 1-2-3-4 zinciri: jab → gövde yumruğu → yüksek yan tekme → aparkat (havaya kaldırır) |
 | İleri + SALDIRI | Aparkat (havaya kaldırır, havadayken vurmaya devam edilebilir) |
