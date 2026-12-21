@@ -216,7 +216,8 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
 const smooth = t => t * t * (3 - 2 * t);
-const CLIP_NAMES = ['combat_idle','walk_forward','walk_backward','jump','crouch','light_punch','heavy_punch','light_kick','heavy_kick','crouch_attack','combo_attack','special_move','block','hit_reaction','knockdown','get_up'];
+const CLIP_NAMES = ['combat_idle','walk_forward','walk_backward','jump','crouch','light_punch','heavy_punch','light_kick','heavy_kick','crouch_attack','combo_attack','special_move','block','hit_reaction','knockdown','get_up',
+  'uppercut','spin_kick','flying_kick','throw','thrown','launch','hit_body'];
 const LOG = [];
 // Saydam (AR) tuvalde eklemeli karışım: renk eklenir, alfa kanalına yazılmaz (kamerayı karartmaz)
 const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
@@ -779,14 +780,24 @@ const SFX = {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.05);
   },
-  whoosh(h = 0) { if (!this.ok()) return; this.noise(0.16 + h * 0.1, 380, 2400 + h * 1600, 1.1, 0.28 + h * 0.18); },
-  hit(heavy) {
+  // boşa sallama: zincir ilerledikçe hava sesi tizleşir
+  whoosh(h = 0, n = 0) { if (!this.ok()) return; const up = 1 + Math.min(n, 3) * 0.12; this.noise(0.16 + h * 0.1, 380 * up, (2400 + h * 1600) * up, 1.1, 0.28 + h * 0.18); },
+  // isabet: tok gövde darbesi + çarpma; ağırda derin bas, kontrada parlak çatlama
+  hit(heavy = 0, n = 1, counter = false) {
     if (!this.ok()) return;
-    this.tone('sine', heavy ? 150 : 220, 42, heavy ? 0.3 : 0.15, heavy ? 1 : 0.65);
+    heavy = +heavy || 0;
+    this.tone('sine', heavy ? 150 - heavy * 15 : 220, 42, heavy ? 0.28 + heavy * 0.06 : 0.15, heavy ? 1 : 0.65);
     this.noise(heavy ? 0.12 : 0.07, 3200, 600, 0.7, heavy ? 0.7 : 0.45, 'lowpass');
-    if (heavy) { this.tone('triangle', 95, 30, 0.4, 0.55); this.noise(0.25, 900, 120, 0.6, 0.35, 'lowpass', 0.02); }
+    this.noise(0.03, 5000, 2500, 0.8, 0.25 + heavy * 0.1, 'highpass');
+    if (heavy) { this.tone('triangle', 95, 30, 0.35 + heavy * 0.08, 0.5 + heavy * 0.1); this.noise(0.25, 900, 120, 0.6, 0.35, 'lowpass', 0.02); }
+    if (counter) { this.tone('square', 1800, 900, 0.09, 0.12); this.noise(0.06, 9000, 4000, 1, 0.25, 'highpass'); }
   },
-  block() { if (!this.ok()) return; this.tone('square', 1320, 1150, 0.1, 0.1); this.tone('triangle', 2640, 2400, 0.22, 0.14); this.tone('sine', 880, 860, 0.3, 0.12); this.noise(0.05, 6000, 3000, 1.5, 0.22, 'highpass'); },
+  // blok: metalik, sıkı tıkırtı + kısa tok gövde
+  block(heavy = 0) { if (!this.ok()) return; this.tone('square', 1320 - heavy * 120, 1150, 0.1, 0.1); this.tone('triangle', 2640, 2400, 0.22, 0.14); this.tone('sine', 880, 860, 0.3, 0.12); this.noise(0.05, 6000, 3000, 1.5, 0.22, 'highpass'); this.tone('sine', 180, 70, 0.08, 0.35 + heavy * 0.15); },
+  combo(n) { if (!this.ok()) return; const f = 520 * Math.pow(1.12, Math.min(n, 8)); this.tone('triangle', f, f * 1.5, 0.12, 0.14, 0.03); this.tone('sine', f * 2, f * 2.02, 0.18, 0.06, 0.05); },
+  dash() { if (!this.ok()) return; this.noise(0.12, 900, 300, 0.9, 0.18, 'bandpass'); this.tone('sine', 90, 60, 0.07, 0.2); },
+  grab() { if (!this.ok()) return; this.noise(0.08, 1500, 400, 1, 0.4, 'lowpass'); this.tone('sine', 160, 90, 0.12, 0.5); },
+  tick(k) { if (!this.ok()) return; this.tone('sine', k === 'sp' ? 660 : k === 'def' ? 330 : 520, k === 'sp' ? 990 : 300, 0.04, 0.05); },
   charge() { if (!this.ok()) return; this.tone('sawtooth', 110, 880, 0.5, 0.16, 0, 0.2); this.noise(0.5, 300, 4000, 3, 0.2, 'bandpass'); },
   blast() { if (!this.ok()) return; this.tone('sine', 110, 26, 0.8, 1); this.noise(0.7, 2500, 90, 0.6, 0.8, 'lowpass'); this.tone('sawtooth', 60, 30, 0.5, 0.25); },
   gong(vol = 0.5) { if (!this.ok()) return; for (const [m, g] of [[1, 1], [2.76, 0.5], [5.4, 0.28], [8.93, 0.16], [0.5, 0.4]]) this.tone('sine', 98 * m, 98 * m * 0.995, 2.6, vol * g, 0, 0.004); this.noise(0.12, 4000, 1500, 1, 0.2); },
@@ -903,6 +914,46 @@ const KD_AIR = P(HIT_SN, { hips: [-35, 0, 0], hp: [0, -0.05, -0.02], spine: [-15
 const LYING = P(KD_AIR, { hips: [-88, 0, 0], hp: [0, -0.43, 0], spine: [-5, 0, 0], head: [5, 20, 0], thL: [-20, 0, 6], shL: [30, 0, 0], ftL: [20, 0, 0], thR: [-10, 0, -6], shR: [15, 0, 0], ftR: [25, 0, 0], uaL: [-5, 0, 80], faL: [-20, 0, 0], uaR: [-5, 0, -75], faR: [-20, 0, 0] });
 const SITUP = P(LYING, { hips: [-30, 0, 0], hp: [0, -0.33, 0], spine: [35, 0, 0], chest: [15, 0, 0], head: [10, 0, 0], thL: [-60, 0, 6], shL: [130, 0, 0], ftL: [-40, 0, 0], thR: [-50, 0, -6], shR: [130, 0, 0], ftR: [-50, 0, 0], uaL: [-20, 0, 30], faL: [-40, 0, 0], uaR: [-20, 0, -30], faR: [-40, 0, 0] });
 const JPREP = P(GUARD, { hp: [0, -0.09, 0], thL: [-55, 0, 4], shL: [85, 0, 0], ftL: [-30, 0, 0], thR: [-20, 0, -4], shR: [70, 0, 0], ftR: [-50, 0, 0], spine: [15, -6, 0], uaL: [-10, 0, 20], uaR: [-10, 0, -20], faL: [-60, 0, 0], faR: [-60, 0, 0] });
+// ---- Tekken tarzı ek hareketler ----
+// Kanca (sol, yatay L kol + gövde dönüşü)
+const HOOK_WIND = P(GUARD, { hips: [0, -40, 0], spine: [6, -10, 0], chest: [6, -12, 0], head: [-4, 50, 0], uaL: [-30, 0, 55], faL: [-105, 0, 0] });
+const HOOK_HIT = P(GUARD, { hips: [0, 18, 0], spine: [8, 12, 0], chest: [6, 15, 0], head: [-6, -35, 0], uaL: [0, -32, 85], faL: [-95, 0, 0], uaR: [-30, 0, -25], faR: [-130, 0, 0],
+  thL: [-38, 0, 4], shL: [45, 0, 0], ftL: [-7, 0, 0], thR: [20, 0, -4], shR: [10, 0, 0], ftR: [-30, 0, 0], hp: [0, -0.04, 0.01], rz: 0.06 });
+// Aparkat (sağ el: çökme → yukarı patlama)
+const UP_DIP = P(GUARD, { hips: [10, -30, 0], hp: [0, -0.09, 0], spine: [18, -6, 0], chest: [8, -8, 0], head: [-10, 30, 0], uaR: [-10, 0, -15], faR: [-120, 0, 0],
+  thL: [-50, 0, 4], shL: [80, 0, 0], ftL: [-30, 0, 0], thR: [-5, 0, -4], shR: [60, 0, 0], ftR: [-55, 0, 0] });
+const UP_HIT = P(GUARD, { hips: [-8, 15, 0], hp: [0, 0.012, 0.02], spine: [-12, 8, 0], chest: [-8, 12, 0], head: [-12, -25, 0], uaR: [-150, 0, 8], faR: [-35, 0, 0], uaL: [-30, 0, 25], faL: [-130, 0, 0],
+  thL: [-25, 0, 4], shL: [20, 0, 0], ftL: [-5, 0, 0], thR: [10, 0, -4], shR: [10, 0, 0], ftR: [-40, 0, 0], rz: 0.08 });
+// Döner geri tekme (gövde 360° döner, sırt rakibe dönükken sağ bacak geriye fırlar)
+const SPK_A = P(GUARD, { hips: [0, 60, 0], spine: [6, 0, 0], head: [0, -45, 0], thR: [-25, 0, -4], shR: [50, 0, 0], ftR: [-20, 0, 0], thL: [-15, 0, 4], shL: [25, 0, 0] });
+const SPK_B = P(GUARD, { hips: [0, 150, 0], spine: [25, 0, 0], head: [-15, -60, 0], thR: [-65, 0, 0], shR: [115, 0, 0], ftR: [-10, 0, 0], thL: [-10, 0, 4], shL: [25, 0, 0], ftL: [-12, 0, 0],
+  uaL: [-40, 0, 40], faL: [-95, 0, 0], uaR: [-40, 0, -40], faR: [-95, 0, 0] });
+const SPK_HIT = P(SPK_B, { hips: [0, 182, 0], spine: [38, 0, 0], chest: [10, 0, 0], head: [-35, -40, 0], thR: [82, 0, 0], shR: [4, 0, 0], ftR: [-30, 0, 0], hp: [0, -0.02, 0], rz: 0.06 });
+const SPK_REC = P(GUARD, { hips: [0, 275, 0], spine: [10, 0, 0], head: [-5, 0, 0], thR: [-35, 0, -4], shR: [80, 0, 0], ftR: [-25, 0, 0] });
+// Uçan tekme
+const FK_AIR = P(GUARD, { hips: [0, -10, 0], hp: [0, 0.02, 0], spine: [-12, -6, 0], head: [-4, 15, 0], thL: [-95, 0, 4], shL: [8, 0, 0], ftL: [25, 0, 0], thR: [-50, 0, -4], shR: [125, 0, 0], ftR: [-20, 0, 0],
+  uaL: [-50, 0, 45], faL: [-70, 0, 0], uaR: [-30, 0, -55], faR: [-80, 0, 0], rz: 0.05 });
+// Süpürme (alçak dönen bacak)
+const SW_A = P(CROUCH, { hips: [5, -15, 0], hp: [0, -0.24, 0], thL: [-75, 0, 25], shL: [60, 0, 0] });
+const SW_HIT = P(CROUCH, { hips: [0, 50, 0], hp: [0, -0.26, 0], spine: [10, 20, 0], head: [-15, -20, 0], thL: [-70, 0, 55], shL: [5, 0, 0], ftL: [20, 0, 0], thR: [-70, 0, -8], shR: [140, 0, 0], ftR: [-60, 0, 0],
+  uaL: [-30, 0, 60], faL: [-60, 0, 0], uaR: [-50, 0, -30], faR: [-60, 0, 0], rz: 0.04 });
+// Kapma → kaldırma → yere çarpma (atan)
+const TH_GRAB = P(GUARD, { hips: [0, 0, 0], spine: [12, 0, 0], chest: [6, 0, 0], head: [-5, 0, 0], uaL: [-80, 0, -22], faL: [-60, 0, 0], uaR: [-80, 0, 22], faR: [-60, 0, 0],
+  thL: [-35, 0, 4], shL: [45, 0, 0], thR: [15, 0, -4], shR: [20, 0, 0], ftR: [-30, 0, 0], hp: [0, -0.03, 0.02], fist: 0.4 });
+const TH_LIFT = P(TH_GRAB, { hips: [-10, 0, 0], spine: [-25, 0, 0], chest: [-10, 0, 0], head: [-20, 0, 0], uaL: [-155, 0, -12], faL: [-45, 0, 0], uaR: [-155, 0, 12], faR: [-45, 0, 0],
+  thL: [-45, 0, 6], shL: [70, 0, 0], ftL: [-25, 0, 0], thR: [-20, 0, -6], shR: [60, 0, 0], ftR: [-40, 0, 0], hp: [0, -0.07, 0] });
+const TH_SLAM = P(TH_GRAB, { hips: [25, 0, 0], spine: [35, 0, 0], chest: [12, 0, 0], head: [10, 0, 0], uaL: [-55, 0, -10], faL: [-15, 0, 0], uaR: [-55, 0, 10], faR: [-15, 0, 0],
+  thL: [-75, 0, 8], shL: [95, 0, 0], ftL: [-20, 0, 0], thR: [-30, 0, -8], shR: [85, 0, 0], ftR: [-55, 0, 0], hp: [0, -0.14, 0.02] });
+// Atılan (kurban): tutulur → havaya kalkar → ters döner → yere çakılır
+const TN_GRAB = P(GUARD, { hips: [-5, 0, 0], spine: [-15, 0, 0], head: [-20, 0, 0], uaL: [-35, 0, 45], faL: [-40, 0, 0], uaR: [-35, 0, -45], faR: [-40, 0, 0], thL: [-15, 0, 6], shL: [20, 0, 0], thR: [-10, 0, -6], shR: [25, 0, 0], fist: 0 });
+const TN_LIFT = P(TN_GRAB, { hips: [-45, 0, 0], spine: [-20, 0, 0], head: [-30, 0, 0], thL: [-40, 0, 8], shL: [60, 0, 0], thR: [-25, 0, -8], shR: [70, 0, 0], uaL: [-120, 0, 50], uaR: [-120, 0, -50] });
+const TN_FLIP = P(TN_LIFT, { hips: [-130, 0, 0], spine: [-10, 0, 0], thL: [-30, 0, 10], shL: [20, 0, 0], thR: [-10, 0, -10], shR: [30, 0, 0] });
+// Havaya savrulma (fırlatılan vücut, yatay)
+const LAUNCH = P(HIT_SN, { hips: [-60, 0, 0], hp: [0, -0.16, 0], spine: [-20, 0, 0], chest: [-8, 0, 0], head: [-25, 0, 0], uaL: [-140, 0, 40], faL: [-30, 0, 0], uaR: [-140, 0, -40], faR: [-30, 0, 0],
+  thL: [-45, 0, 6], shL: [50, 0, 0], ftL: [20, 0, 0], thR: [-20, 0, -6], shR: [70, 0, 0], ftR: [25, 0, 0], fist: 0.2 });
+// Gövdeye darbe: öne katlanma
+const HIT_BD = P(GUARD, { hips: [15, -20, 0], spine: [25, -15, 0], chest: [15, -8, 0], head: [10, 22, 0], uaL: [-50, 0, -10], faL: [-110, 0, 0], uaR: [-50, 0, 10], faR: [-110, 0, 0],
+  hp: [0, -0.05, -0.03], thL: [-38, 0, 4], shL: [55, 0, 0], thR: [8, 0, -4], shR: [30, 0, 0], rz: -0.06 });
 
 // Klip tanımları: dur (sn), loop, keys: [t, poz]
 const SPEC = {
@@ -917,13 +968,20 @@ const SPEC = {
   heavy_punch: { dur: 0.6, keys: [[0, GUARD], [0.16, HP_WIND], [0.28, HP_HIT], [0.38, HP_HIT], [0.6, GUARD]] },
   light_kick: { dur: 0.46, keys: [[0, GUARD], [0.1, LK_CH], [0.18, LK_EXT], [0.26, LK_EXT], [0.36, LK_CH], [0.46, GUARD]] },
   heavy_kick: { dur: 0.74, keys: [[0, GUARD], [0.2, HK_CH], [0.34, HK_HIT], [0.46, HK_HIT], [0.58, HK_CH], [0.74, GUARD]] },
-  crouch_attack: { dur: 0.55, keys: [[0, CROUCH], [0.16, CA_HIT], [0.3, CA_HIT], [0.55, CROUCH]] },
-  combo_attack: { dur: 1.1, keys: [[0, GUARD], [0.08, LP_EXT], [0.18, GUARD], [0.28, HP_WIND], [0.38, HP_HIT], [0.46, HP_HIT], [0.56, HK_CH], [0.7, HK_HIT], [0.82, HK_HIT], [0.95, HK_CH], [1.1, GUARD]] },
+  crouch_attack: { dur: 0.62, keys: [[0, CROUCH], [0.12, SW_A], [0.22, SW_HIT], [0.34, P(SW_HIT, { hips: [0, 72, 0] })], [0.62, CROUCH]] },
+  combo_attack: { dur: 1.45, keys: [[0, GUARD], [0.07, LP_EXT], [0.15, GUARD], [0.24, HP_WIND], [0.32, HP_HIT], [0.4, HP_HIT], [0.5, HOOK_WIND], [0.6, HOOK_HIT], [0.68, HOOK_HIT], [0.82, HK_CH], [0.96, HK_HIT], [1.1, HK_HIT], [1.24, HK_CH], [1.45, GUARD]] },
   special_move: { dur: 1.2, keys: [[0, GUARD], [0.32, SP_CH], [0.42, SP_CH], [0.52, SP_PUSH], [0.85, SP_PUSH], [1.2, GUARD]] },
   block: { dur: 0.5, keys: [[0, GUARD], [0.1, BLK], [0.2, BLK_RC], [0.5, BLK]] },
   hit_reaction: { dur: 0.45, keys: [[0, GUARD], [0.07, HIT_SN], [0.2, P(HIT_SN, { head: [-15, 15, 0], spine: [-8, -10, 4] })], [0.45, GUARD]] },
   knockdown: { dur: 1.0, keys: [[0, HIT_SN], [0.18, KD_AIR], [0.45, LYING], [0.58, P(LYING, { hips: [-80, 0, 0], hp: [0, -0.40, 0] })], [0.75, LYING], [1.0, LYING]] },
-  get_up: { dur: 0.9, keys: [[0, LYING], [0.3, SITUP], [0.6, CROUCH], [0.9, GUARD]] }
+  get_up: { dur: 0.9, keys: [[0, LYING], [0.3, SITUP], [0.6, CROUCH], [0.9, GUARD]] },
+  uppercut: { dur: 0.72, keys: [[0, GUARD], [0.16, UP_DIP], [0.28, UP_HIT], [0.4, UP_HIT], [0.72, GUARD]] },
+  spin_kick: { dur: 0.9, keys: [[0, GUARD], [0.12, SPK_A], [0.22, SPK_B], [0.3, SPK_HIT], [0.42, SPK_HIT], [0.6, SPK_REC], [0.9, P(GUARD, { hips: [0, 340, 0] })]] },
+  flying_kick: { dur: 0.5, keys: [[0, JPREP], [0.1, FK_AIR], [0.5, FK_AIR]] },
+  throw: { dur: 1.3, keys: [[0, GUARD], [0.12, TH_GRAB], [0.3, TH_GRAB], [0.52, TH_LIFT], [0.66, TH_SLAM], [0.9, TH_SLAM], [1.3, GUARD]] },
+  thrown: { dur: 1.3, keys: [[0, HIT_SN], [0.12, TN_GRAB], [0.3, TN_GRAB], [0.52, TN_LIFT], [0.62, TN_FLIP], [0.68, LYING], [1.3, LYING]] },
+  launch: { dur: 1.0, keys: [[0, HIT_SN], [0.12, LAUNCH], [0.6, P(LAUNCH, { hips: [-72, 0, 0], spine: [-10, 0, 0] })], [1.0, P(LAUNCH, { hips: [-82, 0, 0], hp: [0, -0.22, 0] })]] },
+  hit_body: { dur: 0.5, keys: [[0, GUARD], [0.07, HIT_BD], [0.22, P(HIT_BD, { spine: [30, -15, 0], head: [15, 22, 0] })], [0.5, GUARD]] }
 };
 const ROLE_KEYS = ['hips', 'spine', 'chest', 'neck', 'head', 'clL', 'clR', 'uaL', 'faL', 'haL', 'uaR', 'faR', 'haR', 'thL', 'shL', 'ftL', 'thR', 'shR', 'ftR'];
 const CANON_DOWN = new Set(['uaL', 'faL', 'haL', 'uaR', 'faR', 'haR', 'thL', 'shL', 'thR', 'shR']);
@@ -1178,21 +1236,214 @@ async function loadFighter(url, theme, onProg) {
 }
 
 /* =====================================================================
+   8b) CANLI HAREKET KATMANI (klibin üstüne, her karede gerçek kemiklerde)
+   - Ayak IK + adım planlayıcı: ayaklar yere basar, yürürken/dönerken gerçekten adım atar
+   - Yumruk hedefleme (kol IK): aktif vuruş anında yumruk rakibin kafasına/göğsüne gider
+   - Kafa takibi: göz rakipte
+   - Darbe yayı: vurulan gövde darbe yönünde esner
+   - Dövüş duruşu yaylanması (kalça ritmi; IK sayesinde dizler esner)
+   ===================================================================== */
+const _ia = new V3(), _ib = new V3(), _ic = new V3(), _it = new V3(), _qa = new Q(), _qb = new Q(), _qc = new Q(), _qd = new Q();
+const UP = new V3(0, 1, 0);
+function rotateBoneWorld(bone, qW) { // kemiği dünya uzayında qW kadar döndür (pivot: kemiğin kendisi)
+  bone.parent.getWorldQuaternion(_qa);
+  _qb.copy(_qa).invert().multiply(qW).multiply(_qa);
+  bone.quaternion.premultiply(_qb);
+  bone.updateMatrixWorld(true);
+}
+function ikTwoBone(A, B, C, target, w, hint, keepEnd = true) {
+  A.updateWorldMatrix(true, true);
+  const a = A.getWorldPosition(_ia), b = B.getWorldPosition(_ib), c = C.getWorldPosition(_ic);
+  const endQ = keepEnd ? C.getWorldQuaternion(new Q()) : null;
+  const lab = a.distanceTo(b), lcb = b.distanceTo(c);
+  if (lab < 1e-6 || lcb < 1e-6) return;
+  const t = _it.copy(target);
+  const lat = clamp(t.distanceTo(a), 0.02 * (lab + lcb), (lab + lcb) * 0.999);
+  const ac = new V3().subVectors(c, a), ab = new V3().subVectors(b, a), at = new V3().subVectors(t, a);
+  const ba = new V3().subVectors(a, b), bc = new V3().subVectors(c, b);
+  const acn = ac.clone().normalize(), abn = ab.clone().normalize(), atn = at.clone().normalize(), ban = ba.normalize(), bcn = bc.normalize();
+  const ac_ab_0 = Math.acos(clamp(acn.dot(abn), -1, 1)), ba_bc_0 = Math.acos(clamp(ban.dot(bcn), -1, 1)), ac_at_0 = Math.acos(clamp(acn.dot(atn), -1, 1));
+  const ac_ab_1 = Math.acos(clamp((lcb * lcb - lab * lab - lat * lat) / (-2 * lab * lat), -1, 1));
+  const ba_bc_1 = Math.acos(clamp((lat * lat - lab * lab - lcb * lcb) / (-2 * lab * lcb), -1, 1));
+  const axis0 = new V3().crossVectors(ac, ab);
+  if (axis0.lengthSq() < 1e-6 * ac.lengthSq() * ab.lengthSq()) axis0.crossVectors(ac, hint);
+  if (axis0.lengthSq() < 1e-12) return;
+  axis0.normalize();
+  const axis1 = new V3().crossVectors(ac, at);
+  const aG = A.getWorldQuaternion(new Q()), bG = B.getWorldQuaternion(new Q());
+  const aInv = aG.clone().invert(), bInv = bG.clone().invert();
+  A.quaternion.multiply(_qc.setFromAxisAngle(axis0.clone().applyQuaternion(aInv), (ac_ab_1 - ac_ab_0) * w));
+  B.quaternion.multiply(_qc.setFromAxisAngle(axis0.clone().applyQuaternion(bInv), (ba_bc_1 - ba_bc_0) * w));
+  if (axis1.lengthSq() > 1e-12) A.quaternion.multiply(_qc.setFromAxisAngle(axis1.normalize().applyQuaternion(aInv), ac_at_0 * w));
+  A.updateMatrixWorld(true);
+  if (endQ) { B.getWorldQuaternion(_qd); C.quaternion.copy(_qd.invert().multiply(endQ)); C.updateMatrixWorld(true); }
+}
+const WALK_STATES = new Set(['walkF', 'walkB', 'walkS', 'dash']);
+const IK_OFF = new Set(['jump', 'launch', 'knockdown', 'getup', 'thrown', 'ko', 'preview']);
+class Motion {
+  constructor(f) {
+    this.f = f; const R = this.R = f.roles;
+    this.on = !!(f.rig && R.thL && R.shL && R.ftL && R.thR && R.shR && R.ftR);
+    this.arms = !!(f.rig && R.uaL && R.faL && R.haL && R.uaR && R.faR && R.haR);
+    this.feet = {};
+    for (const sd of ['L', 'R']) this.feet[sd] = { plant: new V3(), from: new V3(), to: new V3(), swing: -1, dur: 0.17, lift: 0, follow: 1, anim: new V3(), animQ: new Q() };
+    this.flex = new THREE.Vector2(); this.flexV = new THREE.Vector2();
+    this.bob = rand(0, 6); this.lastPos = new V3(); this.vel = new V3(); this.stance = {};
+    this.headFwd = new V3(0, 0, 1);
+  }
+  calibrate() { // dövüş duruşundaki ayak yerleri (kök uzayında) + kafanın "ileri" ekseni
+    if (!this.f.rig) return;
+    const f = this.f; f.play('combat_idle', 0); f.mixer.update(0); f.root.updateMatrixWorld(true);
+    if (this.on) for (const sd of ['L', 'R']) this.stance[sd] = f.root.worldToLocal(this.R['ft' + sd].getWorldPosition(new V3()));
+    if (this.R.head) {
+      const hq = this.R.head.getWorldQuaternion(new Q()), rq = f.root.getWorldQuaternion(new Q());
+      this.headFwd = new V3(0, 0, 1).applyQuaternion(rq).applyQuaternion(hq.invert()).normalize();
+    }
+    for (const sd of ['L', 'R']) this.feet[sd].follow = 1;
+  }
+  hit(dirLocalX, dirLocalZ, mag) { this.flexV.x += dirLocalX * mag; this.flexV.y += dirLocalZ * mag; }
+  toWorld(v) { return world.localToWorld(v); }
+  toLocal(v) { return world.worldToLocal(v); }
+  apply(dt, opp) {
+    const f = this.f; if (!f.rig) return;
+    const st = f.state, R = this.R;
+    f.root.updateMatrixWorld(true);
+    // kök hızı (dünya-yerel)
+    const rp = _v1.set(f.pos.x, ARENA_TOP + f.y, f.pos.y);
+    if (dt > 0) { this.vel.subVectors(rp, this.lastPos).multiplyScalar(1 / dt); if (this.vel.length() > 12 * K) this.vel.set(0, 0, 0); }
+    this.lastPos.copy(rp);
+    const ikOn = this.on && !IK_OFF.has(st) && f.y < 0.02 && !f.air;
+    // 1) dövüş yaylanması (Tekken duruşu): kalça ritmik iner-kalkar, IK dizleri büker
+    if (R.hips && f.rig.hipsParentInv && (st === 'idle' || st === 'block' || st === 'walkS')) {
+      this.bob += dt * (st === 'idle' ? 5.2 : 6.5);
+      const amp = 0.011 * FH * (st === 'block' ? 0.5 : 1), off = new V3(0, -amp * (0.5 + 0.5 * Math.sin(this.bob)), 0).applyMatrix3(f.rig.hipsParentInv);
+      R.hips.position.add(off); R.hips.updateMatrixWorld(true);
+    }
+    // 2) darbe yayı (gövde esner, kafa savrulur)
+    this.flexV.x += (-this.flex.x * 160 - this.flexV.x * 16) * dt; this.flexV.y += (-this.flex.y * 160 - this.flexV.y * 16) * dt;
+    this.flex.x += this.flexV.x * dt; this.flex.y += this.flexV.y * dt;
+    if (Math.abs(this.flex.x) + Math.abs(this.flex.y) > 1e-3) {
+      const yawQ = f.root.getWorldQuaternion(_qd);
+      const ax = new V3(1, 0, 0).applyQuaternion(yawQ), az = new V3(0, 0, 1).applyQuaternion(yawQ);
+      const q = new Q().setFromAxisAngle(ax, -this.flex.y).multiply(new Q().setFromAxisAngle(az, this.flex.x));
+      const half = new Q().slerp(q, 0.5);
+      if (R.spine) rotateBoneWorld(R.spine, half);
+      if (R.chest && R.chest !== R.spine) rotateBoneWorld(R.chest, half);
+      if (R.head) rotateBoneWorld(R.head, half);
+    }
+    // 3) kafa takibi
+    if (R.head && opp.roles.head && !IK_OFF.has(st)) {
+      const hp = R.head.getWorldPosition(new V3()), tp = opp.roles.head.getWorldPosition(new V3());
+      const want = tp.sub(hp).normalize(), cur = this.headFwd.clone().applyQuaternion(R.head.getWorldQuaternion(new Q())).normalize();
+      const ang = Math.acos(clamp(cur.dot(want), -1, 1));
+      if (ang > 1e-3) {
+        const lim = Math.min(ang, 55 * DEG) / ang * 0.75;
+        rotateBoneWorld(R.head, new Q().slerp(new Q().setFromUnitVectors(cur, want), lim));
+      }
+    }
+    // 4) yumruk hedefleme (aktif pencere boyunca kol IK, çan eğrisi ağırlık)
+    if (this.arms && st === 'attack' && f.atk && opp.roles.chest) {
+      const fr = f.t / f.atkDur * f.procDur;
+      for (const w of f.atk.w) {
+        if (!w.limb || w.limb[0] !== 'h') continue;
+        const u = fr < w.a ? (fr - (w.a - 0.09)) / 0.09 : fr <= w.b ? 1 : 1 - (fr - w.b) / 0.12;
+        const wt = smooth(clamp(u, 0, 1)) * 0.85; if (wt <= 0) continue;
+        const sd = w.limb[2], tgtB = (w.lvl === 'high' && opp.roles.head) ? opp.roles.head : opp.roles.chest;
+        const tgt = tgtB.getWorldPosition(new V3());
+        if (w.lvl === 'mid' && opp.roles.spine) tgt.lerp(opp.roles.spine.getWorldPosition(new V3()), 0.5);
+        const hint = new V3(0, -1, 0);
+        ikTwoBone(R['ua' + sd], R['fa' + sd], R['ha' + sd], tgt, wt, hint, false);
+      }
+    }
+    // 5) ayaklar: adım planlayıcı + bacak IK
+    if (!this.on) return;
+    const freeLeg = this.freeLegs();
+    const walking = WALK_STATES.has(st);
+    const yawQ = new Q().setFromAxisAngle(UP, f.yaw);
+    for (const sd of ['L', 'R']) {
+      const ft = this.feet[sd];
+      R['ft' + sd].getWorldPosition(ft.anim); this.toLocal(ft.anim);
+      if (!ikOn || freeLeg[sd]) { ft.follow = 0.14; ft.swing = -1; ft.plant.copy(ft.anim); continue; }
+      if (ft.follow > 0) { ft.follow -= dt; ft.plant.lerp(ft.anim, ft.follow > 0.07 ? 1 : 0.5); ft.swing = -1; }
+    }
+    if (!ikOn) return;
+    // istenen ayak yeri
+    const desired = {};
+    for (const sd of ['L', 'R']) {
+      const ft = this.feet[sd];
+      if (walking && this.stance[sd]) desired[sd] = this.stance[sd].clone().applyQuaternion(yawQ).add(rp);
+      else desired[sd] = ft.anim.clone();
+    }
+    const th = (walking ? 0.065 : 0.1) * FH;
+    const sw = sd => this.feet[sd].swing >= 0;
+    const dist2 = sd => Math.hypot(this.feet[sd].plant.x - desired[sd].x, this.feet[sd].plant.z - desired[sd].z);
+    const order = dist2('L') > dist2('R') ? ['L', 'R'] : ['R', 'L'];
+    for (const sd of order) {
+      const ft = this.feet[sd], other = this.feet[sd === 'L' ? 'R' : 'L'];
+      if (freeLeg[sd] || ft.follow > 0 || sw(sd)) continue;
+      const d = dist2(sd);
+      if (d > th && (other.swing < 0 || d > th * 2.4)) {
+        ft.swing = 0; ft.from.copy(ft.plant);
+        ft.to.copy(desired[sd]); if (walking) ft.to.addScaledVector(this.vel, 0.09).setY(desired[sd].y);
+        ft.dur = walking ? clamp(0.2 - this.vel.length() * 0.012, 0.12, 0.2) : 0.16;
+        ft.lift = clamp(d / FH * 0.55, 0.02, 0.07) * FH;
+        if (walking && f.state === 'dash') ft.dur *= 0.75;
+      }
+    }
+    const kneeHint = new V3(0, 0, 1).applyQuaternion(f.root.getWorldQuaternion(new Q()));
+    for (const sd of ['L', 'R']) {
+      const ft = this.feet[sd]; if (freeLeg[sd] || ft.follow > 0) continue;
+      if (ft.swing >= 0) {
+        ft.swing += dt; const u = clamp(ft.swing / ft.dur, 0, 1), e = smooth(u);
+        ft.plant.lerpVectors(ft.from, ft.to, e);
+        if (walking) ft.to.y = desired[sd].y;
+        ft.plant.y = lerp(ft.from.y, ft.to.y, e) + Math.sin(Math.PI * u) * ft.lift;
+        if (u >= 1) { ft.swing = -1; ft.plant.copy(ft.to); }
+      } else if (!walking) ft.plant.y = desired[sd].y; // dikey: klibin bilek yüksekliği (çömelme vb.)
+      else ft.plant.y = desired[sd].y;
+      const tgt = this.toWorld(ft.plant.clone());
+      ikTwoBone(R['th' + sd], R['sh' + sd], R['ft' + sd], tgt, 1, kneeHint, true);
+    }
+  }
+  freeLegs() { // tekme atan bacak serbest (klip yönetir)
+    const f = this.f, out = { L: false, R: false };
+    if (f.state === 'attack' && f.atk) {
+      if (f.atk.freeLeg) { for (const sd of f.atk.freeLeg) out[sd] = true; return out; }
+      const fr = f.t / f.atkDur * f.procDur;
+      for (const w of f.atk.w) if (w.limb && w.limb[0] === 'f' && fr > w.a - 0.3 && fr < w.b + 0.3) out[w.limb[2]] = true;
+    }
+    return out;
+  }
+}
+
+/* =====================================================================
    9) DÖVÜŞÇÜ (durum makinesi, animasyon geçişleri, vuruş)
    ===================================================================== */
 // Saldırı tanımları (zamanlar prosedürel klip saniyesi → oran olarak kullanılır)
+// a/b: aktif darbe penceresi (startup = a, recovery = dur - b) · cone: isabet açısı (yana adımla kaçılabilir)
+// hs: hit-stop (sn) · launch: havaya kaldırma (K·m/sn) · lunge: [başla, bitir, mesafe] ileri atılma
 const ATK = {
-  light_punch: { w: [{ a: .05, b: .15, range: 1.05 * K, dmg: 5, lvl: 'high', limb: 'haL', stun: .28, push: .16 }], chain: true },
-  light_kick: { w: [{ a: .14, b: .27, range: 1.25 * K, dmg: 6, lvl: 'mid', limb: 'ftL', stun: .3, push: .22 }], chain: true },
-  heavy_punch: { w: [{ a: .22, b: .36, range: 1.15 * K, dmg: 10, lvl: 'mid', limb: 'haR', heavy: 1, stun: .42, push: .38 }], chain: true },
-  heavy_kick: { w: [{ a: .28, b: .45, range: 1.4 * K, dmg: 12, lvl: 'high', limb: 'ftR', heavy: 1, stun: .5, push: .5 }] },
-  crouch_attack: { w: [{ a: .12, b: .3, range: 1.3 * K, dmg: 7, lvl: 'low', limb: 'ftL', stun: .35, push: .25 }], crouch: true },
-  combo_attack: { w: [{ a: .05, b: .14, range: 1.05 * K, dmg: 5, lvl: 'high', limb: 'haL', stun: .35, push: .1 }, { a: .33, b: .45, range: 1.15 * K, dmg: 7, lvl: 'mid', limb: 'haR', stun: .45, push: .15 }, { a: .64, b: .82, range: 1.4 * K, dmg: 11, lvl: 'high', limb: 'ftR', heavy: 1, stun: .5, push: .55, knock: true }], combo: true },
+  light_punch: { w: [{ a: .05, b: .15, range: 1.05 * K, dmg: 5, lvl: 'high', limb: 'haL', stun: .32, push: .14, cone: 40, hs: .035 }], chain: true, lunge: [0, .08, .12 * K], cancelAt: .2 },
+  heavy_punch: { w: [{ a: .22, b: .36, range: 1.15 * K, dmg: 9, lvl: 'mid', limb: 'haR', heavy: 1, stun: .45, push: .3, cone: 42, hs: .055 }], chain: true, lunge: [.1, .26, .22 * K], cancelAt: .42 },
+  heavy_kick: { w: [{ a: .28, b: .45, range: 1.4 * K, dmg: 12, lvl: 'high', limb: 'ftR', heavy: 1, stun: .52, push: .5, cone: 75, hs: .07 }], chain: true, lunge: [.12, .3, .15 * K], cancelAt: .52 },
+  uppercut: { w: [{ a: .24, b: .36, range: 1.08 * K, dmg: 13, lvl: 'mid', limb: 'haR', heavy: 2, launch: 5.0, push: .25, cone: 38, hs: .08 }], lunge: [.08, .26, .3 * K] },
+  light_kick: { w: [{ a: .14, b: .27, range: 1.3 * K, dmg: 7, lvl: 'mid', limb: 'ftL', stun: .36, push: .55, cone: 40, hs: .045 }], lunge: [.06, .18, .12 * K] },
+  spin_kick: { w: [{ a: .28, b: .42, range: 1.48 * K, dmg: 16, lvl: 'mid', limb: 'ftR', heavy: 2, launch: 2.4, push: 1.0, cone: 60, hs: .08 }], lunge: [.1, .3, .25 * K] },
+  crouch_attack: { w: [{ a: .16, b: .34, range: 1.35 * K, dmg: 8, lvl: 'low', limb: 'ftL', heavy: 1, launch: 1.3, push: .3, cone: 85, hs: .06 }], crouch: true },
+  combo_attack: { w: [
+    { a: .04, b: .12, range: 1.05 * K, dmg: 4, lvl: 'high', limb: 'haL', stun: .5, push: .05, cone: 45, hs: .035 },
+    { a: .27, b: .38, range: 1.15 * K, dmg: 6, lvl: 'mid', limb: 'haR', stun: .55, push: .06, cone: 45, hs: .045 },
+    { a: .56, b: .67, range: 1.1 * K, dmg: 7, lvl: 'high', limb: 'haL', heavy: 1, stun: .6, push: .08, cone: 75, hs: .055 },
+    { a: .94, b: 1.1, range: 1.45 * K, dmg: 11, lvl: 'high', limb: 'ftR', heavy: 2, launch: 2.6, push: .8, cone: 75, hs: .08 }], combo: true, lunge: [.2, .55, .3 * K] },
   special_move: { w: [], projectileAt: .52, dmg: 20 },
-  air_kick: { clip: 'light_kick', w: [{ a: .12, b: .3, range: 1.3 * K, dmg: 7, lvl: 'air', limb: 'ftL', stun: .35, push: .3 }] }
+  air_kick: { clip: 'flying_kick', w: [{ a: .06, b: .42, range: 1.3 * K, dmg: 10, lvl: 'air', limb: 'ftL', heavy: 1, stun: .5, push: .5, cone: 60, hs: .06 }], air: true },
+  throw: { w: [], grab: [.1, .22], slamAt: .66, dmg: 18, freeLeg: '' },
+  counter: { clip: 'light_punch', w: [{ a: .04, b: .15, range: 1.1 * K, dmg: 6, lvl: 'high', limb: 'haL', stun: .38, push: .2, cone: 45, hs: .045 }], lunge: [0, .08, .15 * K], cancelAt: .2, chainFrom: 1 }
 };
-const CHAIN = ['light_punch', 'light_kick', 'heavy_punch', 'heavy_kick'];
+// SALDIRI art arda: hızlı jab → orta (gövde) yumruk → yüksek yan tekme → bitirici aparkat (havaya kaldırır)
+const CHAIN = ['light_punch', 'heavy_punch', 'heavy_kick', 'uppercut'];
 const LOOP_CLIPS = new Set(['combat_idle', 'walk_forward', 'walk_backward']);
+const BUF_TIME = 0.3; // tuş tamponu: hamle bitmeden basılan komut kaybolmaz
 
 class Fighter {
   constructor(idx, name, data, theme) {
@@ -1211,14 +1462,16 @@ class Fighter {
     this.cur = null; this.curName = '';
     this.mixer.addEventListener('finished', e => this.onFinished(e.action));
     this.energy = 0;
+    this.motion = new Motion(this);
     this.reset(idx === 0 ? -1.05 * K : 1.05 * K);
+    this.motion.calibrate();
   }
   act(name) { return (this.preferGLB && this.actions['glb:' + name]) || this.actions[name]; }
   clipDur(name) { return this.act(name).getClip().duration; }
   play(name, fade = 0.1, ts = 1) {
     const a = this.act(name); if (!a) return;
     const loop = LOOP_CLIPS.has(name);
-    if (this.cur === a && loop) return;
+    if (this.cur === a && loop) { a.timeScale = ts; return; }
     a.reset(); a.enabled = true; a.timeScale = ts;
     a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
     a.clampWhenFinished = !loop; a.setEffectiveWeight(1);
@@ -1227,23 +1480,34 @@ class Fighter {
   }
   reset(x) {
     this.pos = new THREE.Vector2(x, 0); this.y = 0; this.vy = 0; this.vel = new THREE.Vector2();
-    this.hp = 100; this.state = 'idle'; this.t = 0; this.atk = null; this.atkName = ''; this.chainIdx = 0; this.chainT = 0; this.buffer = null;
+    this.hp = 100; this.state = 'idle'; this.t = 0; this.atk = null; this.atkName = ''; this.chainIdx = 0; this.chainT = 0; this.buf = null;
     this.blocking = false; this.crouching = false; this.air = false; this.stun = 0; this.inv = 0; this.airAtk = false; this.swayV = 0; this.swayA = 0;
     this.blockHold = 0; this.blockRecoil = 0; this.kdT = 0; this.preview = null; this.atkId = 0; this.hitFlash = 0;
+    this.juggle = 0; this.hitCount = 0; this.dashT = 0; this.dashDir = new THREE.Vector2(); this.grabbed = null; this.thrower = null; this.whiffT = 0;
+    this.lungeDone = 0; this.counterHit = false; this.bounced = false; this.moveDir = new THREE.Vector2();
     this.yaw = x < 0 ? Math.PI / 2 : -Math.PI / 2; this.root.rotation.y = this.yaw;
     this.play('combat_idle', 0.05);
+    if (this.motion) this.motion.feet.L.follow = this.motion.feet.R.follow = 0.3;
   }
-  get neutral() { return ['idle', 'walkF', 'walkB'].includes(this.state); }
+  get neutral() { return ['idle', 'walkF', 'walkB', 'walkS'].includes(this.state); }
+  get recovering() { // boşa sallama / toparlanma: karşı saldırıya açık
+    if (this.state === 'whiff') return true;
+    if (this.state !== 'attack' || !this.atk || !this.atk.w.length) return false;
+    const fr = this.t / this.atkDur * this.procDur, last = this.atk.w[this.atk.w.length - 1];
+    return fr > last.b && this.done.size === 0;
+  }
   dirTo(o) { return _v1.set(o.pos.x - this.pos.x, 0, o.pos.y - this.pos.y); }
   dist(o) { return Math.hypot(o.pos.x - this.pos.x, o.pos.y - this.pos.y); }
-  startAttack(name) {
+  facing() { return new THREE.Vector2(Math.sin(this.yaw), Math.cos(this.yaw)); }
+  startAttack(name, opp) {
     const def = ATK[name]; const clip = def.clip || name;
-    this.state = 'attack'; this.atkName = name; this.atk = def; this.t = 0; this.done = new Set(); this.atkId++;
-    this.atkDur = this.clipDur(clip); this.procDur = SPEC[clip].dur; this.projDone = false;
-    this.play(clip, 0.06);
-    SFX.whoosh(def.w.some(w => w.heavy) ? 1 : 0);
+    this.state = 'attack'; this.atkName = name; this.atk = def; this.t = 0; this.done = new Set(); this.atkId++; this.lungeDone = 0;
+    this.atkDur = this.clipDur(clip); this.procDur = SPEC[clip].dur; this.projDone = false; this.grabbed = null;
+    this.play(clip, name === 'counter' ? 0.03 : 0.06);
+    const heavy = def.w.some(w => w.heavy);
+    SFX.whoosh(heavy ? 1 : 0, this.chainIdx);
     if (name === 'special_move') { SFX.charge(); this.chargeFx = 0.5; }
-    if (name === 'combo_attack') game.comboText(this);
+    if (name === 'combo_attack') game.comboText(this, 'KOMBO');
   }
   onFinished(a) {
     if (this.preview) return;
@@ -1252,97 +1516,241 @@ class Fighter {
   }
   endAttack() {
     const wasCrouch = this.atk && this.atk.crouch;
-    this.atk = null;
+    this.atk = null; this.grabbed = null;
     if (this.air) { this.state = 'jump'; return; }
-    if (this.buffer) { const b = this.buffer; this.buffer = null; this.startAttack(b); return; }
-    this.chainT = 0.45;
-    if (wasCrouch && this.input && this.input.down) { this.state = 'crouch'; this.play('crouch', 0.08); this.act('crouch').time = this.clipDur('crouch'); }
+    this.chainT = 0.5;
+    if (this.takeBuffered()) return;
+    if (wasCrouch && this.input && this.input.down) { this.state = 'crouch'; this.crouching = true; this.play('crouch', 0.08); this.act('crouch').time = this.clipDur('crouch'); }
     else this.toNeutral();
   }
   toNeutral() { this.state = 'idle'; this.crouching = false; this.blocking = false; this.play('combat_idle', 0.14); }
+  bufferPress(inp) { // tuş tamponu
+    const now = game.clock;
+    if (inp.atk) this.buf = { k: 'atk', t: now, dir: this.dirIntent(inp), down: inp.down, def: inp.def };
+    else if (inp.cmb) this.buf = { k: 'cmb', t: now, def: inp.def };
+    else if (inp.sp) this.buf = { k: 'sp', t: now };
+  }
+  takeBuffered() {
+    const b = this.buf; this.buf = null;
+    if (!b || game.clock - b.t > BUF_TIME || game.state !== 'fight') return false;
+    return this.doAction(b.k, b.dir || 'n', b.down, b.def);
+  }
+  dirIntent(inp) { // hareket yönü rakibe göre: ileri / geri / yan
+    if (!inp.mv || inp.mag < 0.45) return 'n';
+    const d = this.dirTo(this.opp); const l = Math.hypot(d.x, d.z) || 1;
+    const fw = (inp.mv.x * d.x + inp.mv.y * d.z) / l;
+    if (fw > 0.6) return 'f'; if (fw < -0.6) return 'b'; return 's';
+  }
+  doAction(k, dir, down, def) {
+    const opp = this.opp;
+    if (k === 'sp') { if (this.energy >= 50) { this.energy -= 50; this.startAttack('special_move'); return true; } return false; }
+    if (k === 'cmb') {
+      if (def && this.dist(opp) < 1.05 * K) { this.startAttack('throw'); return true; }
+      this.startAttack('combo_attack'); return true;
+    }
+    if (k === 'atk') {
+      if (down) { this.crouching = true; this.startAttack('crouch_attack'); return true; }
+      if (def) { this.startAttack('counter'); this.chainIdx = 1; this.chainT = 0.5; return true; } // savunmadan anında karşı saldırı
+      const inChain = this.chainT > 0 && this.chainIdx > 0;
+      if (!inChain && dir === 'f') { this.startAttack('uppercut'); this.chainIdx = 0; return true; }
+      if (!inChain && dir === 'b') { this.startAttack('spin_kick'); this.chainIdx = 0; return true; }
+      if (!inChain && dir === 's') { this.startAttack('light_kick'); this.chainIdx = 0; return true; }
+      this.startAttack(this.nextChain()); return true;
+    }
+    return false;
+  }
   update(dt, inp, opp) {
-    this.input = inp;
+    this.input = inp; this.opp = opp;
     const dir = this.dirTo(opp); const dist = dir.length(); dir.normalize();
-    if (this.preview) { this.preview.t -= dt; if (this.preview.t <= 0) { this.preview = null; this.toNeutral(); } this.faceAndMove(dt, opp, dir, false); return; }
+    if (this.preview) { this.preview.t -= dt; if (this.preview.t <= 0) { this.preview = null; this.toNeutral(); } this.faceAndMove(dt, opp, dir, null); return; }
     this.t += dt; if (this.chainT > 0) this.chainT -= dt; if (this.inv > 0) this.inv -= dt;
-    const st = this.state; let move = 0;
+    const st = this.state; let mv = null;
     const canAct = game.state === 'fight';
-    if (st === 'ko' || st === 'win' || st === 'intro') { /* kilitli */ }
+    const pressed = inp.atk || inp.cmb || inp.sp;
+    if (st === 'ko' || st === 'win' || st === 'intro' || st === 'thrown') { /* kilitli */ }
     else if (this.neutral) {
       this.blocking = false; this.crouching = false;
       if (!canAct) { if (st !== 'idle') { this.state = 'idle'; this.play('combat_idle', 0.15); } }
-      else if (inp.sp && this.energy >= 50) { this.energy -= 50; this.startAttack('special_move'); }
-      else if (inp.cmb) this.startAttack('combo_attack');
-      else if (inp.atk) this.startAttack(this.nextChain());
+      else if (pressed) { this.bufferPress(inp); this.takeBuffered(); }
+      else if (inp.dash) this.startDash(inp.dash, dir);
       else if (inp.up) this.doJump(inp);
       else if (inp.down) { this.state = 'crouch'; this.crouching = true; this.play('crouch', 0.08); }
       else if (inp.def) { this.state = 'block'; this.blocking = true; this.play('block', 0.06); this.blockRecoil = 0; }
-      else if (inp.fwd) { move = 1; if (st !== 'walkF') { this.state = 'walkF'; this.play('walk_forward', 0.12); } }
-      else if (inp.back) { move = -1; if (st !== 'walkB') { this.state = 'walkB'; this.play('walk_backward', 0.12); } }
+      else if (inp.mv && inp.mag > 0.2) {
+        mv = inp.mv; const fw = mv.x * dir.x + mv.y * dir.z;
+        const ns = fw > 0.45 ? 'walkF' : fw < -0.45 ? 'walkB' : 'walkS';
+        if (st !== ns) { this.state = ns; this.play(ns === 'walkB' ? 'walk_backward' : ns === 'walkF' ? 'walk_forward' : 'combat_idle', 0.12); }
+      }
       else if (st !== 'idle') { this.state = 'idle'; this.play('combat_idle', 0.15); }
+    } else if (st === 'dash') {
+      this.dashT -= dt; if (this.dashT <= 0) this.toNeutral();
+      else if (pressed && canAct) { this.bufferPress(inp); this.takeBuffered(); } // koşudan saldırı
     } else if (st === 'crouch') {
       this.crouching = true; this.blocking = !!inp.def;
       if (!inp.down || !canAct) { this.toNeutral(); }
       else if (inp.atk) { this.crouching = true; this.startAttack('crouch_attack'); }
     } else if (st === 'block') {
       this.blocking = true;
-      if (!inp.def || !canAct) this.toNeutral();
+      if (pressed && canAct) { this.bufferPress(inp); this.blocking = false; this.takeBuffered(); }
+      else if (!inp.def || !canAct) this.toNeutral();
       else if (inp.down) { this.state = 'crouch'; this.crouching = true; this.blocking = true; this.play('crouch', 0.08); }
       else {
         const a = this.cur, hold = 0.1 / SPEC.block.dur * this.clipDur('block');
         if (this.blockRecoil > 0) this.blockRecoil -= dt; else if (a.time > hold) a.time = hold;
       }
     } else if (st === 'attack') {
-      if (this.atk.chain && inp.atk && this.t > this.atkDur * 0.45) this.buffer = this.nextChain();
-      if (this.atk === ATK.special_move && !this.projDone && this.t >= this.atkDur * ATK.special_move.projectileAt) { this.projDone = true; game.fireProjectile(this, opp); }
-      if (this.atk.crouch) this.crouching = true;
+      if (pressed) this.bufferPress(inp);
+      const fr = this.t / this.atkDur * this.procDur;
+      // zincir iptali: tamponda komut varsa darbe sonrası toparlanma kısalır (1-2-3-4 akışı)
+      if (this.atk.chain && this.atk.cancelAt && this.buf && this.buf.k === 'atk' && fr >= this.atk.cancelAt && (this.done.size > 0 || fr > this.atk.cancelAt + 0.08) && !this.buf.down) {
+        this.endAttack();
+      } else {
+        if (this.atk === ATK.special_move && !this.projDone && this.t >= this.atkDur * ATK.special_move.projectileAt) { this.projDone = true; game.fireProjectile(this, opp); }
+        if (this.atk && this.atk.crouch) this.crouching = true;
+        if (this.atk === ATK.throw) this.updateThrow(fr, opp);
+      }
+    } else if (st === 'whiff') {
+      this.whiffT -= dt; if (this.whiffT <= 0) { this.takeBuffered() || this.toNeutral(); }
     } else if (st === 'hit') {
-      this.stun -= dt; if (this.stun <= 0 && this.t > this.clipDur('hit_reaction') * 0.6) this.toNeutral();
-    } else if (st === 'knockdown') {
-      this.kdT -= dt;
-      if (this.kdT <= 0) { if (this.hp > 0) { this.state = 'getup'; this.t = 0; this.inv = 1.1; this.play('get_up', 0.12); } else { this.state = 'ko'; } }
+      if (pressed) this.bufferPress(inp);
+      this.stun -= dt; if (this.stun <= 0 && this.t > this.clipDur(this.curName === 'hit_body' ? 'hit_body' : 'hit_reaction') * 0.55) { if (!this.takeBuffered()) this.toNeutral(); }
+    } else if (st === 'launch' || st === 'knockdown') {
+      this.updateAirborne(dt);
     } else if (st === 'getup') {
-      if (this.t >= this.clipDur('get_up')) { this.inv = 0.3; this.toNeutral(); }
+      if (this.t >= this.clipDur('get_up')) { this.inv = 0.25; this.toNeutral(); }
     }
     // zıplama fiziği
     if (this.state === 'jump' || this.air || (this.state === 'attack' && this.airAtk)) {
-      if (this.state === 'jump' && canAct && inp.atk && !this.airAtk) { this.airAtk = true; this.startAttack('air_kick'); }
+      if (this.state === 'jump' && canAct && inp.atk && !this.airAtk && this.air) { this.airAtk = true; this.startAttack('air_kick'); }
       if (this.jumpDelay > 0) { this.jumpDelay -= dt; if (this.jumpDelay <= 0) { this.air = true; this.vy = 4.4 * K; SFX.jump(); } }
       else if (this.air) {
         this.vy -= 13 * K * dt; this.y += this.vy * dt;
         if (this.y <= 0) {
           this.y = 0; this.air = false; this.vy = 0; this.airAtk = false; SFX.land(); particles.burst(this.worldFeet(), this.color, 10, 1.6, 0.07, 0.35);
           if (this.state === 'attack') this.atk = null;
-          if (this.state === 'jump' || this.state === 'attack') { this.state = 'idle'; this.play('combat_idle', 0.12); }
+          if (this.state === 'jump' || this.state === 'attack') { this.state = 'idle'; this.play('combat_idle', 0.12); this.takeBuffered(); }
         }
       }
     }
-    this.faceAndMove(dt, opp, dir, move);
+    this.faceAndMove(dt, opp, dir, mv, inp.mag || 0);
     if (this.hitFlash > 0) this.hitFlash -= dt;
+  }
+  startDash(dv, dirOpp) {
+    const fw = dv.x * dirOpp.x + dv.y * dirOpp.z;
+    this.state = 'dash'; this.t = 0;
+    this.dashKind = fw > 0.5 ? 'f' : fw < -0.5 ? 'b' : 's';
+    this.dashT = this.dashKind === 's' ? 0.3 : this.dashKind === 'b' ? 0.32 : 0.28;
+    this.dashDir.set(dv.x, dv.y).normalize();
+    const sp = (this.dashKind === 'f' ? 4.2 : this.dashKind === 'b' ? 3.6 : 3.4) * K;
+    this.vel.set(this.dashDir.x * sp, this.dashDir.y * sp);
+    this.play(this.dashKind === 'b' ? 'walk_backward' : this.dashKind === 'f' ? 'walk_forward' : 'combat_idle', 0.06, 1.8);
+    SFX.dash();
+    particles.burst(this.worldFeet(), new THREE.Color(0.8, 0.75, 0.65), 6, 1.2, 0.06, 0.3);
   }
   doJump(inp) {
     this.state = 'jump'; this.t = 0; this.airAtk = false; this.play('jump', 0.06);
     this.jumpDelay = 0.2 * this.clipDur('jump') / SPEC.jump.dur;
-    this.jumpVX = (inp.fwd ? 2.0 : inp.back ? -1.6 : 0) * K;
+    const m = inp.mv && inp.mag > 0.2 ? inp.mv : null;
+    this.jumpV = m ? new THREE.Vector2(m.x, m.y).multiplyScalar(2.0 * K * Math.min(1, inp.mag * 1.6)) : new THREE.Vector2();
   }
   nextChain() {
     if (this.chainT <= 0 && this.state !== 'attack') this.chainIdx = 0;
     const n = CHAIN[this.chainIdx % CHAIN.length]; this.chainIdx = (this.chainIdx + 1) % CHAIN.length; return n;
   }
-  faceAndMove(dt, opp, dir, move) {
-    // yüz yüze bakış
-    const targetYaw = Math.atan2(dir.x, dir.z);
-    let d = targetYaw - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-    this.yaw += d * Math.min(1, dt * (this.state === 'attack' ? 6 : 12));
+  // ---- kapma / atma ----
+  updateThrow(fr, opp) {
+    const T = ATK.throw;
+    if (!this.grabbed && fr >= T.grab[0] && fr <= T.grab[1]) {
+      const okState = !['knockdown', 'launch', 'getup', 'ko', 'thrown'].includes(opp.state) && !opp.air && opp.inv <= 0;
+      const f = this.facing(), d = this.dirTo(opp), dl = Math.hypot(d.x, d.z) || 1, ang = Math.acos(clamp((f.x * d.x + f.y * d.z) / dl, -1, 1));
+      if (okState && dl < 1.05 * K && ang < 55 * DEG) {
+        this.grabbed = opp; opp.beThrown(this); SFX.grab(); game.hitStop = Math.max(game.hitStop, 0.05);
+        navigator.vibrate?.(20);
+      }
+    }
+    if (!this.grabbed && fr > T.grab[1] && this.state === 'attack') { // boşa kapma: savunmasız toparlanma
+      this.atk = null; this.state = 'whiff'; this.whiffT = 0.38; this.play('combat_idle', 0.2); return;
+    }
+    const v = this.grabbed; if (!v || v.thrower !== this) return;
+    // kurbanın konumu atanın eline bağlı (kaldır → ters çevir → önüne çak)
+    const f = this.facing(), u = fr;
+    const dist = u < .3 ? lerp(0.85, 0.62, smooth(clamp(u / .3, 0, 1))) : u < .62 ? 0.6 : lerp(0.6, 0.82, smooth(clamp((u - .62) / .06, 0, 1)));
+    v.pos.set(this.pos.x + f.x * dist * K, this.pos.y + f.y * dist * K);
+    v.y = u < .3 ? 0 : u < .55 ? Math.sin(clamp((u - .3) / .25, 0, 1) * Math.PI / 2) * 0.55 * K : u < .66 ? 0.55 * K * (1 - smooth(clamp((u - .55) / .11, 0, 1))) : 0;
+    v.yaw = this.yaw + Math.PI; v.root.rotation.y = v.yaw;
+    const va = v.act('thrown'); va.time = clamp(this.t / this.atkDur, 0, 1) * v.clipDur('thrown');
+    if (u >= T.slamAt && !v.slammed) { v.slammed = true; game.throwSlam(this, v); }
+  }
+  beThrown(by) {
+    this.state = 'thrown'; this.thrower = by; this.slammed = false; this.inv = 9; this.atk = null; this.buf = null; this.blocking = false; this.crouching = false; this.chargeFx = 0;
+    this.play('thrown', 0.05); this.act('thrown').timeScale = 0; this.vel.set(0, 0);
+  }
+  releaseThrow() { // atan vurulursa kurban düşer
+    const by = this.thrower; this.thrower = null; if (by) by.grabbed = null;
+    this.state = 'launch'; this.vy = 1.0 * K; this.bounced = true; this.play('launch', 0.1); this.juggle = 9;
+  }
+  // ---- havaya kalkma / yere düşme / sekme ----
+  launchUp(vy, dirX, dirZ, kb) {
+    this.state = 'launch'; this.t = 0; this.inv = 0; this.air = false; this.jumpDelay = 0; this.crouching = false; this.blocking = false;
+    this.vy = vy; this.y = Math.max(this.y, 0.02); this.vel.set(dirX * kb, dirZ * kb); this.bounced = false;
+    this.play('launch', 0.05); this.buf = null; this.atk = null;
+  }
+  updateAirborne(dt) {
+    const g = 13 * K;
+    if (this.state === 'launch' || this.y > 0 || this.vy > 0) {
+      this.vy -= g * dt; this.y += this.vy * dt;
+      if (this.y <= 0) {
+        const impact = -this.vy; this.y = 0;
+        if (this.state === 'launch') { // ilk yere çarpma
+          this.state = 'knockdown'; this.inv = 9; this.kdT = 0.85;
+          this.play('knockdown', 0.08); this.act('knockdown').time = 0.32 / SPEC.knockdown.dur * this.clipDur('knockdown');
+          game.groundImpact(this, impact);
+          this.vy = (!this.bounced && impact > 3.2 * K) ? impact * 0.26 : 0; this.bounced = true;
+          this.vel.multiplyScalar(0.55);
+        } else { this.vy = 0; if (impact > 1.5 * K) SFX.land(); }
+      }
+      return;
+    }
+    this.kdT -= dt;
+    if (this.kdT <= 0) { if (this.hp > 0) { this.state = 'getup'; this.t = 0; this.inv = 1.0; this.play('get_up', 0.12); this.juggle = 0; } else { this.state = 'ko'; } }
+  }
+  faceAndMove(dt, opp, dir, mv, mag) {
+    const st = this.state;
+    // otomatik yüzleşme (yere düşmüşken / atılırken dönmez; saldırıda yavaş döner → yana adım işe yarar)
+    if (!['launch', 'knockdown', 'thrown', 'ko', 'getup'].includes(st)) {
+      const targetYaw = Math.atan2(dir.x, dir.z);
+      let d = targetYaw - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      const rate = st === 'attack' ? (this.atk && this.t / this.atkDur * this.procDur < (this.atk.w[0] ? this.atk.w[0].a : 0.1) ? 9 : 2.2) : st === 'hit' ? 4 : 13;
+      this.yaw += d * Math.min(1, dt * rate);
+    }
     this.root.rotation.y = this.yaw;
-    // hareket
-    let sp = 0;
-    if (move === 1) sp = 1.5 * K; else if (move === -1) sp = -1.15 * K;
-    if (this.air) sp = this.jumpVX || 0;
-    this.pos.x += dir.x * sp * dt; this.pos.y += dir.z * sp * dt;
-    // itme hızı (geri savrulma)
+    if (st === 'thrown') return;
+    // yürüme: ileri/geri düz, yan bileşen rakibin etrafında yay çizer (mesafe korunur)
+    if (mv) {
+      const l = Math.hypot(mv.x, mv.y) || 1, nx = mv.x / l, nz = mv.y / l;
+      const fw = nx * dir.x + nz * dir.z, lat = nx * -dir.z + nz * dir.x;
+      const spF = fw > 0 ? 1.3 * K : 1.0 * K, spL = 1.1 * K, m = Math.min(1, mag);
+      this.pos.x += dir.x * fw * spF * m * dt; this.pos.y += dir.z * fw * spF * m * dt;
+      const r = this.dist(opp);
+      if (r > 0.2 && Math.abs(lat) > 0.05) { // rakip etrafında dönme
+        const ang = lat * spL * m * dt / r, ox = this.pos.x - opp.pos.x, oz = this.pos.y - opp.pos.y, c = Math.cos(ang), s = Math.sin(ang);
+        this.pos.x = opp.pos.x + ox * c + oz * s; this.pos.y = opp.pos.y - ox * s + oz * c;
+      }
+      this.moveDir.set(nx, nz);
+    }
+    if (this.air && this.jumpV) { this.pos.x += this.jumpV.x * dt; this.pos.y += this.jumpV.y * dt; }
+    // saldırı atılımı (kök hareketi)
+    if (st === 'attack' && this.atk && this.atk.lunge) {
+      const [a0, a1, ds] = this.atk.lunge, fr = this.t / this.atkDur * this.procDur;
+      const u = clamp((fr - a0) / Math.max(1e-3, a1 - a0), 0, 1), want = smooth(u) * ds, step = want - this.lungeDone;
+      const d0 = this.dist(opp);
+      if (step > 0 && d0 > 0.7 * K) { const f = this.facing(); this.pos.x += f.x * step; this.pos.y += f.y * step; }
+      this.lungeDone = want;
+    }
+    // itme / dash hızı
     this.pos.x += this.vel.x * dt; this.pos.y += this.vel.y * dt;
-    this.vel.multiplyScalar(Math.max(0, 1 - 7 * dt));
+    const damp = st === 'dash' ? 4.5 : (st === 'launch' || st === 'knockdown') ? 1.6 : 7;
+    this.vel.multiplyScalar(Math.max(0, 1 - damp * dt));
     // gövde savrulma yayı (darbe yönü)
     this.swayV += (-this.swayA * 90 - this.swayV * 12) * dt; this.swayA += this.swayV * dt;
     this.sway.rotation.y = this.swayA;
@@ -1359,7 +1767,7 @@ class Fighter {
     // kemiksiz: yaklaşık konum
     const f = this.atk ? 0.42 : 0.18;
     const local = { haL: [0.16, 1.45, f], haR: [-0.16, 1.45, f], ftL: [0.12, 0.9, f * 1.4], ftR: [-0.12, 0.9, f * 1.4] }[key] || [0, 1.2, 0.2];
-    out.set(local[0], local[1], local[2] + 0.1); return this.root.localToWorld(out) && world.worldToLocal(out);
+    out.set(local[0], local[1], local[2] + 0.1); this.root.localToWorld(out); return world.worldToLocal(out);
   }
   limbBase(key, out) {
     const pk = { haL: 'faL', haR: 'faR', ftL: 'shL', ftR: 'shR' }[key];
@@ -1367,8 +1775,9 @@ class Fighter {
     return this.limbWorld(key, out).add(_v3.set(0, -0.15, 0));
   }
   worldFeet() { return new V3(this.pos.x, ARENA_TOP + 0.05, this.pos.y); }
-  chest() { return new V3(this.pos.x, ARENA_TOP + this.y + FH * (this.crouching ? 0.42 : 0.66), this.pos.y); }
+  chest() { return new V3(this.pos.x, ARENA_TOP + this.y + FH * (this.crouching ? 0.42 : (this.state === 'launch' || this.state === 'knockdown') ? 0.2 : 0.66), this.pos.y); }
   postAnim(dt, opp) {
+    this.motion.apply(dt, opp);
     this.root.updateMatrixWorld(true);
     // vuruş penceresi
     let trailOn = false, tipKey = null;
@@ -1377,7 +1786,7 @@ class Fighter {
       this.atk.w.forEach((w, i) => {
         if (fr >= w.a - 0.06 && fr <= w.b + 0.04) { trailOn = true; tipKey = w.limb; }
         if (fr >= w.a && fr <= w.b && !this.done.has(i)) {
-          if (game.tryHit(this, opp, w)) this.done.add(i);
+          if (game.tryHit(this, opp, w, i)) this.done.add(i);
         }
       });
       if (this.atk === ATK.special_move && fr > 0.3 && fr < 0.6) { trailOn = true; tipKey = 'haR'; }
@@ -1398,52 +1807,85 @@ class Fighter {
   }
   takeHit(w, from, blocked, contact) {
     const dir = from.dirTo(this).normalize();
+    // gövde darbe yönünde esner (karakter uzayında)
+    const c = Math.cos(-this.yaw), s = Math.sin(-this.yaw), lx = dir.x * c + dir.z * s, lz = -dir.x * s + dir.z * c;
     if (blocked) {
-      this.vel.set(dir.x * 1.6, dir.z * 1.6);
+      const kb = 1.3 + (w.heavy || 0) * 0.9;
+      this.vel.set(dir.x * kb, dir.z * kb);
+      this.motion.hit(lx, lz, 1.5);
       if (this.state === 'block') { this.blockRecoil = 0.25; const a = this.cur; a.time = 0.12 / SPEC.block.dur * this.clipDur('block'); }
       return;
     }
+    if (this.grabbed) { const v = this.grabbed; this.grabbed = null; v.releaseThrow(); }
     this.hp = Math.max(0, this.hp - w.dmg);
     this.hitFlash = 0.15;
     const side = w.limb && w.limb.endsWith('L') ? 1 : -1;
     this.swayV += side * (w.heavy ? 7 : 4);
-    this.buffer = null; this.atk = null; this.chargeFx = 0;
+    this.motion.hit(lx, lz, w.heavy ? 9 : 5.5);
+    this.buf = null; this.atk = null; this.chargeFx = 0; this.airAtk = false;
     const kp = (w.push || 0.2) * 5;
-    this.vel.set(dir.x * kp, dir.z * kp);
-    if (this.hp <= 0 || w.knock || this.air) {
-      this.state = 'knockdown'; this.t = 0; this.inv = 9; this.crouching = false; this.blocking = false;
-      this.kdT = this.clipDur('knockdown') + 0.55; this.play('knockdown', 0.06);
-      this.vel.set(dir.x * 3.2, dir.z * 3.2);
-      if (this.air) { this.air = false; this.y = Math.max(0, this.y); this.vy = 0; }
-      setTimeout(() => { SFX.fall(); shocks.spawn(this.worldFeet(), this.color, 2.2, 0.5, true); particles.burst(this.worldFeet(), new THREE.Color(0.8, 0.7, 0.6), 18, 2, 0.08, 0.5); game.shake(0.1, 0.25); }, 420);
+    if (this.state === 'launch') { // havada takla (juggle)
+      this.juggle++; this.vy = Math.max(this.vy, (w.launch ? 3.6 : 2.6) * K * Math.pow(0.85, this.juggle)); this.vel.set(dir.x * 1.6, dir.z * 1.6);
+      this.play('launch', 0.04); this.act('launch').time = 0.12;
+      return;
+    }
+    if (w.launch || this.hp <= 0 || w.knock || this.air) {
+      const vy = (w.launch || 2.2) * K, kb = 1.8 + kp * 0.7;
+      if (this.air) { this.air = false; this.jumpDelay = 0; }
+      this.launchUp(vy, dir.x, dir.z, kb); this.juggle = 0;
     } else {
-      this.state = 'hit'; this.t = 0; this.stun = w.stun; this.crouching = false; this.blocking = false; this.play('hit_reaction', 0.04);
+      this.state = 'hit'; this.t = 0; this.stun = w.stun; this.crouching = false; this.blocking = false;
+      this.vel.set(dir.x * kp, dir.z * kp);
+      this.play(w.lvl === 'mid' || w.lvl === 'low' ? 'hit_body' : 'hit_reaction', 0.04);
     }
   }
 }
 
 /* =====================================================================
-   10) GİRDİ (çoklu dokunuş D-Pad + butonlar + klavye testi)
+   10) GİRDİ — analog D-Pad (kameraya göre 360° hareket) + butonlar
+   Yön kolu: sola/sağa/çapraz = ekranda o yöne yürü (karakterler hep birbirine döner;
+              rakibe doğru = ileri, ters = geri, yana = rakibin etrafında yay çizerek dön)
+              tam yukarı = zıpla · tam aşağı = çömel · aynı yöne çift dokun = atılma (dash / yana adım)
+   SALDIRI: art arda 1-2-3-4 zincir · ileri+SALDIRI aparkat · geri+SALDIRI döner tekme
+            yan+SALDIRI ön tekme · çömel+SALDIRI süpürme · havada uçan tekme
+   SAVUNMA: basılı tut = blok · blokta SALDIRI = anında karşı yumruk
+            SAVUNMA+KOMBO (yakında) = kapıp yere çakma
+   KOMBO: 4 vuruşluk seri · ÖZEL: %50 enerji ile enerji topu
    ===================================================================== */
 const Input = {
-  held: { left: false, right: false, up: false, down: false, def: false },
-  presses: { atk: 0, cmb: 0, sp: 0 }, padPtr: new Map(), btnPtr: new Map()
+  held: { left: false, right: false, up: false, down: false, def: false, kx: 0, ky: 0, mag: 0 },
+  presses: { atk: 0, cmb: 0, sp: 0 }, padPtr: new Map(), btnPtr: new Map(), dash: null,
+  tap: { lastOn: -1, lastAng: 0, wasOff: true }
 };
 (function setupInput() {
   const pad = $('pad'), arrows = { u: pad.querySelector('.u'), d: pad.querySelector('.d'), l: pad.querySelector('.l'), r: pad.querySelector('.r') }, knob = pad.querySelector('.knob');
   function padUpdate() {
-    let l = false, r = false, u = false, d = false, kx = 0, ky = 0;
-    for (const v of Input.padPtr.values()) { l ||= v.l; r ||= v.r; u ||= v.u; d ||= v.d; kx = v.kx; ky = v.ky; }
-    Object.assign(Input.held, { left: l, right: r, up: u, down: d });
-    arrows.l.classList.toggle('on', l); arrows.r.classList.toggle('on', r); arrows.u.classList.toggle('on', u); arrows.d.classList.toggle('on', d);
+    let kx = 0, ky = 0, any = false;
+    for (const v of Input.padPtr.values()) { kx = v.kx; ky = v.ky; any = true; }
+    const len = Math.hypot(kx, ky), dz = 0.2;
+    const ang = Math.atan2(kx, -ky); // 0 = yukarı
+    const on = any && len > dz;
+    const u = on && len > 0.55 && Math.abs(ang) < 32 * DEG;
+    const d = on && len > 0.55 && Math.abs(ang) > 148 * DEG;
+    const mag = on && !u && !d ? clamp((len - dz) / (0.85 - dz), 0, 1) : 0;
+    Object.assign(Input.held, { up: u, down: d, kx: mag ? kx / len : 0, ky: mag ? ky / len : 0, mag, left: on && kx / Math.max(len, 1e-6) < -0.42, right: on && kx / Math.max(len, 1e-6) > 0.42 });
+    // çift dokunuş → atılma
+    const T = Input.tap, now = performance.now();
+    if (mag > 0.5) {
+      if (T.wasOff) {
+        if (now - T.lastOn < 300 && Math.abs(Math.atan2(Math.sin(ang - T.lastAng), Math.cos(ang - T.lastAng))) < 0.7) { Input.dash = { kx: kx / len, ky: ky / len }; T.lastOn = -1; }
+        else { T.lastOn = now; T.lastAng = ang; }
+        T.wasOff = false;
+      }
+    } else if (len < 0.3) T.wasOff = true;
+    arrows.l.classList.toggle('on', Input.held.left); arrows.r.classList.toggle('on', Input.held.right); arrows.u.classList.toggle('on', u || (on && ky / Math.max(len, 1e-6) < -0.5)); arrows.d.classList.toggle('on', d || (on && ky / Math.max(len, 1e-6) > 0.5));
     knob.style.transform = `translate(${kx * 32}%,${ky * 32}%)`;
   }
   function padRead(e) {
     const rc = pad.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
     let dx = (e.clientX - cx) / (rc.width / 2), dy = (e.clientY - cy) / (rc.height / 2);
     const len = Math.hypot(dx, dy); if (len > 1) { dx /= len; dy /= len; }
-    const dz = 0.22, on = len > dz, nx = dx / Math.max(len, 1e-6), ny = dy / Math.max(len, 1e-6);
-    Input.padPtr.set(e.pointerId, { l: on && nx < -0.42, r: on && nx > 0.42, u: on && ny < -0.5, d: on && ny > 0.5, kx: dx, ky: dy });
+    Input.padPtr.set(e.pointerId, { kx: dx, ky: dy });
     padUpdate();
   }
   const padEnd = e => { Input.padPtr.delete(e.pointerId); padUpdate(); };
@@ -1454,7 +1896,7 @@ const Input = {
 
   document.querySelectorAll('.btn').forEach(b => {
     const k = b.dataset.k;
-    const down = e => { e.preventDefault(); SFX.unlock(); try { b.setPointerCapture(e.pointerId); } catch (_) {} Input.btnPtr.set(e.pointerId, k); b.classList.add('down'); if (k === 'def') Input.held.def = true; else Input.presses[k]++; };
+    const down = e => { e.preventDefault(); SFX.unlock(); try { b.setPointerCapture(e.pointerId); } catch (_) {} Input.btnPtr.set(e.pointerId, k); b.classList.add('down'); SFX.tick(k); if (k === 'def') Input.held.def = true; else Input.presses[k]++; };
     const up = e => { if (Input.btnPtr.get(e.pointerId) !== k) return; Input.btnPtr.delete(e.pointerId); if (![...Input.btnPtr.values()].includes(k)) { b.classList.remove('down'); if (k === 'def') Input.held.def = false; } };
     b.addEventListener('pointerdown', down);
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
@@ -1467,72 +1909,110 @@ const Input = {
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('dblclick', e => e.preventDefault());
   addEventListener('pointerdown', () => SFX.unlock(), { capture: true });
-  addEventListener('blur', () => { for (const k in Input.held) Input.held[k] = false; Input.padPtr.clear(); Input.btnPtr.clear(); document.querySelectorAll('.btn.down').forEach(b => b.classList.remove('down')); });
+  addEventListener('blur', () => { for (const k of ['left', 'right', 'up', 'down', 'def']) Input.held[k] = false; Input.held.mag = 0; Input.padPtr.clear(); Input.btnPtr.clear(); document.querySelectorAll('.btn.down').forEach(b => b.classList.remove('down')); });
 })();
+// ekran yönü → arena (world) zeminindeki yön: kamera neredeyse oradan bakıldığı gibi
+function screenToArena(kx, ky) {
+  const r = new V3(1, 0, 0).applyQuaternion(camera.quaternion), f = new V3(0, 0, -1).applyQuaternion(camera.quaternion);
+  r.y = 0; f.y = 0;
+  if (f.lengthSq() < 1e-4) f.set(0, 1, 0).applyQuaternion(camera.quaternion).setY(0); // tam tepeden bakış
+  r.normalize(); f.normalize();
+  const v = r.multiplyScalar(kx).addScaledVector(f, -ky);
+  v.applyAxisAngle(UP, -world.rotation.y);
+  return new THREE.Vector2(v.x, v.z).normalize();
+}
 function readP1(p1, p2) {
-  // ekranda rakip hangi taraftaysa o yön "ileri"
-  const a = _v1.set(p1.pos.x, 0, p1.pos.y), b = _v2.set(p2.pos.x, 0, p2.pos.y);
-  world.localToWorld(a).project(camera); world.localToWorld(b).project(camera);
-  const oppRight = b.x >= a.x;
   const H = Input.held;
-  if (game.state !== 'fight') { Input.presses.atk = Input.presses.cmb = Input.presses.sp = 0; }
-  const inp = { fwd: oppRight ? H.right : H.left, back: oppRight ? H.left : H.right, up: H.up, down: H.down, def: H.def, atk: Input.presses.atk > 0, cmb: Input.presses.cmb > 0, sp: Input.presses.sp > 0 };
+  if (game.state !== 'fight') { Input.presses.atk = Input.presses.cmb = Input.presses.sp = 0; Input.dash = null; }
+  const inp = { mv: H.mag > 0 ? screenToArena(H.kx, H.ky) : null, mag: H.mag, up: H.up, down: H.down, def: H.def,
+    atk: Input.presses.atk > 0, cmb: Input.presses.cmb > 0, sp: Input.presses.sp > 0, dash: Input.dash ? screenToArena(Input.dash.kx, Input.dash.ky) : null };
+  Input.dash = null;
   if (inp.atk) Input.presses.atk--; if (inp.cmb) Input.presses.cmb--; if (inp.sp) Input.presses.sp--;
   return inp;
 }
 
 /* =====================================================================
-   11) RAKİP YAPAY ZEKASI (BATU)
+   11) RAKİP YAPAY ZEKASI (BATU) — mesafe oyunu, yana adım, ceza, takla
    ===================================================================== */
 class AI {
   constructor() { this.enabled = true; this.reset(); }
-  reset() { this.think = 0.6; this.intent = 'idle'; this.blockT = 0; this.crouchT = 0; this.plan = []; this.seenAtk = -1; this.react = -1; this.willBlock = false; this.lowBlock = false; this.seenProj = null; this.jumpReq = false; }
+  reset() { this.think = 0.6; this.intent = 'idle'; this.blockT = 0; this.crouchT = 0; this.plan = []; this.seenAtk = -1; this.react = -1; this.reaction = null; this.seenProj = null; this.circle = Math.random() < 0.5 ? 1 : -1; this.intentT = 0; this.punished = -1; }
   update(dt, me, op) {
-    const inp = { fwd: false, back: false, up: false, down: false, def: false, atk: false, cmb: false, sp: false };
+    const inp = { mv: null, mag: 0, up: false, down: false, def: false, atk: false, cmb: false, sp: false, dash: null };
     if (!this.enabled || game.state !== 'fight') return inp;
-    const d = me.dist(op);
-    // oyuncunun saldırısına tepki
-    if (op.state === 'attack' && op.atkId !== this.seenAtk) {
-      this.seenAtk = op.atkId; this.react = rand(0.12, 0.26);
-      const lvl = op.atk && op.atk.w[0] ? op.atk.w[0].lvl : 'mid';
-      this.willBlock = Math.random() < (op.atk && op.atk.w.some(w => w.heavy) ? 0.5 : 0.36);
-      this.lowBlock = lvl === 'low';
-      this.duck = !this.willBlock && lvl === 'high' && Math.random() < 0.2;
+    const d = me.dist(op), dv = me.dirTo(op); const dl = Math.hypot(dv.x, dv.z) || 1;
+    const dir = new THREE.Vector2(dv.x / dl, dv.z / dl), perp = new THREE.Vector2(-dir.y, dir.x);
+    // oyuncunun saldırısına tepki (insanca gecikme)
+    if (op.state === 'attack' && op.atkId !== this.seenAtk && op.atk) {
+      this.seenAtk = op.atkId; this.react = rand(0.13, 0.27);
+      const w0 = op.atk.w[0], lvl = w0 ? w0.lvl : 'mid', heavy = op.atk.w.some(w => w.heavy);
+      const r = Math.random();
+      if (op.atk === ATK.throw) this.reaction = r < 0.25 ? 'backdash' : null;
+      else if (r < (heavy ? 0.42 : 0.32)) this.reaction = lvl === 'low' ? 'lowblock' : 'block';
+      else if (r < 0.48 && w0 && w0.cone < 60) this.reaction = 'sidestep';
+      else if (r < 0.56 && lvl === 'high') this.reaction = 'duck';
+      else if (r < 0.62) this.reaction = 'backdash';
+      else this.reaction = null;
     }
     if (this.react > 0) {
       this.react -= dt;
-      if (this.react <= 0 && op.state === 'attack' && d < 2.0 * K) { if (this.willBlock) this.blockT = rand(0.35, 0.6); else if (this.duck) this.crouchT = 0.4; }
+      if (this.react <= 0 && (this.react = -1, op.state === 'attack' && d < 2.1 * K && (me.neutral || me.state === 'crouch'))) {
+        const R = this.reaction;
+        if (R === 'block' || R === 'lowblock') { this.blockT = rand(0.35, 0.6); this.lowBlock = R === 'lowblock'; }
+        else if (R === 'duck') this.crouchT = 0.45;
+        else if (R === 'sidestep') { inp.dash = perp.clone().multiplyScalar(this.circle); this.circle *= Math.random() < 0.3 ? -1 : 1; return inp; }
+        else if (R === 'backdash') { inp.dash = dir.clone().multiplyScalar(-1); return inp; }
+      }
     }
-    // mermi
+    // enerji topu
     const pr = game.projectiles.find(p => p.owner === op && p.alive);
-    if (pr && pr !== this.seenProj) { this.seenProj = pr; const r = Math.random(); if (r < 0.45) this.blockT = 0.9; else if (r < 0.7) this.jumpReq = true; }
+    if (pr && pr !== this.seenProj) { this.seenProj = pr; const r = Math.random(); if (r < 0.4) this.blockT = 0.9; else if (r < 0.65) this.plan.push({ t: 0.15, k: 'dash', v: perp.clone().multiplyScalar(this.circle) }); else if (r < 0.8) this.jumpReq = true; }
     if (this.blockT > 0) { this.blockT -= dt; inp.def = true; if (this.lowBlock) inp.down = true; return inp; }
     if (this.crouchT > 0) { this.crouchT -= dt; inp.down = true; return inp; }
     if (this.jumpReq && me.neutral) { this.jumpReq = false; inp.up = true; return inp; }
-    // planlı tuş basışları (kombo zinciri)
+    // ceza: oyuncu boşa salladıysa hemen vur / havadaysa takla devam ettir
+    if (me.neutral && op.recovering && d < 1.35 * K && this.punished !== op.atkId && Math.random() < 0.55) { this.punished = op.atkId; this.plan = [{ t: 0.08, k: 'atk' }, { t: 0.3, k: 'atk' }]; }
+    if (me.neutral && op.state === 'launch' && d < 1.6 * K && !this.plan.length && Math.random() < 0.5) this.plan.push({ t: 0.12, k: 'atk' });
+    // planlı tuşlar
     for (const p of this.plan) p.t -= dt;
-    while (this.plan.length && this.plan[0].t <= 0) { inp[this.plan.shift().k] = true; }
-    this.think -= dt;
+    while (this.plan.length && this.plan[0].t <= 0) {
+      const p = this.plan.shift();
+      if (p.k === 'dash') inp.dash = p.v; else inp[p.k] = true;
+      if (p.dir === 'f') { inp.mv = dir.clone(); inp.mag = 1; } else if (p.dir === 'b') { inp.mv = dir.clone().multiplyScalar(-1); inp.mag = 1; } else if (p.dir === 's') { inp.mv = perp.clone(); inp.mag = 1; }
+      if (p.down) inp.down = true; if (p.def) inp.def = true;
+      return inp;
+    }
+    this.think -= dt; this.intentT -= dt;
     if (this.think <= 0 && (me.neutral || me.state === 'crouch')) {
-      this.think = rand(0.2, 0.45);
+      this.think = rand(0.22, 0.5);
       const r = Math.random();
-      if (me.energy >= 50 && d < 3.2 * K && r < 0.22) { this.plan.push({ t: 0, k: 'sp' }); this.intent = 'idle'; }
-      else if (d > 1.4 * K) this.intent = Math.random() < 0.06 ? 'jumpIn' : 'approach';
-      else if (d < 0.75 * K && r < 0.4) this.intent = 'retreat';
+      if (me.energy >= 50 && d > 1.6 * K && d < 3.4 * K && r < 0.2) { this.plan.push({ t: 0, k: 'sp' }); this.intent = 'idle'; }
+      else if (d > 1.55 * K) {
+        const q = Math.random();
+        this.intent = q < 0.55 ? 'approach' : q < 0.75 ? 'circle' : q < 0.95 ? 'dashIn' : 'jumpIn'; this.intentT = rand(0.5, 1.1);
+      }
+      else if (d < 0.8 * K && r < 0.3) { this.intent = Math.random() < 0.5 ? 'backdash' : 'retreat'; this.intentT = 0.5; }
       else {
         const q = Math.random(); this.intent = 'idle';
-        if (q < 0.3) this.plan.push({ t: 0, k: 'atk' });
-        else if (q < 0.5) { this.plan.push({ t: 0, k: 'atk' }, { t: 0.24, k: 'atk' }); }
-        else if (q < 0.58) { this.intent = 'crouchAtk'; this.plan.push({ t: 0.08, k: 'atk' }); }
-        else if (q < 0.66) this.plan.push({ t: 0, k: 'cmb' });
-        else if (q < 0.8) { this.blockT = rand(0.3, 0.6); this.lowBlock = false; }
-        else this.intent = Math.random() < 0.5 ? 'retreat' : 'idle';
+        if (q < 0.24) { const n = 1 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) this.plan.push({ t: 0.2 * i, k: 'atk' }); }
+        else if (q < 0.32) this.plan.push({ t: 0, k: 'atk', dir: 'f' });           // aparkat
+        else if (q < 0.38 && d > 1.1 * K) this.plan.push({ t: 0, k: 'atk', dir: 'b' }); // döner tekme
+        else if (q < 0.45) this.plan.push({ t: 0.05, k: 'atk', down: true });         // süpürme
+        else if (q < 0.51 && d < 1.0 * K) this.plan.push({ t: 0, k: 'cmb', def: true });// kapma
+        else if (q < 0.58) this.plan.push({ t: 0, k: 'cmb' });                        // 4'lü kombo
+        else if (q < 0.66) this.plan.push({ t: 0, k: 'atk', dir: 's' });              // ön tekme
+        else if (q < 0.76) { this.blockT = rand(0.3, 0.6); this.lowBlock = false; }
+        else { this.intent = 'circle'; this.intentT = rand(0.4, 0.9); if (Math.random() < 0.4) this.circle *= -1; }
       }
     }
-    if (this.intent === 'approach') inp.fwd = d > 1.1 * K;
-    else if (this.intent === 'retreat') { inp.back = true; if (d > 1.6 * K) this.intent = 'idle'; }
-    else if (this.intent === 'jumpIn') { inp.up = true; inp.fwd = true; this.intent = 'approach'; }
-    else if (this.intent === 'crouchAtk') { inp.down = true; if (me.state === 'attack') this.intent = 'idle'; }
+    switch (this.intent) {
+      case 'approach': inp.mv = dir.clone(); inp.mag = 1; if (d < 1.15 * K) this.intent = 'idle'; break;
+      case 'retreat': inp.mv = dir.clone().multiplyScalar(-1); inp.mag = 0.9; if (d > 1.6 * K || this.intentT <= 0) this.intent = 'idle'; break;
+      case 'circle': inp.mv = perp.clone().multiplyScalar(this.circle).addScaledVector(dir, d > 1.4 * K ? 0.5 : d < 1.0 * K ? -0.4 : 0).normalize(); inp.mag = 0.85; if (this.intentT <= 0) this.intent = 'idle'; break;
+      case 'dashIn': inp.dash = dir.clone(); this.intent = 'approach'; break;
+      case 'backdash': inp.dash = dir.clone().multiplyScalar(-1); this.intent = 'idle'; break;
+      case 'jumpIn': inp.up = true; inp.mv = dir.clone(); inp.mag = 1; this.intent = 'approach'; break;
+    }
     return inp;
   }
 }
@@ -1545,7 +2025,8 @@ const game = {
   hitStop: 0, slowmo: 0, shakeT: 0, shakeMag: 0, shakeDur: 0.2, pulse: 0, timers: [],
   after(sec, fn) { this.timers.push({ t: sec, fn }); },
   shake(mag, dur) { if (mag >= this.shakeMag * (this.shakeT / Math.max(this.shakeDur, 1e-3))) { this.shakeMag = mag; this.shakeT = dur; this.shakeDur = dur; } },
-  comboText(f) { if (f.idx !== 0) return; const c = $('combo'); c.style.opacity = 1; clearTimeout(this._ct); this._ct = setTimeout(() => c.style.opacity = 0, 900); },
+  clock: 0,
+  comboText(f, txt = 'KOMBO') { const c = $('combo'); c.textContent = txt; c.style.opacity = 1; clearTimeout(this._ct); this._ct = setTimeout(() => c.style.opacity = 0, 900); },
   announce(big, small = '', dur = 1.2, red = false) {
     const B = $('annBig'), S = $('annSmall');
     B.textContent = big; B.className = 'big'; void B.offsetWidth; B.className = 'big show';
@@ -1563,41 +2044,89 @@ const game = {
     this.announce('RAUNT ' + this.round, '', 1.2); SFX.gong(0.45);
     this.after(1.35, () => { this.announce('DÖVÜŞ!', '', 0.7); SFX.blast(); this.state = 'fight'; });
   },
-  tryHit(att, def, w) {
+  tryHit(att, def, w, wi = 0) {
     if (this.state !== 'fight' && this.state !== 'ko') return false;
-    if (def.inv > 0 || def.state === 'knockdown' || def.state === 'getup' || def.state === 'ko') return false;
+    if (def.inv > 0 || ['knockdown', 'getup', 'ko', 'thrown'].includes(def.state)) return false;
+    const juggling = def.state === 'launch';
+    if (juggling && (def.juggle >= 4 || def.y > 1.15 * K)) return false;
     const d = att.dist(def);
     if (d > w.range) return false;
+    // isabet açısı: saldırı yönü kilitlidir → yana adım atan rakip doğrusal vuruştan kaçar
+    const f = att.facing(), dv = att.dirTo(def), dl = Math.hypot(dv.x, dv.z) || 1;
+    if (Math.acos(clamp((f.x * dv.x + f.y * dv.z) / dl, -1, 1)) > (w.cone || 45) * DEG) return false;
     const defAir = def.air && def.y > 0.25 * K;
-    if (w.lvl === 'low' && defAir) return false;
-    if (w.lvl === 'high' && def.crouching && !defAir) return false;
+    if (w.lvl === 'low' && (defAir || (juggling && def.y > 0.35 * K))) return false;
+    if (w.lvl === 'high' && def.crouching && !defAir && !juggling) return false;
     // vuruş noktası
     const contact = att.limbWorld(w.limb, new V3());
     const c = def.chest(); contact.lerp(c, 0.35);
-    const canBlock = def.blocking && !defAir && (def.state === 'block' || def.state === 'crouch') && (w.lvl !== 'low' || def.crouching) && (w.lvl !== 'air' || !def.crouching);
+    const heavy = w.heavy || 0;
+    const canBlock = !juggling && def.blocking && !defAir && (def.state === 'block' || def.state === 'crouch') && (w.lvl !== 'low' || def.crouching) && (w.lvl !== 'air' || !def.crouching);
     if (canBlock) {
-      const chip = Math.max(1, Math.round(w.dmg * 0.2));
+      const chip = Math.max(1, Math.round(w.dmg * 0.18));
       def.hp = Math.max(1, def.hp - chip);
       def.takeHit(w, att, true, contact);
-      att.vel.add(new THREE.Vector2(-(def.pos.x - att.pos.x), -(def.pos.y - att.pos.y)).normalize().multiplyScalar(0.8));
+      // savunma: soğuk mavi kıvılcım, saldırana geri sekme, tok metalik ses
+      const back = new THREE.Vector2(att.pos.x - def.pos.x, att.pos.y - def.pos.y).normalize().multiplyScalar(0.9 + heavy * 0.9);
+      att.vel.add(back);
       def.energy = Math.min(100, def.energy + 6); att.energy = Math.min(100, att.energy + 3);
-      particles.burst(contact, def.color, 16, 3.2, 0.07, 0.3);
-      shocks.spawn(contact, def.color, 0.9, 0.2); shocks.flash(contact, def.color, 0.6, 0.12);
-      SFX.block(); this.hitStop = Math.max(this.hitStop, 0.04);
+      const cold = new THREE.Color(0.55, 0.85, 1);
+      particles.burst(contact, cold, 18 + heavy * 8, 3.4, 0.07, 0.3);
+      particles.burst(contact, new THREE.Color(0.9, 0.97, 1), 6, 2, 0.12, 0.15);
+      shocks.spawn(contact, cold, 0.9 + heavy * 0.3, 0.2); shocks.flash(contact, cold, 0.65, 0.12);
+      SFX.block(heavy); this.hitStop = Math.max(this.hitStop, 0.03 + heavy * 0.012);
+      if (heavy > 1) this.shake(0.03, 0.12);
+      if (def.idx === 0 || att.idx === 0) navigator.vibrate?.(10);
       return true;
     }
-    def.takeHit(w, att, false, contact);
-    att.energy = Math.min(100, att.energy + (w.heavy ? 12 : 8)); def.energy = Math.min(100, def.energy + 4);
+    // kontra: rakip vuruş hazırlığında ya da boşa sallamışken yakalanırsa
+    const dfr = def.state === 'attack' && def.atk && def.atk.w[0] ? def.t / def.atkDur * def.procDur : -1;
+    const counter = !juggling && (def.recovering || (dfr >= 0 && dfr < def.atk.w[0].a));
+    let dmg = w.dmg * (counter ? 1.3 : 1) * (juggling ? Math.pow(0.75, def.juggle + 1) : 1);
+    dmg = Math.max(1, Math.round(dmg));
+    const wasHurt = def.state === 'hit' || juggling;
+    def.takeHit(Object.assign({}, w, { dmg, launch: w.launch || (counter && heavy > 1 ? 3.2 : 0) }), att, false, contact);
+    att.hitCount = wasHurt && att.lastHitT > this.clock - 1.2 ? att.hitCount + 1 : 1; att.lastHitT = this.clock;
+    if (counter) this.comboText(att, 'KONTRA!');
+    else if (att.hitCount >= 2) this.comboText(att, att.hitCount + ' VURUŞ');
+    if (att.hitCount >= 2) SFX.combo(att.hitCount);
+    att.energy = Math.min(100, att.energy + (heavy ? 12 : 8)); def.energy = Math.min(100, def.energy + 4);
     const hot = new THREE.Color(1, 0.62, 0.2).lerp(att.color, 0.35);
-    particles.burst(contact, hot, w.heavy ? 34 : 20, w.heavy ? 5.5 : 4, w.heavy ? 0.12 : 0.09, 0.5);
-    particles.burst(contact, new THREE.Color(1, 1, 0.9), 8, 2.2, 0.16, 0.18);
-    shocks.spawn(contact, hot, w.heavy ? 1.8 : 1.1, w.heavy ? 0.3 : 0.22); shocks.flash(contact, hot, w.heavy ? 1.3 : 0.8, 0.14);
-    shocks.spawn(def.worldFeet(), att.color, w.heavy ? 1.8 : 1.1, 0.35, true);
-    SFX.hit(!!w.heavy);
-    if (w.heavy) { this.hitStop = Math.max(this.hitStop, 0.085); this.shake(0.075, 0.22); this.pulse = 1; }
-    else this.hitStop = Math.max(this.hitStop, 0.03);
+    particles.burst(contact, hot, 20 + heavy * 12, 4 + heavy * 1.5, 0.09 + heavy * 0.015, 0.5);
+    particles.burst(contact, new THREE.Color(1, 1, 0.9), 8 + heavy * 4, 2.2, 0.16, 0.18);
+    shocks.spawn(contact, hot, 1.1 + heavy * 0.4, 0.22 + heavy * 0.05); shocks.flash(contact, hot, 0.8 + heavy * 0.3, 0.14);
+    if (heavy) shocks.spawn(def.worldFeet(), att.color, 1.1 + heavy * 0.5, 0.35, true);
+    SFX.hit(heavy, att.hitCount, counter);
+    // hit-stop: hafifte kısa, ağır/kombo/özelde uzun (yalnız iki dövüşçü ve darbe efekti donar)
+    this.hitStop = Math.max(this.hitStop, (w.hs || (heavy ? 0.065 : 0.035)) + (counter ? 0.015 : 0));
+    if (heavy) { this.shake(0.04 + heavy * 0.025, 0.16 + heavy * 0.05); this.pulse = 1; }
+    if (def.idx === 0 || att.idx === 0) navigator.vibrate?.(heavy || counter ? 35 : 15);
     if (def.hp <= 0) this.onKO(def, att);
     return true;
+  },
+  groundImpact(f, impact) { // yere çarpma: toz, zemin halkası, sarsıntı
+    SFX.fall();
+    const p = f.worldFeet();
+    shocks.spawn(p, f.color, 1.6 + impact / K * 0.15, 0.45, true);
+    particles.burst(p, new THREE.Color(0.8, 0.72, 0.6), 14 + Math.round(impact / K * 2), 2, 0.08, 0.5);
+    this.shake(clamp(impact / K * 0.018, 0.03, 0.12), 0.22);
+    navigator.vibrate?.(25);
+  },
+  throwSlam(att, v) { // kapma: kaldırıp yere çakma
+    const dmg = ATK.throw.dmg;
+    v.hp = Math.max(0, v.hp - dmg); v.hitFlash = 0.2;
+    v.state = 'knockdown'; v.y = 0; v.vy = 0; v.kdT = 1.05; v.bounced = true; v.thrower = null; v.juggle = 0;
+    v.play('knockdown', 0.05); v.act('knockdown').time = 0.4 / SPEC.knockdown.dur * v.clipDur('knockdown');
+    v.motion.hit(0, -1, 10);
+    att.energy = Math.min(100, att.energy + 14); v.energy = Math.min(100, v.energy + 6);
+    const p = v.worldFeet(), hot = new THREE.Color(1, 0.7, 0.3).lerp(att.color, 0.4);
+    shocks.spawn(p, att.color, 3, 0.5, true); shocks.flash(v.chest(), hot, 1.5, 0.2);
+    particles.burst(p, new THREE.Color(0.85, 0.75, 0.6), 30, 3, 0.1, 0.6);
+    particles.burst(v.chest(), hot, 24, 4, 0.1, 0.4);
+    SFX.hit(2); SFX.fall(); this.hitStop = Math.max(this.hitStop, 0.09); this.shake(0.14, 0.32); this.pulse = 1.2;
+    navigator.vibrate?.(40);
+    att.hitCount = 1; this.comboText(att, 'YERE ÇAKTI!');
+    if (v.hp <= 0) this.onKO(v, att);
   },
   fireProjectile(owner, target) {
     const p = owner.limbWorld('haR', new V3()).lerp(owner.limbWorld('haL', new V3()), 0.5);
@@ -1621,7 +2150,7 @@ const game = {
       const t = pr.target, dx = t.pos.x - pr.pos.x, dz = t.pos.y - pr.pos.z;
       const hd = Math.hypot(dx, dz), along = dx * pr.dir.x + dz * pr.dir.z;
       const overhead = t.air && t.y > 0.55 * K;
-      if (hd < 0.45 * K && !overhead && t.inv <= 0 && !['knockdown', 'getup', 'ko'].includes(t.state)) {
+      if (hd < 0.45 * K && !overhead && t.inv <= 0 && !['knockdown', 'getup', 'ko', 'thrown'].includes(t.state)) {
         const w = { dmg: ATK.special_move.dmg, lvl: 'mid', heavy: 1, knock: true, push: 0.6, stun: 0.6, limb: 'haR' };
         const blocked = t.blocking && (t.state === 'block' || t.state === 'crouch');
         this.explode(pr.pos, pr.owner);
@@ -1629,7 +2158,7 @@ const game = {
           t.hp = Math.max(1, t.hp - 4); t.takeHit(w, pr.owner, true, pr.pos); SFX.block(); t.energy = Math.min(100, t.energy + 8);
         } else {
           t.takeHit(w, pr.owner, false, pr.pos); pr.owner.energy = Math.min(100, pr.owner.energy + 6); t.energy = Math.min(100, t.energy + 4);
-          this.hitStop = Math.max(this.hitStop, 0.09); this.shake(0.12, 0.35);
+          this.hitStop = Math.max(this.hitStop, 0.08); this.shake(0.12, 0.35); navigator.vibrate?.(35);
           if (t.hp <= 0) this.onKO(t, pr.owner);
         }
         pr.kill();
@@ -1844,10 +2373,11 @@ function loop(now) {
   fpsAcc += rdt; fpsN++;
   if (fpsAcc > 0.5) { const el = $('dFps'); if (el) el.textContent = 'FPS: ' + Math.round(fpsN / fpsAcc) + ' · Durum: ' + game.fighters.map(f => f.name + '=' + f.state).join(' / '); fpsAcc = 0; fpsN = 0; }
   // hit-stop & ağır çekim
-  let scale = 1;
-  if (game.hitStop > 0) { game.hitStop -= rdt; scale = 0.06; }
-  else if (game.slowmo > 0) { game.slowmo -= rdt; scale = 0.32; }
-  const dt = rdt * scale;
+  // hit-stop: yalnız iki dövüşçü ve darbe efekti donar; arena ve kamera akmaya devam eder
+  let scale = 1, fxScale = 1;
+  if (game.hitStop > 0) { game.hitStop -= rdt; scale = 0; fxScale = 0.12; }
+  else if (game.slowmo > 0) { game.slowmo -= rdt; scale = 0.32; fxScale = 0.32; }
+  const dt = rdt * scale, fxdt = rdt * fxScale;
   const [p1, p2] = game.fighters;
   if (game.state === 'scan') { Floor.update(rdt); renderer.render(scene, camera); return; }
   if (AR.active) { AR.update(now); camera.quaternion.copy(AR.q); camera.position.copy(AR.pos); }
@@ -1856,13 +2386,13 @@ function loop(now) {
     world.scale.setScalar(worldScale() * (0.02 + 0.98 * k));
     if (placeT >= 0.6) { placeT = -1; applyArena(); }
   }
-  game.update(dt, rdt);
-  const i1 = readP1(p1, p2), i2 = game.ai.update(dt, p2, p1);
+  game.clock += dt; game.update(dt, rdt);
+  const i1 = window.__p1ai ? window.__p1ai.update(dt, p1, p2) : readP1(p1, p2), i2 = game.ai.update(dt, p2, p1);
   if (aligning) { for (const k in i1) i1[k] = false; }
   p1.update(dt, i1, p2); p2.update(dt, i2, p1);
   // gövde çarpışması + arena sınırı
   const dx = p2.pos.x - p1.pos.x, dz = p2.pos.y - p1.pos.y, dd = Math.hypot(dx, dz), minD = 0.62 * K;
-  if (dd < minD && !(p1.air && p2.air)) {
+  if (dd < minD && !(p1.air && p2.air) && p1.state !== 'thrown' && p2.state !== 'thrown') {
     const push = (minD - dd) / 2, nx = dd > 1e-4 ? dx / dd : 1, nz = dd > 1e-4 ? dz / dd : 0;
     if (!p1.air) { p1.pos.x -= nx * push; p1.pos.y -= nz * push; } else { p2.pos.x += nx * push; p2.pos.y += nz * push; }
     if (!p2.air) { p2.pos.x += nx * push; p2.pos.y += nz * push; } else { p1.pos.x -= nx * push; p1.pos.y -= nz * push; }
@@ -1871,7 +2401,7 @@ function loop(now) {
   p1.mixer.update(dt); p2.mixer.update(dt);
   p1.postAnim(dt, p2); p2.postAnim(dt, p1);
   game.updateProjectiles(dt);
-  particles.update(dt); shocks.update(dt);
+  particles.update(fxdt); shocks.update(fxdt);
   // arena shader
   ringTime += rdt;
   ringUniforms.uTime.value = ringTime;
@@ -1920,7 +2450,7 @@ function placeArena() {
   dlog('Zemin bulundu' + (camElevDeg != null ? `, kamera eğimi ${camElevDeg.toFixed(0)}°` : ''));
   game.newMatch();
 }
-window.__ar = AR; window.__game = game; window.__three = { camera, scene, renderer, world, THREE }; window.__preview = previewClip;
+window.__ar = AR; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE }; window.__preview = previewClip;
 boot().catch(e => { $('ltxt').textContent = 'Hata: ' + e.message; console.error(e); });
 </script>
 </body>
