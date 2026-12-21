@@ -60,13 +60,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#140e0a;touch-action
 #pad{left:calc(var(--sal) + var(--u)*19.6);bottom:calc(var(--sab) + var(--u)*31.7);width:calc(var(--u)*31);height:calc(var(--u)*31);transform:translate(-50%,50%);border-radius:50%;background:radial-gradient(circle,rgba(70,76,88,.45) 0 38%,rgba(40,44,52,.5) 39% 100%);border:calc(var(--u)*0.45) solid rgba(220,230,245,.38);box-shadow:inset 0 0 calc(var(--u)*3) rgba(0,0,0,.5),0 calc(var(--u)*0.6) calc(var(--u)*2.5) rgba(0,0,0,.45)}
 #pad::before{content:'';position:absolute;inset:-38%;border-radius:50%} /* görünmez geniş dokunma alanı: parmak halkanın biraz dışına değse de algılanır */
 #pad .ring{position:absolute;inset:18%;border-radius:50%;border:calc(var(--u)*0.3) solid rgba(220,230,245,.22)}
-#pad .ar{position:absolute;width:0;height:0;border:calc(var(--u)*2.1) solid transparent;opacity:.75;transition:opacity .08s,filter .08s}
-#pad .ar.u{left:50%;top:5%;transform:translateX(-50%);border-bottom:calc(var(--u)*2.8) solid #e9eef6;border-top:0}
-#pad .ar.d{left:50%;bottom:5%;transform:translateX(-50%);border-top:calc(var(--u)*2.8) solid #e9eef6;border-bottom:0}
-#pad .ar.l{top:50%;left:5%;transform:translateY(-50%);border-right:calc(var(--u)*2.8) solid #e9eef6;border-left:0}
-#pad .ar.r{top:50%;right:5%;transform:translateY(-50%);border-left:calc(var(--u)*2.8) solid #e9eef6;border-right:0}
-#pad .ar.on{opacity:1;filter:drop-shadow(0 0 calc(var(--u)*1.2) #9fe4ff)}
-#pad .knob{position:absolute;left:50%;top:50%;width:34%;height:34%;margin:-17% 0 0 -17%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#8d95a3,#454b56 70%);border:calc(var(--u)*0.4) solid rgba(230,236,245,.45);box-shadow:0 calc(var(--u)*0.5) calc(var(--u)*1.5) rgba(0,0,0,.55),inset 0 calc(var(--u)*0.4) calc(var(--u)*0.6) rgba(255,255,255,.25);transition:transform .06s}
+#pad .knob{position:absolute;left:50%;top:50%;width:34%;height:34%;margin:-17% 0 0 -17%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#8d95a3,#454b56 70%);border:calc(var(--u)*0.4) solid rgba(230,236,245,.45);box-shadow:0 calc(var(--u)*0.5) calc(var(--u)*1.5) rgba(0,0,0,.55),inset 0 calc(var(--u)*0.4) calc(var(--u)*0.6) rgba(255,255,255,.25);pointer-events:none}
+#pad.on .knob{border-color:#9fe4ff;box-shadow:0 0 calc(var(--u)*2.4) rgba(120,210,255,.85),inset 0 calc(var(--u)*0.4) calc(var(--u)*0.6) rgba(255,255,255,.3)}
 
 /* ---------- ARCADE BUTONLAR ---------- */
 .btn{position:fixed;z-index:6;transform:translate(50%,50%);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:calc(var(--u)*3.25);letter-spacing:calc(var(--u)*0.08);color:#fff;text-shadow:0 calc(var(--u)*0.25) calc(var(--u)*0.4) rgba(0,0,0,.6);border:calc(var(--u)*0.6) solid var(--rim);background:radial-gradient(circle at 50% 30%,var(--hi) 0%,var(--mid) 45%,var(--lo) 100%);box-shadow:0 0 calc(var(--u)*2.4) var(--gl),inset 0 calc(var(--u)*-1.4) calc(var(--u)*2) rgba(0,0,0,.45),inset 0 calc(var(--u)*1) calc(var(--u)*1.3) rgba(255,255,255,.4);transition:transform .06s,filter .06s,opacity .2s;touch-action:none}
@@ -159,6 +154,11 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 .card.pa.sel{border-color:#3fc0ff;box-shadow:0 0 calc(var(--u)*4) rgba(60,190,255,.8)}.card.pb.sel{border-color:#ff6a3a;box-shadow:0 0 calc(var(--u)*4) rgba(255,90,40,.8)}
 .srow{display:flex;flex-direction:column;gap:calc(var(--u)*1.2)}.srow span{font-weight:800;font-size:calc(var(--u)*3.6);color:#dfe8f3}
 .seg{display:flex;gap:calc(var(--u)*1.2)}.seg button{flex:1;font:inherit;font-weight:800;font-size:calc(var(--u)*3.3);padding:calc(var(--u)*2.2) 0;border-radius:calc(var(--u)*2.5);border:1px solid rgba(255,255,255,.25);background:rgba(20,28,42,.85);color:#c9d6e6}
+.seg.unset button{border:2px solid #ffd45a;color:#fff;animation:segp 1.1s ease-in-out infinite}
+@keyframes segp{50%{box-shadow:0 0 calc(var(--u)*3) rgba(255,212,90,.8)}}
+.seg.need{animation:segshake .4s}
+@keyframes segshake{25%{transform:translateX(-3%)}75%{transform:translateX(3%)}}
+.mb.dim{opacity:.4;filter:saturate(.4)}
 .seg button.on{background:linear-gradient(180deg,#3aa2ff,#0b3f9c);color:#fff;border-color:#8fd0ff;box-shadow:0 0 calc(var(--u)*2) rgba(60,150,255,.6)}
 #oCode{font-weight:900;font-size:calc(var(--u)*12);letter-spacing:calc(var(--u)*2);text-align:center;color:#fff;text-shadow:0 0 calc(var(--u)*2) #2fb8ff}
 #oHostBox{display:none;flex-direction:column;gap:calc(var(--u)*2.2)}
@@ -231,7 +231,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
   <button class="tb uiclick" id="swap" aria-label="Karakter değiştir"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.2"/><path d="M3.5 19c0-3.3 2.5-5.6 5.5-5.6"/><path d="M14 13.5h7l-2.4-2.4M21 17.5h-7l2.4 2.4"/></svg></button>
 </div>
 
-<div id="pad" class="ui"><div class="ring"></div><i class="ar u"></i><i class="ar d"></i><i class="ar l"></i><i class="ar r"></i><div class="knob"></div></div>
+<div id="pad" class="ui"><div class="ring"></div><div class="knob"></div></div>
 <div class="btn b-atk" data-k="atk">SALDIRI</div>
 <div class="btn b-def" data-k="def">SAVUNMA</div>
 <div class="btn b-cmb" data-k="cmb">KOMBO</div>
@@ -282,6 +282,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
   </div>
   <div class="scr" id="mOnline">
     <h2 style="text-align:center" id="oTitle">ARKADAŞINLA OYNA</h2>
+    <div class="mnote" id="oArenaQ" style="font-weight:900;color:#ffd45a;letter-spacing:.04em"></div>
     <div class="seg" id="oArena"><button class="uiclick" id="oSame">AYNI ARENA</button><button class="uiclick" id="oDiff">FARKLI ARENA</button></div>
     <p class="mnote" id="oNote"></p>
     <div class="orow"><button class="mb green uiclick" id="oHost">ODA KUR</button><button class="mb wa uiclick" id="oWaNew">WHATSAPP'TAN DAVET ET</button></div>
@@ -1880,8 +1881,46 @@ function ikTwoBone(A, B, C, target, w, hint, keepEnd = true) {
   A.updateMatrixWorld(true);
   if (endQ) { B.getWorldQuaternion(_qd); C.quaternion.copy(_qd.invert().multiply(endQ)); C.updateMatrixWorld(true); }
 }
+function rotWorld(bone, q) { // kemiği dünya uzayında q kadar döndür
+  const pq = bone.parent ? bone.parent.getWorldQuaternion(new Q()) : new Q();
+  const wq = bone.getWorldQuaternion(new Q());
+  bone.quaternion.copy(pq.clone().invert().multiply(q).multiply(wq)); bone.updateMatrixWorld(true);
+}
+/* Bacak IK: diz yalnız kendi menteşe ekseninde ve hep öne bükülür (ters diz / burulma olmaz);
+   uyluk, dizi klipteki yöne (yoksa ayak ucuna) bakacak şekilde hedef ekseni çevresinde döndürülür. */
+function ikLeg(A, B, C, target, hingeLocal, pole) {
+  A.updateWorldMatrix(true, true);
+  const a = A.getWorldPosition(new V3()), b = B.getWorldPosition(new V3()), c = C.getWorldPosition(new V3());
+  const endQ = C.getWorldQuaternion(new Q());
+  const lab = a.distanceTo(b), lcb = b.distanceTo(c); if (lab < 1e-6 || lcb < 1e-6) return;
+  const lat = clamp(target.distanceTo(a), Math.abs(lab - lcb) + 0.02 * (lab + lcb), (lab + lcb) * 0.999);
+  // 1) diz açısı: menteşe ekseninde, istenen bükülme (her zaman pozitif = öne)
+  const hinge = hingeLocal.clone().applyQuaternion(B.getWorldQuaternion(new Q())).normalize();
+  const abn = b.clone().sub(a).normalize(), bcn = c.clone().sub(b).normalize();
+  const cur = Math.atan2(new V3().crossVectors(abn, bcn).dot(hinge), abn.dot(bcn));
+  const want = Math.PI - Math.acos(clamp((lab * lab + lcb * lcb - lat * lat) / (2 * lab * lcb), -1, 1));
+  rotWorld(B, new Q().setFromAxisAngle(hinge, want - cur));
+  // 2) uyluğu döndür: ayak bileği hedefe
+  const c1 = C.getWorldPosition(new V3());
+  const from = c1.clone().sub(a).normalize(), to = target.clone().sub(a).normalize();
+  rotWorld(A, new Q().setFromUnitVectors(from, to));
+  // 3) diz yönü: hedef ekseni çevresinde dizi istenen yöne çevir
+  if (pole) {
+    const axis = to, k = B.getWorldPosition(new V3()).sub(a);
+    const kp = k.addScaledVector(axis, -k.dot(axis)), pp = pole.clone().addScaledVector(axis, -pole.dot(axis));
+    if (kp.lengthSq() > 1e-8 && pp.lengthSq() > 1e-8) {
+      kp.normalize(); pp.normalize();
+      const ang = Math.atan2(new V3().crossVectors(kp, pp).dot(axis), kp.dot(pp));
+      rotWorld(A, new Q().setFromAxisAngle(axis, ang));
+    }
+  }
+  // 4) ayak klipteki dünya yönünü korur
+  C.getWorldQuaternion(new Q()); const bq = B.getWorldQuaternion(new Q());
+  C.quaternion.copy(bq.invert().multiply(endQ)); C.updateMatrixWorld(true);
+}
 const WALK_STATES = new Set(['walkF', 'walkB', 'walkS', 'dash']);
 const IK_OFF = new Set(['jump', 'launch', 'knockdown', 'getup', 'thrown', 'ko', 'preview']);
+const IK_ON = new Set(['idle', 'block', 'crouch', 'walkF', 'walkB', 'walkS', 'dash']);
 class Motion {
   constructor(f) {
     this.f = f; const R = this.R = f.roles;
@@ -1896,7 +1935,22 @@ class Motion {
   calibrate() { // dövüş duruşundaki ayak yerleri (kök uzayında) + kafanın "ileri" ekseni
     if (!this.f.rig) return;
     const f = this.f; f.play('combat_idle', 0); f.mixer.update(0); f.root.updateMatrixWorld(true);
-    if (this.on) for (const sd of ['L', 'R']) this.stance[sd] = f.root.worldToLocal(this.R['ft' + sd].getWorldPosition(new V3()));
+    if (this.on) { // duruştaki ayak yerleri: arena (world grubu) uzayında köke göre, gövde yönü sıfırlanmış (arena ölçeği dahil doğru)
+      const rpL = this.toLocal(f.root.getWorldPosition(new V3()));
+      for (const sd of ['L', 'R']) this.stance[sd] = this.toLocal(this.R['ft' + sd].getWorldPosition(new V3())).sub(rpL).applyAxisAngle(UP, -f.yaw);
+    }
+    if (this.on) { // diz menteşe ekseni (bekleme duruşundan, diz kemiğinin kendi uzayında)
+      this.hinge = {};
+      const fwd = new V3(0, 0, 1).applyQuaternion(f.root.getWorldQuaternion(new Q()));
+      for (const sd of ['L', 'R']) {
+        const R = this.R, a = R['th' + sd].getWorldPosition(new V3()), b = R['sh' + sd].getWorldPosition(new V3()), c = R['ft' + sd].getWorldPosition(new V3());
+        const ab = b.clone().sub(a).normalize(), bc = c.clone().sub(b).normalize();
+        let n = new V3().crossVectors(ab, bc);
+        const bend = new V3().subVectors(b, a.clone().lerp(c, 0.5)); // diz öndeyse eksen doğru yönde
+        if (n.length() < 0.12 || bend.dot(fwd) < 0) n = new V3().crossVectors(ab, fwd.clone().negate());
+        this.hinge[sd] = n.normalize().applyQuaternion(R['sh' + sd].getWorldQuaternion(new Q()).invert());
+      }
+    }
     if (this.R.head) {
       const hq = this.R.head.getWorldQuaternion(new Q()), rq = f.root.getWorldQuaternion(new Q());
       this.headFwd = new V3(0, 0, 1).applyQuaternion(rq).applyQuaternion(hq.invert()).normalize();
@@ -1914,7 +1968,7 @@ class Motion {
     const rp = _v1.set(f.pos.x, ARENA_TOP + f.y, f.pos.y);
     if (dt > 0) { this.vel.subVectors(rp, this.lastPos).multiplyScalar(1 / dt); if (this.vel.length() > 12 * K) this.vel.set(0, 0, 0); }
     this.lastPos.copy(rp);
-    const ikOn = this.on && !IK_OFF.has(st) && f.y < 0.02 && !f.air;
+    const ikOn = this.on && IK_ON.has(st) && f.y < 0.02 && !f.air; // ayak sabitleme yalnız duruş/yürüyüşte; saldırı ve darbe kliplerinde ayakları klip yönetir
     // 1) dövüş yaylanması (Tekken duruşu): kalça ritmik iner-kalkar, IK dizleri büker
     if (R.hips && f.rig.hipsParentInv && (st === 'idle' || st === 'block' || st === 'walkS')) {
       this.bob += dt * (st === 'idle' ? 5.2 : 6.5);
@@ -1938,8 +1992,9 @@ class Motion {
       const hp = R.head.getWorldPosition(new V3()), tp = opp.roles.head.getWorldPosition(new V3());
       const want = tp.sub(hp).normalize(), cur = this.headFwd.clone().applyQuaternion(R.head.getWorldQuaternion(new Q())).normalize();
       const ang = Math.acos(clamp(cur.dot(want), -1, 1));
-      if (ang > 1e-3) {
-        const lim = Math.min(ang, 55 * DEG) / ang * 0.75;
+      const fade = clamp((100 * DEG - ang) / (40 * DEG), 0, 1); // rakip arkada kalınca (dönen tekmeler) kafa zorla çevrilmez
+      if (ang > 1e-3 && fade > 0) {
+        const lim = Math.min(ang, 40 * DEG) / ang * 0.75 * fade;
         rotateBoneWorld(R.head, new Q().slerp(new Q().setFromUnitVectors(cur, want), lim));
       }
     }
@@ -2008,8 +2063,18 @@ class Motion {
         if (u >= 1) { ft.swing = -1; ft.plant.copy(ft.to); }
       } else if (!walking) ft.plant.y = desired[sd].y; // dikey: klibin bilek yüksekliği (çömelme vb.)
       else ft.plant.y = desired[sd].y;
+      const off = _v2.set(ft.plant.x - ft.anim.x, 0, ft.plant.z - ft.anim.z), ol = off.length(), mx = 0.14 * FH;
+      if (ol > mx) { ft.plant.x = ft.anim.x + off.x * mx / ol; ft.plant.z = ft.anim.z + off.z * mx / ol; } // bacak gerilip burulmasın: ayak en fazla bu kadar geride kalır
       const tgt = this.toWorld(ft.plant.clone());
-      ikTwoBone(R['th' + sd], R['sh' + sd], R['ft' + sd], tgt, 1, kneeHint, true);
+      // diz yönü: klipteki diz yönü (yeterince bükülüyse ve önde ise), yoksa ayak ucu / gövde önü
+      const a = R['th' + sd].getWorldPosition(new V3()), kn = R['sh' + sd].getWorldPosition(new V3()), an = R['ft' + sd].getWorldPosition(new V3());
+      const ac = an.clone().sub(a), bend = kn.clone().sub(a).addScaledVector(ac.clone().normalize(), -kn.clone().sub(a).dot(ac.clone().normalize()));
+      const toe = R['ft' + sd].children.find(o => o.isBone);
+      const fdir = toe ? toe.getWorldPosition(new V3()).sub(an).setY(0) : new V3();
+      const fw = fdir.lengthSq() > 1e-8 ? fdir.normalize().lerp(kneeHint, 0.35).normalize() : kneeHint;
+      const pole = bend.length() > 0.08 * a.distanceTo(kn) && bend.dot(fw) > 0 ? bend : fw;
+      if (this.hinge) ikLeg(R['th' + sd], R['sh' + sd], R['ft' + sd], tgt, this.hinge[sd], pole);
+      else ikTwoBone(R['th' + sd], R['sh' + sd], R['ft' + sd], tgt, 1, kneeHint, true);
     }
   }
   freeLegs() { // tekme atan bacak serbest (klip yönetir)
@@ -2684,7 +2749,19 @@ class Fighter {
   }
   worldFeet() { return new V3(this.pos.x, ARENA_TOP + 0.05, this.pos.y); }
   chest() { return new V3(this.pos.x, ARENA_TOP + this.y + FH * (this.crouching ? 0.42 : (this.state === 'launch' || this.state === 'knockdown') ? 0.2 : 0.66), this.pos.y); }
+  /* Kare başında iskeleti saf klip pozuna döndür. AnimationMixer değeri değişmeyen kemiği yeniden yazmaz;
+     IK / kafa takibi / gövde esnemesi önceki karenin üstüne binip bacak, ayak ve kafayı burardı. */
+  restorePose() {
+    const S = this._pose; if (!S) return;
+    for (let i = 0; i < S.b.length; i++) { const b = S.b[i]; b.quaternion.copy(S.q[i]); b.position.copy(S.p[i]); }
+  }
+  savePose() {
+    let S = this._pose;
+    if (!S) { const b = []; this.root.traverse(o => { if (o.isBone) b.push(o); }); S = this._pose = { b, q: b.map(() => new Q()), p: b.map(() => new V3()) }; }
+    for (let i = 0; i < S.b.length; i++) { S.q[i].copy(S.b[i].quaternion); S.p[i].copy(S.b[i].position); }
+  }
   postAnim(dt, opp, sim = true) {
+    this.savePose(); // saf klip pozu (bir sonraki karede geri yüklenir)
     this.motion.apply(dt, opp);
     this.root.updateMatrixWorld(true);
     this.katanaPose(opp); this.shieldPose(opp);
@@ -2767,17 +2844,17 @@ const Input = {
   tap: { lastOn: -1, lastAng: 0, wasOff: true, c: -1, mode: null }
 };
 (function setupInput() {
-  const pad = $('pad'), arrows = { u: pad.querySelector('.u'), d: pad.querySelector('.d'), l: pad.querySelector('.l'), r: pad.querySelector('.r') }, knob = pad.querySelector('.knob');
+  const pad = $('pad'), knob = pad.querySelector('.knob');
   function padUpdate() {
     let kx = 0, ky = 0, any = false;
     for (const v of Input.padPtr.values()) { kx = v.kx; ky = v.ky; any = true; }
-    const len = Math.hypot(kx, ky), dz = 0.12;
+    const len = Math.hypot(kx, ky), dz = 0.15;
     const ang = Math.atan2(kx, -ky); // 0 = yukarı
     const on = any && len > dz;
     // yön kolu her yöne yalnız yürütür/koşturur; zıplama ve eğilme alttaki ayrı tuşlarda
     const T = Input.tap, now = performance.now();
     const u = false, d = false;
-    const mag = on ? clamp((len - dz) / (0.3 - dz), 0, 1) + (len > 0.7 ? 0.5 : 0) : 0; // az itiş tam hızla yürür, sona kadar itiş koşturur
+    const mag = on ? clamp((len - dz) / (0.45 - dz), 0, 1) + (len > 0.85 ? 0.5 : 0) : 0; // topu yarıya kadar çekince tam hızla yürür, kenara kadar çekince koşar
     Object.assign(Input.held, { up: u, down: d, kx: mag ? kx / len : 0, ky: mag ? ky / len : 0, mag, left: on && kx / Math.max(len, 1e-6) < -0.42, right: on && kx / Math.max(len, 1e-6) > 0.42 });
     // çift dokunuş → atılma
     if (mag > 0.5) {
@@ -2787,21 +2864,18 @@ const Input = {
         T.wasOff = false;
       }
     } else if (len < 0.3) T.wasOff = true;
-    arrows.l.classList.toggle('on', Input.held.left); arrows.r.classList.toggle('on', Input.held.right); arrows.u.classList.toggle('on', u || (on && ky / Math.max(len, 1e-6) < -0.5)); arrows.d.classList.toggle('on', d || (on && ky / Math.max(len, 1e-6) > 0.5));
-    knob.style.transform = `translate(${kx * 32}%,${ky * 32}%)`;
+    pad.classList.toggle('on', any);
+    knob.style.transform = `translate(${kx * 97}%,${ky * 97}%)`; // top parmağın altında
   }
-  function padRead(e, first) { // serbest merkez: parmağın ilk değdiği yer merkez olur; dışarı taşınca merkez parmağı izler
-    const rc = pad.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
-    const px = (e.clientX - cx) / (rc.width / 2), py = (e.clientY - cy) / (rc.height / 2);
-    let o = Input.padOrg.get(e.pointerId);
-    if (first || !o) { o = Math.hypot(px, py) < 0.5 ? { x: px, y: py } : { x: 0, y: 0 }; Input.padOrg.set(e.pointerId, o); } // ok tuşuna basıldıysa merkez sabit: hemen o yöne gider
-    let dx = px - o.x, dy = py - o.y; const len = Math.hypot(dx, dy);
-    if (len > 1) { o.x = px - dx / len; o.y = py - dy / len; dx /= len; dy /= len; }
+  function padRead(e) { // klasik kol: top parmağı izler; topun merkezden uzaklığı yön ve hızdır
+    const rc = pad.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2, R = rc.width / 2 * 0.66; // topun gidebileceği en uzak yer: halkanın kenarı
+    let dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R; const len = Math.hypot(dx, dy);
+    if (len > 1) { dx /= len; dy /= len; }
     Input.padPtr.set(e.pointerId, { kx: dx, ky: dy });
     padUpdate();
   }
-  const padEnd = e => { Input.padPtr.delete(e.pointerId); Input.padOrg.delete(e.pointerId); padUpdate(); };
-  pad.addEventListener('pointerdown', e => { e.preventDefault(); SFX.unlock(); try { pad.setPointerCapture(e.pointerId); } catch (_) {} padRead(e, true); });
+  const padEnd = e => { Input.padPtr.delete(e.pointerId); padUpdate(); };
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); SFX.unlock(); try { pad.setPointerCapture(e.pointerId); } catch (_) {} padRead(e); });
   pad.addEventListener('pointermove', e => { if (Input.padPtr.has(e.pointerId)) padRead(e); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(ev, padEnd);
   pad.addEventListener('pointerleave', e => { if (!pad.hasPointerCapture || !pad.hasPointerCapture(e.pointerId)) padEnd(e); });
@@ -3457,7 +3531,7 @@ const Net = {
         if (fresh && (Math.abs(a.time - d[6]) > 0.08 || frozen)) a.time = d[6];
         a.timeScale = frozen ? 0 : 1;
       }
-      f.clampArena(); f.mixer.update(hs ? 0 : rdt);
+      f.clampArena(); f.restorePose(); f.mixer.update(hs ? 0 : rdt);
     });
     const [p1, p2] = game.fighters; p1.postAnim(rdt, p2, false); p2.postAnim(rdt, p1, false);
     // enerji topları
@@ -3517,14 +3591,21 @@ const Menu = {
     if (id === 'mPause') { $('pFine').style.display = game.placed && AR.active ? '' : 'none'; $('pRestart').style.display = Net.role === 'guest' ? 'none' : ''; $('pPlace').style.display = Net.role ? 'none' : ''; }
   },
   hide() { $('menu').style.display = 'none'; if (game.state !== 'menu') document.body.classList.remove('inmenu'); },
-  friend: false,
+  friend: false, arena: 'same', // arkadaş modunda AYNI/FARKLI ARENA seçimi zorunlu (null: seçilmedi)
+  arenaOk() {
+    if (!this.friend || this.arena || Net.role) return true;
+    Menu.toast('Önce AYNI ARENA ya da FARKLI ARENA seç'); const g = $('oArena'); g.classList.remove('need'); void g.offsetWidth; g.classList.add('need'); SFX.tick('def'); return false;
+  },
   mode(colo, friend = colo) { // ARKADAŞINLA OYNA (aynı ya da farklı arena) / ONLINE OYNA (uzaktan)
     Net.colo = colo; this.friend = friend;
     $('oTitle').textContent = friend ? 'ARKADAŞINLA OYNA' : 'ONLINE OYNA';
     $('oArena').style.display = friend ? 'flex' : 'none'; $('oWaNew').style.display = friend && !Net.role ? '' : 'none'; // oda kurulunca aşağıdaki WHATSAPP DAVET kalır
-    $('oSame').classList.toggle('on', colo); $('oDiff').classList.toggle('on', !colo);
+    const unset = friend && !this.arena && !Net.role;
+    $('oSame').classList.toggle('on', !unset && colo); $('oDiff').classList.toggle('on', !unset && !colo);
+    $('oArena').classList.toggle('unset', unset); $('oHost').classList.toggle('dim', unset); $('oWaNew').classList.toggle('dim', unset);
+    $('oArenaQ').style.display = friend ? '' : 'none'; $('oArenaQ').textContent = unset ? '1) ÖNCE ARENA TÜRÜNÜ SEÇ' : 'ARENA TÜRÜ';
     for (const b of [$('oSame'), $('oDiff')]) b.disabled = !!Net.role; // oda kurulunca / katılınca seçimi odayı kuran belirler
-    $('oNote').textContent = colo
+    $('oNote').textContent = unset ? 'AYNI ARENA: arkadaşın yanındaysa, ikiniz aynı zeminde dövüşürsünüz. FARKLI ARENA: herkes kendi zemininde oynar.' : colo
       ? 'AYNI ARENA: arkadaşın yanında olmalı, ikiniz aynı arenada dövüşürsünüz. Arenanın yerini odayı kuran seçer; katılan, telefonunu aynı noktaya tutup BURAYA KUR\'a basar.'
       : friend ? 'FARKLI ARENA: herkes arenayı kendi seçtiği zemine kurar; ikiniz de kendi zemininizde dövüşürsünüz.'
       : 'Arkadaşın nerede olursa olsun: herkes arenayı kendi seçtiği zemine kurar ve dövüşü kendi zemininde görür.';
@@ -3684,9 +3765,9 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
 (function setupMenu() {
   const on = (id, fn) => $(id).addEventListener('click', e => { SFX.unlock(); SFX.tick('atk'); fn(e); });
   on('bAI', async () => { Net.close(); Net.colo = false; game.player = slotOf(Save.data.char); await useSlots(Save.data.char); beginPlay('ai'); });
-  on('bFriend', () => { Net.close(); Menu.mode(true, true); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; });
-  on('oSame', () => { if (!Net.role) Menu.mode(true, true); });
-  on('oDiff', () => { if (!Net.role) Menu.mode(false, true); });
+  on('bFriend', () => { Net.close(); Menu.arena = null; Menu.mode(true, true); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; });
+  on('oSame', () => { if (!Net.role) { Menu.arena = 'same'; Menu.mode(true, true); } });
+  on('oDiff', () => { if (!Net.role) { Menu.arena = 'diff'; Menu.mode(false, true); } });
   on('bOnline', () => { Net.close(); Net.colo = false; Menu.show('mRank'); });
   on('rFind', () => Rank.find());
   on('rBoard', () => { Rank.cancel(); Menu.show('mBoard'); });
@@ -3708,11 +3789,12 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
     if (Menu.pick == null) return; Menu.pick = null; await useSlot(game.player, Save.data.char); if (Net.role === 'guest' && Net.connected) beginPlay('guest'); else { Menu.toast('Bağlantı koptu'); Menu.show('mMain'); } });
   on('sBack', () => Menu.show(Menu.back));
   on('oBack', () => { Net.close(); Menu.show('mMain'); });
-  on('oHost', async () => { game.player = slotOf(Save.data.char); await useSlot(game.player, Save.data.char); try { await Net.host(); } catch (e) {} Menu.mode(Net.colo, Menu.friend); Menu.online(Net.connected ? 'connected' : 'wait'); });
+  on('oHost', async () => { if (!Menu.arenaOk()) return; game.player = slotOf(Save.data.char); await useSlot(game.player, Save.data.char); try { await Net.host(); } catch (e) {} Menu.mode(Net.colo, Menu.friend); Menu.online(Net.connected ? 'connected' : 'wait'); });
   on('oJoin', () => { const c = $('oInput').value.trim().toUpperCase(); if (c.length < 4) { Menu.toast('Oda kodunu yaz'); return; } Net.join(c).catch(e => Menu.online('error', e.message)); Menu.mode(Net.colo, Menu.friend); });
   const waInvite = () => { const txt = (Net.colo ? 'Yanıma gel, aynı zeminde AR Fighter\'da kapışalım! 🥊' : "AR Fighter'da benimle kapış! 🥊") + ` Oda kodu: ${Net.code}\n${Net.link()}`; window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); };
   on('oWaNew', async () => { // ODA KUR + WhatsApp daveti tek dokunuşta
     if (Net.role) { waInvite(); return; }
+    if (!Menu.arenaOk()) return;
     const code = Net.newCode(); Net.code = code; waInvite(); // WhatsApp dokunuş anında açılır (iOS açılır pencereyi engellemesin)
     game.player = slotOf(Save.data.char); await useSlot(game.player, Save.data.char);
     try { await Net.host(code); } catch (e) {}
@@ -3892,7 +3974,7 @@ function loop(now) {
     if (!p2.air) { p2.pos.x += nx * push; p2.pos.y += nz * push; } else { p1.pos.x -= nx * push; p1.pos.y -= nz * push; }
   }
   p1.clampArena(); p2.clampArena();
-  p1.mixer.update(dt); p2.mixer.update(dt);
+  p1.restorePose(); p2.restorePose(); p1.mixer.update(dt); p2.mixer.update(dt);
   p1.postAnim(dt, p2); p2.postAnim(dt, p1);
   game.updateProjectiles(dt);
   particles.update(fxdt); shocks.update(fxdt);
@@ -3987,7 +4069,7 @@ function placeArena() {
   dlog('Zemin bulundu' + (camElevDeg != null ? `, kamera eğimi ${camElevDeg.toFixed(0)}°` : ''));
   game.placed = true; afterPlaced();
 }
-window.__ar = AR; window.__input = Input; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE, K }; window.__preview = previewClip; window.__makeThumbs = async () => { for (let i = 0; i < CHARS.length; i++) await ensureChar(i); game.roster.forEach(f => f.root.visible = true); const t = game.roster.map(makeThumb); setSlots(Save.data.char); return t; };
+window.__ar = AR; window.__input = Input; window.__dbg = { CLIP_NAMES, CHARS, ensureChar, useSlot, IK_OFF }; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE, K }; window.__preview = previewClip; window.__makeThumbs = async () => { for (let i = 0; i < CHARS.length; i++) await ensureChar(i); game.roster.forEach(f => f.root.visible = true); const t = game.roster.map(makeThumb); setSlots(Save.data.char); return t; };
 boot().catch(e => { $('ltxt').textContent = 'Hata: ' + e.message; console.error(e); });
 </script>
 </body>
