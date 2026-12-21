@@ -25,7 +25,7 @@ Oyun açılınca ana menü gelir:
 - **YAPAY ZEKAYA KARŞI**: zemini tara, arena yere oturunca maç başlar.
 - **ARKADAŞINLA OYNA** (aynı yerde): arkadaşın yanında olmalı; ikiniz aynı zeminde, aynı arenayı görürsünüz. **ODA KUR** → **WHATSAPP DAVET** ya da **LİNK PAYLAŞ**. Yerde ortak bir nokta seçin (ayakkabı, bardak…). İkiniz de yeşil nişangahı o noktaya getirip **BURAYA KUR**'a basın. Arenanın yönü pusulayla eşlenir: karşılıklı durursanız biriniz dövüşü önden, diğeriniz arkadan görür. Arena boyutunu ev sahibi belirler. Ufak kayma olursa ⚙ → **İNCE AYAR**.
 - **ONLINE OYNA** (uzaktan): arkadaşın nerede olursa olsun; herkes kendi zemininde, kendi arenasında oynar. Oda kurma ve davet aynı.
-- **KARAKTER SEÇ**: DENİZ, BATU, NİNJA ya da SAMURAY; seçtiğini sen yönetirsin. NİNJA mavi köşede DENİZ'in yerine, SAMURAY turuncu köşede BATU'nun yerine dövüşür; rakip diğer köşenin varsayılanıdır (online'da iki oyuncu kendi seçtiğini getirir, örn. NİNJA vs SAMURAY). NİNJA sırtındaki iki katanayı çekip iki eliyle kullanır (kınlar sırtta kalır); tekme, kombo ve darbe alma hareketleri diğer karakterlerle aynıdır. SALDIRI zincirinde jab yerine **yatay kesme** (soldan sağa göğüs hizası), gövde yumruğu yerine **yukarıdan inen kesme** (iki kılıç baş üstünden, ağır) gelir; savunmadan karşı saldırı da hızlı yatay kesmedir. Kılıç yumruktan biraz uzun menzillidir. SAMURAY da belindeki iki kılıcı eline alır ve aynı kılıç hareketlerini kullanır (kınlar belde kalır).
+- **KARAKTER SEÇ**: DENİZ, BATU, NİNJA, SAMURAY ya da GLADYATÖR; seçtiğini sen yönetirsin. NİNJA ve GLADYATÖR mavi köşede DENİZ'in yerine, SAMURAY turuncu köşede BATU'nun yerine dövüşür; rakip diğer köşenin varsayılanıdır (online'da iki oyuncu kendi seçtiğini getirir, örn. NİNJA vs SAMURAY). NİNJA sırtındaki iki katanayı çekip iki eliyle kullanır (kınlar sırtta kalır); tekme, kombo ve darbe alma hareketleri diğer karakterlerle aynıdır. SALDIRI zincirinde jab yerine **yatay kesme** (soldan sağa göğüs hizası), gövde yumruğu yerine **yukarıdan inen kesme** (iki kılıç baş üstünden, ağır) gelir; savunmadan karşı saldırı da hızlı yatay kesmedir. Kılıç yumruktan biraz uzun menzillidir. SAMURAY da belindeki iki kılıcı eline alır ve aynı kılıç hareketlerini kullanır (kınlar belde kalır).
 - **AYARLAR**: ses, titreşim, yapay zeka zorluğu, raunt süresi, arena boyutu, AR kamera açısı.
 - **KAYDET**: karakter, ayarlar ve galibiyet/mağlubiyet sayıları telefonda saklanır (otomatik de kaydedilir).
 - Maç içinde sağ üstteki dişli: **DEVAM ET**, **MAÇI YENİDEN BAŞLAT**, **ARENAYI YENİDEN YERLEŞTİR**, **İNCE AYAR** (arenayı döndür, ileri/geri, sağa/sola kaydır), **KAYDET**, **AYARLAR**, **OYUNDAN ÇIK** (ana menüye döner).
@@ -64,6 +64,7 @@ Vuruş hissiyatı:
 - `fighter2.glb` = BATU (kırmızı dövüşçü, Mixamo iskeleti)
 - `fighter3.glb` = NİNJA (kendi iskeleti, sırtta iki katana)
 - `fighter4.glb` = SAMURAY (kendi iskeleti, belde iki kılıç)
+- `fighter5.glb` = GLADYATÖR (antik savaşçı, kendi iskeleti; yumruk ve tekmeyle dövüşür, kalkan sırtta, kılıç belde)
 Oyun `scene.traverse()` ile Bone/Skeleton/SkinnedMesh bulur ve modelin kendi iskeletini kullanır;
 GLB içinde klip varsa onları, yoksa aynı kemikler üzerinde prosedürel klipleri oynatır.
 Debug paneli (dişli): kemik eşleştirmesi, klip etiketleri [GLB]/[PROSEDÜREL], önizleme, AI, hizala/ölçek.

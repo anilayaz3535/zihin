@@ -150,9 +150,9 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
 .mstat{text-align:center;font-size:calc(var(--u)*3.3);line-height:1.5;color:#c9d6e6;padding:calc(var(--u)*1.5) calc(var(--u)*3);border-radius:calc(var(--u)*3);background:rgba(10,16,26,.6)}
 .mstat.good{color:#7dffb0}.mstat.bad{color:#ff9a8a}
 .mnote{font-size:calc(var(--u)*3);color:#9fb3c8;text-align:center;line-height:1.4}
-.cards{display:flex;gap:calc(var(--u)*2)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*2)}
 .card{flex:1;min-width:0;font:inherit;color:#fff;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1);padding:calc(var(--u)*2) calc(var(--u)*1.5) calc(var(--u)*3);border-radius:calc(var(--u)*4);border:calc(var(--u)*0.6) solid rgba(255,255,255,.25);background:linear-gradient(180deg,rgba(30,40,60,.85),rgba(8,12,20,.9))}
-.card img{width:100%;aspect-ratio:4/5;object-fit:contain}
+.card img{width:100%;aspect-ratio:1/1;object-fit:contain}
 .card b{font-size:calc(var(--u)*4.4);font-style:italic;font-weight:900}.card small{font-size:calc(var(--u)*2.8);color:#9fb3c8;text-align:center}
 .card.pa b{color:#7fe3ff;text-shadow:0 0 calc(var(--u)*1.5) #1a8cff}.card.pb b{color:#ffb08a;text-shadow:0 0 calc(var(--u)*1.5) #ff3a10}
 .card.pa.sel{border-color:#3fc0ff;box-shadow:0 0 calc(var(--u)*4) rgba(60,190,255,.8)}.card.pb.sel{border-color:#ff6a3a;box-shadow:0 0 calc(var(--u)*4) rgba(255,90,40,.8)}
@@ -319,7 +319,7 @@ const ROUND_TIME = 99;
 const SAVE_KEY = 'ardovus.v1';
 const Save = {
   data: { char: 0, settings: { sound: true, vib: true, level: 1, roundTime: 99, arena: 1, fov: 65 }, stats: { win: 0, loss: 0, onlineWin: 0, onlineLoss: 0 } },
-  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if ([0, 1, 2, 3].includes(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
+  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.char >= 0 && d.char <= 4 && Number.isInteger(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
   store() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); return true; } catch (e) { return false; } }
 };
 Save.load();
@@ -2971,7 +2971,7 @@ const Menu = {
     const box = $('mChars'); box.innerHTML = '';
     CHARS.forEach((f, i) => {
       const d = document.createElement('button'); d.className = 'card uiclick ' + (f.slot ? 'pb' : 'pa') + (Save.data.char === i ? ' sel' : '');
-      d.innerHTML = `<img src="${this.thumbs[i] || ''}" alt=""><b>${f.name}</b><small>${f.desc}</small>`;
+      d.innerHTML = `<img src="${this.thumbs[i] || ''}" alt=""><b${f.name.length > 7 ? ' style="font-size:calc(var(--u)*3.6)"' : ''}>${f.name}</b><small>${f.desc}</small>`;
       d.addEventListener('click', () => { Save.data.char = i; game.player = f.slot; Save.store(); SFX.unlock(); SFX.tick('atk'); this.renderChars(); });
       box.appendChild(d);
     });
@@ -3084,7 +3084,8 @@ const CHARS = [
   { name: 'DENİZ', file: './fighter1.glb', slot: 0, desc: 'Mavi köşe · bilim-kurgu asker' },
   { name: 'BATU', file: './fighter2.glb', slot: 1, desc: 'Turuncu köşe · dövüş sanatçısı' },
   { name: 'NİNJA', file: './fighter3.glb', slot: 0, desc: 'Mavi köşe · iki katanalı ninja', swords: 'ninja' },
-  { name: 'SAMURAY', file: './fighter4.glb', slot: 1, desc: 'Turuncu köşe · iki kılıçlı samuray', swords: 'samurai' }
+  { name: 'SAMURAY', file: './fighter4.glb', slot: 1, desc: 'Turuncu köşe · iki kılıçlı samuray', swords: 'samurai' },
+  { name: 'GLADYATÖR', file: './fighter5.glb', slot: 0, desc: 'Mavi köşe · antik savaşçı' }
 ];
 const slotOf = c => CHARS[c] ? CHARS[c].slot : 0;
 function setSlot(slot, c) { // bu köşede kim dövüşecek (köşeye ait olmayan seçimde köşenin asıl karakteri)
@@ -3093,7 +3094,7 @@ function setSlot(slot, c) { // bu köşede kim dövüşecek (köşeye ait olmaya
   game.roster.forEach((f, i) => { if (CHARS[i].slot === slot && f !== want) { f.root.visible = false; f.trail.mesh.visible = false; f.glows.forEach(g => g.visible = false); } });
   want.root.visible = true; want.trail.mesh.visible = true; want.glows.forEach(g => g.visible = true);
   if (cur !== want) { want.reset(cur.pos.x || (slot ? 1.05 : -1.05) * K); game.fighters[slot] = want; }
-  $('nm' + (slot + 1)).textContent = want.name;
+  $('nm' + (slot + 1)).textContent = want.name; $('nm' + (slot + 1)).style.fontSize = want.name.length > 7 ? '0.8em' : '';
 }
 function setSlots(c) { setSlot(0, c); setSlot(1, c); } // tek oyunculu: seçtiğin karakter + karşı köşenin asıl karakteri
 let lastT = performance.now(), fpsAcc = 0, fpsN = 0, ringTime = 0;
@@ -3253,9 +3254,9 @@ function arAnchor() {
     const fwd = new V3(0, 0, -1).applyQuaternion(AR.q); fwd.y = 0; if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1); fwd.normalize();
     let dist = hit ? hit.distanceTo(camera.position) : 99;
     if (!hit || dist > 3.2) { dist = 1.5; hit = new V3(AR.pos.x, 0, AR.pos.z).addScaledVector(fwd, 1.4); }
-    // ilk görüşte arena ekrana sığsın (dar dikey ekranın yatay açısına göre); sonra oyuncu istediği gibi yaklaşır/uzaklaşır
+    // ilk görüşte yakın çekim: arena ekran genişliğinden biraz taşar, karakterler büyük görünür; sonra oyuncu istediği gibi yaklaşır/uzaklaşır
     const hf = 2 * Math.atan(Math.tan(camera.fov * DEG / 2) * camera.aspect);
-    const rM = clamp(dist * Math.tan(hf / 2) * 0.95 / 1.18, 0.28, 1.1);
+    const rM = clamp(dist * Math.tan(hf / 2) * 1.1, 0.28, 1.3);
     arenaCfg.base = rM / ARENA_R; arenaCfg.scale = SET.arena; arenaCfg.x = hit.x; arenaCfg.z = hit.z;
     arenaCfg.yaw = Math.atan2(-fwd.x, -fwd.z);
     Anchor.set(hit.x, hit.z, arenaCfg.yaw);
