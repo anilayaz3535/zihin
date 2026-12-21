@@ -206,7 +206,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #energy,body.inme
   <div class="side p1">
     <div class="frame"><div class="bar"><div class="trail" id="tr1"></div><div class="fill" id="hp1"></div><i></i></div></div>
     <div class="stripe"></div>
-    <div class="sub"><span class="nm">DENİZ</span><span class="dots" id="dots1"><b></b><b></b><b></b></span></div>
+    <div class="sub"><span class="nm" id="nm1">DENİZ</span><span class="dots" id="dots1"><b></b><b></b><b></b></span></div>
   </div>
   <div class="mid"><div class="rn" id="rn">RAUNT 1</div><div class="tm" id="tm">1:39</div></div>
   <div class="side p2">
@@ -319,7 +319,7 @@ const ROUND_TIME = 99;
 const SAVE_KEY = 'ardovus.v1';
 const Save = {
   data: { char: 0, settings: { sound: true, vib: true, level: 1, roundTime: 99, arena: 1, fov: 65 }, stats: { win: 0, loss: 0, onlineWin: 0, onlineLoss: 0 } },
-  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.char === 0 || d.char === 1) this.data.char = d.char; } } catch (e) {} return this.data; },
+  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.char === 0 || d.char === 1 || d.char === 2) this.data.char = d.char; } } catch (e) {} return this.data; },
   store() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); return true; } catch (e) { return false; } }
 };
 Save.load();
@@ -1629,6 +1629,11 @@ class Motion {
         const sd = w.limb[2], tgtB = (w.lvl === 'high' && opp.roles.head) ? opp.roles.head : opp.roles.chest;
         const tgt = tgtB.getWorldPosition(new V3());
         if (w.lvl === 'mid' && opp.roles.spine) tgt.lerp(opp.roles.spine.getWorldPosition(new V3()), 0.5);
+        const kat = f.katana && f.katana['ha' + sd];
+        if (kat) { // kılıçla: el hedefe değil, bıçak hedefe ulaşacak kadar geride kalır
+          const hp = R['ha' + sd].getWorldPosition(new V3()), sc = R['ha' + sd].getWorldScale(new V3()).x;
+          tgt.addScaledVector(hp.sub(tgt).setY(0).normalize(), kat.reach * sc * 0.75);
+        }
         const hint = new V3(0, -1, 0);
         ikTwoBone(R['ua' + sd], R['fa' + sd], R['ha' + sd], tgt, wt, hint, false);
       }
@@ -1722,6 +1727,62 @@ const ATK = {
 const CHAIN = ['light_punch', 'heavy_punch', 'heavy_kick', 'uppercut'];
 const LOOP_CLIPS = new Set(['combat_idle', 'walk_forward', 'walk_backward']);
 const BUF_TIME = 0.3; // tuş tamponu: hamle bitmeden basılan komut kaybolmaz
+
+/* NİNJA katanaları: modelde sırttaki iki kılıç gövdeyle tek parça. Saplar (kabza dahil) gövdeden ayrılıp
+   ellere takılır; kınlar sırtta kalır; kının biçiminden ince çelik bıçak üretilir. Sağ omuzdaki sap sol ele,
+   sol omuzdaki sağ ele geçer (çapraz çekiş). Ölçüler modelin kendi (bağlama) uzayında. */
+const KATANAS = [
+  { a: [0.142, 0.936, -0.068], b: [-0.158, 0.436, -0.109], hand: 'haR' }, // sol omuz → sağ el
+  { a: [-0.145, 0.937, -0.068], b: [0.155, 0.436, -0.110], hand: 'haL' }  // sağ omuz → sol el
+];
+function equipKatanas(d) {
+  let sm = null; d.model.traverse(o => { if (o.isSkinnedMesh && !sm) sm = o; });
+  const R = d.roles; if (!sm || !sm.geometry.index || !R.haL || !R.haR || !R.uaL || !R.uaR) return;
+  d.model.updateMatrixWorld(true);
+  const g = sm.geometry, P = g.attributes.position, idx = g.index.array, n = P.count;
+  const inv = sm.matrixWorld.clone().invert(), loc = b => b.getWorldPosition(new V3()).applyMatrix4(inv);
+  const fwd = new V3().subVectors(loc(R.uaL), loc(R.uaR)).cross(new V3(0, 1, 0)).normalize(); // karakterin önü (mesh uzayı)
+  const v = new V3(), keepTri = new Uint8Array(idx.length / 3).fill(1);
+  d.katana = {};
+  for (const K0 of KATANAS) {
+    const A = new V3(...K0.a), B = new V3(...K0.b), L = A.distanceTo(B), u = B.clone().sub(A).normalize();
+    const t = new Float32Array(n), part = new Int8Array(n); // 0: yok, 1: sap/kabza, 2: kın
+    for (let i = 0; i < n; i++) {
+      v.fromBufferAttribute(P, i).sub(A); const ti = v.dot(u); const px = v.addScaledVector(u, -ti);
+      if (ti > -0.03 && ti < L + 0.03 && px.length() < 0.022 && px.z < 0.012) { t[i] = ti; part[i] = ti < 0.135 ? 1 : 2; }
+    }
+    const hilt = [], sheath = [];
+    for (let f = 0; f < idx.length; f += 3) {
+      const a = part[idx[f]], b = part[idx[f + 1]], c = part[idx[f + 2]];
+      if (!a || !b || !c) continue;
+      const ht = (a === 1) + (b === 1) + (c === 1);
+      if (ht >= 2) { hilt.push(idx[f], idx[f + 1], idx[f + 2]); keepTri[f / 3] = 0; } else sheath.push(idx[f], idx[f + 1], idx[f + 2]);
+    }
+    // sap: aynı noktalar, gövdeden ayrı (deri ağırlığı yok)
+    const hg = new THREE.BufferGeometry(); hg.setAttribute('position', P); if (g.attributes.normal) hg.setAttribute('normal', g.attributes.normal); if (g.attributes.uv) hg.setAttribute('uv', g.attributes.uv); hg.setIndex(hilt);
+    // bıçak: kının biçimi, eksene dik yönde inceltilmiş (yassı, keskin)
+    const e1 = new V3().crossVectors(u, fwd).normalize(), e2 = new V3().crossVectors(u, e1).normalize();
+    const bp = new Float32Array(sheath.length * 3);
+    sheath.forEach((i, k) => { v.fromBufferAttribute(P, i).sub(A); const ti = v.dot(u), x = v.dot(e1), y = v.dot(e2), taper = 1 - 0.55 * clamp((ti - 0.135) / (L - 0.135), 0, 1);
+      const w = A.clone().addScaledVector(u, ti).addScaledVector(e1, x * 0.7 * taper).addScaledVector(e2, y * 0.22); bp.set([w.x, w.y, w.z], k * 3); });
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(bp, 3)); bg.computeVertexNormals();
+    const grp = new THREE.Group(); grp.name = 'Katana_' + K0.hand;
+    const hm = new THREE.Mesh(hg, sm.material), bm = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ color: 0xe8eef5, metalness: 0.85, roughness: 0.2, emissive: 0x6f8396, emissiveIntensity: 0.35, side: THREE.DoubleSide }));
+    for (const m of [hm, bm]) { m.castShadow = true; m.frustumCulled = false; grp.add(m); }
+    const tip = new THREE.Object3D(); tip.position.copy(B); grp.add(tip);
+    // ele yerleştir: sapın ortası avuç içine, bıçak ileri ve biraz aşağı
+    const hand = R[K0.hand], mid = hand.children.find(c => c.isBone && /mid.?1|middle.?1|middle_?0?1/i.test(c.name));
+    const palm = loc(hand); if (mid) palm.lerp(loc(mid), 0.55);
+    const grip = A.clone().addScaledVector(u, 0.06), dir = fwd.clone().addScaledVector(new V3(0, -1, 0), 0.25).normalize();
+    grp.quaternion.setFromUnitVectors(u, dir); grp.position.copy(palm).sub(grip.applyQuaternion(grp.quaternion));
+    sm.add(grp); grp.updateMatrixWorld(true); hand.attach(grp);
+    d.katana[K0.hand] = { grp, tip, reach: L - 0.06, u: u.clone(), grip: A.clone().addScaledVector(u, 0.06), mid };
+  }
+  // sırtta yalnız kınlar kalsın
+  const ni = []; for (let f = 0; f < idx.length; f += 3) if (keepTri[f / 3]) ni.push(idx[f], idx[f + 1], idx[f + 2]);
+  g.setIndex(ni);
+  dlog('NİNJA: iki katana ellere takıldı, kınlar sırtta');
+}
 
 class Fighter {
   constructor(idx, name, data, theme) {
@@ -2047,7 +2108,30 @@ class Fighter {
     const local = { haL: [0.16, 1.45, f], haR: [-0.16, 1.45, f], ftL: [0.12, 0.9, f * 1.4], ftR: [-0.12, 0.9, f * 1.4] }[key] || [0, 1.2, 0.2];
     out.set(local[0], local[1], local[2] + 0.1); this.root.localToWorld(out); return world.worldToLocal(out);
   }
+  katanaPose(opp) { // kılıç yönü: ön kol doğrultusu + rakibe doğru (duruşta çapraz ileri, vuruşta rakibe uzanır)
+    if (!this.katana) return;
+    const toOpp = opp ? opp.roles.chest ? opp.roles.chest.getWorldPosition(new V3()) : null : null;
+    for (const key of ['haL', 'haR']) {
+      const k = this.katana[key], hand = this.roles[key], fa = this.roles['fa' + key[2]]; if (!k || !hand || !fa) continue;
+      const hp = hand.getWorldPosition(new V3()), palm = hp.clone(); if (k.mid) palm.lerp(k.mid.getWorldPosition(new V3()), 0.55);
+      const dir = hp.clone().sub(fa.getWorldPosition(new V3())).normalize();
+      if (toOpp) dir.addScaledVector(toOpp.clone().sub(hp).setY(0).normalize(), key === 'haR' ? 0.9 : 0.6);
+      dir.y += key === 'haR' ? 0.15 : -0.1; dir.normalize();
+      const sc = hand.getWorldScale(new V3());
+      const qw = new Q().setFromUnitVectors(k.u, dir);
+      const pw = palm.sub(k.grip.clone().multiply(sc).applyQuaternion(qw));
+      const M = new THREE.Matrix4().compose(pw, qw, sc);
+      M.premultiply(hand.matrixWorld.clone().invert()).decompose(k.grp.position, k.grp.quaternion, k.grp.scale);
+      k.grp.updateMatrixWorld(true);
+    }
+  }
+  tipWorld(key, out) { // vuruşun ucu: kılıç varsa bıçağın ucu, yoksa yumruk/ayak
+    const k = this.katana && this.katana[key];
+    if (k) { k.tip.getWorldPosition(out); return world.worldToLocal(out); }
+    return this.limbWorld(key, out);
+  }
   limbBase(key, out) {
+    if (this.katana && this.katana[key]) return this.limbWorld(key, out); // kılıç izi: elden uca
     const pk = { haL: 'faL', haR: 'faR', ftL: 'shL', ftR: 'shR' }[key];
     if (this.roles[pk]) { this.roles[pk].getWorldPosition(out); return world.worldToLocal(out); }
     return this.limbWorld(key, out).add(_v3.set(0, -0.15, 0));
@@ -2057,6 +2141,7 @@ class Fighter {
   postAnim(dt, opp, sim = true) {
     this.motion.apply(dt, opp);
     this.root.updateMatrixWorld(true);
+    this.katanaPose(opp);
     // vuruş penceresi
     let trailOn = false, tipKey = null;
     if (this.state === 'attack' && this.atk) {
@@ -2069,7 +2154,7 @@ class Fighter {
       });
       if (this.atk === ATK.special_move && fr > 0.3 && fr < 0.6) { trailOn = true; tipKey = 'haR'; }
     }
-    const tip = tipKey ? this.limbWorld(tipKey, new V3()) : null, base = tipKey ? this.limbBase(tipKey, new V3()) : null;
+    const tip = tipKey ? this.tipWorld(tipKey, new V3()) : null, base = tipKey ? this.limbBase(tipKey, new V3()) : null;
     this.trail.update(dt, trailOn, tip, base);
     // yumruk parıltısı
     ['haL', 'haR'].forEach((k, i) => {
@@ -2340,7 +2425,7 @@ const game = {
     if (w.lvl === 'low' && (defAir || (juggling && def.y > 0.35 * K))) return false;
     if (w.lvl === 'high' && def.crouching && !defAir && !juggling) return false;
     // vuruş noktası
-    const contact = att.limbWorld(w.limb, new V3());
+    const contact = att.tipWorld(w.limb, new V3());
     const c = def.chest(); contact.lerp(c, 0.35);
     const heavy = w.heavy || 0;
     const canBlock = !juggling && def.blocking && !defAir && (def.state === 'block' || def.state === 'crouch') && (w.lvl !== 'low' || def.crouching) && (w.lvl !== 'air' || !def.crouching);
@@ -2692,7 +2777,7 @@ const Net = {
     c.on('error', () => this.lost());
   },
   hostConnected() {
-    this.connected = true; this.send({ t: 'cfg', hostChar: game.player, colo: this.colo }); this.status('connected'); SFX.gong(0.3);
+    this.connected = true; this.send({ t: 'cfg', hostChar: game.player, s0: game.player === 0 ? Save.data.char : -1, colo: this.colo }); this.status('connected'); SFX.gong(0.3);
     if (game.state === 'wait') game.announce('RAKİP BAĞLANDI', 'Arkadaşın zemini tarıyor', 0);
   },
   send(o) {
@@ -2703,8 +2788,8 @@ const Net = {
     if (!o || (this.bc && o.from === this.role)) return;
     switch (o.t) {
       case 'hello': if (this.role === 'host' && !this.connected) this.hostConnected(); break;
-      case 'cfg': if (this.role === 'guest') { this.connected = true; game.player = 1 - o.hostChar; Menu.mode(!!o.colo); this.status('connected'); SFX.gong(0.3); } break;
-      case 'ready': if (this.role === 'host') { this.peerReady = true; if (this.colo && game.placed) Anchor.share(); this.tryStart(); } break;
+      case 'cfg': if (this.role === 'guest') { this.connected = true; game.player = 1 - o.hostChar; setSlot0(o.hostChar === 0 ? o.s0 : Save.data.char); Menu.mode(!!o.colo); this.status('connected'); SFX.gong(0.3); } break;
+      case 'ready': if (this.role === 'host') { this.peerReady = true; if (game.player === 1 && o.ch != null) setSlot0(o.ch); if (this.colo && game.placed) Anchor.share(); this.tryStart(); } break;
       case 'anc': if (this.role === 'guest') { this.anc = o; if (game.placed && AR.active) Anchor.fromHost(o); } break;
       case 's': if (this.role === 'guest') { this.snap = o; this.snapNew = true; } break;
       case 'fx': if (this.role === 'guest') for (const [k, a] of o.l) { const fn = NET_TARGETS[k]; if (fn) try { fn(...a.map(netDe)); } catch (e) {} } break;
@@ -2844,15 +2929,15 @@ const Menu = {
   },
   toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(this._t); this._t = setTimeout(() => el.style.opacity = 0, 1600); },
   stats() {
-    const s = Save.data.stats, c = game.fighters[Save.data.char];
+    const s = Save.data.stats, c = CHARS[Save.data.char];
     $('mStat').innerHTML = `Karakterin: <b>${c ? c.name : ''}</b><br>Yapay zekaya karşı: ${s.win} galibiyet · ${s.loss} mağlubiyet<br>Arkadaşlarla: ${s.onlineWin} galibiyet · ${s.onlineLoss} mağlubiyet`;
   },
   renderChars() {
     const box = $('mChars'); box.innerHTML = '';
-    game.fighters.forEach((f, i) => {
-      const d = document.createElement('button'); d.className = 'card uiclick ' + (i ? 'pb' : 'pa') + (Save.data.char === i ? ' sel' : '');
-      d.innerHTML = `<img src="${this.thumbs[i] || ''}" alt=""><b>${f.name}</b><small>${i ? 'Turuncu köşe · dövüş sanatçısı' : 'Mavi köşe · bilim-kurgu asker'}</small>`;
-      d.addEventListener('click', () => { Save.data.char = i; game.player = i; Save.store(); SFX.unlock(); SFX.tick('atk'); this.renderChars(); });
+    CHARS.forEach((f, i) => {
+      const d = document.createElement('button'); d.className = 'card uiclick ' + (f.slot ? 'pb' : 'pa') + (Save.data.char === i ? ' sel' : '');
+      d.innerHTML = `<img src="${this.thumbs[i] || ''}" alt=""><b>${f.name}</b><small>${f.desc}</small>`;
+      d.addEventListener('click', () => { Save.data.char = i; game.player = f.slot; Save.store(); SFX.unlock(); SFX.tick('atk'); this.renderChars(); });
       box.appendChild(d);
     });
   },
@@ -2896,7 +2981,7 @@ function afterPlaced() {
   if (Net.colo && game.mode === 'host' && Net.connected) Anchor.share();
   if (Net.colo && game.mode === 'guest' && Net.anc && AR.active) Anchor.fromHost(Net.anc);
   if (game.mode === 'host') { const [a, b] = game.fighters; a.reset(-1.05 * K); b.reset(1.05 * K); game.state = 'wait'; game.announce('RAKİP BEKLENİYOR', 'Arkadaşın zemini tarıyor', 0); Net.tryStart(); }
-  else if (game.mode === 'guest') { game.state = 'netwait'; Net.send({ t: 'ready' }); game.announce('BAĞLANDI', 'Rakip hazır olunca başlar', 1.6); }
+  else if (game.mode === 'guest') { game.state = 'netwait'; Net.send({ t: 'ready', ch: Save.data.char }); game.announce('BAĞLANDI', 'Rakip hazır olunca başlar', 1.6); }
   else game.newMatch();
 }
 function exitToMenu() {
@@ -2921,7 +3006,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
 }
 (function setupMenu() {
   const on = (id, fn) => $(id).addEventListener('click', e => { SFX.unlock(); SFX.tick('atk'); fn(e); });
-  on('bAI', () => { Net.close(); Net.colo = false; game.player = Save.data.char; beginPlay('ai'); });
+  on('bAI', () => { Net.close(); Net.colo = false; game.player = slotOf(Save.data.char); setSlot0(Save.data.char); beginPlay('ai'); });
   on('bFriend', () => { Net.close(); Menu.mode(true); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; });
   on('bOnline', () => { Net.close(); Menu.mode(false); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; });
   on('bChar', () => Menu.show('mChar'));
@@ -2930,7 +3015,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('cBack', () => Menu.show('mMain'));
   on('sBack', () => Menu.show(Menu.back));
   on('oBack', () => { Net.close(); Menu.show('mMain'); });
-  on('oHost', async () => { game.player = Save.data.char; try { await Net.host(); } catch (e) {} Menu.online(Net.connected ? 'connected' : 'wait'); });
+  on('oHost', async () => { game.player = slotOf(Save.data.char); if (game.player === 0) setSlot0(Save.data.char); try { await Net.host(); } catch (e) {} Menu.online(Net.connected ? 'connected' : 'wait'); });
   on('oJoin', () => { const c = $('oInput').value.trim().toUpperCase(); if (c.length < 4) { Menu.toast('Oda kodunu yaz'); return; } Net.join(c).catch(e => Menu.online('error', e.message)); });
   on('oWa', () => { const txt = (Net.colo ? 'Yanıma gel, aynı zeminde AR Dövüş kapışalım! 🥊' : "AR Dövüş'te benimle kapış! 🥊") + ` Oda kodu: ${Net.code}\n${Net.link()}`; window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); });
   on('oShare', async () => { const url = Net.link(); try { if (navigator.share) await navigator.share({ title: 'AR Dövüş', text: `Oda kodu: ${Net.code}`, url }); else { await navigator.clipboard.writeText(url); Menu.toast('Link kopyalandı'); } } catch (e) {} });
@@ -2959,23 +3044,37 @@ const THEMES = [
   { fx: 0x35b9ff, gi: 0x1f4fbf, glove: 0x2fb8ff, bareArms: false },
   { fx: 0xff6a1f, gi: 0xb8321e, glove: 0xff6a1f, bareArms: true }
 ];
+// karakterler: slot 0 = mavi köşe, slot 1 = turuncu köşe (NİNJA mavi köşede DENİZ'in yerine dövüşür)
+const CHARS = [
+  { name: 'DENİZ', file: './fighter1.glb', slot: 0, desc: 'Mavi köşe · bilim-kurgu asker' },
+  { name: 'BATU', file: './fighter2.glb', slot: 1, desc: 'Turuncu köşe · dövüş sanatçısı' },
+  { name: 'NİNJA', file: './fighter3.glb', slot: 0, desc: 'Mavi köşe · ninja savaşçı' }
+];
+const slotOf = c => CHARS[c] ? CHARS[c].slot : 0;
+function setSlot0(c) { // mavi köşede kim dövüşecek: DENİZ (0) ya da NİNJA (2)
+  const want = game.roster[c === 2 ? 2 : 0], other = game.roster[c === 2 ? 0 : 2], cur = game.fighters[0];
+  for (const [f, on] of [[other, false], [want, true]]) { f.root.visible = on; f.trail.mesh.visible = on; if (!on) f.glows.forEach(g => g.visible = false); }
+  if (cur !== want) { want.reset(cur.pos.x || -1.05 * K); game.fighters[0] = want; }
+  $('nm1').textContent = want.name;
+}
 let lastT = performance.now(), fpsAcc = 0, fpsN = 0, ringTime = 0;
 async function boot() {
   frameCamera(); applyArena();
   addEventListener('resize', frameCamera);
   addEventListener('orientationchange', () => setTimeout(frameCamera, 250));
   const camReady = startCamera();
-  const prog = [0, 0], lb = $('lbar');
-  const upd = () => lb.style.width = Math.round((prog[0] + prog[1]) * 50) + '%';
+  const prog = [0, 0, 0], lb = $('lbar');
+  const upd = () => lb.style.width = Math.round((prog[0] + prog[1] + prog[2]) / 3 * 100) + '%';
   $('ltxt').textContent = 'Dövüşçüler yükleniyor…';
-  const [d1, d2] = await Promise.all([
-    loadFighter('./fighter1.glb', THEMES[0], p => { prog[0] = p; upd(); }),
-    loadFighter('./fighter2.glb', THEMES[1], p => { prog[1] = p; upd(); })
-  ]);
+  const [d1, d2, d3] = await Promise.all(CHARS.map((c, i) => loadFighter(c.file, THEMES[c.slot], p => { prog[i] = p; upd(); })));
   const p1 = new Fighter(0, 'DENİZ', d1, THEMES[0]);
   const p2 = new Fighter(1, 'BATU', d2, THEMES[1]);
+  try { equipKatanas(d3); } catch (e) { dlog('Katana takılamadı: ' + e.message); }
+  const p3 = new Fighter(0, 'NİNJA', d3, THEMES[0]); // mavi köşede DENİZ'in yerine geçebilir
+  game.roster = [p1, p2, p3];
   game.fighters = [p1, p2];
-  for (const f of game.fighters) {
+  setSlot0(Save.data.char === 2 ? 2 : 0);
+  for (const f of game.roster) {
     const R = f.roles; dlog(`${f.name} kemik eşleştirme: ` + ROLE_KEYS.filter(r => R[r]).map(r => `${r}=${f.nameOf(R[r])}`).join(', '));
     dlog(`${f.name} kaynak: ${f.info.source}`);
   }
@@ -2983,8 +3082,9 @@ async function boot() {
   await camReady;
   setTimeout(() => { $('load').style.opacity = 0; setTimeout(() => $('load').style.display = 'none', 500); }, 250);
   Floor.init(); AR.init(); Compass.init(); Walk.init();
-  game.player = Save.data.char;
-  try { Menu.thumbs = game.fighters.map(makeThumb); } catch (e) { dlog('Kart görseli çizilemedi: ' + e.message); }
+  game.player = slotOf(Save.data.char);
+  try { game.roster.forEach(f => f.root.visible = true); Menu.thumbs = game.roster.map(makeThumb); } catch (e) { dlog('Kart görseli çizilemedi: ' + e.message); }
+  setSlot0(Save.data.char === 2 ? 2 : 0);
   applySettings();
   // açılış: ana menü (davet linkiyle geldiysen doğrudan odaya bağlanır)
   game.state = 'menu'; world.visible = false;
