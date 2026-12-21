@@ -98,6 +98,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#140e0a;touch-action
 #ann .small.red{color:#ffb08a;text-shadow:0 0 calc(var(--u)*1.2) rgba(255,90,40,.9)}
 #scan{display:none;left:50%;top:50%;transform:translate(-50%,-50%);flex-direction:column;align-items:center;gap:calc(var(--u)*4);pointer-events:none;z-index:7}
 body.scanning #scan{display:flex}
+#scan button{display:none;pointer-events:auto;font:inherit;font-weight:900;font-size:calc(var(--u)*4.4);padding:calc(var(--u)*2.4) calc(var(--u)*6);border-radius:99px;border:0;background:#2fb8ff;color:#00131f;box-shadow:0 0 calc(var(--u)*3) rgba(47,184,255,.8)}
+#scan.need button{display:block}
 #scan i{width:calc(var(--u)*30);height:calc(var(--u)*30);border-radius:50%;--p:0;background:conic-gradient(#8fe3ff calc(var(--p)*1%),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%);filter:drop-shadow(0 0 calc(var(--u)*1.5) rgba(80,200,255,.8))}
 #scan.ok i{background:conic-gradient(#7dffb0 calc(var(--p)*1%),rgba(255,255,255,.25) 0)}
 #scan span{font-weight:800;font-size:calc(var(--u)*4.4);text-align:center;padding:calc(var(--u)*1.6) calc(var(--u)*4);border-radius:99px;background:rgba(0,0,0,.55);text-shadow:0 1px 3px #000;white-space:nowrap}
@@ -147,7 +149,7 @@ body.scanning #hud,body.scanning #pad,body.scanning .btn,body.scanning #energy,b
 <video id="cam" playsinline muted autoplay></video>
 <canvas id="gl"></canvas>
 <div id="flash"></div>
-<div id="scan" class="ui"><i></i><span>Zemin aranıyor…</span></div>
+<div id="scan" class="ui"><i></i><span>Zemin aranıyor…</span><button id="permBtn" class="uiclick">ARENAYI YERE SABİTLE</button></div>
 <div id="camNote" class="ui uiclick">Arka kamera izni gerekli<br><button id="camRetry" class="uiclick">KAMERAYI AÇ</button></div>
 
 <div id="hud" class="ui">
@@ -272,6 +274,7 @@ const Floor = {
     this.needsTap = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
     // iOS bu izni yalnız "kullanıcı etkinleştirmesi" olan olaylarda verir (touchend/click); pointerdown yetmez
     for (const ev of ['touchend', 'click', 'pointerup']) addEventListener(ev, () => this.askOrientation(), { capture: true });
+    $('permBtn').addEventListener('click', () => this.askOrientation());
   },
   async askOrientation() {
     if (!this.needsTap || this.perm === 'granted' || this.asking) return;
@@ -312,8 +315,8 @@ const Floor = {
     const m = this.sample();
     if (!camStream) this.reason = 'Arka kamera izni gerekli';
     else if (!m) this.reason = 'Kamera açılıyor…';
-    else if (this.needsTap && !this.hasOrient && this.perm === 'denied') this.reason = 'Hareket izni reddedildi: sayfayı yenile ve İzin Ver';
-    else if (this.needsTap && !this.hasOrient && this.perm !== 'granted') this.reason = 'Arenayı yere sabitlemek için ekrana dokun';
+    else if (this.needsTap && !this.hasOrient && this.perm === 'denied') this.reason = 'Hareket izni reddedildi: Safari\'yi kapatıp aç, İzin Ver\'e bas';
+    else if (this.needsTap && !this.hasOrient && this.perm !== 'granted') this.reason = 'Hareket sensörüne izin ver';
     else if (this.needsTap && !this.hasOrient && now - this.askedAt < 2500) this.reason = 'Hareket sensörü açılıyor…';
     else if (this.hasOrient && (this.beta < 5 || this.beta > 72 || Math.abs(this.gamma) > 28)) this.reason = 'Telefonu zemine doğru eğ';
     else if (m.light < 0.09) this.reason = 'Zemin çok karanlık';
@@ -324,6 +327,7 @@ const Floor = {
     this.progress = clamp(this.okTime / 1.0, 0, 1);
     const sc = $('scan'); sc.querySelector('span').textContent = this.reason; sc.style.setProperty('--p', Math.round(this.progress * 100));
     sc.classList.toggle('ok', ok);
+    sc.classList.toggle('need', this.needsTap && !this.hasOrient && this.perm !== 'granted' && this.perm !== 'denied');
     if (this.okTime >= 1.0) { this.found = true; placeArena(); }
   }
 };
@@ -1911,7 +1915,8 @@ const Input = {
     b.addEventListener('contextmenu', e => e.preventDefault());
   });
   // iOS jestlerini engelle
-  document.addEventListener('touchstart', e => { if (!e.target.closest('.uiclick')) e.preventDefault(); }, { passive: false });
+  // tarama sırasında dokunuş engellenmez: iOS izin penceresi gerçek dokunuş ister
+  document.addEventListener('touchstart', e => { if (!e.target.closest('.uiclick') && !document.body.classList.contains('scanning')) e.preventDefault(); }, { passive: false });
   document.addEventListener('touchmove', e => { if (!e.target.closest('#dbg')) e.preventDefault(); }, { passive: false });
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('dblclick', e => e.preventDefault());
