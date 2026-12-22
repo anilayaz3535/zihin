@@ -567,14 +567,15 @@ const Floor = {
     const now = performance.now();
     if (now - this.lastSample < 120) return;
     const dtS = (now - (this.lastSample || now)) / 1000; this.lastSample = now;
-    let ok = false;
+    let ok = false, tl = null;
     const m = this.sample();
     if (!camStream) this.reason = 'Arka kamera izni gerekli';
     else if (!m) this.reason = 'Kamera açılıyor…';
     else if (this.needsTap && !this.hasOrient && this.perm === 'denied') this.reason = 'Hareket izni reddedildi: Safari\'yi kapatıp aç, İzin Ver\'e bas';
     else if (this.needsTap && !this.hasOrient && this.perm !== 'granted') this.reason = 'Hareket sensörüne izin ver';
     else if (this.needsTap && !this.hasOrient && now - this.askedAt < 2500) this.reason = 'Hareket sensörü açılıyor…';
-    else if (this.hasOrient && (this.beta < 3 || this.beta > 82 || Math.abs(this.gamma) > 40)) this.reason = 'Telefonu zemine doğru eğ';
+    else if (this.hasOrient && !ScreenRot.ok && (this.srT = this.srT || now) && now - this.srT < 3500) this.reason = 'Telefonu biraz dikleştir, karşıya doğru tut'; // ekran yönü doğrulanıyor (birkaç saniye sonra yine de devam)
+    else if (this.hasOrient && (tl = camTilt()) && (tl.down > 87 || tl.down < 8 || Math.abs(tl.roll) > 40)) this.reason = 'Telefonu zemine doğru eğ';
     else if (m.light < 0.09) this.reason = 'Zemin çok karanlık';
     else if (m.motion > 0.18) this.reason = 'Telefonu sabit tut';
     else { ok = true; this.reason = 'Zemin bulundu…'; }
@@ -608,6 +609,47 @@ const Floor = {
 let CAM_LONG_FOV = SET.fov;            // arka geniş kamera: görüntünün uzun kenarının görüş açısı (°) — Ayarlar'dan kalibre edilir
 const AR_Q1 = new Q(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
 const AR_ZEE = new V3(0, 0, 1);
+/* ---------- EKRAN YÖNÜ (tablet, iPad, yan çevrilmiş ekran) ----------
+   Sanal kameranın yönü = jiroskop yönü × ekranın dönüklüğü. Tarayıcının bildirdiği ekran açısı
+   bazı cihazlarda sensörle uyuşmaz (iPad masaüstü modu, yeni iPad'ler, doğal yönü yatay Android
+   tabletler, yön kilitli uygulama görünümü) → arena 90° yana yatık görünür. Bu yüzden açı
+   yerçekiminden doğrulanır: oyuncu ekrandaki yazıyı düz okuyorsa ekranın üst kenarı yukarı bakar;
+   dört olası açıdan ekranın "yukarısını" gerçekten yukarı gösteren seçilir. */
+const _srE = new THREE.Euler(), _srB = new Q(), _srZ = new Q(), _srT = new Q(), _srV = new V3();
+const ScreenRot = {
+  cur: null, off: 0, lastRep: null, cand: null, candT: 0, ok: false, fixes: 0,
+  reported() {
+    const so = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (typeof window.orientation === 'number' ? window.orientation : 0);
+    return ((Math.round(so / 90) * 90) % 360 + 360) % 360;
+  },
+  base(e, out) { _srE.set(e.beta * DEG, e.alpha * DEG, -(e.gamma || 0) * DEG, 'YXZ'); return out.setFromEuler(_srE).multiply(AR_Q1); },
+  upY(qb, a) { _srZ.setFromAxisAngle(AR_ZEE, -a * DEG); _srT.copy(qb).multiply(_srZ); return _srV.set(0, 1, 0).applyQuaternion(_srT).y; },
+  update(e) {
+    const rep = this.reported();
+    if (rep !== this.lastRep) { this.lastRep = rep; this.cur = (rep + this.off) % 360; this.ok = false; } // ekran döndü: öğrenilen fark korunur, yeniden doğrulanır
+    const qb = this.base(e, _srB), cu = this.upY(qb, this.cur);
+    let best = this.cur, bu = cu;
+    for (const a of [0, 90, 180, 270]) { const u = this.upY(qb, a); if (u > bu + 1e-6) { bu = u; best = a; } }
+    if (best === this.cur) { if (cu > 0.25) this.ok = true; this.cand = null; return; }
+    if (bu > 0.4 && bu - cu > 0.3) { // telefon yeterince eğik ve fark açık: kısa süre tutarlıysa düzelt
+      const now = performance.now();
+      if (this.cand !== best) { this.cand = best; this.candT = now; }
+      else if (now - this.candT > 300) {
+        this.off = ((best - rep) % 360 + 360) % 360; this.cur = best; this.cand = null; this.ok = true; this.fixes++;
+        AR.hist.length = 0; // eski (yanlış) yönler karışmasın
+        if (typeof dlog === 'function') dlog(`Ekran yönü düzeltildi: tarayıcı ${rep}°, gerçek ${best}°`);
+        if (game.placed && AR.active && !Repick.on) setTimeout(() => { try { if (AR.hist.length > 2) { arAnchor(); frameCamera(); } } catch (er) {} }, 400); // kurulduysa doğru yönle yeniden çapala
+      }
+    } else this.cand = null;
+  },
+  angle() { return this.cur ?? this.reported(); }
+};
+// kameranın zemine eğimi ve yana yatıklığı (derece), ekran yönünden bağımsız
+function camTilt() {
+  const h = AR.hist; if (!h.length) return null;
+  const q = h[h.length - 1].q, f = new V3(0, 0, -1).applyQuaternion(q), r = new V3(1, 0, 0).applyQuaternion(q);
+  return { down: Math.asin(clamp(-f.y, -1, 1)) / DEG, roll: Math.asin(clamp(r.y, -1, 1)) / DEG };
+}
 const AR = {
   active: false, hasOrient: false, hist: [], lat: 0.05,
   q: new Q(), pos: new V3(0, 1.3, 0), vel: new V3(), H0: 1.3, fovV: 60, aspect: 1, f: 1,
@@ -620,7 +662,8 @@ const AR = {
   onOrient(e) {
     if (e.alpha == null || e.beta == null) return;
     this.hasOrient = true;
-    const so = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
+    ScreenRot.update(e);
+    const so = ScreenRot.angle();
     this.euler.set(e.beta * DEG, e.alpha * DEG, -(e.gamma || 0) * DEG, 'YXZ');
     const q = new Q().setFromEuler(this.euler).multiply(AR_Q1).multiply(new Q().setFromAxisAngle(AR_ZEE, -so * DEG));
     const h = this.hist, last = h[h.length - 1];
@@ -897,7 +940,7 @@ const Walk = { // telefonun yürüyüp yürümediği (yerçekimsiz ivme büyükl
   }
 };
 function arQuat(e) {
-  const so = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
+  const so = ScreenRot.angle();
   const eu = new THREE.Euler(e.beta * DEG, e.alpha * DEG, -(e.gamma || 0) * DEG, 'YXZ');
   return new Q().setFromEuler(eu).multiply(AR_Q1).multiply(new Q().setFromAxisAngle(AR_ZEE, -so * DEG));
 }
@@ -4589,7 +4632,7 @@ function beginPlay(mode) {
   document.body.classList.toggle('colo', !!(Net.colo && Net.role)); document.body.classList.toggle('pick', !(Net.colo && Net.role));
   if (Net.colo && Net.role) { game.placed = false; AR.active = false; }
   Floor.can = false;
-  if (!game.placed) { game.state = 'scan'; world.visible = false; document.body.classList.add('scanning'); Floor.found = false; Floor.okTime = 0; return; }
+  if (!game.placed) { game.state = 'scan'; world.visible = false; document.body.classList.add('scanning'); Floor.found = false; Floor.okTime = 0; Floor.srT = 0; return; }
   world.visible = true; afterPlaced();
 }
 function afterPlaced() {
@@ -5053,7 +5096,7 @@ function arAnchor() {
     let dist = hit ? hit.distanceTo(camera.position) : 99;
     if (!hit || dist > AIM_MAX) { dist = 1.5; hit = new V3(AR.pos.x, 0, AR.pos.z).addScaledVector(fwd, 1.4); } // (nişangah zemine bakmıyorsa BURAYA KUR zaten kapalı)
     // ilk görüşte yakın çekim: arena ekran genişliğinden biraz taşar, karakterler büyük görünür; sonra oyuncu istediği gibi yaklaşır/uzaklaşır
-    const hf = 2 * Math.atan(Math.tan(camera.fov * DEG / 2) * camera.aspect);
+    const hf = Math.min(2 * Math.atan(Math.tan(camera.fov * DEG / 2) * camera.aspect), camera.fov * DEG); // ekranın kısa kenarına göre (yatay tablette karakterler taşmasın)
     const rM = clamp(dist * Math.tan(hf / 2) * 1.1, 0.28, 1.3);
     arenaCfg.base = rM / ARENA_R0; arenaCfg.scale = SET.arena; arenaCfg.x = hit.x; arenaCfg.z = hit.z;
     arenaCfg.yaw = Math.atan2(-fwd.x, -fwd.z);
@@ -5068,7 +5111,7 @@ const Repick = {
   start() {
     if (this.on || !game.placed || game.state === 'menu' || game.state === 'scan') return;
     this.on = true; SFX.unlock();
-    Floor.found = false; Floor.okTime = 0; Floor.can = false; $('scan').classList.remove('can');
+    Floor.found = false; Floor.okTime = 0; Floor.srT = 0; Floor.can = false; $('scan').classList.remove('can');
     world.visible = false; document.body.classList.add('scanning', 'repick'); $('rePlaceT').innerHTML = 'VAZGEÇ';
     if (!Net.role && !game.paused) { game.paused = true; this.paused = true; } // yapay zekaya karşı: maç durur
     if (Net.role === 'guest') Net.send({ t: 'rp', on: 1 }); // arkadaşla: maç herkes için bekler
@@ -5085,7 +5128,7 @@ const Repick = {
 };
 function placeArena() {
   if (AR.hasOrient && AR.hist.length) arAnchor();
-  else if (Floor.hasOrient && Floor.beta != null) camElevDeg = clamp(90 - Floor.beta, 22, 70);
+  else if (Floor.hasOrient && camTilt()) camElevDeg = clamp(camTilt().down, 22, 70);
   frameCamera();
   document.body.classList.remove('scanning');
   world.visible = true; placeT = 0;

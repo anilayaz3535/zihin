@@ -132,6 +132,12 @@ Oyunun iOS ve Android uygulaması `../ar-fighter-app/` klasöründedir (Capacito
 - "ONLINE OYNA" bilgisayar rakiplere karşı olduğu için adı **LİG MAÇI** oldu; gerçek oyuncuyla oynamak ARKADAŞINLA OYNA'dadır.
 - Uygulama içinde: yerel titreşim, Android geri tuşu, arka plana alınınca duraklatma, ekranın kararmaması, kalıcı kayıt.
 
+## Tablet ve yan çevrilmiş ekran (ekran yönü)
+
+Sanal kameranın yönü jiroskop ile ekranın dönüklüğünden hesaplanır. Tarayıcının bildirdiği ekran açısı bazı cihazlarda sensörle uyuşmuyordu (iPad, doğal yönü yatay Android tabletler, yön kilitli uygulama görünümü): arena 90° yana yatık görünüyor ya da tarama "Telefonu zemine doğru eğ" ekranında takılıyordu. Artık açı yerçekiminden doğrulanır (`ScreenRot`): ekranın üst kenarını gerçekten yukarı gösteren açı seçilir. Tarayıcı yanlış bildirse de, oyun sırasında ekran dönse de kendini düzeltir. "Zemine eğ" kontrolü de ekran yönünden bağımsızdır (`camTilt`). Yatay tablette ilk yakınlaştırma ekranın kısa kenarına göre yapılır.
+
+Denenen durumlar (sensör taklidiyle, bilgisayarda): telefon dikey / iki yöne yatay, iPad dikey / ters / yatay, doğal yönü yatay Android tablet dikey / ters / yatay, tarayıcının yanlış açı bildirdiği 6 durum, farklı eğimler, oyun sırasında döndürme.
+
 ## Karakter dengesi
 
 Amaç: maçı karakter değil oyuncunun becerisi kazansın. Karakterlerin görünüşü ve hareket şekli aynı kaldı; yalnızca bazı hareketlerin hızı, hasarı ve menzili (`BUFF`) ve karakterin verdiği toplam hasar (`POW` çarpanı) ayarlandı; ikisi de `CHARS` listesinin hemen üstünde. Ayar, bilgisayara karşı bilgisayar 840 maçlık testle (her eşleşme iki köşeden, ikişer kez) kontrol edildi: karakterlerin raunt kazanma oranı yaklaşık %39-58 aralığında.
