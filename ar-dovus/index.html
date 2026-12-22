@@ -261,8 +261,6 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
   <div class="tag">AR DÖVÜŞ OYUNU</div>
   <div class="scr" id="mMain">
     <button class="mb ghost uiclick" id="bChar">KARAKTER SEÇ</button>
-    <div class="seg" id="aMode"><button class="uiclick" id="aFix">SABİT ARENA</button><button class="uiclick" id="aAR">RA ARENA</button></div>
-    <p class="mnote" id="aNote"></p>
     <button class="mb uiclick" id="bAI">YAPAY ZEKAYA KARŞI</button>
     <button class="mb green uiclick" id="bFriend">ARKADAŞINLA OYNA</button>
     <button class="mb blue uiclick" id="bOnline">LİG MAÇI</button>
@@ -355,7 +353,6 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createStormShipArena } from './arena/stormShipArena.js';
 
 /* =====================================================================
    0) SABİTLER
@@ -366,9 +363,9 @@ const K = FH / 2.0;           // oynanış mesafe ölçeği
 const ROUND_TIME = 99;
 // ---- kayıt (localStorage): ayarlar, karakter, istatistik ----
 const SAVE_KEY = 'ardovus.v1';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.0.0';
 const Save = {
-  data: { char: 0, settings: { sound: true, vib: true, level: 1, roundTime: 99, arena: 1, fov: 65, mode: 'sabit' }, stats: { win: 0, loss: 0, onlineWin: 0, onlineLoss: 0 }, rank: { name: '', pts: 1000, w: 0, l: 0, bots: {} } },
+  data: { char: 0, settings: { sound: true, vib: true, level: 1, roundTime: 99, arena: 1, fov: 65 }, stats: { win: 0, loss: 0, onlineWin: 0, onlineLoss: 0 }, rank: { name: '', pts: 1000, w: 0, l: 0, bots: {} } },
   load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.rank) Object.assign(this.data.rank, d.rank); if (d.char >= 0 && d.char <= 15 && Number.isInteger(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
   store() { const j = JSON.stringify(this.data); try { Native.persist(j); } catch (e) {} try { localStorage.setItem(SAVE_KEY, j); return true; } catch (e) { return false; } }
 };
@@ -416,14 +413,12 @@ function drawFallbackBG() { // kamera yoksa sahte oda çizilmez: düz koyu zemin
   const g = bgc.getContext('2d'); g.fillStyle = '#0d0f13'; g.fillRect(0, 0, w, h);
 }
 let camStream = null;
-function stopCamera() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } cam.srcObject = null; cam.style.display = 'none'; $('camNote').style.display = 'none'; camMode = 'kapalı (SABİT ARENA)'; }
 async function startCamera() {
   drawFallbackBG();
   if (camStream && camStream.active) { await cam.play().catch(() => {}); return true; }
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('getUserMedia yok');
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-    if (ArenaMode.fixed && game.state === 'menu') { stream.getTracks().forEach(t => t.stop()); return false; } // izin beklerken SABİT ARENA'ya dönüldü
     camStream = stream;
     cam.srcObject = stream;
     cam.setAttribute('playsinline', ''); cam.muted = true;
@@ -3360,60 +3355,9 @@ function updateHUD() {
 /* =====================================================================
    14) KAMERA KADRAJI, HİZALAMA, ÖLÇEK
    ===================================================================== */
-/* SABİT ARENA (fırtınalı korsan gemisi, kamerasız, yandan kamera) / RA ARENA (telefon kamerasıyla gerçek zemin) */
-const ArenaMode = {
-  ship: null, on: false, t: 0, x: 0, z: 0, dist: 11, rain: null,
-  get fixed() { return SET.mode !== 'ra'; },
-  load() { // gemi bir kez yüklenir, RA ARENA'ya geçince bellekten atılır
-    if (!this.ship) { const sh = this.ship = createStormShipArena({ scene, glbUrl: './arena/pirate-ship-deck.glb', rainCount: 900, onThunder: k => this.thunder(k) });
-      sh.ready.catch(e => { dlog('Gemi yüklenemedi: ' + e.message); Menu.toast('Gemi yüklenemedi, bağlantını kontrol et'); if (this.ship === sh) { const was = this.on; sh.dispose(); this.ship = null; if (was) this.enter(false); } }); }
-    return this.ship.ready;
-  },
-  enter(on) { // sahneyi sabit arenaya al / bırak
-    this.on = on && !!this.ship; if (this.ship) this.ship.root.visible = this.on;
-    document.body.classList.toggle('sabit', this.on);
-    hemi.intensity = this.on ? 0.75 : 1.15; sun.intensity = this.on ? 1.7 : 2.3; sun.color.setHex(this.on ? 0xdfeaff : 0xfff0dd); scene.environmentIntensity = this.on ? 0.38 : 0.5;
-    if (this.on) { AR.active = false; cam.style.display = 'none'; $('camNote').style.display = 'none'; this.x = this.z = 0; this.dist = this.want(); }
-    else if (camStream) cam.style.display = 'block';
-    applyArena(); frameCamera();
-  },
-  set(mode) {
-    if (SET.mode !== mode) { SET.mode = mode; Save.store(); }
-    if (this.fixed) { stopCamera(); this.load().then(() => { this.loaded = true; }, () => {}); this.enter(true); }
-    else { this.enter(false); if (this.ship) { this.ship.dispose(); this.ship = null; this.loaded = false; } startCamera(); }
-    this.ui();
-  },
-  ui() {
-    $('aFix').classList.toggle('on', this.fixed); $('aAR').classList.toggle('on', !this.fixed);
-    $('aNote').textContent = this.fixed ? 'Fırtınalı denizde korsan gemisinde dövüş. Kamera gerekmez.' : 'Arenayı kameranla kendi zeminine kur.';
-  },
-  want() { // iki dövüşçü de kadrajda kalacak uzaklık
-    const [a, b] = game.fighters || [], hf = Math.atan(Math.tan(camera.fov * DEG / 2) * innerWidth / innerHeight);
-    const dx = a && b ? Math.abs(a.pos.x - b.pos.x) : 2.6, dz = a && b ? Math.max(a.pos.y, b.pos.y) : 0;
-    return clamp((dx / 2 + 0.85) / Math.tan(hf) + Math.max(0, dz) * 0.8, 7.2, 14.5);
-  },
-  pose() {
-    const el = 12.5 * DEG, t = new V3(this.x, 1.3, this.z);
-    if (game.state === 'menu') { const a = Math.sin(this.t * 0.12) * 0.35; return { pos: new V3(Math.sin(a) * 11, 3.4, Math.cos(a) * 11), target: new V3(0, 1.9, -1) }; } // menüde gemiyi gezdir
-    return { pos: new V3(t.x, t.y + this.dist * Math.sin(el), t.z + this.dist * Math.cos(el)), target: t };
-  },
-  update(dt) {
-    this.sound(); if (!this.on) return; this.t += dt; this.ship.update(dt, this.t);
-    const [a, b] = game.fighters, k = 1 - Math.exp(-dt * 4.5);
-    this.x = lerp(this.x, (a.pos.x + b.pos.x) / 2 * 0.92, k); this.z = lerp(this.z, (a.pos.y + b.pos.y) / 2 * 0.6, k); this.dist = lerp(this.dist, this.want(), 1 - Math.exp(-dt * 3));
-    const p = camPose(); camera.position.copy(p.pos); camera.lookAt(p.target);
-  },
-  thunder(k) { const d = 0.35 + Math.random() * 0.9; if (!this.on || !SFX.ok()) return; SFX.noise(2.6, 420, 45, 0.5, 0.42 * k, 'lowpass', d); SFX.noise(0.5, 1400, 200, 0.6, 0.2 * k, 'lowpass', d); },
-  sound() { // yağmur + rüzgâr: sürekli yumuşak gürültü
-    const c = SFX.ctx; if (!c || !SFX.nb) return;
-    if (!this.rain) { if (!this.on) return; const s = c.createBufferSource(); s.buffer = SFX.nb; s.loop = true; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.35; const g = this.rain = c.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(SFX.master); s.start(); }
-    const v = this.on ? 0.07 : 0; if (this.v !== v) { this.v = v; this.rain.gain.setTargetAtTime(v, c.currentTime, 0.6); }
-  }
-};
 const arenaCfg = { scale: 1, x: 0, z: 0, yaw: 0, base: 1 }; // base: AR'da metre ölçeği
 let camElevDeg = null; // zemin bulununca telefonun gerçek eğiminden
 function camPose() {
-  if (ArenaMode.on) return ArenaMode.pose();
   const portrait = innerHeight > innerWidth;
   const elev = (camElevDeg ?? (portrait ? 42 : 32)) * DEG;
   const vf = camera.fov * DEG, hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
@@ -3443,10 +3387,10 @@ function frameCamera() {
   drawFallbackBG();
 }
 let LIGHT_K = 1; // ölçek küçülünce noktasal ışık şiddeti fiziksel olarak dengelenir
-function worldScale() { return ArenaMode.on ? 1 : arenaCfg.base * arenaCfg.scale; }
+function worldScale() { return arenaCfg.base * arenaCfg.scale; }
 function applyArena() {
   const s = worldScale();
-  world.scale.setScalar(s); if (ArenaMode.on) { world.position.set(0, 0, 0); world.rotation.y = 0; } else { world.position.set(arenaCfg.x, 0, arenaCfg.z); world.rotation.y = arenaCfg.yaw; }
+  world.scale.setScalar(s); world.position.set(arenaCfg.x, 0, arenaCfg.z); world.rotation.y = arenaCfg.yaw;
   particles.uni.uScale.value = s;
   LIGHT_K = Math.pow(s, 1.6); pBlue.distance = pOrange.distance = 5.5 * s;
   const sc = sun.shadow.camera; Object.assign(sc, { left: -4 * s, right: 4 * s, top: 4 * s, bottom: -4 * s, near: 1 * s, far: 20 * s }); sc.updateProjectionMatrix();
@@ -3723,7 +3667,7 @@ const Menu = {
     $('menu').style.display = 'flex'; document.body.classList.add('inmenu');
     for (const el of document.querySelectorAll('#menu .scr')) el.style.display = el.id === id ? 'flex' : 'none';
     this.cur = id; $('menu').classList.toggle('see', id === 'mFine');
-    if (id === 'mMain') { this.stats(); ArenaMode.ui(); }
+    if (id === 'mMain') this.stats();
     if (id === 'mFine') this.fine();
     if (id === 'mChar') { const inv = this.pick != null, m = inv ? null : this.chMode; // m: 'intro' (açılış) | 'swap' (maç içinden değiştir)
       $('cGo').style.display = inv || m ? '' : 'none'; $('cInvite').style.display = inv || m === 'swap' ? '' : 'none'; $('cBack').textContent = inv ? 'VAZGEÇ' : m === 'swap' ? 'ANA MENÜ' : 'GERİ'; $('cBack').style.display = m === 'intro' ? 'none' : '';
@@ -3734,7 +3678,7 @@ const Menu = {
     if (id === 'mSet') this.renderSettings();
     if (id === 'mRank') Rank.render();
     if (id === 'mBoard') Rank.board();
-    if (id === 'mPause') { $('pFine').style.display = game.placed && AR.active ? '' : 'none'; $('pRestart').style.display = Net.role === 'guest' ? 'none' : ''; $('pPlace').style.display = Net.role || ArenaMode.on ? 'none' : ''; }
+    if (id === 'mPause') { $('pFine').style.display = game.placed && AR.active ? '' : 'none'; $('pRestart').style.display = Net.role === 'guest' ? 'none' : ''; $('pPlace').style.display = Net.role ? 'none' : ''; }
   },
   hide() { $('menu').style.display = 'none'; if (game.state !== 'menu') document.body.classList.remove('inmenu'); },
   friend: false, arena: 'same', // arkadaş modunda AYNI/FARKLI ARENA seçimi zorunlu (null: seçilmedi)
@@ -3875,16 +3819,6 @@ function beginPlay(mode) {
   document.body.classList.toggle('colo', !!(Net.colo && Net.role)); document.body.classList.toggle('pick', !(Net.colo && Net.role));
   if (Net.colo && Net.role) { game.placed = false; AR.active = false; }
   Floor.can = false;
-  const fix = ArenaMode.fixed && !(Net.colo && Net.role); // AYNI ARENA gerçek zemin ister: orada hep RA
-  if (fix) {
-    placeT = -1; document.body.classList.remove('scanning'); game.placed = true; world.visible = true;
-    const ok = () => { ArenaMode.enter(true); SFX.unlock(); SFX.gong(0.35); afterPlaced(); };
-    if (ArenaMode.ship && ArenaMode.loaded) { ok(); return; }
-    Menu.toast('Gemi yükleniyor…'); game.state = 'netwait';
-    ArenaMode.load().then(() => { ArenaMode.loaded = true; if (game.state === 'netwait' && game.placed) ok(); }).catch(() => exitToMenu()); return;
-  }
-  if (ArenaMode.on) ArenaMode.enter(false);
-  if (!camStream) startCamera();
   if (!game.placed) { game.state = 'scan'; world.visible = false; document.body.classList.add('scanning'); Floor.found = false; Floor.okTime = 0; return; }
   world.visible = true; afterPlaced();
 }
@@ -3900,7 +3834,6 @@ function exitToMenu(keepArena = false) {
   game.state = 'menu'; game.paused = false; world.visible = false; game.showEnd(false);
   $('annBig').className = 'big'; $('annSmall').className = 'small'; $('combo').style.opacity = 0;
   document.body.classList.remove('scanning', 'colo', 'pick', 'arlost'); Menu.pick = null; Menu.show('mMain');
-  if (ArenaMode.fixed && !ArenaMode.on) { stopCamera(); ArenaMode.load().then(() => { ArenaMode.loaded = true; }, () => {}); ArenaMode.enter(true); } else if (ArenaMode.on) frameCamera();
   if (!keepArena) { game.placed = false; AR.active = false; } // oyundan çıkınca arena bırakılır: tekrar girişte zemin yeniden seçilir
 }
 function matchLive() { // maç sürüyor mu (rakip sahada, maç bitmemiş)
@@ -3942,7 +3875,6 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('bdBack', () => Menu.show('mRank'));
   on('rBack', () => { Rank.cancel(); Menu.show('mMain'); });
   $('rName').addEventListener('change', () => { Save.data.rank.name = $('rName').value.trim().toUpperCase().slice(0, 12); Save.store(); });
-  on('aFix', () => ArenaMode.set('sabit')); on('aAR', () => ArenaMode.set('ra'));
   on('bChar', () => { Menu.chMode = null; Menu.show('mChar'); });
   on('bSet', () => { Menu.back = 'mMain'; Menu.show('mSet'); });
   on('bSave', () => Menu.toast(Save.store() ? 'Kaydedildi ✓' : 'Kaydedilemedi'));
@@ -4065,7 +3997,7 @@ async function boot() {
   frameCamera(); applyArena();
   addEventListener('resize', frameCamera);
   addEventListener('orientationchange', () => setTimeout(frameCamera, 250));
-  const camReady = ArenaMode.fixed ? ArenaMode.load().then(() => { ArenaMode.loaded = true; }, () => {}) : startCamera(); // SABİT ARENA'da kamera izni istenmez
+  const camReady = startCamera();
   const need = [...new Set([0, 1, CHARS[Save.data.char] ? Save.data.char : 0])];
   const prog = need.map(() => 0), lb = $('lbar');
   const upd = () => lb.style.width = Math.round(prog.reduce((a, b) => a + b, 0) / prog.length * 100) + '%';
@@ -4075,7 +4007,7 @@ async function boot() {
   game.fighters = [game.roster[0], game.roster[1]];
   setSlots(Save.data.char);
   lb.style.width = '100%';
-  await camReady; if (ArenaMode.fixed) { game.state = 'menu'; ArenaMode.enter(true); }
+  await camReady;
   setTimeout(() => { $('load').style.opacity = 0; setTimeout(() => $('load').style.display = 'none', 500); }, 250);
   Floor.init(); AR.init(); Compass.init(); Walk.init();
   game.player = slotOf(Save.data.char);
@@ -4105,10 +4037,9 @@ function loop(now) {
   else if (game.slowmo > 0) { game.slowmo -= rdt; scale = 0.32; fxScale = 0.32; }
   const dt = rdt * scale, fxdt = rdt * fxScale;
   const [p1, p2] = game.fighters;
-  ArenaMode.update(rdt);
   if (game.state === 'menu') { if (AR.active) { AR.update(now); camera.quaternion.copy(AR.q); camera.position.copy(AR.pos); } renderer.render(scene, camera); return; }
   if (game.state === 'scan') { Floor.update(rdt); renderer.render(scene, camera); return; }
-  if (!ArenaMode.on && !AR.active && AR.hasOrient && AR.hist.length > 3) { arAnchor(); frameCamera(); } // sensör sonradan açıldıysa yere çapala
+  if (!AR.active && AR.hasOrient && AR.hist.length > 3) { arAnchor(); frameCamera(); } // sensör sonradan açıldıysa yere çapala
   if (AR.active) { AR.update(now); camera.quaternion.copy(AR.q); camera.position.copy(AR.pos); }
   if (placeT >= 0) { // belirme: çember ve karakterler zeminden açılır
     placeT += rdt; const k = smooth(clamp(placeT / 0.6, 0, 1));
