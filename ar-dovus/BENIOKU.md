@@ -20,6 +20,13 @@ Arena kurulduğu yerden **asla başka bir yere taşınmaz**. Başka odaya yürü
 Zemin sabitleme: telefonu yere doğru eğmen yeter, arena yaklaşık yarım saniyede kurulur ve maç başlar. Beklemek istemezsen ekrana dokun, hemen kurulur.
 Kaydıysa ⚙ → **ARENAYI YENİDEN YERLEŞTİR** ile zemini yeniden tarayıp arenayı tekrar koyabilirsin.
 
+## Arena seçimi (1.1.0)
+Ana menüde iki düğme vardır, seçim telefonda saklanır:
+- **SABİT ARENA** (varsayılan): fırtınalı denizde korsan gemisi güvertesi; yandan kamera, yağmur, şimşek, dalgalar. Kamera izni istenmez, zemin seçilmez.
+- **RA ARENA**: arena telefon kamerasıyla gerçek zemine kurulur (aşağıdaki AR bölümleri bunu anlatır).
+
+ARKADAŞINLA OYNA → AYNI ARENA her zaman RA ile oynanır. Dosyalar: `arena/stormShipArena.js` (sahne), `arena/pirate-ship-deck.glb` (gemi; 4,9 milyon üçgenden 110 bine sadeleştirildi), `index.html` içinde `ArenaMode` (geçiş ve kamera).
+
 ## Menü
 Oyun açılınca ana menü gelir:
 - **Açılış:** oyun açılınca ilk ekran **KARAKTER SEÇ**'tir; karakterini seçip **SEÇ VE DEVAM ET**'e basınca ana menü gelir. Ana menüde de KARAKTER SEÇ en üsttedir.
