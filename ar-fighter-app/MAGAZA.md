@@ -139,7 +139,14 @@ Bu görüntüler deneme ortamında sahte bir zemin görüntüsüyle alındı. M�
 
 ---
 
-## 7. Değişiklik sonrası iş akışı
+## 7. Otomatik testler (her derlemede)
+
+- **Android** (`Uygulama · Android`): APK + AAB derlenir; paket denetimi (izinler, oyun dosyaları içeride mi); ardından **Android emülatöründe duman testi**: uygulama kurulur, açılır, oyunun menüye kadar yüklendiği ve JavaScript hatası olmadığı doğrulanır.
+- **iOS** (`Uygulama · iOS`): simülatör için derlenir; ardından **iPhone simülatöründe duman testi** (aynı denetim). Sırlar eklenince bu adımların yerine TestFlight yüklemesi yapılır.
+- Her ikisinden önce `scripts/check-web.mjs`: oyun dışarıdan kod yüklüyor mu, eksik dosya var mı.
+- GitHub'ın Mac sunucuları bazen dolu olur ve iş "queued" bekler: iOS iş akışını çalıştırırken "Mac sunucusu" kutusuna `macos-15-intel` yaz.
+
+## 8. Değişiklik sonrası iş akışı
 
 Oyunda (`ar-dovus/`) değişiklik yaptıktan sonra:
 ```
@@ -151,7 +158,7 @@ Sonra GitHub Actions'tan iki iş akışını çalıştır ya da `app-v1.0.1` gib
 
 Yerel derleme: Node 24, Java 21 ve Android Studio (Android) / Xcode 26 (iOS, yalnız Mac).
 
-## 8. Mağaza uyumluluğu için oyunda yapılanlar
+## 9. Mağaza uyumluluğu için oyunda yapılanlar
 
 - three.js ve PeerJS oyunun içine gömüldü (`ar-dovus/lib/`): uygulama internetsiz açılır, dışarıdan kod indirilmez (Apple 2.5.2).
 - "ONLINE OYNA" bilgisayar rakiplere karşıydı ama gerçek oyuncu gibi görünüyordu: **LİG MAÇI** olarak dürüstçe etiketlendi (Apple 2.3.1, Google yanıltıcı davranış politikası).
