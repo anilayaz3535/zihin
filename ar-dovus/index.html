@@ -4486,9 +4486,11 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
     if (wa) { Net.code = Net.newCode(); waInvite(); } // WhatsApp dokunuş anında açılır (iOS açılır pencereyi engellemesin)
     const code = wa ? Net.code : undefined;
     Party.hostCh = Save.data.char; Menu.show('mOnline');
-    if (Party.on) { game.player = Party.me = 0; await Party.inst(Save.data.char, 0); }
-    else { game.player = slotOf(Save.data.char); await useSlot(game.player, Save.data.char); }
-    try { await Net.host(code); } catch (e) {}
+    if (Party.on) game.player = Party.me = 0; else game.player = slotOf(Save.data.char);
+    // oda hemen açılır (kod + WhatsApp / Link düğmeleri anında görünür); karakter modeli arkada yüklenir
+    const net = Net.host(code).catch(() => {});
+    const load = (Party.on ? Party.inst(Save.data.char, 0) : useSlot(game.player, Save.data.char)).catch(() => {});
+    await Promise.all([net, load]);
     Menu.mode(Net.colo, Menu.friend); Menu.online(Net.connected ? 'connected' : 'wait');
   };
   const hostPick = wa => { if (!Menu.arenaOk()) return; Party.setN(Menu.friend ? Menu.count : 2); Party.team = null; Menu.hostFlow = wa ? 'wa' : 'host'; Menu.startPick('hpick'); };
