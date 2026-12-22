@@ -165,3 +165,18 @@ Her karakterde YUMRUK serisi (ve ileri + YUMRUK) yalnız el / dirsek vuruşudur;
 - Savunma dayanıklılığı: sürekli savunma aşınır, tükenince SAVUNMA KIRILDI olur; savunma bırakılınca dolar.
 - Savunmaya art arda girip çıkmak MÜKEMMEL SAVUNMA vermez.
 - Ardışık darbelerde sersemleme ve hasar azalır, 6. hamlede rakip yere düşer: tuşa art arda basarak sonsuz kilit kurulamaz. Yapay zekâ darbeden çıkınca saldırı sürüyorsa savunmaya geçer.
+
+## Kamerasız oyna
+Zemin seçme ekranında (ve kamera izni verilmediğinde çıkan uyarıda) **KAMERASIZ OYNA** düğmesi var.
+Basınca kamera kapanır, arena koyu bir stüdyo zemininde ekranda kurulur; karakterler, tuşlar, puanlar aynıdır.
+Yatarken, yolda, karanlıkta ya da kamera izni vermeden oynamak içindir. Varsayılan yine kameralı (AR) oyundur:
+ana menüye dönünce ya da arena yeniden yerleştirilince kamera geri gelir. Çok oyunculu odalarda her oyuncu
+kendisi seçebilir (aynı arenada ev sahibi kamerasızsa konuk arenayı kendi seçtiği yere kurar).
+
+## Kötü zemin uyarısı
+Arena, oyuncunun rahat oynayamayacağı bir yere kurulmaz. Ölçüt arenayı yere sabitleyen takip sisteminin kendisidir:
+- zeminde tutunacak nokta azsa (düz, parlak, soluk ya da çok loş zemin) → "KÖTÜ ZEMİN: burası çok düz ya da parlak, arena kayar"
+  ve desenli bir zemine (halı, parke, karo) nişan alma / ışığı açma önerisi;
+- nişan alınan yer 3,3 m'den uzaksa → "KÖTÜ ZEMİN: seçtiğin yer çok uzak" ve yakına indirme önerisi.
+Uyarı sürerken BURAYA KUR çıkmaz, ekrana dokunmak da kurmaz; iyi bir yere çevrilince uyarı kalkar.
+Takılıp kalınmasın diye uyarı 7 saniye sürerse küçük bir **YİNE DE BURAYA KUR** düğmesi çıkar; KAMERASIZ OYNA da her zaman seçilebilir.

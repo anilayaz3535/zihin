@@ -101,6 +101,15 @@ body.inmenu #ann{visibility:hidden} /* menü açıkken arkadaki duyuru yazısı 
 body.scanning #scan{display:flex}
 #scan button{display:none;pointer-events:auto;font:inherit;font-weight:900;font-size:calc(var(--u)*4.4);padding:calc(var(--u)*2.4) calc(var(--u)*6);border-radius:99px;border:0;background:#2fb8ff;color:#00131f;box-shadow:0 0 calc(var(--u)*3) rgba(47,184,255,.8)}
 #scan.need #permBtn{display:block}
+#scan #scanTip{display:none;max-width:86vw;text-align:center;font-weight:700;font-size:calc(var(--u)*3.4);line-height:1.35;padding:calc(var(--u)*1.4) calc(var(--u)*3.6);border-radius:calc(var(--u)*3);background:rgba(0,0,0,.6);color:#ffe2b8;text-shadow:0 1px 3px #000}
+#scan.bad #scanTip{display:block}
+#scan.bad span{background:rgba(150,20,10,.85);color:#fff;white-space:normal;text-align:center;max-width:90vw}
+#scan.bad i{background:conic-gradient(#ff6a4d calc(var(--p)*1%),rgba(255,255,255,.18) 0)}
+#scan.force #forceBtn{display:block;font-size:calc(var(--u)*3.2);padding:calc(var(--u)*1.4) calc(var(--u)*4.5);background:transparent;color:#ffd3c4;border:1px solid rgba(255,160,130,.6);box-shadow:none}
+#scan #noCamBtn{display:block;font-size:calc(var(--u)*3.4);padding:calc(var(--u)*1.6) calc(var(--u)*5);background:rgba(10,18,30,.72);color:#cfeeff;border:1px solid rgba(140,215,255,.55);box-shadow:none}
+body.repick #scan #noCamBtn{display:none}
+#camNote #camNoCam{display:block;margin:calc(var(--u)*1.5) auto 0;background:rgba(10,18,30,.72);color:#cfeeff;border:1px solid rgba(140,215,255,.55)}
+body.nocam #rePlace,body.nocam #cam,body.nocam #lost,body.nocam #camNote{display:none!important}
 #scan.can #placeBtn{display:block;background:#2fd36f;color:#00210d;box-shadow:0 0 calc(var(--u)*3) rgba(40,220,110,.8)}
 body.colo #scan,body.pick #scan{top:auto;bottom:calc(var(--sab) + var(--u)*14);transform:translateX(-50%)}
 body.colo #scan i,body.pick #scan i{display:none}
@@ -257,10 +266,10 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 <video id="cam" playsinline muted autoplay></video>
 <canvas id="gl"></canvas>
 <div id="flash"></div>
-<div id="scan" class="ui"><i></i><span>Zemin aranıyor…</span><button id="permBtn" class="uiclick">ARENAYI YERE SABİTLE</button><button id="placeBtn" class="uiclick">BURAYA KUR</button></div>
+<div id="scan" class="ui"><i></i><span>Zemin aranıyor…</span><button id="permBtn" class="uiclick">ARENAYI YERE SABİTLE</button><button id="placeBtn" class="uiclick">BURAYA KUR</button><b id="scanTip"></b><button id="forceBtn" class="uiclick">YİNE DE BURAYA KUR</button><button id="noCamBtn" class="uiclick">KAMERASIZ OYNA</button></div>
 <div id="aim" class="ui"></div>
 <div id="lost" class="ui"><span></span></div>
-<div id="camNote" class="ui uiclick">Arka kamera izni gerekli<br><button id="camRetry" class="uiclick">KAMERAYI AÇ</button></div>
+<div id="camNote" class="ui uiclick">Arka kamera izni gerekli<br><button id="camRetry" class="uiclick">KAMERAYI AÇ</button><button id="camNoCam" class="uiclick">KAMERASIZ OYNA</button></div>
 
 <div id="hud" class="ui">
   <div class="side p1">
@@ -482,6 +491,11 @@ let camMode = 'başlatılıyor';
 function drawFallbackBG() { // kamera yoksa sahte oda çizilmez: düz koyu zemin + uyarı
   const w = innerWidth, h = innerHeight; bgc.width = w; bgc.height = h;
   const g = bgc.getContext('2d'); g.fillStyle = '#0d0f13'; g.fillRect(0, 0, w, h);
+  if (typeof NoCam !== 'undefined' && NoCam.on) { // KAMERASIZ: sade koyu stüdyo (oda / sahne çizilmez)
+    const r = g.createRadialGradient(w / 2, h * 0.58, 0, w / 2, h * 0.58, Math.max(w, h) * 0.75);
+    r.addColorStop(0, '#2a3a52'); r.addColorStop(0.45, '#151d2b'); r.addColorStop(1, '#07090d');
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+  }
 }
 let camStream = null;
 async function startCamera() {
@@ -516,6 +530,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && ca
 const Floor = {
   found: false, beta: null, gamma: null, orientAsked: false, hasOrient: false, needsTap: false,
   cv: null, g: null, prev: null, okTime: 0, lastSample: 0, reason: '', progress: 0,
+  bad: '', badT: 0, pts: -1, ptsT: 0, far: false,
   init() {
     this.cv = document.createElement('canvas'); this.cv.width = 48; this.cv.height = 64;
     this.g = this.cv.getContext('2d', { willReadFrequently: true });
@@ -525,8 +540,9 @@ const Floor = {
     for (const ev of ['touchend', 'click', 'pointerup']) addEventListener(ev, () => this.askOrientation(), { capture: true });
     $('permBtn').addEventListener('click', () => this.askOrientation());
     $('placeBtn').addEventListener('click', () => { this.askOrientation(); this.placeNow(); });
+    $('forceBtn').addEventListener('click', () => { dlog('Kötü zemine yine de kuruldu: ' + this.bad); this.placeNow(true); });
     canvas.addEventListener('click', () => { // tarama sırasında ekrana dokunmak = arenayı hemen buraya kur
-      if ((game.state !== 'scan' && !Repick.on) || this.found || Net.colo || !camStream) return;
+      if ((game.state !== 'scan' && !Repick.on) || this.found || Net.colo || !camStream || this.bad) return;
       if (this.needsTap && !this.hasOrient) return; // ilk dokunuş hareket iznini açar
       this.found = true; placeArena();
     });
@@ -581,7 +597,7 @@ const Floor = {
     else { ok = true; this.reason = 'Zemin bulundu…'; }
     this.okTime = ok ? this.okTime + dtS : 0;
     this.progress = clamp(this.okTime / 0.25, 0, 1);
-    const sc = $('scan'); sc.querySelector('span').textContent = this.reason; sc.style.setProperty('--p', Math.round(this.progress * 100));
+    const sc = $('scan'); sc.querySelector('span').textContent = this.reason; sc.classList.remove('bad', 'force'); sc.style.setProperty('--p', Math.round(this.progress * 100));
     sc.classList.toggle('ok', ok);
     sc.classList.toggle('need', this.needsTap && !this.hasOrient && this.perm !== 'granted' && this.perm !== 'denied');
     if (this.okTime >= 0.25) {
@@ -591,13 +607,39 @@ const Floor = {
     const waitHost = Net.colo && Net.role === 'guest' && !Net.anc; // aynı arena: yeri odayı kuran seçer
     if (this.can && waitHost) { sc.classList.remove('can'); sc.querySelector('span').textContent = 'Arkadaşın arenanın yerini seçiyor…'; }
     else if (this.can && userPick() && aimDist() === null) { sc.classList.remove('can'); sc.querySelector('span').textContent = 'Nişangahı yere, arenanın ortası olacak noktaya indir'; }
+    else if (this.can && userPick() && (this.judge(now, dtS), this.bad)) {
+      const [a, b] = this.badText(); sc.classList.remove('can'); sc.classList.add('bad');
+      sc.querySelector('span').textContent = a; $('scanTip').textContent = b; sc.style.setProperty('--p', 100);
+      sc.classList.toggle('force', this.badT > 7); // takılıp kalınmasın: bir süre sonra yine de kurulabilir
+    }
     else if (this.can && userPick()) {
       sc.classList.add('can');
       sc.querySelector('span').textContent = !Net.colo ? 'Arenayı kurmak istediğin yere nişan al' : Net.role === 'host' ? 'Arenanın kurulacağı noktaya nişan al' : 'Arkadaşının seçtiği noktaya nişan al';
     }
     else sc.classList.remove('can');
   },
-  placeNow() { if (this.found || !this.can || (Net.colo && Net.role === 'guest' && !Net.anc) || aimDist() === null) return; this.found = true; $('scan').classList.remove('can'); placeArena(); }
+  // KÖTÜ ZEMİN: oyuncu rahat oynayamayacağı bir yere arena kuramaz; neden ve daha iyi yer için yol gösterilir.
+  // Ölçüt arena takipçisinin kendisi: zeminde tutunacak nokta azsa (düz / parlak / loş zemin) arena kayar;
+  // nişan çok uzaksa arena küçük kalır ve o uzaklıktaki zemin takip edilemez.
+  judge(now, dtS) {
+    if (!AR.hasOrient || !AR.hist.length || Net.colo && Net.role === 'guest' && !Net.anc) { this.bad = ''; this.badT = 0; return; }
+    if (now - this.ptsT > 280) {
+      this.ptsT = now; let n = -1;
+      try { n = AR.floorPts(AR.qAt(now, new Q())); } catch (e) { n = -1; }
+      if (n >= 0) this.pts = this.pts < 0 ? n : this.pts * 0.5 + n * 0.5;
+    }
+    const t = aimDist();
+    if (t != null && t > 0) { const hz = Math.sqrt(Math.max(0, t * t - AR.H0 * AR.H0)); this.far = this.far ? hz > 3.0 : hz > 3.3; }
+    const flat = this.pts >= 0 && (this.bad === 'flat' ? this.pts < 18 : this.pts < 12);
+    this.bad = flat ? 'flat' : this.far ? 'far' : '';
+    this.badT = this.bad ? this.badT + dtS : 0;
+  },
+  badText() {
+    return this.bad === 'flat'
+      ? ['KÖTÜ ZEMİN: burası çok düz ya da parlak, arena kayar', 'Halı, parke, karo gibi desenli bir zemine nişan al ya da ışığı aç']
+      : ['KÖTÜ ZEMİN: seçtiğin yer çok uzak, arena küçük kalır', 'Nişangahı biraz daha yakına indir ya da o yere yaklaş'];
+  },
+  placeNow(force) { if (this.found || !this.can || this.bad && !force || (Net.colo && Net.role === 'guest' && !Net.anc) || aimDist() === null) return; this.found = true; $('scan').classList.remove('can', 'bad', 'force'); placeArena(); }
 };
 
 /* ---------- AR DÜNYA SABİTLEME (360°) ----------
@@ -705,6 +747,11 @@ const AR = {
     const d = this.g.getImageData(0, 0, W, H).data, img = new Float32Array(W * H);
     for (let i = 0, j = 0; i < img.length; i++, j += 4) img[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
     return img;
+  },
+  floorPts(q) { // arena kurulmadan: takipçinin bu görüntüde tutunabileceği zemin noktası sayısı (detect ile birebir aynı ölçüt, takip durumuna dokunmaz)
+    this.computeFov(); const P = this.pyramid(this.grab(), this.TW, this.TH);
+    const probe = { feats: [], pos: { y: this.H0 }, rayOf: this.rayOf.bind(this) };
+    this.detect.call(probe, P, q); return probe.feats.length;
   },
   pyramid(img0, W, H) {
     const W1 = W >> 1, H1 = H >> 1, img1 = new Float32Array(W1 * H1);
@@ -4632,7 +4679,8 @@ function beginPlay(mode) {
   document.body.classList.toggle('colo', !!(Net.colo && Net.role)); document.body.classList.toggle('pick', !(Net.colo && Net.role));
   if (Net.colo && Net.role) { game.placed = false; AR.active = false; }
   Floor.can = false;
-  if (!game.placed) { game.state = 'scan'; world.visible = false; document.body.classList.add('scanning'); Floor.found = false; Floor.okTime = 0; Floor.srT = 0; return; }
+  if (!game.placed) NoCam.stop(); // zemin yeniden seçilecekse kamera geri gelir (KAMERASIZ OYNA yine seçilebilir)
+  if (!game.placed) { game.state = 'scan'; world.visible = false; document.body.classList.add('scanning'); Floor.found = false; Floor.okTime = 0; Floor.srT = 0; Floor.bad = ''; Floor.badT = 0; Floor.pts = -1; Floor.far = false; $('scan').classList.remove('bad', 'force'); return; }
   world.visible = true; afterPlaced();
 }
 function afterPlaced() {
@@ -4650,7 +4698,7 @@ function exitToMenu(keepArena = false) {
   game.state = 'menu'; game.paused = false; world.visible = false; game.showEnd(false); Board.reset(); PNames = [];
   $('annBig').className = 'big'; $('annSmall').className = 'small'; $('combo').style.opacity = 0;
   document.body.classList.remove('scanning', 'colo', 'pick', 'arlost'); Menu.pick = null; Menu.show('mMain');
-  if (!keepArena) { game.placed = false; AR.active = false; } // oyundan çıkınca arena bırakılır: tekrar girişte zemin yeniden seçilir
+  if (!keepArena) { NoCam.stop(); game.placed = false; AR.active = false; } // oyundan çıkınca arena bırakılır: tekrar girişte zemin yeniden seçilir
 }
 function matchLive() { // maç sürüyor mu (rakip sahada, maç bitmemiş)
   return !['menu', 'scan', 'wait', 'netwait', 'matchEnd'].includes(game.state);
@@ -4761,6 +4809,8 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('pSave', () => Menu.toast(Save.store() ? 'Kaydedildi ✓' : 'Kaydedilemedi'));
   on('pSet', () => { Menu.back = 'mPause'; Menu.show('mSet'); });
   on('pExit', () => exitToMenu());
+  $('noCamBtn').addEventListener('click', () => NoCam.start());
+  $('camNoCam').addEventListener('click', () => NoCam.start());
   $('rePlace').addEventListener('click', () => { if (Repick.on) Repick.stop(false); else Repick.start(); });
   $('swap').addEventListener('click', () => { // KARAKTER DEĞİŞTİR: maç sürüyorsa önce onay (bırakan kaybeder)
     SFX.unlock(); SFX.tick('atk'); if (game.state === 'menu' || !game.fighters.length) return;
@@ -4942,7 +4992,7 @@ function loop(now) {
   const [p1, p2] = game.fighters;
   if (game.state === 'menu') { if (AR.active) { AR.update(now); camera.quaternion.copy(AR.q); camera.position.copy(AR.pos); } renderer.render(scene, camera); return; }
   if (game.state === 'scan') { Floor.update(rdt); renderer.render(scene, camera); return; }
-  if (!AR.active && AR.hasOrient && AR.hist.length > 3) { arAnchor(); frameCamera(); } // sensör sonradan açıldıysa yere çapala
+  if (!AR.active && !NoCam.on && AR.hasOrient && AR.hist.length > 3) { arAnchor(); frameCamera(); } // sensör sonradan açıldıysa yere çapala
   if (AR.active) { AR.update(now); camera.quaternion.copy(AR.q); camera.position.copy(AR.pos); }
   if (Repick.on) Floor.update(rdt);
   if (placeT >= 0) { // belirme: çember ve karakterler zeminden açılır
@@ -5065,10 +5115,12 @@ const Anchor = {
     if (placeT < 0) applyArena();
   },
   share() { // ev sahibi → konuk
+    if (NoCam.on) { Net.send({ t: 'anc', free: 1 }); return; } // kamerasız ev sahibi: konuk arenayı kendi seçtiği yere kurar
     const N = Compass.ok() ? Compass.north() : this.north;
     Net.send({ t: 'anc', ry: N == null ? null : this.yaw - N, base: arenaCfg.base, sc: arenaCfg.scale });
   },
   fromHost(o) { // konuk: ev sahibinin arenasıyla aynı yön ve boy
+    if (!o || o.free || NoCam.on) return;
     arenaCfg.base = o.base; arenaCfg.scale = o.sc;
     const N = Compass.ok() ? Compass.north() : this.north;
     if (o.ry != null && N != null) { this.yaw = N + o.ry; this.rot = 0; }
@@ -5105,13 +5157,49 @@ function arAnchor() {
     dlog(`AR çapa: ${dist.toFixed(2)} m ileride, arena yarıçapı ${rM.toFixed(2)} m, görüş açısı ${camera.fov.toFixed(1)}°`);
   }
 }
+// KAMERASIZ OYNA: kamera kullanılamadığında (yatarken, yolda, karanlıkta, izin yokken) arena ekranda koyu
+// bir stüdyo zemininde kurulur. Kameralı oyuna dokunmaz: yalnız bu düğmeyle açılır, menüye dönünce kapanır.
+const NoCam = {
+  on: false, floor: null,
+  start() {
+    if (this.on || game.state !== 'scan' || Repick.on) return;
+    this.on = true; SFX.unlock();
+    if (camStream) { try { camStream.getTracks().forEach(t => t.stop()); } catch (e) {} camStream = null; cam.srcObject = null; }
+    cam.style.display = 'none'; $('camNote').style.display = 'none';
+    document.body.classList.add('nocam'); document.body.classList.remove('scanning');
+    AR.active = false; camElevDeg = null; Floor.found = true;
+    arenaCfg.base = 1; arenaCfg.scale = 1; arenaCfg.x = 0; arenaCfg.z = 0; arenaCfg.yaw = 0; applyArena();
+    this.showFloor(true);
+    frameCamera();
+    world.visible = true; placeT = 0; SFX.gong(0.35);
+    dlog('Kamerasız oyun');
+    game.placed = true; afterPlaced();
+  },
+  stop() { // ana menüye dönüş: sonraki maç yine kameralı
+    if (!this.on) return; this.on = false;
+    document.body.classList.remove('nocam'); this.showFloor(false); game.placed = false;
+    startCamera().catch(() => {});
+  },
+  showFloor(on) {
+    if (on && !this.floor) {
+      const [c, g] = makeCanvas(256, 256), r = g.createRadialGradient(128, 128, 8, 128, 128, 128);
+      r.addColorStop(0, 'rgba(120,150,190,0.55)'); r.addColorStop(0.55, 'rgba(60,80,110,0.35)'); r.addColorStop(1, 'rgba(20,26,36,0)');
+      g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      this.floor = new THREE.Mesh(new THREE.CircleGeometry(ARENA_R * 2.6, 64), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+      this.floor.rotation.x = -Math.PI / 2; this.floor.position.y = ARENA_TOP - 0.008; this.floor.renderOrder = -1; arena.add(this.floor);
+    }
+    if (this.floor) this.floor.visible = on;
+    drawFallbackBG();
+  }
+};
 // ZEMİN DEĞİŞTİR: oyundan çıkmadan, maç sıfırlanmadan zemini yeniden seç
 const Repick = {
   on: false, paused: false,
   start() {
     if (this.on || !game.placed || game.state === 'menu' || game.state === 'scan') return;
     this.on = true; SFX.unlock();
-    Floor.found = false; Floor.okTime = 0; Floor.srT = 0; Floor.can = false; $('scan').classList.remove('can');
+    Floor.found = false; Floor.okTime = 0; Floor.srT = 0; Floor.bad = ''; Floor.badT = 0; Floor.pts = -1; Floor.far = false; $('scan').classList.remove('bad', 'force'); Floor.can = false; $('scan').classList.remove('can');
     world.visible = false; document.body.classList.add('scanning', 'repick'); $('rePlaceT').innerHTML = 'VAZGEÇ';
     if (!Net.role && !game.paused) { game.paused = true; this.paused = true; } // yapay zekaya karşı: maç durur
     if (Net.role === 'guest') Net.send({ t: 'rp', on: 1 }); // arkadaşla: maç herkes için bekler
@@ -5204,7 +5292,7 @@ addEventListener('unhandledrejection', e => { try { Native.mark('error', (e.reas
 // WebGL bağlamı kaybolursa (telefon belleği / uzun süre arka plan): geri gelmesini bekle, gelmezse oyunu yeniden yükle
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); Menu.toast('Görüntü yeniden hazırlanıyor…'); clearTimeout(canvas._lostT); canvas._lostT = setTimeout(() => location.reload(), 4000); });
 canvas.addEventListener('webglcontextrestored', () => { clearTimeout(canvas._lostT); });
-window.__app = { Menu, Native, Save, Net, LOG, Party, Board }; window.__ar = AR; window.__input = Input; window.__dbg = { CLIP_NAMES, CHARS, ensureChar, useSlot, IK_OFF }; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE, K }; window.__preview = previewClip; window.__makeThumbs = async () => { for (let i = 0; i < CHARS.length; i++) await ensureChar(i); game.roster.forEach(f => f.root.visible = true); const t = game.roster.map(makeThumb); setSlots(Save.data.char); return t; };
+window.__app = { Menu, Native, Save, Net, LOG, Party, Board, Floor, NoCam }; window.__ar = AR; window.__input = Input; window.__dbg = { CLIP_NAMES, CHARS, ensureChar, useSlot, IK_OFF }; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE, K }; window.__preview = previewClip; window.__makeThumbs = async () => { for (let i = 0; i < CHARS.length; i++) await ensureChar(i); game.roster.forEach(f => f.root.visible = true); const t = game.roster.map(makeThumb); setSlots(Save.data.char); return t; };
 Native.init();
 boot().catch(e => {
   console.error(e); $('ltxt').textContent = 'Yüklenemedi: ' + e.message;
