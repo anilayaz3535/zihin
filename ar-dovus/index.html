@@ -177,7 +177,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 .seg button.on{background:linear-gradient(180deg,#3aa2ff,#0b3f9c);color:#fff;border-color:#8fd0ff;box-shadow:0 0 calc(var(--u)*2) rgba(60,150,255,.6)}
 #oCode{font-weight:900;font-size:calc(var(--u)*12);letter-spacing:calc(var(--u)*2);text-align:center;color:#fff;text-shadow:0 0 calc(var(--u)*2) #2fb8ff}
 #oHostBox{display:none;flex-direction:column;gap:calc(var(--u)*2.2)}
-#oInput{font:inherit;font-weight:900;font-size:calc(var(--u)*6);letter-spacing:calc(var(--u)*1.5);text-align:center;text-transform:uppercase;padding:calc(var(--u)*2.4);border-radius:calc(var(--u)*3);border:calc(var(--u)*0.5) solid rgba(143,208,255,.6);background:rgba(8,14,24,.9);color:#fff;width:100%}
+#oInput,#jInput{font:inherit;font-weight:900;font-size:calc(var(--u)*6);letter-spacing:calc(var(--u)*1.5);text-align:center;text-transform:uppercase;padding:calc(var(--u)*2.4);border-radius:calc(var(--u)*3);border:calc(var(--u)*0.5) solid rgba(143,208,255,.6);background:rgba(8,14,24,.9);color:#fff;width:100%}
 .orow{display:flex;gap:calc(var(--u)*2)}.orow>*{flex:1}
 .wa{border-color:#7dffb0;background:linear-gradient(180deg,#25d366,#0e7a3a)}
 #menu.see{background:linear-gradient(180deg,transparent 45%,rgba(6,5,4,.85));align-items:flex-end}
@@ -321,6 +321,12 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
     <div class="mstat" id="oStatus"></div>
     <button class="mb uiclick" id="oGo" style="display:none">DÖVÜŞE BAŞLA</button>
     <button class="mb ghost uiclick" id="oBack">GERİ</button>
+  </div>
+  <div class="scr" id="mJoin">
+    <h2 style="text-align:center">ODAYA KATIL</h2>
+    <p class="mnote">Arkadaşının gönderdiği oda kodunu yaz ve KATIL'a bas. Sonra karakterini seçip odaya girersin.</p>
+    <div class="orow"><input id="jInput" class="uiclick" maxlength="6" placeholder="KOD" autocomplete="off" autocapitalize="characters"><button class="mb blue uiclick" id="jJoin">KATIL</button></div>
+    <button class="mb ghost uiclick" id="jBack">ANA MENÜ</button>
   </div>
   <div class="scr" id="mTeam">
     <h2 style="text-align:center">TAKIMINI SEÇ</h2>
@@ -3668,15 +3674,22 @@ const Net = {
     this.status('joining');
     await this.loadPeer();
     const peer = this.peer = new Peer(undefined, { config: ICE, debug: 0 });
-    peer.on('open', () => this.attach(peer.connect('ardovus-' + this.code.toLowerCase(), { reliable: true, serialization: 'json' })));
-    peer.on('error', e => this.status('error', e.type === 'peer-unavailable' ? 'Oda bulunamadı' : (e.type || e.message)));
+    const dial = () => this.attach(peer.connect('ardovus-' + this.code.toLowerCase(), { reliable: true, serialization: 'json' }));
+    let tries = 0;
+    peer.on('open', dial);
+    peer.on('error', e => {
+      // oda henüz açılmadıysa (kuran WhatsApp'ta olabilir) ~40 sn boyunca tekrar dene
+      if (e.type === 'peer-unavailable' && this.peer === peer && !this.connected && ++tries <= 20) { this.status('joining'); setTimeout(() => { if (this.peer === peer && !peer.destroyed && !this.connected) dial(); }, 2000); return; }
+      this.status('error', e.type === 'peer-unavailable' ? 'Oda bulunamadı' : (e.type || e.message));
+    });
   },
   attach(c) {
-    this.conn = c;
-    c.on('open', () => { if (this.role === 'host') this.hostConnected(); });
+    this.conn = c; let ok = false;
+    c.on('open', () => { ok = true; if (this.role === 'host') this.hostConnected(); });
     c.on('data', d => this.recv(d));
-    c.on('close', () => this.lost());
-    c.on('error', () => this.lost());
+    const end = () => { if ((ok || this.role !== 'guest') && this.conn === c) this.lost(); }; // açılmamış deneme kopması bağlantıyı bitirmez (yeniden denenir)
+    c.on('close', end);
+    c.on('error', end);
   },
   hostConnected() {
     this.connected = true; this.send({ t: 'cfg', hostChar: game.player, hc: Save.data.char, colo: this.colo, fr: Menu.friend }); this.status('connected'); SFX.gong(0.3);
@@ -3720,7 +3733,7 @@ const Net = {
         this.sendTo(rec, { t: 'pok' }); Party.lobby(); break;
       }
       case 'ready': rec.ready = true; if (this.colo && game.placed) Anchor.share(); Party.lobby(); break;
-      case 'i': rec.rin = o; break;
+      case 'i': rec.rin = o; rec.seen = performance.now(); break;
       case 'bye': this.guestLeft(rec); break;
     }
   },
@@ -3786,10 +3799,16 @@ const Net = {
     if (NET_FX.out.length) { this.send({ t: 'fx', l: NET_FX.out }); NET_FX.out = []; }
     this.sendT -= rdt; if (this.sendT > 0) return; this.sendT = 1 / 30;
     const r3 = v => Math.round(v * 1000) / 1000;
-    this.send({ t: 's', g: [game.state, r3(game.time), game.round, game.wins[0], game.wins[1], game.hitStop > 0 ? 1 : 0],
+    this.sendSnap({ t: 's', g: [game.state, r3(game.time), game.round, game.wins[0], game.wins[1], game.hitStop > 0 ? 1 : 0],
       f: game.fighters.map(f => [r3(f.pos.x), r3(f.pos.y), r3(f.y), r3(f.yaw), f.state, f.curName, f.cur ? r3(f.cur.time) : 0, f.hp, Math.round(f.energy), r3(f.sway.rotation.y), f.state === 'attack' ? f.atkName : '', r3(f.t), f.crouching ? 1 : 0, f.chargeFx > 0 ? 1 : 0].concat(Party.built ? [f.left ? 0 : 1] : [])),
       sc: Party.built ? Party.score : undefined,
       p: game.projectiles.filter(p => p.alive).map(p => [r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), p.owner.idx, p.beam ? 1 : 0]) });
+  },
+  sendSnap(o) { // durum karesi: kanalı tıkalı konuğa yeni kare beklemesin diye atlanır (gecikme birikmez)
+    const busy = c => c && c.dataChannel && c.dataChannel.bufferedAmount > 48000;
+    if (this.bc) this.send(o);
+    else if (this.role === 'host' && this.guests.length) { for (const g of this.guests) if (g.conn && g.conn.open && !busy(g.conn)) try { g.conn.send(o); } catch (e) {} }
+    else if (!busy(this.conn)) this.send(o);
   },
   // konuk: tuşları yolla
   sendInput(inp) {
@@ -3857,6 +3876,7 @@ const PARTY_CSS = [TEAM_CSS[0], ['#ffb08a', '#ff4d2a', '#c3160c', 'rgba(255,80,4
 const TEAM_NAME = ['MAVİ TAKIM', 'KIRMIZI TAKIM'];
 function setArenaR(r) { ARENA_R = r; const k = r / ARENA_R0; for (const m of [...arenaVis, textRing]) m.scale.setScalar(k); frameCamera(); }
 function localAnn(...a) { NET_FX.depth++; try { game.announce(...a); } finally { NET_FX.depth--; } } // yalnız bu telefonda
+addEventListener('pagehide', () => { if (Net.role) Net.close(); }); // sayfa / uygulama kapanınca odadakilere haber ver
 const Party = {
   n: 2, on: false, me: 0, team: null, hostCh: 0, list: [], pool: new Map(), built: false, starting: false, saved: null, lineup: null, score: [],
   setN(n) { this.n = n; this.on = n > 2; if (!this.built) setArenaR(ARENA_RS[n] || ARENA_R0); },
@@ -3984,7 +4004,8 @@ const Party = {
     if (game.state === 'fight') { const al = new Set(game.fighters.filter(o => this.alive(o)).map(o => this.side(o))); if (al.size <= 1) this.end(al.size ? [...al][0] : null); }
   },
   step(dt) { // ev sahibi: N dövüşçülü kare
-    const fs = game.fighters;
+    const fs = game.fighters, now = performance.now();
+    for (const g of Net.guests.slice()) if (now - (g.seen || (g.seen = now)) > 20000) Net.guestLeft(g); // 20 sn ses yok: uygulamayı kapatmış
     for (const f of fs) f.tgt = this.target(f);
     const ins = fs.map((f, i) => {
       if (i === game.player) { const inp = window.__p1ai ? window.__p1ai.update(dt, f, f.tgt) : readP1(f, f.tgt); if (aligning) for (const k in inp) inp[k] = false; return inp; }
@@ -4047,8 +4068,12 @@ function applySettings() {
 const Menu = {
   cur: null, back: 'mMain', thumbs: [], pick: null, chMode: null, swapFrom: null,
   choose(slot) { // davetli: bağlanınca önce karakter seçer → zemin → dövüş
-    this.pick = slot; this.chMode = null; this.mustPick = true; this.picked = false; if (slotOf(Save.data.char) !== slot) { Save.data.char = slot; Save.store(); }
+    const had = this.chMode === 'jpick' && this.picked, keep = had && slotOf(Save.data.char) === slot;
+    this.pick = slot; this.chMode = null; this.mustPick = true; this.picked = keep;
+    if (slotOf(Save.data.char) !== slot) { Save.data.char = slot; Save.store(); }
     this.show('mChar');
+    if (had && !keep) { this.pendingGo = false; this.toast('Arkadaşın o köşede: sen ' + (slot ? 'turuncu' : 'mavi') + ' köşeden seç'); }
+    this.autoGo();
   },
   show(id) {
     $('menu').style.display = 'flex'; document.body.classList.add('inmenu');
@@ -4064,6 +4089,10 @@ const Menu = {
       this.renderChars(); }
     if (id === 'mSet') this.renderSettings();
     if (id === 'mTeam') this.teamInfo();
+    if (id === 'mChar' && this.chMode === 'jpick') {
+      $('cInvite').style.display = ''; $('cBack').textContent = 'VAZGEÇ'; $('cGo').textContent = 'SEÇ VE ODAYA GİR';
+      $('cInvite').textContent = 'Arkadaşının odasına bağlanılıyor… Bu arada karakterini seç.';
+    }
     if (id === 'mChar' && (this.chMode === 'hpick' || this.chMode === 'gpick')) {
       const g = this.chMode === 'gpick';
       $('cInvite').style.display = ''; $('cBack').textContent = g ? 'VAZGEÇ' : 'GERİ';
@@ -4078,7 +4107,12 @@ const Menu = {
   hide() { $('menu').style.display = 'none'; if (game.state !== 'menu') document.body.classList.remove('inmenu'); },
   friend: false, arena: 'same', count: 2, mustPick: false, picked: false, hostFlow: null, teamFor: null,
   startPick(mode) { this.chMode = mode; this.pick = null; this.mustPick = true; this.picked = false; this.show('mChar'); }, // girmeden önce herkes karakterini kendisi seçer
-  partyPick() { this.startPick('gpick'); },
+  partyPick() { // 3-4 kişilik oda: bağlanınca (link ekranında seçtiyse seçimi korunur)
+    const keep = this.chMode === 'jpick' && this.picked; this.startPick('gpick');
+    if (keep) { this.picked = true; this.show('mChar'); this.autoGo(); }
+  },
+  joinPick() { this.startPick('jpick'); this.pendingGo = false; }, // linke / koda tıklayan: önce karakter seçer, bağlantı arkada kurulur
+  autoGo() { if (this.pendingGo && this.picked) { this.pendingGo = false; setTimeout(() => $('cGo').click(), 0); } },
   lobby() { // oda listesi değişti
     if (this.cur === 'mOnline' && Net.role === 'host') this.online(Net.connected ? 'connected' : 'wait');
     if (this.cur === 'mTeam') this.teamInfo();
@@ -4096,7 +4130,7 @@ const Menu = {
   mode(colo, friend = colo) { // ARKADAŞINLA OYNA (aynı ya da farklı arena) / ONLINE OYNA (uzaktan)
     Net.colo = colo; this.friend = friend;
     $('oTitle').textContent = friend ? 'ARKADAŞINLA OYNA' : 'ONLINE OYNA';
-    $('oArena').style.display = friend ? 'flex' : 'none'; $('oWaNew').style.display = friend && !Net.role ? '' : 'none'; // oda kurulunca aşağıdaki WHATSAPP DAVET kalır
+    $('oArena').style.display = friend ? 'flex' : 'none'; $('oWaNew').style.display = 'none'; $('oHost').style.display = Net.role ? 'none' : ''; // oda kurulunca aşağıdaki WHATSAPP DAVET kalır
     const unset = friend && !this.arena && !Net.role;
     $('oSame').classList.toggle('on', !unset && colo); $('oDiff').classList.toggle('on', !unset && !colo);
     $('oArena').classList.toggle('unset', unset); $('oHost').classList.toggle('dim', unset); $('oWaNew').classList.toggle('dim', unset);
@@ -4160,6 +4194,7 @@ const Menu = {
     const s = $('oStatus');
     const msg = { opening: 'Oda açılıyor…', wait: 'Arkadaşın bekleniyor…', joining: 'Odaya bağlanılıyor…', connected: 'BAĞLANDI! Zemini tarayıp dövüşe başlayın.', error: 'Bağlantı hatası: ' + (info || '') }[st] || '';
     s.textContent = msg; s.className = 'mstat ' + (st === 'connected' ? 'good' : st === 'error' ? 'bad' : '');
+    if (this.cur === 'mChar' && this.chMode === 'jpick' && st === 'error') { this.pendingGo = false; $('cInvite').textContent = msg + ' · Linki tekrar açmayı dene.'; $('cGo').textContent = 'SEÇ VE ODAYA GİR'; }
     $('oHostBox').style.display = Net.role === 'host' ? 'flex' : 'none';
     $('oCode').textContent = Net.code;
     $('oGo').style.display = (st === 'connected' || (Net.role === 'host' && st === 'wait')) ? '' : 'none';
@@ -4297,10 +4332,12 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('bSave', () => Menu.toast(Save.store() ? 'Kaydedildi ✓' : 'Kaydedilemedi'));
   on('cBack', () => {
     if (Menu.chMode === 'hpick') { Menu.chMode = null; Menu.mustPick = false; Party.setN(2); Menu.show('mOnline'); return; }
+    if (Menu.chMode === 'jpick') { Menu.chMode = null; Menu.mustPick = false; Menu.pendingGo = false; Net.close(); Party.teardown(); Menu.show('mMain'); return; }
     if (Menu.chMode === 'gpick') { Menu.chMode = null; Menu.mustPick = false; Net.close(); Party.teardown(); Menu.show('mMain'); return; }
     Menu.mustPick = false; if (Menu.pick != null) { Menu.pick = null; Net.close(); } if (Menu.chMode === 'swap') { game.placed = false; AR.active = false; } Menu.chMode = null; Menu.show('mMain'); });
   on('cGo', async () => {
     if (Menu.mustPick && !Menu.picked) { Menu.toast('Önce karakterini seç'); return; }
+    if (Menu.chMode === 'jpick') { Menu.pendingGo = true; $('cGo').textContent = 'ODAYA BAĞLANILIYOR…'; Menu.toast('Odaya bağlanılıyor…'); return; } // bağlanınca kendiliğinden girer
     if (Menu.chMode === 'hpick' || Menu.chMode === 'gpick') {
       const host = Menu.chMode === 'hpick'; Menu.chMode = null; Menu.mustPick = false;
       if (!host && !(Net.role === 'guest' && Net.connected)) { Menu.toast('Bağlantı koptu'); Menu.show('mMain'); return; }
@@ -4318,6 +4355,8 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
     }
     if (Menu.pick == null) return; Menu.pick = null; await useSlot(game.player, Save.data.char); if (Net.role === 'guest' && Net.connected) beginPlay('guest'); else { Menu.toast('Bağlantı koptu'); Menu.show('mMain'); } });
   on('sBack', () => Menu.show(Menu.back));
+  on('jJoin', () => { const c = $('jInput').value.trim().toUpperCase(); if (c.length < 4) { Menu.toast('Oda kodunu yaz'); return; } $('oInput').value = c; Net.join(c).catch(e => Menu.online('error', e.message)); Menu.mode(Net.colo, Menu.friend); Menu.joinPick(); });
+  on('jBack', () => { Net.close(); Menu.show('mMain'); });
   on('oBack', () => { Net.close(); Party.teardown(); Menu.show('mMain'); });
   const createRoom = async wa => { // karakter (ve 4 kişide takım) seçildikten sonra oda kurulur
     if (wa) { Net.code = Net.newCode(); waInvite(); } // WhatsApp dokunuş anında açılır (iOS açılır pencereyi engellemesin)
@@ -4340,7 +4379,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   };
   on('tBlue', () => pickTeam(0)); on('tRed', () => pickTeam(1));
   on('tBack', () => Menu.startPick(Menu.teamFor === 'host' ? 'hpick' : 'gpick'));
-  on('oJoin', () => { const c = $('oInput').value.trim().toUpperCase(); if (c.length < 4) { Menu.toast('Oda kodunu yaz'); return; } Net.join(c).catch(e => Menu.online('error', e.message)); Menu.mode(Net.colo, Menu.friend); });
+  on('oJoin', () => { const c = $('oInput').value.trim().toUpperCase(); if (c.length < 4) { Menu.toast('Oda kodunu yaz'); return; } Net.join(c).catch(e => Menu.online('error', e.message)); Menu.mode(Net.colo, Menu.friend); Menu.joinPick(); });
   const waInvite = () => { const txt = (Net.colo ? 'Yanıma gel, aynı zeminde AR Fighter\'da kapışalım! 🥊' : "AR Fighter'da benimle kapış! 🥊") + ` Oda kodu: ${Net.code}\n${Net.link()}`; Native.wa(txt); };
   on('oWaNew', () => { // ODA KUR + WhatsApp daveti (önce karakter seçilir)
     if (Net.role) { waInvite(); return; }
@@ -4466,7 +4505,7 @@ async function boot() {
   // açılış: ana menü (davet linkiyle geldiysen doğrudan odaya bağlanır)
   game.state = 'menu'; world.visible = false;
   const inv = new URLSearchParams(location.search).get('oda');
-  if (inv) { const q = new URLSearchParams(location.search); Menu.mode(q.has('yan'), true); Menu.show('mOnline'); $('oInput').value = inv.toUpperCase(); Net.join(inv).catch(e => Menu.online('error', e.message)); }
+  if (inv) { const q = new URLSearchParams(location.search); Menu.mode(q.has('yan'), true); $('jInput').value = inv.toUpperCase(); Menu.show('mJoin'); } // davet linki: önce oda kodu (KATIL), sonra karakter seçimi
   else { Menu.chMode = 'intro'; Menu.show('mChar'); } // açılış: önce karakter seç, sonra menü
   requestAnimationFrame(loop);
   console.log('AR_FIGHTER_READY ' + APP_VERSION + (NATIVE ? ' native' : ' web')); // uygulama duman testi bu satırı bekler
