@@ -190,3 +190,5 @@ Takılıp kalınmasın diye uyarı 7 saniye sürerse küçük bir **YİNE DE BUR
   ZEMİN DEĞİŞTİR / KARAKTER DEĞİŞTİR / VAZGEÇ. Karakter değiştirirken maç sürüyorsa "maçı kaybetmiş sayılırsın" uyarısı çıkar.
   Kamerasız oyunda pencerede yalnız KARAKTER DEĞİŞTİR görünür. Eski alt ortadaki ZEMİN DEĞİŞTİR düğmesi kaldırıldı
   (zemin seçerken üstte çıkan VAZGEÇ duruyor).
+- **Yatay ekran:** tuşların ölçüsü ekranın kısa kenarına göre ayarlanır, yan çevrilince küçülmez (dikeydekiyle aynı boyut).
+  Yatayda ayarlar / ses / ZEMİN VEYA KARAKTER DEĞİŞTİR sağ üst köşeye çıkar.
