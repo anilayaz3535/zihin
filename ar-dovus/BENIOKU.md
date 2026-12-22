@@ -132,6 +132,10 @@ Oyunun iOS ve Android uygulaması `../ar-fighter-app/` klasöründedir (Capacito
 - "ONLINE OYNA" bilgisayar rakiplere karşı olduğu için adı **LİG MAÇI** oldu; gerçek oyuncuyla oynamak ARKADAŞINLA OYNA'dadır.
 - Uygulama içinde: yerel titreşim, Android geri tuşu, arka plana alınınca duraklatma, ekranın kararmaması, kalıcı kayıt.
 
+## Karakter dengesi
+
+Amaç: maçı karakter değil oyuncunun becerisi kazansın. Karakterlerin görünüşü ve hareket şekli aynı kaldı; yalnızca bazı hareketlerin hızı, hasarı ve menzili ayarlandı (kodda `BUFF`, `CHARS` listesinin hemen üstünde). Ayar, bilgisayara karşı bilgisayar 420 maçlık testlerle (her eşleşme iki köşeden) kontrol edildi: karakterlerin raunt kazanma oranı yaklaşık %42-59 aralığında.
+
 ## ZEMİN DEĞİŞTİR
 
 Dövüş ekranının alt ortasında (eski enerji göstergesinin yeri) **ZEMİN DEĞİŞTİR** düğmesi var. Yanlış zemin seçildiyse oyundan çıkmadan zemin yeniden seçilir: nişan al → BURAYA KUR. Maç sıfırlanmaz, süre ve canlar kaldığı yerden sürer. Seçerken üstteki **VAZGEÇ** ile eski yere dönülür. Bilgisayara karşı oynarken bu sırada maç durur; arkadaşla oyunda maç herkes için bekler ve ekranda "ZEMİN SEÇİLİYOR · AD" yazar, bitince "DEVAM!".

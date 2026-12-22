@@ -2673,8 +2673,9 @@ class Fighter {
     const sm = this.atkMap || (this.katana ? SWORD_ATK : null); if (sm && sm[name]) name = sm[name]; // karaktere özel hamleler
     const def = ATK[name]; const clip = def.clip || name;
     this.lastBtn = null; this.state = 'attack'; this.atkName = name; this.atk = def; this.t = 0; this.done = new Set(); this.atkId++; this.lungeDone = 0;
-    this.atkDur = this.clipDur(clip); this.procDur = SPEC[clip].dur; this.projDone = false; this.grabbed = null;
-    this.play(clip, def.chainFrom ? 0.03 : 0.06);
+    const rate = def.rate || 1; // denge ayarı: hareketin hızı (1 = normal)
+    this.atkDur = this.clipDur(clip) / rate; this.procDur = SPEC[clip].dur; this.projDone = false; this.grabbed = null;
+    this.play(clip, def.chainFrom ? 0.03 : 0.06, rate);
     const o = this.opp; // hafif nişan yardımı: menzildeki rakibe doğru dönüşü vuruş başında büyük ölçüde tamamla (yana adım hâlâ işe yarar)
     if (o && this.dist(o) < 2 * K) { let dy = Math.atan2(o.pos.x - this.pos.x, o.pos.y - this.pos.y) - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); if (Math.abs(dy) < 70 * DEG) { this.yaw += dy * 0.7; this.root.rotation.y = this.yaw; } }
     const heavy = def.w.some(w => w.heavy);
@@ -2732,7 +2733,7 @@ class Fighter {
       if (down) { this.crouching = true; this.startAttack('crouch_attack'); return true; }
       if (def && game.clock - (this.blockedT ?? -9) < 0.7) { this.startAttack('counter'); this.chainIdx = 1; this.chainT = 0.5; // SAVUNMA + YUMRUK: anında karşı saldırı
         if (this.counterReady && game.clock - this.counterReady < 0.6 && this.atk.w[0]) { // mükemmel savunmadan sonra hazırlık kısalır
-          const skip = this.atk.w[0].a * 0.45 / this.procDur * this.atkDur; this.t = skip; if (this.cur) this.cur.time = skip; this.counterReady = 0; }
+          const skip = this.atk.w[0].a * 0.45 / this.procDur * this.atkDur; this.t = skip; if (this.cur) this.cur.time = skip * ((this.atk && this.atk.rate) || 1); this.counterReady = 0; }
         return true; }
       const inChain = this.chainT > 0 && this.chainIdx > 0;
       if (!inChain && dir === 'f') { this.startAttack('uppercut'); this.chainIdx = 0; this.lastBtn = 'atk'; return true; }
@@ -4022,7 +4023,7 @@ const Net = {
       if (a) {
         const frozen = d[4] === 'thrown' || hs;
         if (fresh && (Math.abs(a.time - d[6]) > 0.08 || frozen)) a.time = d[6];
-        a.timeScale = frozen ? 0 : 1;
+        a.timeScale = frozen ? 0 : (f.state === 'attack' && f.atk && f.atk.rate) || 1; // hızlandırılmış hareket konukta da aynı hızda
       }
       f.clampArena(); f.restorePose(); f.mixer.update(hs ? 0 : rdt);
     });
@@ -4707,28 +4708,60 @@ const THEMES = [
   { fx: 0xff6a1f, gi: 0xb8321e, glove: 0xff6a1f, bareArms: true }
 ];
 // karakterler: slot 0 = mavi köşe (IRON SOLDIER ya da NİNJA…), slot 1 = turuncu köşe (RED ya da SAMURAY…)
+// DENGE: en zayıf 5 karakter güçlendirildi (görünüş ve hareket şekli aynı; yalnız hız / hasar / menzil).
+// Diğer karakterler etkilenmesin diye bu karakterlere hareketlerinin kendine ait kopyası verilir.
+const BUFF = (map, tag, mods) => {
+  const m = Object.assign({}, map);
+  for (const [btn, md] of Object.entries(mods)) {
+    const base = m[btn] || btn, d = ATK[base], k = base + '_' + tag, mul = v => Math.round(v * (md.dmg || 1));
+    if (!d) continue;
+    ATK[k] = Object.assign({}, d, { clip: d.clip || base, w: (d.w || []).map(w => Object.assign({}, w, { dmg: mul(w.dmg), range: w.range * (md.range || 1) })) });
+    if (md.rate) ATK[k].rate = md.rate;
+    if (d.dmg != null) ATK[k].dmg = mul(d.dmg);
+    if (d.poundDmg) ATK[k].poundDmg = d.poundDmg.map(mul);
+    if (d.reach) ATK[k].reach = d.reach * (md.range || 1);
+    m[btn] = k;
+  }
+  return m;
+};
+const CAP_B = BUFF(CAP_ATK, 'b', { light_kick: { rate: 1.12 }, heavy_kick: { rate: 1.12 }, spin_kick: { rate: 1.08 }, combo_attack: { dmg: 1.1 }, special_move: { dmg: 1.15 } }); // KAPOEYRA: tekmeler hızlı
+const KPG_B = BUFF(KPG_ATK, 'b', { light_kick: { rate: 1.12 }, heavy_kick: { rate: 1.12 }, spin_kick: { rate: 1.1 }, combo_attack: { dmg: 1.1 }, special_move: { dmg: 1.15 } }); // GİNGA
+const RED_B = BUFF(RED_ATK, 'b', { light_kick: { rate: 1.15 }, heavy_kick: { rate: 1.15 }, spin_kick: { rate: 1.12 }, combo_attack: { dmg: 1.15 }, special_move: { dmg: 1.15 } }); // RED
+const AIK_B = BUFF(AIK_ATK, 'b', { light_punch: { rate: 1.08 }, heavy_punch: { rate: 1.08 }, uppercut: { rate: 1.05 }, combo_attack: { dmg: 1.35 }, special_move: { dmg: 1.1 } }); // AİKİDO: kombo güçlü
+const GR_B = BUFF(GR_ATK, 'b', { light_punch: { rate: 1.2, range: 1.08 }, heavy_punch: { rate: 1.12, range: 1.08 }, uppercut: { rate: 1.08, range: 1.08 }, light_kick: { rate: 1.18, range: 1.08 }, heavy_kick: { range: 1.05 }, spin_kick: { rate: 1.12, range: 1.08 }, special_move: { dmg: 1.12 } }); // GÜREŞÇİ: daha erken çıkar, menzil uzun
+// Üsttekiler hafif kısılır, ortanın altı hafif güçlenir: karakter farkı küçük, oyuncunun becerisi öne çıksın
+const KB_B = BUFF(KB_ATK, 'b', { special_move: { dmg: 0.82 }, light_kick: { dmg: 0.92 }, heavy_kick: { dmg: 0.92 } }); // KICKBOKSÖR
+const MMA2_B = BUFF(MMA2_ATK, 'b', { special_move: { dmg: 0.8 } }); // MMA 2: ground and pound
+const BOX_B = BUFF(BOX_ATK, 'b', { light_punch: { rate: 1.15, dmg: 1.1 }, heavy_punch: { rate: 1.12, dmg: 1.1 }, uppercut: { rate: 1.08, dmg: 1.1 }, special_move: { dmg: 1.15 } }); // BOKSÖR: yumruk serisi hızlı ve sert
+const MT_B = BUFF(MT_ATK, 'b', { light_punch: { range: 1.07 }, heavy_punch: { range: 1.07 }, uppercut: { range: 1.07 }, light_kick: { range: 1.07 }, heavy_kick: { range: 1.07 }, spin_kick: { range: 1.07 }, combo_attack: { dmg: 1.12 } }); // MUAY THAI: menzil
+const NMG_B = BUFF(NMG_ATK, 'b', { light_punch: { range: 1.07 }, heavy_punch: { range: 1.07 }, uppercut: { range: 1.07 }, light_kick: { range: 1.07 }, heavy_kick: { range: 1.07 }, spin_kick: { range: 1.07 }, combo_attack: { dmg: 1.12 } }); // NAK MUAY
+const AW_B = BUFF(AW_ATK, 'b', { light_kick: { rate: 1.15 }, heavy_kick: { rate: 1.15 }, spin_kick: { rate: 1.12 }, light_punch: { rate: 1.08 }, heavy_punch: { rate: 1.08 } }); // AMERİKAN GÜREŞÇİ: tekmeler hızlı
+const SUMO_B = BUFF(SUMO_ATK, 'b', { light_punch: { rate: 1.12 }, heavy_punch: { rate: 1.1 }, uppercut: { rate: 1.08 } }); // SUMO
+const GLAD_B = BUFF(GLAD_ATK, 'b', { light_punch: { dmg: 0.92 }, heavy_punch: { dmg: 0.92 }, uppercut: { dmg: 0.92 } }); // GLADYATÖR: kılıç hasarı biraz az
+const KR_B = BUFF(KR_ATK, 'b', { light_punch: { dmg: 0.93 }, heavy_punch: { dmg: 0.93 }, uppercut: { dmg: 0.93 } }); // KARATE
+const WIZ_B = BUFF(SWORD_ATK, 'b', { light_punch: { dmg: 1.08 }, heavy_punch: { dmg: 1.08 }, light_kick: { dmg: 1.08 }, heavy_kick: { dmg: 1.08 }, combo_attack: { dmg: 1.1 } }); // BÜYÜCÜ
 const CHARS = [
   { name: 'IRON SOLDIER', file: './fighter1.glb', slot: 0, desc: 'Mavi köşe · Krav Maga, zırhlı asker', atk: IS_ATK },
-  { name: 'RED', file: './fighter2.glb', slot: 1, desc: 'Turuncu köşe · taekwondo ustası', atk: RED_ATK, clips: { combat_idle: 'tk_idle' } },
+  { name: 'RED', file: './fighter2.glb', slot: 1, desc: 'Turuncu köşe · taekwondo ustası', atk: RED_B, clips: { combat_idle: 'tk_idle' } },
   { name: 'NİNJA', file: './fighter3.glb', slot: 0, desc: 'Mavi köşe · iki katanalı ninja', swords: 'ninja', atk: NJ_ATK },
   { name: 'SAMURAY', file: './fighter4.glb', slot: 1, desc: 'Turuncu köşe · iki kılıçlı samuray', swords: 'samurai', atk: SAM_ATK },
-  { name: 'GLADYATÖR', file: './fighter5.glb', slot: 0, desc: 'Mavi köşe · kılıç ve kalkanlı savaşçı', swords: 'gladiator', shield: 'gladiator', atk: GLAD_ATK },
-  { name: 'BÜYÜCÜ', file: './fighter6.glb', slot: 1, desc: 'Turuncu köşe · asalı büyücü', swords: 'wizard', beam: true },
+  { name: 'GLADYATÖR', file: './fighter5.glb', slot: 0, desc: 'Mavi köşe · kılıç ve kalkanlı savaşçı', swords: 'gladiator', shield: 'gladiator', atk: GLAD_B },
+  { name: 'BÜYÜCÜ', file: './fighter6.glb', slot: 1, desc: 'Turuncu köşe · asalı büyücü', swords: 'wizard', beam: true, atk: WIZ_B },
   { name: 'ŞÖVALYE', file: './fighter7.glb', slot: 0, desc: 'Mavi köşe · kılıç ve kalkanlı şövalye', swords: 'knight', shield: 'knight', atk: KN_ATK },
-  { name: 'MUAY THAI', file: './fighter8.glb', slot: 1, desc: 'Turuncu köşe · Muay Thai (erkek)', atk: MT_ATK, clips: { combat_idle: 'mt_idle' } },
-  { name: 'KAPOEYRA', file: './fighter9.glb', slot: 0, desc: 'Mavi köşe · kapoeyra ustası (erkek)', atk: CAP_ATK, clips: { combat_idle: 'ginga' } },
+  { name: 'MUAY THAI', file: './fighter8.glb', slot: 1, desc: 'Turuncu köşe · Muay Thai (erkek)', atk: MT_B, clips: { combat_idle: 'mt_idle' } },
+  { name: 'KAPOEYRA', file: './fighter9.glb', slot: 0, desc: 'Mavi köşe · kapoeyra ustası (erkek)', atk: CAP_B, clips: { combat_idle: 'ginga' } },
   { name: 'KUNG FU', file: './fighter10.glb', slot: 1, desc: 'Turuncu köşe · kung fu ustası', atk: KF_ATK, clips: { combat_idle: 'kf_idle' } },
-  { name: 'AİKİDO', file: './fighter11.glb', slot: 0, desc: 'Mavi köşe · aikido ustası', atk: AIK_ATK, clips: { combat_idle: 'ak_idle' } },
+  { name: 'AİKİDO', file: './fighter11.glb', slot: 0, desc: 'Mavi köşe · aikido ustası', atk: AIK_B, clips: { combat_idle: 'ak_idle' } },
   { name: 'MMA', file: './fighter12.glb', slot: 1, desc: 'Turuncu köşe · MMA dövüşçüsü', atk: MMA_ATK, clips: { combat_idle: 'mma_idle' } },
-  { name: 'KARATE', file: './fighter13.glb', slot: 0, desc: 'Mavi köşe · karateka', atk: KR_ATK, clips: { combat_idle: 'kr_idle' } },
-  { name: 'GİNGA', file: './fighter14.glb', slot: 1, desc: 'Turuncu köşe · kapoeyra ustası (kız)', atk: KPG_ATK, clips: { combat_idle: 'ginga_danca' } },
-  { name: 'NAK MUAY', file: './fighter15.glb', slot: 0, desc: 'Mavi köşe · Muay Thai (kız)', atk: NMG_ATK, clips: { combat_idle: 'mt_idle' } },
-  { name: 'BOKSÖR', file: './fighter16.glb', slot: 1, desc: 'Turuncu köşe · boksör', atk: BOX_ATK, clips: { combat_idle: 'bx_idle' } },
-  { name: 'SUMO', file: './fighter17.glb', slot: 0, desc: 'Mavi köşe · sumo güreşçisi', atk: SUMO_ATK, clips: { combat_idle: 'sm_idle' } },
-  { name: 'GÜREŞÇİ', file: './fighter18.glb', slot: 1, desc: 'Turuncu köşe · güreşçi', atk: GR_ATK, clips: { combat_idle: 'gr_idle' } },
-  { name: 'MMA 2', file: './fighter19.glb', slot: 0, desc: 'Mavi köşe · MMA dövüşçüsü (erkek)', atk: MMA2_ATK, clips: { combat_idle: 'mma_idle' } },
-  { name: 'AMERİKAN GÜREŞÇİ', file: './fighter20.glb', slot: 1, desc: 'Turuncu köşe · Amerikan güreşçisi (pro wrestling)', atk: AW_ATK, clips: { combat_idle: 'aw_idle' } },
-  { name: 'KICKBOKSÖR', file: './fighter21.glb', slot: 0, desc: 'Mavi köşe · kickboksör', atk: KB_ATK, clips: { combat_idle: 'mma_idle' } }
+  { name: 'KARATE', file: './fighter13.glb', slot: 0, desc: 'Mavi köşe · karateka', atk: KR_B, clips: { combat_idle: 'kr_idle' } },
+  { name: 'GİNGA', file: './fighter14.glb', slot: 1, desc: 'Turuncu köşe · kapoeyra ustası (kız)', atk: KPG_B, clips: { combat_idle: 'ginga_danca' } },
+  { name: 'NAK MUAY', file: './fighter15.glb', slot: 0, desc: 'Mavi köşe · Muay Thai (kız)', atk: NMG_B, clips: { combat_idle: 'mt_idle' } },
+  { name: 'BOKSÖR', file: './fighter16.glb', slot: 1, desc: 'Turuncu köşe · boksör', atk: BOX_B, clips: { combat_idle: 'bx_idle' } },
+  { name: 'SUMO', file: './fighter17.glb', slot: 0, desc: 'Mavi köşe · sumo güreşçisi', atk: SUMO_B, clips: { combat_idle: 'sm_idle' } },
+  { name: 'GÜREŞÇİ', file: './fighter18.glb', slot: 1, desc: 'Turuncu köşe · güreşçi', atk: GR_B, clips: { combat_idle: 'gr_idle' } },
+  { name: 'MMA 2', file: './fighter19.glb', slot: 0, desc: 'Mavi köşe · MMA dövüşçüsü (erkek)', atk: MMA2_B, clips: { combat_idle: 'mma_idle' } },
+  { name: 'AMERİKAN GÜREŞÇİ', file: './fighter20.glb', slot: 1, desc: 'Turuncu köşe · Amerikan güreşçisi (pro wrestling)', atk: AW_B, clips: { combat_idle: 'aw_idle' } },
+  { name: 'KICKBOKSÖR', file: './fighter21.glb', slot: 0, desc: 'Mavi köşe · kickboksör', atk: KB_B, clips: { combat_idle: 'mma_idle' } }
 ];
 const slotOf = c => CHARS[c] ? CHARS[c].slot : 0;
 function setSlot(slot, c) { // bu köşede kim dövüşecek (köşeye ait olmayan seçimde köşenin asıl karakteri)
