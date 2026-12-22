@@ -132,6 +132,10 @@ Oyunun iOS ve Android uygulaması `../ar-fighter-app/` klasöründedir (Capacito
 - "ONLINE OYNA" bilgisayar rakiplere karşı olduğu için adı **LİG MAÇI** oldu; gerçek oyuncuyla oynamak ARKADAŞINLA OYNA'dadır.
 - Uygulama içinde: yerel titreşim, Android geri tuşu, arka plana alınınca duraklatma, ekranın kararmaması, kalıcı kayıt.
 
+## ZEMİN DEĞİŞTİR
+
+Dövüş ekranının alt ortasında (eski enerji göstergesinin yeri) **ZEMİN DEĞİŞTİR** düğmesi var. Yanlış zemin seçildiyse oyundan çıkmadan zemin yeniden seçilir: nişan al → BURAYA KUR. Maç sıfırlanmaz, süre ve canlar kaldığı yerden sürer. Seçerken üstteki **VAZGEÇ** ile eski yere dönülür. Bilgisayara karşı oynarken bu sırada maç durur; arkadaşla oyunda maç herkes için bekler ve ekranda "ZEMİN SEÇİLİYOR · AD" yazar, bitince "DEVAM!".
+
 ## YUMRUK = el, TEKME = ayak
 Her karakterde YUMRUK serisi (ve ileri + YUMRUK) yalnız el / dirsek vuruşudur; TEKME serisi (geri + TEKME, EĞİL + TEKME, havada TEKME dahil) yalnız ayak / diz vuruşudur. Karaktere özel tekmeler TEKME serisindedir: RED dollyo → balta tekmesi → dönen tekme; KAPOEYRA yarım ay → armada → pergel; GİNGA bênção → martelo → rasteira; KUNG FU 3. tekme çift tekme; MUAY THAI / NAK MUAY 3. tekme diz; MMA 2 kalf tekmesi → tekme → uçan diz. AİKİDO'nun el darbeleri (yokomen, shomen) YUMRUK serisindedir. BOKSÖR ve SUMO TEKME'ye basınca tekme atar.
 

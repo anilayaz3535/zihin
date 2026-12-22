@@ -78,6 +78,13 @@ html,body{width:100%;height:100%;overflow:hidden;background:#140e0a;touch-action
 .b-sp.ready{animation:spready 1s ease-in-out infinite}
 @keyframes spready{50%{box-shadow:0 0 calc(var(--u)*5) rgba(200,120,255,1),0 0 calc(var(--u)*9) rgba(170,80,255,.7),inset 0 calc(var(--u)*-1.4) calc(var(--u)*2) rgba(0,0,0,.45)}}
 #swap svg{stroke-width:2.2}
+#rePlace{position:fixed;z-index:6;left:50%;bottom:calc(var(--sab) + var(--u)*16.8);width:calc(var(--u)*18);height:calc(var(--u)*18);transform:translate(-50%,50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;font-weight:900;font-size:calc(var(--u)*2.5);line-height:1.1;letter-spacing:calc(var(--u)*0.08);color:#fff;background:radial-gradient(circle at 50% 35%,#1d3550,#0b1626 70%);border:calc(var(--u)*0.45) solid rgba(140,220,255,.7);box-shadow:0 0 calc(var(--u)*2.5) rgba(60,180,255,.45)}
+#rePlace svg{width:calc(var(--u)*5.2);height:calc(var(--u)*5.2);fill:none;stroke:#9fe9ff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:calc(var(--u)*0.5)}
+#rePlace:active{transform:translate(-50%,50%) scale(.92);filter:brightness(1.3)}
+body.inmenu #rePlace,body.scanning #rePlace{visibility:hidden}
+body.repick #rePlace{visibility:visible;border-color:#ffd45a;top:calc(var(--sat) + var(--u)*6);bottom:auto;transform:translateX(-50%);width:auto;height:auto;border-radius:99px;padding:calc(var(--u)*2) calc(var(--u)*7);font-size:calc(var(--u)*3.6)}
+body.repick #rePlace svg{display:none}
+body.repick #rePlace:active{transform:translateX(-50%) scale(.94)}
 
 /* ---------- DUYURU ---------- */
 body.inmenu #ann{visibility:hidden} /* menü açıkken arkadaki duyuru yazısı görünmez */
@@ -272,6 +279,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 <div id="pHud" class="ui"></div>
 <div id="pNote" class="ui">ELENDİN · KİM KAZANACAK, İZLE</div>
 
+<button id="rePlace" class="uiclick" aria-label="Zemin değiştir"><svg viewBox="0 0 24 24"><path d="M3 16l9 4 9-4-9-4-9 4z"/><path d="M12 4v7M9 7l3-3 3 3"/></svg><span id="rePlaceT">ZEMİN<br>DEĞİŞTİR</span></button>
 <div id="tools" class="ui">
   <button class="tb uiclick" id="gear" aria-label="Test paneli"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <button class="tb uiclick" id="snd" aria-label="Ses"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path id="sndw" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path id="sndx" d="M16 9l6 6M22 9l-6 6" style="display:none"/></svg></button>
@@ -518,7 +526,7 @@ const Floor = {
     $('permBtn').addEventListener('click', () => this.askOrientation());
     $('placeBtn').addEventListener('click', () => { this.askOrientation(); this.placeNow(); });
     canvas.addEventListener('click', () => { // tarama sırasında ekrana dokunmak = arenayı hemen buraya kur
-      if (game.state !== 'scan' || this.found || Net.colo || !camStream) return;
+      if ((game.state !== 'scan' && !Repick.on) || this.found || Net.colo || !camStream) return;
       if (this.needsTap && !this.hasOrient) return; // ilk dokunuş hareket iznini açar
       this.found = true; placeArena();
     });
@@ -3843,6 +3851,13 @@ const Net = {
     if (Party.on) return Party.built ? this.guests.filter(g => now - (g.seen || now) > T).map(g => pn(game.fighters[g.idx]) || '') : [];
     return now - (this.seen || now) > T ? [pn(game.fighters[1 - game.player])] : [];
   },
+  picking() { // ev sahibi: zemin değiştiren oyuncular (maç bekletilir)
+    if (this.role !== 'host' || !this.connected) return [];
+    const l = Repick.on ? [pn(game.fighters[game.player])] : [];
+    if (Party.on) { if (Party.built) for (const g of this.guests) if (g.rp) l.push(pn(game.fighters[g.idx])); }
+    else if (this.rp) l.push(pn(game.fighters[1 - game.player]));
+    return l;
+  },
   hostConnected() {
     this.connected = true; PNames = []; PNames[game.player] = myName(); this.send({ t: 'cfg', hostChar: game.player, hc: Save.data.char, colo: this.colo, fr: Menu.friend, hn: myName() }); this.status('connected'); SFX.gong(0.3);
     if (this.colo && game.placed) Anchor.share(); // aynı arena: ev sahibi yeri önceden seçtiyse konuk hemen öğrenir
@@ -3887,6 +3902,7 @@ const Net = {
       }
       case 'ready': rec.ready = true; if (this.colo && game.placed) Anchor.share(); Party.lobby(); break;
       case 'i': rec.rin = o; break;
+      case 'rp': rec.rp = !!o.on; break;
       case 'bye': this.guestLeft(rec); break;
       case 'rq': Board.ask(rec.idx); break;
     }
@@ -3917,6 +3933,7 @@ const Net = {
       case 'again': case 'rq': if (this.role === 'host') Board.ask(1 - game.player); break;
       case 'board': if (this.role === 'guest') Board.recv(o); break;
       case 'resumed': if (this.role === 'guest') this.resumed(); break;
+      case 'rp': if (this.role === 'host') this.rp = !!o.on; break;
       case 'bye': this.lost(); break;
       case 'ff': { // rakip maçı bırakıp karakter değiştirdi → kazandın
         if (matchLive()) { Save.data.stats.onlineWin++; Save.store(); }
@@ -3938,7 +3955,7 @@ const Net = {
     try { this.conn && this.conn.close(); } catch (e) {}
     try { this.peer && this.peer.destroy(); } catch (e) {}
     try { this.bc && this.bc.close(); } catch (e) {}
-    this.rc = null; this.drop = 0; this.guestGid = ''; this.conn = this.peer = this.bc = null; this.guests = []; this.role = null; this.anc = null; this.connected = false; this.peerReady = false; this.snap = null; this.rin = null;
+    this.rc = null; this.drop = 0; this.guestGid = ''; this.rp = false; this.conn = this.peer = this.bc = null; this.guests = []; this.role = null; this.anc = null; this.connected = false; this.peerReady = false; this.snap = null; this.rin = null;
     this.used = { atk: 0, cmb: 0, sp: 0, dn: 0 }; this.cnt = { atk: 0, cmb: 0, sp: 0, dn: 0 }; NET_FX.out = [];
     for (const s of this.proj) world.remove(s); this.proj = [];
   },
@@ -4550,6 +4567,7 @@ function afterPlaced() {
 }
 function exitToMenu(keepArena = false) {
   Net.close(); Party.teardown(); game.timers = []; for (const p of game.projectiles) p.kill(); game.projectiles = []; Zoom.v = 0; Zoom.hold = 0; Zoom.update(0);
+  if (Repick.on) { Repick.on = false; Repick.paused = false; document.body.classList.remove('repick'); $('rePlaceT').innerHTML = 'ZEMİN<br>DEĞİŞTİR'; }
   game.state = 'menu'; game.paused = false; world.visible = false; game.showEnd(false); Board.reset(); PNames = [];
   $('annBig').className = 'big'; $('annSmall').className = 'small'; $('combo').style.opacity = 0;
   document.body.classList.remove('scanning', 'colo', 'pick', 'arlost'); Menu.pick = null; Menu.show('mMain');
@@ -4664,6 +4682,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('pSave', () => Menu.toast(Save.store() ? 'Kaydedildi ✓' : 'Kaydedilemedi'));
   on('pSet', () => { Menu.back = 'mPause'; Menu.show('mSet'); });
   on('pExit', () => exitToMenu());
+  $('rePlace').addEventListener('click', () => { if (Repick.on) Repick.stop(false); else Repick.start(); });
   $('swap').addEventListener('click', () => { // KARAKTER DEĞİŞTİR: maç sürüyorsa önce onay (bırakan kaybeder)
     SFX.unlock(); SFX.tick('atk'); if (game.state === 'menu' || !game.fighters.length) return;
     if (matchLive()) { game.paused = !Net.role; Menu.show('mSwap'); } else swapChar(false);
@@ -4811,6 +4830,7 @@ function loop(now) {
   if (game.state === 'scan') { Floor.update(rdt); renderer.render(scene, camera); return; }
   if (!AR.active && AR.hasOrient && AR.hist.length > 3) { arAnchor(); frameCamera(); } // sensör sonradan açıldıysa yere çapala
   if (AR.active) { AR.update(now); camera.quaternion.copy(AR.q); camera.position.copy(AR.pos); }
+  if (Repick.on) Floor.update(rdt);
   if (placeT >= 0) { // belirme: çember ve karakterler zeminden açılır
     placeT += rdt; const k = smooth(clamp(placeT / 0.6, 0, 1));
     world.scale.setScalar(worldScale() * (0.02 + 0.98 * k));
@@ -4819,7 +4839,7 @@ function loop(now) {
   if (AR.active && game.placed) { // arena yalnız gerçek yerinde görünür
     const far = Math.hypot(AR.pos.x - arenaCfg.x, AR.pos.z - arenaCfg.z) > 7;
     const away = AR.lost || far;
-    if (placeT < 0) world.visible = !away;
+    if (placeT < 0 && !Repick.on) world.visible = !away;
     document.body.classList.toggle('arlost', away);
     $('lost').querySelector('span').textContent = AR.lost ? 'Arena kurduğun yerde duruyor · oraya dön ve zemine bak' : 'Arenadan uzaklaştın · arenanın olduğu yere dön';
     game.hold = away && !Net.role;
@@ -4834,9 +4854,9 @@ function loop(now) {
   }
   if (game.paused || game.hold) { renderer.render(scene, camera); return; }
   { // bağlantısı kopan oyuncu varsa maç bekler (herkes görür), dönünce kaldığı yerden sürer
-    const wl = ['intro', 'fight', 'ko'].includes(game.state) ? Net.waiting() : [];
-    const key = wl.join(', ');
-    if (key !== (Net.holdKey || '')) { Net.holdKey = key; if (key) game.announce('BAĞLANTI BEKLENİYOR', key, 0); else game.announce('DEVAM!', '', 0.7); }
+    const live = ['intro', 'fight', 'ko'].includes(game.state), wl = live ? Net.waiting() : [], pl = live ? Net.picking() : [];
+    const key = wl.length ? 'B:' + wl.join(', ') : pl.length ? 'Z:' + pl.join(', ') : '';
+    if (key !== (Net.holdKey || '')) { Net.holdKey = key; if (key) game.announce(wl.length ? 'BAĞLANTI BEKLENİYOR' : 'ZEMİN SEÇİLİYOR', key.slice(2), 0); else game.announce('DEVAM!', '', 0.7); }
     if (key) { renderFrame(rdt); Net.hostTick(rdt); return; }
   }
   game.clock += dt; game.update(dt, rdt);
@@ -4971,6 +4991,27 @@ function arAnchor() {
     dlog(`AR çapa: ${dist.toFixed(2)} m ileride, arena yarıçapı ${rM.toFixed(2)} m, görüş açısı ${camera.fov.toFixed(1)}°`);
   }
 }
+// ZEMİN DEĞİŞTİR: oyundan çıkmadan, maç sıfırlanmadan zemini yeniden seç
+const Repick = {
+  on: false, paused: false,
+  start() {
+    if (this.on || !game.placed || game.state === 'menu' || game.state === 'scan') return;
+    this.on = true; SFX.unlock();
+    Floor.found = false; Floor.okTime = 0; Floor.can = false; $('scan').classList.remove('can');
+    world.visible = false; document.body.classList.add('scanning', 'repick'); $('rePlaceT').innerHTML = 'VAZGEÇ';
+    if (!Net.role && !game.paused) { game.paused = true; this.paused = true; } // yapay zekaya karşı: maç durur
+    if (Net.role === 'guest') Net.send({ t: 'rp', on: 1 }); // arkadaşla: maç herkes için bekler
+  },
+  stop(placed) {
+    if (!this.on) return; this.on = false;
+    document.body.classList.remove('scanning', 'repick'); $('rePlaceT').innerHTML = 'ZEMİN<br>DEĞİŞTİR';
+    world.visible = true; $('scan').classList.remove('can');
+    if (this.paused) { game.paused = false; this.paused = false; }
+    if (Net.role === 'guest') Net.send({ t: 'rp', on: 0 });
+    if (placed && Net.colo && Net.role === 'host' && Net.connected) Anchor.share();
+    if (placed && Net.colo && Net.role === 'guest' && Net.anc && AR.active) Anchor.fromHost(Net.anc);
+  }
+};
 function placeArena() {
   if (AR.hasOrient && AR.hist.length) arAnchor();
   else if (Floor.hasOrient && Floor.beta != null) camElevDeg = clamp(90 - Floor.beta, 22, 70);
@@ -4979,6 +5020,7 @@ function placeArena() {
   world.visible = true; placeT = 0;
   SFX.unlock(); SFX.gong(0.35);
   dlog('Zemin bulundu' + (camElevDeg != null ? `, kamera eğimi ${camElevDeg.toFixed(0)}°` : ''));
+  if (Repick.on) { game.placed = true; Repick.stop(true); return; } // maç kaldığı yerden sürer
   game.placed = true; afterPlaced();
 }
 /* =====================================================================
