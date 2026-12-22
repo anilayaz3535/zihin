@@ -80,7 +80,7 @@ Görüntü:
 - `fighter2.glb` = RED (eski adı BATU; kırmızı dövüşçü, Mixamo iskeleti)
 - `fighter15.glb` = NAK MUAY (gelen modelde iskelet yoktu: IRON SOLDIER'ın iskeleti oturtuldu, görünüşü değişmedi)
 - `fighter16.glb` = BOKSÖR (gelen modelde iskelet yoktu: IRON SOLDIER'ın iskeleti oturtuldu, görünüşü değişmedi)
-- `fighter17.glb` = SUMO (gelen modelde iskelet yoktu: IRON SOLDIER'ın iskeleti oturtuldu, görünüşü değişmedi)
+- `fighter17.glb` = SUMO (gelen modelde iskelet yoktu: IRON SOLDIER'ın iskeleti oturtuldu, görünüşü değişmedi). Hareketleri: tsuppari (açık el), harite, oshi (iki elle itme), butsukari (göğüsle hücum), tsuppari serisi (KOMBO), uwatenage (KAPMA: kaldırıp atma), ÖZEL: TACHİAİ (shiko + göğüsle hücum); tekme yok
 - `fighter14.glb` = GİNGA (gelen modelde iskelet yoktu: IRON SOLDIER'ın iskeleti oturtuldu, görünüşü değişmedi)
 - `fighter3.glb` = NİNJA (kendi iskeleti, sırtta iki katana)
 - `fighter4.glb` = SAMURAY (kendi iskeleti, belde iki kılıç)
