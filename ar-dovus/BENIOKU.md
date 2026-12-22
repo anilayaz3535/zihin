@@ -82,7 +82,7 @@ Görüntü:
 - `fighter16.glb` = BOKSÖR (gelen modelde iskelet yoktu: IRON SOLDIER'ın iskeleti oturtuldu, görünüşü değişmedi)
 - `fighter17.glb` = SUMO (gelen modelde iskelet yoktu: IRON SOLDIER'ın iskeleti oturtuldu, görünüşü değişmedi). Hareketleri: tsuppari (açık el), harite, oshi (iki elle itme), butsukari (göğüsle hücum), tsuppari serisi (KOMBO), uwatenage (KAPMA: kaldırıp atma), ÖZEL: TACHİAİ (shiko + göğüsle hücum); tekme yok
 - `fighter18.glb` = GÜREŞÇİ (gelen modelde iskelet yoktu: IRON SOLDIER'ın iskeleti oturtuldu, görünüşü değişmedi). Hareketleri: el ense, omuz, kafa kol (YUMRUK serisi), çelme (TEKME), alçak dalış (EĞİL), KOMBO, KAPMA: DALIŞ (bacağa dalıp yere indirme), ÖZEL: SUPLEX (kaldırıp başın üstünden arkaya atma)
-- `fighter19.glb` = MMA 2 (erkek MMA dövüşçüsü; gelen modelde iskelet yoktu: IRON SOLDIER'ın iskeleti oturtuldu, görünüşü değişmedi). MMA'nın hareketlerini kullanır (superman yumruğu, yere indirme, SLAM)
+- `fighter19.glb` = MMA 2 (erkek MMA dövüşçüsü; gelen modelde iskelet yoktu: IRON SOLDIER'ın iskeleti oturtuldu, görünüşü değişmedi). Hareketleri: jab → dirsek → UÇAN DİZ (YUMRUK serisi), kalf tekmesi, geri + TEKME: SÜPÜRME, KOMBO (jab, düz, dirsek, diz), KAPMA: yere indirme, ÖZEL: GROUND AND POUND (yere indirip 5 yumruk)
 - `fighter14.glb` = GİNGA (gelen modelde iskelet yoktu: IRON SOLDIER'ın iskeleti oturtuldu, görünüşü değişmedi)
 - `fighter3.glb` = NİNJA (kendi iskeleti, sırtta iki katana)
 - `fighter4.glb` = SAMURAY (kendi iskeleti, belde iki kılıç)
