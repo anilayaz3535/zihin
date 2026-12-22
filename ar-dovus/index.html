@@ -3736,8 +3736,13 @@ const Net = {
     await new Promise((res, rej) => {
       const peer = this.peer = new Peer('ardovus-' + this.code.toLowerCase(), { config: ICE, debug: 0 });
       peer.on('open', () => { this.status('wait'); res(); });
-      peer.on('disconnected', () => { if (this.peer === peer && !peer.destroyed && (!this.connected || (Party.on && !Party.built))) setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) {} }, 500); }); // davet için WhatsApp'a geçince kopan sinyal bağlantısı
-      peer.on('connection', c => { if (Party.on) { this.addGuest(c, c.peer); return; } if (this.conn) { c.close(); return; } this.attach(c); });
+      peer.on('disconnected', () => { const re = () => { if (this.peer === peer && !peer.destroyed && peer.disconnected) { try { peer.reconnect(); } catch (e) {} setTimeout(re, 3000); } }; setTimeout(re, 500); }); // sinyal bağlantısı hep geri gelsin: kopan oyuncu yeniden bağlanabilsin
+      peer.on('connection', c => {
+        const m = c.metadata || {};
+        if (Party.on) { if (m.resume) this.resumeGuest(c, m.gid); else this.addGuest(c, m.gid || c.peer); return; }
+        if (this.conn) { if (m.resume && m.gid && m.gid === this.guestGid) { this.swapConn(c); return; } c.close(); return; } // 2 kişi: kopan rakip geri geldi
+        this.guestGid = m.gid || ''; this.attach(c);
+      });
       peer.on('error', e => {
         if (e.type === 'unavailable-id') { peer.destroy(); this.code = this.newCode(); this.host().then(res, rej); }
         else { this.status('error', e.type || e.message); rej(e); }
@@ -3750,7 +3755,7 @@ const Net = {
     this.status('joining');
     await this.loadPeer();
     const peer = this.peer = new Peer(undefined, { config: ICE, debug: 0 });
-    const dial = () => this.attach(peer.connect('ardovus-' + this.code.toLowerCase(), { reliable: true, serialization: 'json' }));
+    const dial = () => this.attach(peer.connect('ardovus-' + this.code.toLowerCase(), { reliable: true, serialization: 'json', metadata: { gid: this.gid } }));
     let tries = 0;
     peer.on('open', dial);
     peer.on('error', e => {
@@ -3761,11 +3766,82 @@ const Net = {
   },
   attach(c) {
     this.conn = c; let ok = false;
-    c.on('open', () => { ok = true; if (this.role === 'host') this.hostConnected(); });
+    c.on('open', () => { ok = true; this.seen = this.hostSeen = performance.now(); if (this.role === 'host') this.hostConnected(); });
     c.on('data', d => this.recv(d));
-    const end = () => { if ((ok || this.role !== 'guest') && this.conn === c) this.lost(); }; // açılmamış deneme kopması bağlantıyı bitirmez (yeniden denenir)
+    const end = () => { // kopma: maç bitmez, yeniden bağlanma denenir (45 sn)
+      if (this.conn !== c) return;
+      if (this.role === 'guest') { if (ok && this.connected) this.reconnect(); else if (ok) this.lost(); return; } // açılmamış deneme kopması bağlantıyı bitirmez (yeniden denenir)
+      if (this.connected) { this.drop = this.drop || performance.now(); return; } // ev sahibi: rakibi 45 sn bekler
+      this.lost();
+    };
     c.on('close', end);
     c.on('error', end);
+  },
+  swapConn(c) { // 2 kişi, ev sahibi: kopan rakibin yeni bağlantısı
+    const old = this.conn; this.conn = c; try { old && old.close(); } catch (e) {}
+    c.on('open', () => { this.drop = 0; this.seen = performance.now(); this.send({ t: 'resumed' }); });
+    c.on('data', d => this.recv(d));
+    const end = () => { if (this.conn === c && this.connected) this.drop = this.drop || performance.now(); };
+    c.on('close', end); c.on('error', end);
+  },
+  resumeGuest(c, gid) { // 3-4 kişi, ev sahibi: kopan konuk aynı yerine döner
+    const rec = gid && this.guests.find(g => g.gid === gid);
+    if (!rec) { c.on('open', () => { try { c.send({ t: 'full' }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 500); }); return; }
+    const old = rec.conn; rec.conn = c; try { old && old !== c && old.close(); } catch (e) {}
+    c.on('open', () => { rec.drop = 0; rec.seen = performance.now(); this.sendTo(rec, { t: 'resumed' }); if (!Party.built) { this.sendTo(rec, { t: 'pcfg', n: Party.n, idx: rec.idx, colo: this.colo, fr: Menu.friend, resume: 1 }); Party.lobby(); } });
+    c.on('data', d => this.recv(d, rec));
+    const end = () => { if (rec.conn === c) rec.drop = rec.drop || performance.now(); };
+    c.on('close', end); c.on('error', end);
+  },
+  reconnect() { // konuk: bağlantı koptu → aynı odaya 45 sn boyunca tekrar bağlanmayı dene
+    if (this.bc || this.rc || this.role !== 'guest') return;
+    const t0 = performance.now(), code = this.code; this.rc = { t0 };
+    try { this.conn && this.conn.close(); } catch (e) {}
+    if (game.state !== 'menu') game.announce('BAĞLANTI KOPTU', 'Yeniden bağlanılıyor…', 0); else this.status('joining');
+    const tryOnce = async () => {
+      if (!this.rc || this.rc.t0 !== t0 || this.role !== 'guest') return;
+      if (performance.now() - t0 > 45000) { this.rc = null; this.lost(); return; }
+      try {
+        let pr = this.peer;
+        if (!pr || pr.destroyed) { pr = this.peer = new Peer(undefined, { config: ICE, debug: 0 }); pr.on('error', () => {}); }
+        else if (pr.disconnected) { try { pr.reconnect(); } catch (e) {} }
+        const dial = () => {
+          if (!this.rc || this.rc.t0 !== t0) return;
+          const c = pr.connect('ardovus-' + code.toLowerCase(), { reliable: true, serialization: 'json', metadata: { gid: this.gid, resume: 1 } });
+          this.conn = c; let ok = false;
+          c.on('open', () => { ok = true; this.hostSeen = performance.now(); });
+          c.on('data', d => this.recv(d));
+          const end = () => { if (this.conn !== c) return; if (this.rc) return; if (ok) this.reconnect(); };
+          c.on('close', end); c.on('error', end);
+        };
+        if (pr.open) dial(); else pr.once('open', dial);
+      } catch (e) {}
+      setTimeout(() => { if (this.rc && this.rc.t0 === t0 && !(this.conn && this.conn.open)) tryOnce(); }, 3000);
+    };
+    tryOnce();
+  },
+  resumed() { // konuk: yeniden bağlandı (ev sahibinden yeni bağlantıyla ilk mesaj)
+    if (!this.rc) return; this.rc = null; this.hostSeen = performance.now();
+    if (game.state !== 'menu') game.announce('BAĞLANDI', 'Maç devam ediyor', 1.2); else this.status('connected');
+  },
+  beat() { // her saniye: nabız + kopma denetimi (oyun döngüsünden bağımsız; ekran kararsa da çalışır)
+    const now = performance.now(), gap = now - (this.lastBeat || now); this.lastBeat = now;
+    if (!this.role || !this.connected) return;
+    if (gap > 5000) { this.seen = this.hostSeen = now; for (const g of this.guests) g.seen = now; } // uygulama arka plandaydı: kimseyi atma
+    if (this.role === 'guest') {
+      if (!this.rc) this.send({ t: 'hb' });
+      if (!this.bc && !this.rc && now - (this.hostSeen || now) > 8000) this.reconnect(); // ev sahibinden 8 sn ses yok
+      return;
+    }
+    this.send({ t: 'hb' });
+    if (Party.on) { for (const g of this.guests.slice()) if (now - (g.seen || (g.seen = now)) > 45000) this.guestLeft(g); } // 45 sn geri gelmedi: odadan çıktı say
+    else if (now - (this.seen || (this.seen = now)) > 45000) this.lost();
+  },
+  waiting() { // ev sahibi: bağlantısı kopuk / sessiz oyuncular (maç bekletilir)
+    const now = performance.now(), T = 3500;
+    if (this.role !== 'host' || !this.connected) return [];
+    if (Party.on) return Party.built ? this.guests.filter(g => now - (g.seen || now) > T).map(g => pn(game.fighters[g.idx]) || '') : [];
+    return now - (this.seen || now) > T ? [pn(game.fighters[1 - game.player])] : [];
   },
   hostConnected() {
     this.connected = true; PNames = []; PNames[game.player] = myName(); this.send({ t: 'cfg', hostChar: game.player, hc: Save.data.char, colo: this.colo, fr: Menu.friend, hn: myName() }); this.status('connected'); SFX.gong(0.3);
@@ -3788,7 +3864,7 @@ const Net = {
       const rec = { conn: c, gid, idx: free, ch: null, team: null, ready: false, rin: null, used: { atk: 0, cmb: 0, sp: 0, dn: 0 } };
       if (free == null || Party.built || Party.starting) { this.sendTo(rec, { t: 'full' }); if (c) setTimeout(() => { try { c.close(); } catch (e) {} }, 500); return; }
       this.guests.push(rec); this.connected = true;
-      if (c) { c.on('data', d => this.recv(d, rec)); c.on('close', () => this.guestLeft(rec)); c.on('error', () => this.guestLeft(rec)); }
+      if (c) { c.on('data', d => this.recv(d, rec)); const end = () => { if (rec.conn === c) rec.drop = rec.drop || performance.now(); }; c.on('close', end); c.on('error', end); } // kopma: 45 sn yeniden bağlanması beklenir
       this.sendTo(rec, { t: 'pcfg', n: Party.n, idx: free, colo: this.colo, fr: Menu.friend });
       if (this.colo && game.placed) Anchor.share();
       SFX.gong(0.3); Party.lobby();
@@ -3802,6 +3878,7 @@ const Net = {
     if (Party.built) Party.leave(rec.idx); else Party.lobby();
   },
   partyRecv(o, rec) { // ev sahibi: konuktan gelen
+    rec.seen = performance.now(); rec.drop = 0;
     switch (o.t) {
       case 'pick': {
         if (Party.teams() && (o.team !== 0 && o.team !== 1 || Party.teamCount(o.team, rec.idx) >= 2)) { this.sendTo(rec, { t: 'teamfull' }); Party.lobby(); break; }
@@ -3809,25 +3886,27 @@ const Net = {
         this.sendTo(rec, { t: 'pok' }); Party.lobby(); break;
       }
       case 'ready': rec.ready = true; if (this.colo && game.placed) Anchor.share(); Party.lobby(); break;
-      case 'i': rec.rin = o; rec.seen = performance.now(); break;
+      case 'i': rec.rin = o; break;
       case 'bye': this.guestLeft(rec); break;
       case 'rq': Board.ask(rec.idx); break;
     }
   },
   recv(o, rec) {
     if (!o || (this.bc && o.from === this.role)) return;
+    if (this.role === 'guest') { this.hostSeen = performance.now(); if (this.rc && o.t !== 'full' && this.conn && this.conn.open) this.resumed(); } else if (!Party.on) { this.seen = performance.now(); this.drop = 0; }
     if (this.role === 'guest' && o.to && o.to !== this.gid) return; // başka konuğa giden
     if (this.role === 'host' && Party.on) {
       if (o.t === 'hello') { if (this.bc && !this.guests.some(g => g.gid === o.gid)) this.addGuest(null, o.gid); return; }
       rec = rec || this.guests.find(g => g.gid === o.gid); if (rec) this.partyRecv(o, rec); return;
     }
     switch (o.t) {
-      case 'pcfg': if (this.role === 'guest') { this.connected = true; Party.setN(o.n); Party.me = game.player = o.idx; Party.team = null; Menu.mode(!!o.colo, o.fr != null ? !!o.fr : !!o.colo); this.status('connected'); SFX.gong(0.3); if (game.state === 'menu') Menu.partyPick(); } break;
+      case 'pcfg': if (this.role === 'guest' && o.resume) { this.resumed(); break; }
+      if (this.role === 'guest') { this.connected = true; Party.setN(o.n); Party.me = game.player = o.idx; Party.team = null; Menu.mode(!!o.colo, o.fr != null ? !!o.fr : !!o.colo); this.status('connected'); SFX.gong(0.3); if (game.state === 'menu') Menu.partyPick(); } break;
       case 'lobby': if (this.role === 'guest') { Party.list = o.l; Party.preload(o.l); Menu.lobby(); } break;
       case 'pok': if (this.role === 'guest' && Party.on && game.state === 'menu') beginPlay('guest'); break;
       case 'teamfull': if (this.role === 'guest') { Menu.toast('Bu takım dolu, diğer takımı seç'); Menu.teamFor = 'guest'; Menu.show('mTeam'); } break;
       case 'pstart': if (this.role === 'guest') Party.begin(o.l); break;
-      case 'full': this.close(false); this.status('error', 'Oda dolu ya da maç başladı'); break;
+      case 'full': if (this.rc) { this.rc = null; this.lost(); break; } this.close(false); this.status('error', 'Oda dolu ya da maç başladı'); break;
       case 'hello': if (this.role === 'host' && !this.connected) this.hostConnected(); break;
       case 'cfg': if (this.role === 'guest') { this.connected = true; Party.setN(2); game.player = 1 - o.hostChar; PNames = []; PNames[o.hostChar] = cleanName(o.hn); PNames[game.player] = myName(); useSlot(o.hostChar, o.hc).then(() => useSlot(game.player, Save.data.char)); Menu.mode(!!o.colo, o.fr != null ? !!o.fr : !!o.colo); this.status('connected'); SFX.gong(0.3); if (game.state === 'menu') Menu.choose(game.player); } break;
       case 'ready': if (this.role === 'host') { if (!Party.on) PNames[1 - game.player] = cleanName(o.nm); (o.ch != null ? useSlot(1 - game.player, o.ch) : Promise.resolve()).then(() => { this.peerReady = true; if (this.colo && game.placed) Anchor.share(); this.tryStart(); }); } break;
@@ -3837,6 +3916,7 @@ const Net = {
       case 'i': if (this.role === 'host') this.rin = o; break;
       case 'again': case 'rq': if (this.role === 'host') Board.ask(1 - game.player); break;
       case 'board': if (this.role === 'guest') Board.recv(o); break;
+      case 'resumed': if (this.role === 'guest') this.resumed(); break;
       case 'bye': this.lost(); break;
       case 'ff': { // rakip maçı bırakıp karakter değiştirdi → kazandın
         if (matchLive()) { Save.data.stats.onlineWin++; Save.store(); }
@@ -3858,7 +3938,7 @@ const Net = {
     try { this.conn && this.conn.close(); } catch (e) {}
     try { this.peer && this.peer.destroy(); } catch (e) {}
     try { this.bc && this.bc.close(); } catch (e) {}
-    this.conn = this.peer = this.bc = null; this.guests = []; this.role = null; this.anc = null; this.connected = false; this.peerReady = false; this.snap = null; this.rin = null;
+    this.rc = null; this.drop = 0; this.guestGid = ''; this.conn = this.peer = this.bc = null; this.guests = []; this.role = null; this.anc = null; this.connected = false; this.peerReady = false; this.snap = null; this.rin = null;
     this.used = { atk: 0, cmb: 0, sp: 0, dn: 0 }; this.cnt = { atk: 0, cmb: 0, sp: 0, dn: 0 }; NET_FX.out = [];
     for (const s of this.proj) world.remove(s); this.proj = [];
   },
@@ -3892,6 +3972,10 @@ const Net = {
   sendInput(inp) {
     for (const k of ['atk', 'cmb', 'sp']) if (inp[k]) this.cnt[k]++;
     if (inp.dash) { this.cnt.dn++; this.lastDash = [r4(inp.dash.x), r4(inp.dash.y)]; }
+    const now = performance.now(), fresh = inp.atk || inp.cmb || inp.sp || inp.dash;
+    if (!fresh && now - (this.inT || 0) < 33) return; // saniyede ~30 yeter (zayıf ağda kuyruk birikmesin)
+    const dc = this.conn && this.conn.dataChannel; if (!this.bc && (this.rc || (dc && dc.bufferedAmount > 32000))) return;
+    this.inT = now;
     this.send({ t: 'i', mv: inp.mv ? [r4(inp.mv.x), r4(inp.mv.y)] : null, mag: r4(inp.mag || 0), up: inp.up, down: inp.down, def: inp.def, atk: this.cnt.atk, cmb: this.cnt.cmb, sp: this.cnt.sp, dn: this.cnt.dn, dash: this.lastDash || [0, 0] });
   },
   // konuk: gelen durumu uygula (yumuşatarak)
@@ -4058,7 +4142,7 @@ const Board = {
 };
 function setArenaR(r) { ARENA_R = r; const k = r / ARENA_R0; for (const m of [...arenaVis, textRing]) m.scale.setScalar(k); frameCamera(); }
 function localAnn(...a) { NET_FX.depth++; try { game.announce(...a); } finally { NET_FX.depth--; } } // yalnız bu telefonda
-addEventListener('pagehide', () => { if (Net.role) Net.close(); }); // sayfa / uygulama kapanınca odadakilere haber ver
+addEventListener('pagehide', e => { if (Net.role && !e.persisted) Net.close(); }); setInterval(() => Net.beat(), 1000); // sayfa / uygulama kapanınca odadakilere haber ver
 const Party = {
   n: 2, on: false, me: 0, team: null, hostCh: 0, list: [], pool: new Map(), built: false, starting: false, saved: null, lineup: null, score: [],
   setN(n) { this.n = n; this.on = n > 2; if (!this.built) setArenaR(ARENA_RS[n] || ARENA_R0); },
@@ -4188,7 +4272,6 @@ const Party = {
   },
   step(dt) { // ev sahibi: N dövüşçülü kare
     const fs = game.fighters, now = performance.now();
-    for (const g of Net.guests.slice()) if (now - (g.seen || (g.seen = now)) > 20000) Net.guestLeft(g); // 20 sn ses yok: uygulamayı kapatmış
     for (const f of fs) f.tgt = this.target(f);
     const ins = fs.map((f, i) => {
       if (i === game.player) { const inp = window.__p1ai ? window.__p1ai.update(dt, f, f.tgt) : readP1(f, f.tgt); if (aligning) for (const k in inp) inp[k] = false; return inp; }
@@ -4750,6 +4833,12 @@ function loop(now) {
     renderFrame(rdt); return;
   }
   if (game.paused || game.hold) { renderer.render(scene, camera); return; }
+  { // bağlantısı kopan oyuncu varsa maç bekler (herkes görür), dönünce kaldığı yerden sürer
+    const wl = ['intro', 'fight', 'ko'].includes(game.state) ? Net.waiting() : [];
+    const key = wl.join(', ');
+    if (key !== (Net.holdKey || '')) { Net.holdKey = key; if (key) game.announce('BAĞLANTI BEKLENİYOR', key, 0); else game.announce('DEVAM!', '', 0.7); }
+    if (key) { renderFrame(rdt); Net.hostTick(rdt); return; }
+  }
   game.clock += dt; game.update(dt, rdt);
   if (Party.built) { // 3-4 kişilik oda: herkes en yakın rakibine döner
     Party.step(dt); game.updateProjectiles(dt);
