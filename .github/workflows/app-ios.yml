@@ -65,20 +65,23 @@ jobs:
           xcrun simctl install "$DEV" "$APP"
           xcrun simctl spawn "$DEV" log stream --style compact --predicate 'process == "App"' > "$RUNNER_TEMP/app.log" 2>&1 &
           sleep 3
-          xcrun simctl launch "$DEV" io.github.anilayaz3535.arfighter
-          for i in $(seq 1 60); do grep -q AR_FIGHTER_READY "$RUNNER_TEMP/app.log" && break; sleep 3; done
+          # Capacitor konsol çıktısı uygulamanın stdout'una yazılır
+          xcrun simctl launch --terminate-running-process --stdout="$RUNNER_TEMP/out.log" --stderr="$RUNNER_TEMP/out.log" "$DEV" io.github.anilayaz3535.arfighter
+          touch "$RUNNER_TEMP/out.log"
+          for i in $(seq 1 60); do cat "$RUNNER_TEMP/out.log" "$RUNNER_TEMP/app.log" > "$RUNNER_TEMP/all.log"; grep -q AR_FIGHTER_READY "$RUNNER_TEMP/all.log" && break; sleep 3; done
+          cat "$RUNNER_TEMP/out.log" "$RUNNER_TEMP/app.log" > "$RUNNER_TEMP/all.log"
           xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/ekran.png" || true
           grep -E "⚡️|AR_FIGHTER|\[AR-Dövüş\]" "$RUNNER_TEMP/app.log" | tail -40 || true
-          grep -q AR_FIGHTER_READY "$RUNNER_TEMP/app.log" || { echo "::error::Oyun simülatörde menüye kadar yüklenmedi"; exit 1; }
-          if grep -E "⚡️.*(ERROR|Uncaught|HATA)" "$RUNNER_TEMP/app.log"; then echo "::error::JavaScript hatası"; exit 1; fi
-          cp "$RUNNER_TEMP/app.log" "$RUNNER_TEMP/ekran.png" "$GITHUB_WORKSPACE/" || true
+          grep -q AR_FIGHTER_READY "$RUNNER_TEMP/all.log" || { echo "::error::Oyun simülatörde menüye kadar yüklenmedi"; exit 1; }
+          if grep -E "⚡️.*(ERROR|Uncaught|HATA)" "$RUNNER_TEMP/all.log"; then echo "::error::JavaScript hatası"; exit 1; fi
+          cp "$RUNNER_TEMP/all.log" "$RUNNER_TEMP/ekran.png" "$GITHUB_WORKSPACE/" || true
           echo "Duman testi tamam."
       - uses: actions/upload-artifact@v4
         if: always() && env.HAS_ASC != 'true'
         with:
           name: ios-simulator-duman-testi
           path: |
-            app.log
+            all.log
             ekran.png
           if-no-files-found: ignore
       - name: App Store Connect anahtarı
