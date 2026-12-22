@@ -52,32 +52,48 @@ html,body{width:100%;height:100%;overflow:hidden;background:#140e0a;touch-action
 .tm.warn{color:#ff6b4a;text-shadow:0 0 calc(var(--u)*1.5) rgba(255,90,40,.9)}
 
 /* ---------- ARAÇ BUTONLARI ---------- */
-#tools{right:calc(var(--sar) + var(--u)*2.5);top:calc(var(--sat) + var(--u)*20);display:flex;flex-direction:column;gap:calc(var(--u)*2)}
+#tools{right:calc(var(--sar) + var(--u)*2.5);top:calc(var(--sat) + var(--u)*20);display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u)*2)}
 .tb{width:calc(var(--u)*8.5);height:calc(var(--u)*8.5);border-radius:50%;border:calc(var(--u)*0.35) solid rgba(255,255,255,.35);background:rgba(10,14,22,.55);color:#fff;font-size:calc(var(--u)*4.2);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .tb svg{width:58%;height:58%;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- D-PAD ---------- */
-#pad{left:calc(var(--sal) + var(--u)*19.6);bottom:calc(var(--sab) + var(--u)*31.7);width:calc(var(--u)*31);height:calc(var(--u)*31);transform:translate(-50%,50%);border-radius:50%;background:radial-gradient(circle,rgba(70,76,88,.45) 0 38%,rgba(40,44,52,.5) 39% 100%);border:calc(var(--u)*0.45) solid rgba(220,230,245,.38);box-shadow:inset 0 0 calc(var(--u)*3) rgba(0,0,0,.5),0 calc(var(--u)*0.6) calc(var(--u)*2.5) rgba(0,0,0,.45)}
+#pad{left:calc(var(--sal) + var(--u)*18);bottom:calc(var(--sab) + var(--u)*23.5);width:calc(var(--u)*30);height:calc(var(--u)*30);transform:translate(-50%,50%);border-radius:50%;background:radial-gradient(circle,rgba(60,68,82,.5) 0 55%,rgba(30,36,46,.38) 70%,rgba(30,36,46,0) 71%);touch-action:none}
 #pad::before{content:'';position:absolute;inset:-38%;border-radius:50%} /* görünmez geniş dokunma alanı: parmak halkanın biraz dışına değse de algılanır */
-#pad .ring{position:absolute;inset:18%;border-radius:50%;border:calc(var(--u)*0.3) solid rgba(220,230,245,.22)}
-#pad .knob{position:absolute;left:50%;top:50%;width:34%;height:34%;margin:-17% 0 0 -17%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#8d95a3,#454b56 70%);border:calc(var(--u)*0.4) solid rgba(230,236,245,.45);box-shadow:0 calc(var(--u)*0.5) calc(var(--u)*1.5) rgba(0,0,0,.55),inset 0 calc(var(--u)*0.4) calc(var(--u)*0.6) rgba(255,255,255,.25);pointer-events:none}
-#pad.on .knob{border-color:#9fe4ff;box-shadow:0 0 calc(var(--u)*2.4) rgba(120,210,255,.85),inset 0 calc(var(--u)*0.4) calc(var(--u)*0.6) rgba(255,255,255,.3)}
+#pad .cross{position:absolute;inset:4%;pointer-events:none;background:linear-gradient(180deg,rgba(120,132,150,.55),rgba(52,60,74,.75));clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%);filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}
+#pad .cross::after{content:'';position:absolute;inset:1.6%;background:linear-gradient(180deg,rgba(70,80,96,.92),rgba(34,40,52,.95));clip-path:inherit}
+#pad .ar{position:absolute;width:28%;height:28%;pointer-events:none;display:flex;align-items:center;justify-content:center}
+#pad .ar svg{width:92%;height:92%;fill:#5fd2ff;filter:drop-shadow(0 0 calc(var(--u)*1) rgba(80,200,255,.9));transition:fill .06s}
+#pad .ar.on svg{fill:#fff;filter:drop-shadow(0 0 calc(var(--u)*2) rgba(120,220,255,1))}
+#pad .a-u{left:36%;top:7%}#pad .a-d{left:36%;bottom:7%;transform:rotate(180deg)}#pad .a-l{left:7%;top:36%;transform:rotate(-90deg)}#pad .a-r{right:7%;top:36%;transform:rotate(90deg)}
+
+
 
 /* ---------- ARCADE BUTONLAR ---------- */
 .btn{position:fixed;z-index:6;transform:translate(50%,50%);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:calc(var(--u)*3.25);letter-spacing:calc(var(--u)*0.08);color:#fff;text-shadow:0 calc(var(--u)*0.25) calc(var(--u)*0.4) rgba(0,0,0,.6);border:calc(var(--u)*0.6) solid var(--rim);background:radial-gradient(circle at 50% 30%,var(--hi) 0%,var(--mid) 45%,var(--lo) 100%);box-shadow:0 0 calc(var(--u)*2.4) var(--gl),inset 0 calc(var(--u)*-1.4) calc(var(--u)*2) rgba(0,0,0,.45),inset 0 calc(var(--u)*1) calc(var(--u)*1.3) rgba(255,255,255,.4);transition:transform .06s,filter .06s,opacity .2s;touch-action:none}
 .btn:after{content:"";position:absolute;left:18%;right:18%;top:8%;height:30%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0))}
 .btn.down{transform:translate(50%,50%) scale(.9);filter:brightness(1.35)}
-.b-atk{--hi:#ffe27a;--mid:#f2a012;--lo:#9c5200;--rim:#ffd45a;--gl:rgba(255,190,40,.85);right:calc(var(--sar) + var(--u)*11);bottom:calc(var(--sab) + var(--u)*40.6);width:calc(var(--u)*16);height:calc(var(--u)*16)}
-.b-def{--hi:#7fc8ff;--mid:#1f6fd8;--lo:#0b2f78;--rim:#8fd0ff;--gl:rgba(60,150,255,.8);right:calc(var(--sar) + var(--u)*27.5);bottom:calc(var(--sab) + var(--u)*12.9);width:calc(var(--u)*15.5);height:calc(var(--u)*15.5)}
-.b-cmb{--hi:#ff8f80;--mid:#e0231d;--lo:#7a0a08;--rim:#ff8a76;--gl:rgba(255,50,40,.8);right:calc(var(--sar) + var(--u)*27);bottom:calc(var(--sab) + var(--u)*31);width:calc(var(--u)*15.5);height:calc(var(--u)*15.5)}
-.b-sp{--hi:#d79bff;--mid:#8a2ee0;--lo:#3d0b78;--rim:#d4a2ff;--gl:rgba(170,80,255,.8);right:calc(var(--sar) + var(--u)*11);bottom:calc(var(--sab) + var(--u)*21.6);width:calc(var(--u)*15.5);height:calc(var(--u)*15.5)}
-.b-jmp,.b-dck{z-index:7;border-radius:99px;width:calc(var(--u)*19);height:calc(var(--u)*12);font-size:calc(var(--u)*4.1);bottom:calc(var(--sab) + var(--u)*7.6)} /* yön kolunun altında: ZIPLA / EĞİL */
-.b-jmp{--hi:#9dffd0;--mid:#16b873;--lo:#06582f;--rim:#7dffb0;--gl:rgba(40,220,120,.7);left:calc(var(--sal) + var(--u)*(10 - 19))}
-.b-dck{--hi:#c9d4e4;--mid:#5f6f86;--lo:#232c3a;--rim:#d5e0ef;--gl:rgba(170,195,230,.55);left:calc(var(--sal) + var(--u)*(30 - 19))}
+.btn{flex-direction:column;gap:calc(var(--u)*0.2)}
+.btn .ic{width:54%;height:54%;margin-top:-6%;fill:#fff;filter:drop-shadow(0 calc(var(--u)*0.3) calc(var(--u)*0.4) rgba(0,0,0,.55));position:relative;z-index:1}
+.btn .ic .ln{fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:round}.btn .ic .ln.dk{stroke:rgba(0,0,0,.35)}.btn .ic .ct{fill:#fff6c8}
+.btn .ic.st{fill:none;stroke:#fff;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}.btn .ic.st .hd{fill:#fff;stroke:none}
+.btn b{font-weight:900;position:relative;z-index:1;line-height:1;font-size:calc(var(--u)*2.55);letter-spacing:0}
+.b-jmp b,.b-dck b{font-size:calc(var(--u)*2.9)}
+.b-atk{--hi:#ff8f80;--mid:#e0231d;--lo:#7a0a08;--rim:#ff8a76;--gl:rgba(255,50,40,.8);right:calc(var(--sar) + var(--u)*37);bottom:calc(var(--sab) + var(--u)*24.5);width:calc(var(--u)*16.5);height:calc(var(--u)*16.5)}
+.b-def{--hi:#7fc8ff;--mid:#1f6fd8;--lo:#0b2f78;--rim:#8fd0ff;--gl:rgba(60,150,255,.8);right:calc(var(--sar) + var(--u)*10.5);bottom:calc(var(--sab) + var(--u)*24.5);width:calc(var(--u)*15.5);height:calc(var(--u)*15.5)}
+.b-cmb{--hi:#ffe27a;--mid:#f2a012;--lo:#9c5200;--rim:#ffd45a;--gl:rgba(255,190,40,.85);right:calc(var(--sar) + var(--u)*23.7);bottom:calc(var(--sab) + var(--u)*37.6);width:calc(var(--u)*15.5);height:calc(var(--u)*15.5)}
+.b-sp{--hi:#d79bff;--mid:#8a2ee0;--lo:#3d0b78;--rim:#d4a2ff;--gl:rgba(170,80,255,.8);right:calc(var(--sar) + var(--u)*23.7);bottom:calc(var(--sab) + var(--u)*11.4);width:calc(var(--u)*15.5);height:calc(var(--u)*15.5)}
+.b-jmp,.b-dck{z-index:7;width:calc(var(--u)*14);height:calc(var(--u)*16);font-size:calc(var(--u)*3.4);transform:translate(-50%,50%)} /* yön tuşunun sağında, başparmak yayında: ZIPLA üstte, EĞİL altta */
+.b-jmp.down,.b-dck.down{transform:translate(-50%,50%) scale(.9)}
+.b-jmp{border-radius:52% 48% 44% 56%/58% 50% 50% 42%}.b-dck{border-radius:48% 52% 56% 44%/50% 42% 58% 50%}
+.b-jmp{--hi:#9dffd0;--mid:#16b873;--lo:#06582f;--rim:#7dffb0;--gl:rgba(40,220,120,.7);left:calc(var(--sal) + var(--u)*39.5);bottom:calc(var(--sab) + var(--u)*33.5)}
+.b-dck{--hi:#c9d4e4;--mid:#5f6f86;--lo:#232c3a;--rim:#d5e0ef;--gl:rgba(170,195,230,.55);left:calc(var(--sal) + var(--u)*39.5);bottom:calc(var(--sab) + var(--u)*13.5)}
 .b-sp.off{filter:saturate(.35) brightness(.55);box-shadow:inset 0 calc(var(--u)*-1.4) calc(var(--u)*2) rgba(0,0,0,.45)}
 .b-sp.ready{animation:spready 1s ease-in-out infinite}
 @keyframes spready{50%{box-shadow:0 0 calc(var(--u)*5) rgba(200,120,255,1),0 0 calc(var(--u)*9) rgba(170,80,255,.7),inset 0 calc(var(--u)*-1.4) calc(var(--u)*2) rgba(0,0,0,.45)}}
-#swap svg{stroke-width:2.2}
+#swap{width:calc(var(--u)*13);height:calc(var(--u)*13);border-color:#4fe0e6;background:radial-gradient(circle at 50% 35%,rgba(40,70,110,.75),rgba(8,18,34,.8));box-shadow:0 0 calc(var(--u)*1.6) rgba(70,220,230,.55)}
+#swap span{font-weight:800;font-size:calc(var(--u)*1.95);line-height:1.12;letter-spacing:calc(var(--u)*0.05);text-align:center;color:#fff}
+body.nocam #chgFloor{display:none}
+body:not(.repick) #rePlace{display:none!important}
 #rePlace{position:fixed;z-index:6;left:50%;bottom:calc(var(--sab) + var(--u)*16.8);width:calc(var(--u)*18);height:calc(var(--u)*18);transform:translate(-50%,50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;font-weight:900;font-size:calc(var(--u)*2.5);line-height:1.1;letter-spacing:calc(var(--u)*0.08);color:#fff;background:radial-gradient(circle at 50% 35%,#1d3550,#0b1626 70%);border:calc(var(--u)*0.45) solid rgba(140,220,255,.7);box-shadow:0 0 calc(var(--u)*2.5) rgba(60,180,255,.45)}
 #rePlace svg{width:calc(var(--u)*5.2);height:calc(var(--u)*5.2);fill:none;stroke:#9fe9ff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:calc(var(--u)*0.5)}
 #rePlace:active{transform:translate(-50%,50%) scale(.92);filter:brightness(1.3)}
@@ -292,16 +308,16 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 <div id="tools" class="ui">
   <button class="tb uiclick" id="gear" aria-label="Test paneli"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <button class="tb uiclick" id="snd" aria-label="Ses"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path id="sndw" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path id="sndx" d="M16 9l6 6M22 9l-6 6" style="display:none"/></svg></button>
-  <button class="tb uiclick" id="swap" aria-label="Karakter değiştir"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.2"/><path d="M3.5 19c0-3.3 2.5-5.6 5.5-5.6"/><path d="M14 13.5h7l-2.4-2.4M21 17.5h-7l2.4 2.4"/></svg></button>
+  <button class="tb uiclick" id="swap" aria-label="Zemin veya karakter değiştir"><span>ZEMİN<br>VEYA<br>KARAKTER<br>DEĞİŞTİR</span></button>
 </div>
 
-<div id="pad" class="ui"><div class="ring"></div><div class="knob"></div></div>
-<div class="btn b-atk" data-k="atk">YUMRUK</div>
-<div class="btn b-def" data-k="def">SAVUNMA</div>
-<div class="btn b-cmb" data-k="cmb">TEKME</div>
-<div class="btn b-sp off" data-k="sp">ÖZEL</div>
-<div class="btn b-jmp" data-k="jmp">ZIPLA</div>
-<div class="btn b-dck" data-k="dck">EĞİL</div>
+<div id="pad" class="ui"><div class="cross"></div><i class="ar a-u"><svg viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg></i><i class="ar a-d"><svg viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg></i><i class="ar a-l"><svg viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg></i><i class="ar a-r"><svg viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg></i></div>
+<div class="btn b-atk" data-k="atk"><svg viewBox="0 0 24 24" class="ic"><path d="M6.5 9.2c0-1 .8-1.7 1.7-1.7s1.7.8 1.7 1.7V8c0-1 .8-1.7 1.7-1.7s1.7.8 1.7 1.7v.3c0-1 .8-1.6 1.7-1.6s1.7.8 1.7 1.7v.6c.2-.8.9-1.3 1.7-1.2.9.1 1.5.9 1.5 1.8v4.6c0 3.4-2.6 6.1-6 6.1h-1.8c-2.6 0-4.6-1.6-5.4-3.8L4 13.2c-.4-1 .1-2.1 1.1-2.5.6-.2 1-.2 1.4 0z"/><path d="M8.2 13.4h4.6" class="ln"/><path d="M1.5 9.5h2.6M1 13h2.2M1.8 16.4h2.4" class="ln"/></svg><b>YUMRUK</b></div>
+<div class="btn b-def" data-k="def"><svg viewBox="0 0 24 24" class="ic"><path d="M12 1.8l8.2 3.1v6.2c0 5.3-3.5 9.5-8.2 11.2C7.3 20.6 3.8 16.4 3.8 11.1V4.9z"/><path d="M12 5.2v14.2M7 7.2v4.2c0 3 1.8 5.5 5 7" class="ln dk"/></svg><b>SAVUNMA</b></div>
+<div class="btn b-cmb" data-k="cmb"><svg viewBox="0 0 24 24" class="ic"><path d="M9 2.5h5.5l-.6 8.2 6.2 3.4c1.3.7 2 1.9 2 3.3V19H8.6L7.8 17.5 6.5 19H4l1-3.8z"/><path d="M9.5 6h4M9.3 9h4" class="ln dk"/><path d="M1 8l3 1.2M.8 11.6 3.6 12M1.5 15.2l2.2-.4" class="ln"/></svg><b>TEKME</b></div>
+<div class="btn b-sp off" data-k="sp"><svg viewBox="0 0 24 24" class="ic"><path d="M12 .8l1.8 8 6.6-4.9-4.4 7 8 1.1-8 1.4 4.5 6.8-6.7-4.7-1.8 7.7-1.6-7.8-6.9 4.8 4.6-6.9L.8 12l7.9-1.2-4.4-6.9 6.8 4.9z"/><circle cx="12" cy="12" r="3.2" class="ct"/></svg><b>ÖZEL</b></div>
+<div class="btn b-jmp" data-k="jmp"><svg viewBox="0 0 24 24" class="ic st"><circle cx="13.5" cy="3.6" r="2.2" class="hd"/><path d="M13 7.5l-1.6 6M12.6 8.4 8 5.5M12.8 8.6l5.4-3M11.4 13.5l4.3 2.2-1 5M11.4 13.5l-3.6 3.4-3.4-.6"/></svg><b>ZIPLA</b></div>
+<div class="btn b-dck" data-k="dck"><svg viewBox="0 0 24 24" class="ic st"><circle cx="15.5" cy="6.5" r="2.2" class="hd"/><path d="M14 9.4 9.5 12.5l1 4.2M9.5 12.5l6.3.9 1 5.6M14 9.6l4 2.4M10.5 16.7l-4.6 2.4"/></svg><b>EĞİL</b></div>
 
 <div id="ann" class="ui"><div class="big" id="annBig">RAUNT 1</div><br><div class="small" id="annSmall"></div></div>
 <div id="combo">KOMBO</div>
@@ -389,6 +405,12 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
     <h2 style="text-align:center">AYARLAR</h2>
     <div id="mSets" style="display:flex;flex-direction:column;gap:calc(var(--u)*2)"></div>
     <button class="mb ghost uiclick" id="sBack">GERİ</button>
+  </div>
+  <div class="scr" id="mChg">
+    <h2 style="text-align:center">ZEMİN VEYA KARAKTER</h2>
+    <button class="mb blue uiclick" id="chgFloor">ZEMİN DEĞİŞTİR</button>
+    <button class="mb uiclick" id="chgChar">KARAKTER DEĞİŞTİR</button>
+    <button class="mb ghost uiclick" id="chgBack">VAZGEÇ</button>
   </div>
   <div class="scr" id="mSwap">
     <h2 style="text-align:center">KARAKTER DEĞİŞTİR</h2>
@@ -3234,7 +3256,7 @@ const Input = {
   tap: { lastOn: -1, lastAng: 0, wasOff: true, c: -1, mode: null }
 };
 (function setupInput() {
-  const pad = $('pad'), knob = pad.querySelector('.knob');
+  const pad = $('pad'), arw = { u: pad.querySelector('.a-u'), d: pad.querySelector('.a-d'), l: pad.querySelector('.a-l'), r: pad.querySelector('.a-r') };
   function padUpdate() {
     let kx = 0, ky = 0, any = false;
     for (const v of Input.padPtr.values()) { kx = v.kx; ky = v.ky; any = true; }
@@ -3255,7 +3277,8 @@ const Input = {
       }
     } else if (len < 0.3) T.wasOff = true;
     pad.classList.toggle('on', any);
-    knob.style.transform = `translate(${kx * 74}%,${ky * 74}%)`; // top parmağın altında
+    const nx = on ? kx / len : 0, ny = on ? ky / len : 0; // basılan yön okları yanar (çapraz: iki ok)
+    arw.u.classList.toggle('on', ny < -0.42); arw.d.classList.toggle('on', ny > 0.42); arw.l.classList.toggle('on', nx < -0.42); arw.r.classList.toggle('on', nx > 0.42);
   }
   function padRead(e) { // klasik kol: top parmağı izler; topun merkezden uzaklığı yön ve hızdır
     const rc = pad.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2, R = rc.width / 2 * 0.5; // topun en uzak yeri (kısa yol: az kaydırma yeter)
@@ -4812,8 +4835,15 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   $('noCamBtn').addEventListener('click', () => NoCam.start());
   $('camNoCam').addEventListener('click', () => NoCam.start());
   $('rePlace').addEventListener('click', () => { if (Repick.on) Repick.stop(false); else Repick.start(); });
-  $('swap').addEventListener('click', () => { // KARAKTER DEĞİŞTİR: maç sürüyorsa önce onay (bırakan kaybeder)
-    SFX.unlock(); SFX.tick('atk'); if (game.state === 'menu' || !game.fighters.length) return;
+  // ZEMİN VEYA KARAKTER DEĞİŞTİR: dokununca ikiye ayrılır (ZEMİN DEĞİŞTİR / KARAKTER DEĞİŞTİR)
+  $('swap').addEventListener('click', () => { // ayrı pencere açılır: ZEMİN DEĞİŞTİR / KARAKTER DEĞİŞTİR
+    SFX.unlock(); SFX.tick('def'); if (game.state === 'menu' || !game.fighters.length) return;
+    game.paused = !Net.role; Menu.show('mChg');
+  });
+  on('chgBack', () => { game.paused = false; Menu.hide(); });
+  $('chgFloor').addEventListener('click', () => { SFX.tick('atk'); game.paused = false; Menu.hide(); if (!NoCam.on) Repick.start(); });
+  $('chgChar').addEventListener('click', () => { // KARAKTER DEĞİŞTİR: maç sürüyorsa önce onay (bırakan kaybeder)
+    SFX.unlock(); SFX.tick('atk'); game.paused = false; Menu.hide(); if (game.state === 'menu' || !game.fighters.length) return;
     if (matchLive()) { game.paused = !Net.role; Menu.show('mSwap'); } else swapChar(false);
   });
   on('swYes', () => swapChar(true));
@@ -5253,7 +5283,7 @@ const Native = {
     const vis = id => { const e = $(id); return e && e.offsetParent !== null; };
     if ($('dbg').style.display === 'block') { $('dbg').style.display = 'none'; return; }
     if (game.state === 'menu' || $('menu').style.display === 'flex') {
-      const map = { mChar: 'cBack', mRank: 'rBack', mBoard: 'bdBack', mOnline: 'oBack', mSet: 'sBack', mSwap: 'swNo', mPause: 'pResume', mFine: 'fOk' };
+      const map = { mChar: 'cBack', mRank: 'rBack', mBoard: 'bdBack', mOnline: 'oBack', mSet: 'sBack', mSwap: 'swNo', mChg: 'chgBack', mPause: 'pResume', mFine: 'fOk' };
       const b = map[Menu.cur];
       if (b && vis(b)) { $(b).click(); return; }
       if (Menu.cur === 'mMain' || Menu.cur === 'mChar') { const App = Plug('App'); if (App) App.minimizeApp ? App.minimizeApp().catch(() => App.exitApp()) : App.exitApp(); }

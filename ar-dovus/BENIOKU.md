@@ -180,3 +180,13 @@ Arena, oyuncunun rahat oynayamayacağı bir yere kurulmaz. Ölçüt arenayı yer
 - nişan alınan yer 3,3 m'den uzaksa → "KÖTÜ ZEMİN: seçtiğin yer çok uzak" ve yakına indirme önerisi.
 Uyarı sürerken BURAYA KUR çıkmaz, ekrana dokunmak da kurmaz; iyi bir yere çevrilince uyarı kalkar.
 Takılıp kalınmasın diye uyarı 7 saniye sürerse küçük bir **YİNE DE BURAYA KUR** düğmesi çıkar; KAMERASIZ OYNA da her zaman seçilebilir.
+
+## Kontrol yerleşimi (dikey ekranda başparmak rahatlığı)
+- **Sol alt:** artı biçimli yön tuşu (▲ ▼ ◀ ▶; basılan ok yanar, iki okun arasına basınca çapraz gider). Hareket hissi eski kolla aynıdır.
+- **Yön tuşunun sağında, başparmak yayında:** üstte ZIPLA, altta EĞİL.
+- **Sağ alt, karo düzeni:** üstte TEKME, solda YUMRUK (seri basmak için biraz büyük), sağ kenarda SAVUNMA, altta ÖZEL; her birinde kendi simgesi var.
+- **Alt orta boş:** parmak yanlışlıkla bir şeye değmez.
+- **Sağ üst:** ayarlar, ses ve **ZEMİN VEYA KARAKTER DEĞİŞTİR**. Bu düğmeye basınca ayrı bir pencere açılır:
+  ZEMİN DEĞİŞTİR / KARAKTER DEĞİŞTİR / VAZGEÇ. Karakter değiştirirken maç sürüyorsa "maçı kaybetmiş sayılırsın" uyarısı çıkar.
+  Kamerasız oyunda pencerede yalnız KARAKTER DEĞİŞTİR görünür. Eski alt ortadaki ZEMİN DEĞİŞTİR düğmesi kaldırıldı
+  (zemin seçerken üstte çıkan VAZGEÇ duruyor).
