@@ -134,7 +134,9 @@ Oyunun iOS ve Android uygulaması `../ar-fighter-app/` klasöründedir (Capacito
 
 ## Karakter dengesi
 
-Amaç: maçı karakter değil oyuncunun becerisi kazansın. Karakterlerin görünüşü ve hareket şekli aynı kaldı; yalnızca bazı hareketlerin hızı, hasarı ve menzili ayarlandı (kodda `BUFF`, `CHARS` listesinin hemen üstünde). Ayar, bilgisayara karşı bilgisayar 420 maçlık testlerle (her eşleşme iki köşeden) kontrol edildi: karakterlerin raunt kazanma oranı yaklaşık %42-56 aralığında.
+Amaç: maçı karakter değil oyuncunun becerisi kazansın. Karakterlerin görünüşü ve hareket şekli aynı kaldı; yalnızca bazı hareketlerin hızı, hasarı ve menzili (`BUFF`) ve karakterin verdiği toplam hasar (`POW` çarpanı) ayarlandı; ikisi de `CHARS` listesinin hemen üstünde. Ayar, bilgisayara karşı bilgisayar 840 maçlık testle (her eşleşme iki köşeden, ikişer kez) kontrol edildi: karakterlerin raunt kazanma oranı yaklaşık %39-58 aralığında.
+
+**Eğilip sürekli tekme açığı kapatıldı:** süpürmeler arasında kısa bekleme var ve bu sırada karakter yüksek vuruşa açık; arka arkaya süpürme rakibi yere sermez, daha az vurur ve daha yavaştır; bilgisayar eğik rakibe orta vuruş (aparkat, ön tekme) ve alçak savunmayla karşılık verir. Testte bu taktikle oynayan bot rauntların yalnızca %16'sını kazandı.
 
 ## Beceri hareketleri
 

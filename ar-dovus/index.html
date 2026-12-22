@@ -2673,7 +2673,8 @@ class Fighter {
     const sm = this.atkMap || (this.katana ? SWORD_ATK : null); if (sm && sm[name]) name = sm[name]; // karaktere özel hamleler
     const def = ATK[name]; const clip = def.clip || name;
     this.lastBtn = null; this.state = 'attack'; this.atkName = name; this.atk = def; this.t = 0; this.done = new Set(); this.atkId++; this.lungeDone = 0;
-    const rate = def.rate || 1; // denge ayarı: hareketin hızı (1 = normal)
+    if (def.crouch) { this.sweepN = game.clock - (this.sweepT ?? -9) < 2.2 ? (this.sweepN || 0) + 1 : 1; this.sweepT = game.clock; } // arka arkaya süpürme
+    const rate = (def.rate || 1) * (def.crouch && this.sweepN > 1 ? 0.72 : 1); // denge ayarı (arka arkaya süpürme yavaş): hareketin hızı (1 = normal)
     this.atkDur = this.clipDur(clip) / rate; this.procDur = SPEC[clip].dur; this.projDone = false; this.grabbed = null;
     this.play(clip, def.chainFrom ? 0.03 : 0.06, rate);
     const o = this.opp; // hafif nişan yardımı: menzildeki rakibe doğru dönüşü vuruş başında büyük ölçüde tamamla (yana adım hâlâ işe yarar)
@@ -2691,7 +2692,7 @@ class Fighter {
     else if (this.state === 'hit' && a === this.cur && this.stun <= 0) this.toNeutral();
   }
   endAttack() {
-    const wasCrouch = this.atk && this.atk.crouch;
+    const wasCrouch = this.atk && this.atk.crouch; if (wasCrouch) this.sweepEnd = game.clock;
     this.atk = null; this.grabbed = null;
     if (this.air) { this.state = 'jump'; return; }
     this.chainT = 0.5;
@@ -2725,13 +2726,13 @@ class Fighter {
     if (k === 'both') { this.startAttack('combo_attack'); this.lastBtn = null; return true; }
     if (k === 'cmb') { // TEKME
       if (def && this.dist(opp) < 1.05 * K) { this.startAttack('throw'); return true; } // SAVUNMA + TEKME (yakın): kapma
-      if (down) { this.crouching = true; this.startAttack('crouch_attack'); return true; }
+      if (down) { if (game.clock - (this.sweepEnd ?? -9) < 0.35) return false; this.crouching = true; this.startAttack('crouch_attack'); return true; } // süpürmeler arası kısa bekleme
       const inChain = this.chainT > 0 && this.kchainIdx > 0;
       if (!inChain && dir === 'b') { this.startAttack('spin_kick'); this.kchainIdx = 0; this.lastBtn = 'cmb'; return true; }
       const head = !inChain; this.startAttack(this.nextChain(KCHAIN)); this.lastBtn = head ? 'cmb' : null; return true;
     }
     if (k === 'atk') { // YUMRUK
-      if (down) { this.crouching = true; this.startAttack('crouch_attack'); return true; }
+      if (down) { if (game.clock - (this.sweepEnd ?? -9) < 0.35) return false; this.crouching = true; this.startAttack('crouch_attack'); return true; } // süpürmeler arası kısa bekleme
       if (def && game.clock - (this.blockedT ?? -9) < 0.7) { this.startAttack('counter'); this.chainIdx = 1; this.chainT = 0.5; // SAVUNMA + YUMRUK: anında karşı saldırı
         if (this.counterReady && game.clock - this.counterReady < 0.6 && this.atk.w[0]) { // mükemmel savunmadan sonra hazırlık kısalır
           const skip = this.atk.w[0].a * 0.45 / this.procDur * this.atkDur; this.t = skip; if (this.cur) this.cur.time = skip * ((this.atk && this.atk.rate) || 1); this.counterReady = 0; }
@@ -2775,7 +2776,7 @@ class Fighter {
       this.crouching = true; if (this.blockRecoil > 0) { this.blockRecoil -= dt; this.blocking = true; if (inp.atk || inp.cmb) this.bufferPress(inp); } else this.blocking = !!inp.def;
       if (this.blockRecoil > 0) { /* eğik savunma sarsıntısı */ }
       else if (!inp.down || !canAct) { this.toNeutral(); }
-      else if (inp.atk || inp.cmb) { this.crouching = true; this.startAttack('crouch_attack'); }
+      else if ((inp.atk || inp.cmb) && game.clock - (this.sweepEnd ?? -9) >= 0.35) { this.crouching = true; this.startAttack('crouch_attack'); }
     } else if (st === 'block') {
       this.blocking = true;
       if (pressed && canAct) this.bufferPress(inp);
@@ -2790,6 +2791,7 @@ class Fighter {
     } else if (st === 'attack') {
       if (pressed) this.bufferPress(inp);
       const fr = this.t / this.atkDur * this.procDur;
+      if (this.atk.crouch && this.atk.w.length && fr > Math.max(...this.atk.w.map(w => w.b))) this.crouching = false; // süpürme toparlanması: doğrulurken vurulabilir
       // zincir iptali: tamponda komut varsa darbe sonrası toparlanma kısalır (1-2-3-4 akışı)
       if (this.lastBtn && this.buf && this.t < 0.16 && ((this.lastBtn === 'atk' && this.buf.k === 'cmb') || (this.lastBtn === 'cmb' && this.buf.k === 'atk'))) {
         this.buf = null; this.lastBtn = null; this.startAttack('combo_attack'); // YUMRUK+TEKME neredeyse aynı anda → KOMBO
@@ -3099,7 +3101,7 @@ class Fighter {
       return;
     }
     if (this.grabbed) { const v = this.grabbed; this.grabbed = null; v.releaseThrow(); }
-    this.hp = Math.max(0, this.hp - w.dmg);
+    this.hp = Math.max(0, this.hp - w.dmg * (from.pow || 1)); // pow: karakter denge çarpanı
     this.hitFlash = 0.15;
     const side = w.limb && w.limb.endsWith('L') ? 1 : -1;
     this.swayV += side * (w.heavy ? 7 : 4);
@@ -3251,13 +3253,14 @@ class AI {
     else if (this.wasHit && me.neutral) { this.wasHit = false;
       if ((op.state === 'attack' || op.state === 'dash') && d < 1.7 * K && Math.random() < [0.45, 0.7, 0.85][aiLevel()] * Math.sqrt(st.guard)) { const w0 = op.atk && op.atk.w[0]; this.lowBlock = !!(w0 && w0.lvl === 'low'); this.blockT = rand(0.3, 0.55); this.plan = []; } }
     // savunmayı tuttuysa karşı saldırı (SAVUNMA + YUMRUK)
-    if (me.state === 'block' && op.recovering && d < 1.3 * K && this.countered !== op.atkId) { this.countered = op.atkId; if (Math.random() < st.counter * (1 + rb)) { this.blockT = 0; this.plan = [{ t: 0.05, k: 'atk', def: true }]; } }
+    if ((me.state === 'block' || (me.state === 'crouch' && me.blocking)) && op.recovering && d < 1.3 * K && this.countered !== op.atkId) { this.countered = op.atkId; if (Math.random() < st.counter * (1 + rb)) { this.blockT = 0; this.plan = [{ t: 0.05, k: 'atk', def: true }]; } }
     // oyuncunun saldırısına tepki (insanca gecikme)
     if (op.state === 'attack' && op.atkId !== this.seenAtk && op.atk) {
       const L = aiLevel(); this.seenAtk = op.atkId; this.react = rand(0.13, 0.27) + [0.1, 0, -0.05][L] - rb * 0.06;
       const w0 = op.atk.w[0], lvl = w0 ? w0.lvl : 'mid', heavy = op.atk.w.some(w => w.heavy);
       const r = Math.random();
       if (op.atk && op.atk.grab) this.reaction = r < 0.25 ? 'backdash' : null;
+      else if (op.atk.crouch) this.reaction = r < [0.35, 0.55, 0.75][L] ? 'lowblock' : r < 0.85 ? 'backdash' : null; // süpürmeye alçak savunma
       else if (r < (heavy ? 0.42 : 0.32) * [0.55, 1, 1.45][L] * st.guard * (1 + rb)) this.reaction = lvl === 'low' ? 'lowblock' : 'block';
       else if (r < 0.48 && w0 && w0.cone < 60) this.reaction = 'sidestep';
       else if (r < 0.56 && lvl === 'high') this.reaction = 'duck';
@@ -3281,7 +3284,7 @@ class AI {
     if (this.crouchT > 0) { this.crouchT -= dt; inp.down = true; return inp; }
     if (this.jumpReq && me.neutral) { this.jumpReq = false; inp.up = true; return inp; }
     // ceza: oyuncu boşa salladıysa hemen vur / havadaysa takla devam ettir
-    if (me.neutral && op.recovering && d < 1.35 * K && this.punished !== op.atkId && Math.random() < 0.55) { this.punished = op.atkId; this.plan = [{ t: 0.08, k: 'atk' }, { t: 0.3, k: 'atk' }]; }
+    if ((me.neutral || me.state === 'crouch') && (op.recovering || op.punishEnd > game.clock) && d < 1.35 * K && this.punished !== op.atkId && Math.random() < 0.55) { this.punished = op.atkId; this.plan = [{ t: 0.08, k: 'atk' }, { t: 0.3, k: 'atk' }]; }
     if (me.neutral && op.state === 'launch' && d < 1.6 * K && !this.plan.length && Math.random() < 0.5) this.plan.push({ t: 0.12, k: 'atk' });
     // planlı tuşlar
     for (const p of this.plan) p.t -= dt;
@@ -3306,6 +3309,13 @@ class AI {
         this.intentT = this.intentT > 0 ? this.intentT : rand(0.5, 1.1);
       }
       else if (d < 0.8 * K && r < 0.3) { this.intent = Math.random() < 0.5 ? 'backdash' : 'retreat'; this.intentT = 0.5; }
+      else if ((op.crouching || (op.atk && op.atk.crouch)) && r < 0.85) { // eğik rakibe: orta vuruş (aparkat / ön tekme), süpür ya da alçak savun
+        const q = Math.random(); this.intent = 'idle';
+        if (q < 0.35) this.plan.push({ t: 0, k: 'atk', dir: 'f' });
+        else if (q < 0.6) this.plan.push({ t: 0, k: 'cmb' });
+        else if (q < 0.8) this.plan.push({ t: 0.03, k: 'cmb', down: true });
+        else { this.blockT = rand(0.3, 0.55); this.lowBlock = true; }
+      }
       else {
         const q = Math.random(); this.intent = 'idle';
         const kick = Math.random() < 0.5 * st.kick / (0.5 * st.kick + 0.5); // tarzına göre tekme/yumruk serisi
@@ -3388,6 +3398,7 @@ const game = {
   },
   tryHit(att, def, w, wi = 0) {
     if (this.state !== 'fight' && this.state !== 'ko') return false;
+    if (att.atk && att.atk.crouch && att.sweepN > 1) w = Object.assign({}, w, { dmg: w.dmg * 0.55, launch: 0, stun: (w.stun || 0.3) * 0.6 }); // eğilip sürekli tekme: yere sermez, az vurur
     if (def.inv > 0 || ['knockdown', 'getup', 'ko', 'thrown'].includes(def.state)) return false;
     if (def.state === 'dash' && def.dashKind === 's' && def.t < 0.26 && (w.cone || 45) <= 60) { // YANA KAÇIŞ: düz vuruş boşa gider (döner / geniş vuruş yine yakalar)
       if (def.evadedId !== att.atkId) { def.evadedId = att.atkId; this.comboText(def, 'KAÇTI!', 2); }
@@ -3402,7 +3413,7 @@ const game = {
     if (Math.acos(clamp((f.x * dv.x + f.y * dv.z) / dl, -1, 1)) > (w.cone || 45) * DEG) return false;
     const defAir = def.air && def.y > 0.25 * K;
     if (w.lvl === 'low' && (defAir || (juggling && def.y > 0.35 * K))) return false;
-    if (w.lvl === 'high' && def.crouching && !defAir && !juggling) return false;
+    if (w.lvl === 'high' && def.crouching && !defAir && !juggling && !(this.clock - (def.sweepEnd ?? -9) < 0.35)) return false; // süpürmeden hemen sonra yüksek vuruşa açık
     // vuruş noktası
     const contact = att.tipWorld(w.limb, new V3());
     const c = def.chest(); contact.lerp(c, 0.35);
@@ -3476,7 +3487,7 @@ const game = {
     Haptic.buzz(25);
   },
   groundHit(att, v, dmg) { // yerdeki rakibe yumruk (MMA)
-    v.hp = Math.max(0, v.hp - dmg); v.hitFlash = 0.2; v.kdT = Math.max(v.kdT, 0.55);
+    v.hp = Math.max(0, v.hp - dmg * (att.pow || 1)); v.hitFlash = 0.2; v.kdT = Math.max(v.kdT, 0.55);
     v.motion.hit(0, -1, 6);
     att.energy = Math.min(100, att.energy + 4);
     const c = v.chest(); particles.burst(c, new THREE.Color(1, 0.75, 0.4).lerp(att.color, 0.4), 12, 2.5, 0.08, 0.35); shocks.flash(c, att.color, 0.8, 0.12);
@@ -3487,7 +3498,7 @@ const game = {
   },
   throwSlam(att, v) { // kapma: kaldırıp yere çakma
     const T = (att.atk && att.atk.grab) ? att.atk : ATK.throw, dmg = T.dmg;
-    v.hp = Math.max(0, v.hp - dmg); v.hitFlash = 0.2;
+    v.hp = Math.max(0, v.hp - dmg * (att.pow || 1)); v.hitFlash = 0.2;
     v.state = 'knockdown'; v.y = 0; v.vy = 0; v.kdT = 1.05; v.bounced = true; v.thrower = null; v.juggle = 0;
     v.play('knockdown', 0.05); v.act('knockdown').time = 0.4 / SPEC.knockdown.dur * v.clipDur('knockdown');
     v.motion.hit(0, -1, 10);
@@ -4764,6 +4775,8 @@ const SUMO_B = BUFF(SUMO_ATK, 'b', { light_punch: { rate: 1.12 }, heavy_punch: {
 const GLAD_B = BUFF(GLAD_ATK, 'b', { light_punch: { dmg: 0.92 }, heavy_punch: { dmg: 0.92 }, uppercut: { dmg: 0.92 } }); // GLADYATÖR: kılıç hasarı biraz az
 const KR_B = BUFF(KR_ATK, 'b', { light_punch: { dmg: 0.93 }, heavy_punch: { dmg: 0.93 }, uppercut: { dmg: 0.93 } }); // KARATE
 const WIZ_B = BUFF(SWORD_ATK, 'b', { light_punch: { dmg: 1.08 }, heavy_punch: { dmg: 1.08 }, light_kick: { dmg: 1.08 }, heavy_kick: { dmg: 1.08 }, combo_attack: { dmg: 1.1 } }); // BÜYÜCÜ
+// DENGE ÇARPANI: karakterin verdiği bütün hasar (bilgisayar-bilgisayar maç testleriyle ayarlandı)
+const POW = { 'IRON SOLDIER': 1.09, 'RED': 1.19, 'NİNJA': 0.87, 'SAMURAY': 0.95, 'GLADYATÖR': 0.84, 'BÜYÜCÜ': 0.94, 'ŞÖVALYE': 1.0, 'MUAY THAI': 1.32, 'KAPOEYRA': 1.19, 'KUNG FU': 1.01, 'AİKİDO': 1.05, 'MMA': 1.07, 'KARATE': 1.01, 'GİNGA': 1.08, 'NAK MUAY': 1.27, 'BOKSÖR': 0.91, 'SUMO': 0.9, 'GÜREŞÇİ': 1.13, 'MMA 2': 0.91, 'AMERİKAN GÜREŞÇİ': 0.95, 'KICKBOKSÖR': 0.84 };
 const CHARS = [
   { name: 'IRON SOLDIER', file: './fighter1.glb', slot: 0, desc: 'Mavi köşe · Krav Maga, zırhlı asker', atk: IS_ATK },
   { name: 'RED', file: './fighter2.glb', slot: 1, desc: 'Turuncu köşe · taekwondo ustası', atk: RED_B, clips: { combat_idle: 'tk_idle' } },
@@ -4811,6 +4824,7 @@ function makeFighter(i, onProg) { // yeni bir dövüşçü örneği (aynı karak
     if (c.shield) try { equipShield(d, SHIELDS[c.shield]); } catch (e) { dlog(c.name + ': kalkan takılamadı: ' + e.message); }
     if (c.swords) try { equipKatanas(d, SWORDS[c.swords]); } catch (e) { dlog(c.name + ': kılıç takılamadı: ' + e.message); }
     if (c.atk) d.atkMap = c.atk;
+    d.pow = POW[c.name] || 1; // denge: hasar çarpanı
     if (c.clips) d.clipMap = c.clips;
     if (c.beam) d.beam = true;
     const f = new Fighter(c.slot, c.name, d, THEMES[c.slot]);
