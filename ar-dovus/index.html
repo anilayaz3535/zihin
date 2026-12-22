@@ -132,12 +132,14 @@ body.scanning #hud,body.scanning #pad,body.scanning .btn,body.scanning #tools{vi
 #board .bT{font-weight:900;font-size:calc(var(--u)*5);letter-spacing:calc(var(--u)*0.3);color:#ffd45a}
 #board .bTeams{font-weight:900;font-size:calc(var(--u)*4)}
 #board table{width:100%;border-collapse:collapse;font-size:calc(var(--u)*3.2)}
-#board th{font-size:calc(var(--u)*2.4);color:#9fb3c8;font-weight:800;padding:0 calc(var(--u)*0.8) calc(var(--u)*0.8)}
+#board th{font-size:calc(var(--u)*1.9);color:#9fb3c8;font-weight:800;padding:0 calc(var(--u)*0.8) calc(var(--u)*0.8)}
 #board td{padding:calc(var(--u)*1.1) calc(var(--u)*0.8);border-top:1px solid rgba(255,255,255,.12)}
 #board td.nm{text-align:left;font-size:calc(var(--u)*2.9);line-height:1.1;word-break:break-word;max-width:calc(var(--u)*34)}
 #board td.nm small{display:block;font-size:calc(var(--u)*2.1);color:#ffd45a}
 #board tr.me td{background:rgba(255,212,90,.16)}
 #board tr.out td{opacity:.4}
+#board td.pt{font-weight:900;color:#ffd45a;font-size:calc(var(--u)*3.8)}
+#board .bLeg{font-size:calc(var(--u)*2.2);color:#9fb3c8;margin-top:calc(var(--u)*-0.6)}
 #board .ok{color:#5dff9a;font-size:calc(var(--u)*2.4)}
 #board .bHot{font-size:calc(var(--u)*3.1);color:#ff9d3a;min-height:1em}
 #board button{font:inherit;font-weight:900;font-size:calc(var(--u)*4.6);padding:calc(var(--u)*2.2) calc(var(--u)*7);border-radius:99px;border:calc(var(--u)*0.5) solid #ffd45a;color:#fff;background:linear-gradient(180deg,#f7b21b,#b45f00);box-shadow:0 0 calc(var(--u)*3) rgba(255,180,40,.8)}
@@ -277,7 +279,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 <div id="ann" class="ui"><div class="big" id="annBig">RAUNT 1</div><br><div class="small" id="annSmall"></div></div>
 <div id="combo">KOMBO</div>
 <div id="end" class="ui"><button class="uiclick" id="again">TEKRAR OYNA</button></div>
-<div id="board" class="ui"><div class="bT">PUAN TABLOSU</div><div class="bTeams" id="bvTeams"></div><table id="bvTab"></table><div class="bHot" id="bvHot"></div><button class="uiclick" id="bvReq">RÖVANŞ İSTE</button><div class="bInfo" id="bvInfo"></div></div>
+<div id="board" class="ui"><div class="bT">PUAN TABLOSU</div><div class="bTeams" id="bvTeams"></div><table id="bvTab"></table><div class="bLeg">GALİBİYET 3 PUAN · BERABERLİK 1 PUAN · MAĞLUBİYET 0 PUAN</div><div class="bHot" id="bvHot"></div><button class="uiclick" id="bvReq">RÖVANŞ İSTE</button><div class="bInfo" id="bvInfo"></div></div>
 <div id="alignHint" class="ui"><span>Arenayı parmağınla sürükle</span><button class="uiclick" id="alignOk">TAMAM</button></div>
 
 <audio id="bgm" src="./muzik.m4a" loop preload="auto" playsinline></audio>
@@ -3505,7 +3507,6 @@ const game = {
   onKO(loser, winner) {
     if (Party.built) return Party.onKO(loser, winner);
     if (this.state === 'ko' || this.state === 'roundEnd' || this.state === 'matchEnd') return;
-    Board.ko(game.fighters.indexOf(winner));
     this.state = 'ko'; this.slowmo = 1.1; this.shake(0.16, 0.5); SFX.ko(); Zoom.punch(loser.chest(), 1.2, 0.9); // sinematik K.O.: ağır çekimde yaklaş Haptic.buzz(80, loser.idx, winner.idx);
     this.wins[winner.idx]++;
     this.announce('K.O.!', '', 0);
@@ -3942,16 +3943,15 @@ const TEAM_NAME = ['MAVİ TAKIM', 'KIRMIZI TAKIM'];
 const Board = {
   st: {}, req: new Set(), open: false, last: null, asked: false,
   reset() { this.st = {}; this.req.clear(); this.open = false; this.last = null; this.asked = false; $('board').classList.remove('on'); },
-  row(i) { return this.st[i] || (this.st[i] = { w: 0, ko: 0, s: 0, best: 0 }); },
-  ko(i) { if (Net.role === 'host' && i >= 0) this.row(i).ko++; },
+  row(i) { return this.st[i] || (this.st[i] = { w: 0, l: 0, d: 0 }); },
   win(ws) { // ws: kazanan dövüşçü sıraları
     if (Net.role !== 'host') return;
-    game.fighters.forEach((f, i) => { if (f.left) return; const r = this.row(i); if (ws.includes(i)) { r.w++; r.s++; r.best = Math.max(r.best, r.s); } else r.s = 0; });
+    game.fighters.forEach((f, i) => { if (f.left) return; const r = this.row(i); if (!ws.length) r.d++; else if (ws.includes(i)) r.w++; else r.l++; }); // kazanan yoksa beraberlik
   },
   need() { return game.fighters.map((f, i) => f.left ? -1 : i).filter(i => i >= 0); },
   data() {
     const fs = game.fighters, teams = Party.built && Party.teams();
-    const rows = fs.map((f, i) => { const r = this.row(i); return { i, n: f.name, t: teams ? f.team : null, w: r.w, ko: r.ko, s: r.s, b: r.best, out: !!f.left, rq: this.req.has(i) }; });
+    const rows = fs.map((f, i) => { const r = this.row(i); return { i, n: f.name, t: teams ? f.team : null, w: r.w, l: r.l, d: r.d, p: r.w * 3 + r.d, out: !!f.left, rq: this.req.has(i) }; });
     return { t: 'board', open: this.open, rows, sc: teams ? [Party.score[0] || 0, Party.score[1] || 0] : null, need: this.need().length };
   },
   push() { const d = this.data(); Net.send(d); this.render(d); },
@@ -3975,17 +3975,16 @@ const Board = {
   render(d) {
     this.last = d; const el = $('board');
     if (!d.open) { el.classList.remove('on'); this.asked = false; return; }
-    const me = game.player, rows = d.rows.slice().sort((a, b) => b.w - a.w || b.ko - a.ko || a.i - b.i);
+    const me = game.player, rows = d.rows.slice().sort((a, b) => b.p - a.p || b.w - a.w || a.l - b.l || a.i - b.i);
     const col = t => t == null ? '' : t ? '#ff5a5a' : '#4fb4ff';
     $('bvTeams').innerHTML = d.sc ? `<span style="color:#4fb4ff">MAVİ ${d.sc[0]}</span> – <span style="color:#ff5a5a">${d.sc[1]} KIRMIZI</span>` : '';
-    $('bvTab').innerHTML = '<tr><th>#</th><th style="text-align:left">OYUNCU</th><th>GALİBİYET</th><th>YERE SERDİ</th><th>ÜST ÜSTE</th><th></th></tr>' + rows.map((r, k) =>
-      `<tr class="${r.i === me ? 'me' : ''}${r.out ? ' out' : ''}"><td>${k + 1}</td><td class="nm" style="color:${col(r.t) || '#fff'}">${r.n}${r.i === me ? '<small>SEN</small>' : ''}</td><td>${r.w}</td><td>${r.ko}</td><td>${r.s >= 2 ? r.s + 'x' : r.s}</td><td class="ok">${r.out ? 'AYRILDI' : r.rq ? 'HAZIR' : ''}</td></tr>`).join('');
-    const top = rows[0], hot = rows.filter(r => r.s >= 2).sort((a, b) => b.s - a.s)[0], mine = d.rows.find(r => r.i === me);
+    $('bvTab').innerHTML = '<tr><th>#</th><th style="text-align:left">OYUNCU</th><th>GALİBİYET</th><th>MAĞLUBİYET</th><th>BERABERLİK</th><th>PUAN</th><th></th></tr>' + rows.map((r, k) =>
+      `<tr class="${r.i === me ? 'me' : ''}${r.out ? ' out' : ''}"><td>${k + 1}</td><td class="nm" style="color:${col(r.t) || '#fff'}">${r.n}${r.i === me ? '<small>SEN</small>' : ''}</td><td>${r.w}</td><td>${r.l}</td><td>${r.d}</td><td class="pt">${r.p}</td><td class="ok">${r.out ? 'AYRILDI' : r.rq ? 'HAZIR' : ''}</td></tr>`).join('');
+    const top = rows[0], mine = d.rows.find(r => r.i === me);
     let msg = '';
-    if (hot) msg = `${hot.i === me ? 'SEN' : hot.n} ÜST ÜSTE ${hot.s}. GALİBİYET! SERİYİ KİM BOZACAK?`;
-    else if (mine && top && top.i !== me && top.w > mine.w) msg = `LİDERE ${top.w - mine.w} GALİBİYET UZAKTASIN`;
-    else if (mine && top && top.i === me && top.w > 0) msg = 'ZİRVEDESİN · YERİNİ KORU';
-    else if (mine && top && mine.w === top.w && mine.w > 0) msg = 'LİDERLE EŞİTSİN · FARKI AÇ';
+    if (mine && top && top.i !== me && top.p > mine.p) msg = `LİDERE ${top.p - mine.p} PUAN UZAKTASIN`;
+    else if (mine && top && top.i === me && top.p > 0) msg = 'ZİRVEDESİN · YERİNİ KORU';
+    else if (mine && top && mine.p === top.p && mine.p > 0) msg = 'LİDERLE EŞİTSİN · FARKI AÇ';
     $('bvHot').textContent = msg;
     const ready = d.rows.filter(r => r.rq && !r.out).length, mineReq = mine && mine.rq;
     const b = $('bvReq'); b.disabled = !!(mineReq || this.asked); b.textContent = b.disabled ? 'RÖVANŞ İSTENDİ' : 'RÖVANŞ İSTE';
@@ -4095,7 +4094,7 @@ const Party = {
     game.after(1.35, () => { game.announce('DÖVÜŞ!', '', 0.7); SFX.blast(); game.state = 'fight'; });
   },
   onKO(loser, by) { // elenen yerde kalır, kalanlar dövüşmeye devam eder
-    if (loser.out) return; loser.out = true; Board.ko(game.fighters.indexOf(by));
+    if (loser.out) return; loser.out = true;
     game.shake(0.14, 0.45); SFX.ko(); game.slowmo = Math.max(game.slowmo, 0.5); Haptic.buzz(80, loser.idx, by.idx);
     const sides = new Set(game.fighters.filter(f => this.alive(f)).map(f => this.side(f)));
     if (sides.size <= 1) this.end(sides.size ? [...sides][0] : null);
