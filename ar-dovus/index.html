@@ -3577,6 +3577,7 @@ function updateHUD() {
     const w = Math.round(f.hp * 10) / 10;
     setIf('hp' + i, w, v => { hud.hp[i].style.width = v + '%'; hud.tr[i].style.width = v + '%'; hud.hp[i].classList.toggle('low', v <= 25); });
     setIf('w' + i, game.wins[i], v => [...hud.dots[i].children].forEach((d, k) => d.classList.toggle('on', i === 0 ? k >= 3 - v : k < v)));
+    const el = $('nm' + (i + 1)), t = pn(f); if (el.textContent !== t) { el.textContent = t; el.style.fontSize = t.length > 7 ? '0.8em' : ''; } // arkadaşla oyunda oyuncu adı
   });
   setIf('rn', game.round, v => $('rn').textContent = 'RAUNT ' + v);
   const t = Math.ceil(game.time);
@@ -4217,7 +4218,7 @@ function partyHUD() { // sol: sen · sağ: karşındaki rakip · altta: odadaki 
     setIf('pf' + i, f.idx, () => {
       const s = hud.side[i], c = Party.teams() ? TEAM_CSS[f.team] : PARTY_CSS[f.idx];
       ['--c1', '--c2', '--c3', '--glow'].forEach((k, j) => s.style.setProperty(k, c[j]));
-      const nm = $('nm' + (i + 1)); nm.textContent = f.name; nm.style.fontSize = f.name.length > 7 ? '0.8em' : '';
+      const nm = $('nm' + (i + 1)), t = pn(f); nm.textContent = t; nm.style.fontSize = t.length > 7 ? '0.8em' : ''; // oyuncu adı (kim kim belli olsun)
     });
   });
   const sc = Party.score || [];
@@ -4225,7 +4226,7 @@ function partyHUD() { // sol: sen · sağ: karşındaki rakip · altta: odadaki 
   setIf('pl', key, () => {
     const col = f => '#' + new THREE.Color(f.theme.fx).getHexString();
     let h = Party.teams() ? `<span class="psc"><b style="color:#7fd3ff">MAVİ ${sc[0] || 0}</b> – <b style="color:#ff7a6a">${sc[1] || 0} KIRMIZI</b></span>` : '';
-    h += fs.map(f => `<span class="pc${f.hp > 0 && !f.left ? '' : ' out'}" style="--pc:${col(f)}"><b>${f.idx === game.player ? 'SEN · ' : ''}${f.name}${Party.teams() ? '' : ' · ' + (sc[f.idx] || 0)}</b><i style="width:${Math.max(0, f.hp)}%"></i></span>`).join('');
+    h += fs.map(f => `<span class="pc${f.hp > 0 && !f.left ? '' : ' out'}" style="--pc:${col(f)}"><b>${f.idx === game.player ? 'SEN · ' : ''}${escH(pn(f))}${Party.teams() ? '' : ' · ' + (sc[f.idx] || 0)}</b><i style="width:${Math.max(0, f.hp)}%"></i></span>`).join('');
     $('pHud').innerHTML = h;
   });
   setIf('pn', me.hp <= 0 && game.state === 'fight', v => $('pNote').classList.toggle('on', v));
