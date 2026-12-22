@@ -59,6 +59,19 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleDebug bundleRelease
+      - name: Paketi denetle (izinler, oyun dosyaları, boyut)
+        working-directory: ar-fighter-app/android/app/build/outputs
+        run: |
+          APK=$(ls apk/debug/*.apk); AAB=$(ls bundle/release/*.aab)
+          AAPT=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
+          $AAPT dump badging "$APK" | grep -E "^package|sdkVersion|uses-permission|uses-feature|application-label:|launchable" | tee /tmp/badging.txt
+          for f in index.html gizlilik.html lib/three/build/three.module.min.js lib/peerjs.min.js fighter16.glb muzik.m4a kartlar/k16.png; do
+            unzip -l "$APK" "assets/public/$f" >/dev/null || { echo "::error::APK içinde yok: $f"; exit 1; }
+            unzip -l "$AAB" "base/assets/public/$f" >/dev/null || { echo "::error::AAB içinde yok: $f"; exit 1; }
+          done
+          grep -q "android.permission.CAMERA" /tmp/badging.txt || { echo "::error::kamera izni yok"; exit 1; }
+          ls -la "$APK" "$AAB"
+          echo "Paket denetimi tamam."
       - uses: actions/upload-artifact@v4
         with:
           name: ar-fighter-android
