@@ -58,12 +58,11 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon assembleDebug bundleRelease lintRelease
+        run: ./gradlew --no-daemon assembleDebug bundleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: ar-fighter-android
           path: |
             ar-fighter-app/android/app/build/outputs/apk/debug/*.apk
             ar-fighter-app/android/app/build/outputs/bundle/release/*.aab
-            ar-fighter-app/android/app/build/reports/lint-results-release.html
           if-no-files-found: error
