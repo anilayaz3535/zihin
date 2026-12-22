@@ -94,6 +94,22 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Duman testi betiği
+        run: |
+          cat > smoke.sh <<'SH'
+          set -e
+          adb install -r -g "$(find out -name '*.apk' | head -1)"
+          adb logcat -c
+          adb shell am start -n io.github.anilayaz3535.arfighter/.MainActivity
+          for i in $(seq 1 60); do adb logcat -d | grep -q AR_FIGHTER_READY && break; sleep 3; done
+          adb logcat -d | grep -E "Capacitor|chromium|AR_FIGHTER" > logcat.txt || true
+          adb exec-out screencap -p > ekran.png || true
+          grep -E "Capacitor/Console|AR_FIGHTER" logcat.txt | tail -40
+          grep -q AR_FIGHTER_READY logcat.txt || { echo "::error::Oyun emülatörde menüye kadar yüklenmedi"; exit 1; }
+          if grep -E "Capacitor/Console.*(Uncaught|HATA|Error)" logcat.txt; then echo "::error::JavaScript hatası"; exit 1; fi
+          echo "Duman testi tamam: uygulama açıldı, oyun yüklendi."
+          SH
+          chmod +x smoke.sh
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -101,17 +117,7 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
-          script: |
-            adb install -r -g "$(find out -name '*.apk' | head -1)"
-            adb logcat -c
-            adb shell am start -n io.github.anilayaz3535.arfighter/.MainActivity
-            for i in $(seq 1 60); do adb logcat -d | grep -q AR_FIGHTER_READY && break; sleep 3; done
-            adb logcat -d | grep -E "Capacitor|chromium|AR_FIGHTER" > logcat.txt || true
-            adb exec-out screencap -p > ekran.png || true
-            grep -E "Capacitor/Console|AR_FIGHTER" logcat.txt | tail -40
-            grep -q AR_FIGHTER_READY logcat.txt || { echo "::error::Oyun emülatörde menüye kadar yüklenmedi"; exit 1; }
-            if grep -E "Capacitor/Console.*(Uncaught|HATA|Error)" logcat.txt; then echo "::error::JavaScript hatası"; exit 1; fi
-            echo "Duman testi tamam: uygulama açıldı, oyun yüklendi."
+          script: ./smoke.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
