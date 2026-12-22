@@ -2652,7 +2652,7 @@ class Fighter {
     this.hp = 100; this.state = 'idle'; this.t = 0; this.atk = null; this.atkName = ''; this.chainIdx = 0; this.chainT = 0; this.buf = null;
     this.blocking = false; this.crouching = false; this.air = false; this.stun = 0; this.inv = 0; this.airAtk = false; this.swayV = 0; this.swayA = 0;
     this.blockHold = 0; this.blockRecoil = 0; this.kdT = 0; this.preview = null; this.atkId = 0; this.hitFlash = 0;
-    this.juggle = 0; this.hitCount = 0; this.dashT = 0; this.dashDir = new THREE.Vector2(); this.grabbed = null; this.thrower = null; this.whiffT = 0;
+    this.juggle = 0; this.hitCount = 0; this.dashT = 0; this.dashDir = new THREE.Vector2(); this.grabbed = null; this.thrower = null; this.whiffT = 0; this.punishEnd = 0; this.grabT = -9;
     this.lungeDone = 0; this.counterHit = false; this.bounced = false; this.moveDir = new THREE.Vector2();
     this.guard = 100; this.blockedT = -9; this.blockStart = -9; this.guardT0 = 0; this.landedId = -1; this.counterReady = 0; // savunma dayanıklılığı, açık önleme sayaçları
     this.yaw = x < 0 ? Math.PI / 2 : -Math.PI / 2; this.root.rotation.y = this.yaw;
@@ -2710,6 +2710,7 @@ class Fighter {
   takeBuffered() {
     const b = this.buf; this.buf = null;
     if (!b || game.clock - b.t > BUF_TIME || game.state !== 'fight') return false;
+    if (this.punishEnd > game.clock && b.k !== 'def') return false; // savunulan ağır vuruştan sonra hemen saldırılamaz
     return this.doAction(b.k, b.dir || 'n', b.down, b.def);
   }
   dirIntent(inp) { // hareket yönü rakibe göre: ileri / geri / yan
@@ -2750,7 +2751,8 @@ class Fighter {
     const st = this.state; let mv = null;
     const canAct = game.state === 'fight';
     const pressed = inp.atk || inp.cmb || inp.sp;
-    if (st === 'ko' || st === 'win' || st === 'intro' || st === 'thrown') { /* kilitli */ }
+    if (st === 'thrown') { if (canAct && inp.atk && this.thrower && !this.slammed && game.clock - this.grabT < 0.4) this.breakThrow(); } // KAPMADAN KURTUL: kapılır kapılmaz YUMRUK
+    else if (st === 'ko' || st === 'win' || st === 'intro') { /* kilitli */ }
     else if (this.neutral) {
       this.blocking = false; this.crouching = false;
       if (!canAct) { if (st !== 'idle') { this.state = 'idle'; this.play('combat_idle', 0.15); } }
@@ -2888,8 +2890,15 @@ class Fighter {
     if (u >= T.slamAt && !v.slammed) { v.slammed = true; game.throwSlam(this, v); }
   }
   beThrown(by) {
-    this.state = 'thrown'; this.thrower = by; this.slammed = false; this.inv = 9; this.atk = null; this.buf = null; this.blocking = false; this.crouching = false; this.chargeFx = 0;
+    this.state = 'thrown'; this.grabT = game.clock; this.thrower = by; this.slammed = false; this.inv = 9; this.atk = null; this.buf = null; this.blocking = false; this.crouching = false; this.chargeFx = 0;
     this.play('thrown', 0.05); this.act('thrown').timeScale = 0; this.vel.set(0, 0);
+  }
+  breakThrow() { // kapmadan kurtuldu: ikisi de geri itilir, kimse hasar almaz
+    const by = this.thrower; this.thrower = null; this.inv = 0.25; this.y = 0;
+    if (by) { by.grabbed = null; by.atk = null; by.state = 'whiff'; by.whiffT = 0.2; by.play('combat_idle', 0.15); }
+    this.toNeutral();
+    if (by) { const d = new THREE.Vector2(this.pos.x - by.pos.x, this.pos.y - by.pos.y); if (d.lengthSq() < 1e-6) d.set(1, 0); d.normalize(); this.vel.copy(d).multiplyScalar(2.6 * K); by.vel.copy(d).multiplyScalar(-1.6 * K); }
+    game.comboText(this, 'KURTULDU!', 3); SFX.block(1); game.hitStop = Math.max(game.hitStop, 0.04);
   }
   releaseThrow() { // atan vurulursa kurban düşer
     const by = this.thrower; this.thrower = null; if (by) by.grabbed = null;
@@ -3123,6 +3132,8 @@ class Fighter {
    TEKME: art arda ön tekme → yan tekme → döner tekme · geri+TEKME döner tekme
    YUMRUK+TEKME birlikte = KOMBO · EĞİL+vuruş süpürme · havada vuruş uçan tekme
    SAVUNMA: basılı tut = blok · SAVUNMA+YUMRUK = anında karşı yumruk · SAVUNMA+TEKME (yakında) = kapıp yere çakma
+   CEZA: savunulan ağır vuruştan sonra saldıran kısa süre açıkta, o an vurulursa fazla hasar
+   KURTULMA: kapılır kapılmaz YUMRUK = kapmadan kurtul · YANA KAÇIŞ: yana çift dokun = düz vuruşlar boşa gider
    ÖZEL: %50 enerji ile imza hareketi
    ===================================================================== */
 const Input = {
@@ -3225,6 +3236,11 @@ class AI {
   update(dt, me, op) {
     const inp = { mv: null, mag: 0, up: false, down: false, def: false, atk: false, cmb: false, sp: false, dash: null };
     if (!this.enabled || game.state !== 'fight') return inp;
+    if (me.state === 'thrown') { // kapıldı: seviyeye göre kurtulmayı dener
+      if (!this.esc) this.esc = { t: rand(0.14, 0.32), go: Math.random() < [0.15, 0.3, 0.45][aiLevel()] };
+      this.esc.t -= dt; if (this.esc.go && this.esc.t <= 0) inp.atk = true;
+      return inp;
+    } else this.esc = null;
     const d = me.dist(op), dv = me.dirTo(op); const dl = Math.hypot(dv.x, dv.z) || 1;
     const dir = new THREE.Vector2(dv.x / dl, dv.z / dl), perp = new THREE.Vector2(-dir.y, dir.x);
     const st = Object.assign({ agg: 1, kick: 1, guard: 1, counter: 0.3, grab: 1, dash: 1 }, AI_STYLE[me.name] || {});
@@ -3373,6 +3389,10 @@ const game = {
   tryHit(att, def, w, wi = 0) {
     if (this.state !== 'fight' && this.state !== 'ko') return false;
     if (def.inv > 0 || ['knockdown', 'getup', 'ko', 'thrown'].includes(def.state)) return false;
+    if (def.state === 'dash' && def.dashKind === 's' && def.t < 0.26 && (w.cone || 45) <= 60) { // YANA KAÇIŞ: düz vuruş boşa gider (döner / geniş vuruş yine yakalar)
+      if (def.evadedId !== att.atkId) { def.evadedId = att.atkId; this.comboText(def, 'KAÇTI!', 2); }
+      return false;
+    }
     const juggling = def.state === 'launch';
     if (juggling && (def.juggle >= 4 || def.y > 1.15 * K)) return false;
     const d = att.dist(def);
@@ -3397,7 +3417,9 @@ const game = {
       const perfect = def.state === 'block' && def.guardT0 > 0 && this.clock - def.guardT0 < 0.2; // vuruştan hemen önce savunma: mükemmel savunma
       if (perfect) { def.guardT0 = 0; def.energy = Math.min(100, def.energy + 10); def.counterReady = this.clock; this.comboText(def, 'MÜKEMMEL SAVUNMA', 3); SFX.combo(3); }
       // savunma: soğuk mavi kıvılcım, saldırana geri sekme, tok metalik ses
-      const back = new THREE.Vector2(att.pos.x - def.pos.x, att.pos.y - def.pos.y).normalize().multiplyScalar((0.9 + heavy * 0.9) * (perfect ? 1.8 : 1));
+      const open = heavy >= 1 && att.state === 'attack' && !perfect; // ağır vuruş savunuldu: saldıran kısa süre açıkta (CEZA)
+      if (open) att.punishEnd = this.clock + Math.max(0, att.atkDur - att.t) + 0.2;
+      const back = new THREE.Vector2(att.pos.x - def.pos.x, att.pos.y - def.pos.y).normalize().multiplyScalar((0.9 + heavy * 0.9) * (perfect ? 1.8 : open ? 0.35 : 1));
       att.vel.add(back);
       def.energy = Math.min(100, def.energy + 6); att.energy = Math.min(100, att.energy + 3);
       const cold = new THREE.Color(0.55, 0.85, 1);
@@ -3411,11 +3433,12 @@ const game = {
     }
     // kontra: rakip vuruş hazırlığında ya da boşa sallamışken yakalanırsa
     const dfr = def.state === 'attack' && def.atk && def.atk.w[0] ? def.t / def.atkDur * def.procDur : -1;
-    const counter = !juggling && (def.recovering || (dfr >= 0 && dfr < def.atk.w[0].a));
+    const punish = !juggling && def.punishEnd > this.clock; if (punish) def.punishEnd = 0;
+    const counter = !juggling && (punish || def.recovering || (dfr >= 0 && dfr < def.atk.w[0].a));
     // ardışık darbe sınırı: aynı seride her yeni hamlede sersemleme ve hasar azalır, 6. hamlede rakip yere düşer (sonsuz kilit yok)
     if (def.lastHurtAtk !== att.atkId || def.lastHurtBy !== att) { def.hurtN = this.clock - (def.hurtT ?? -9) < 1.0 ? (def.hurtN || 0) + 1 : 1; def.lastHurtAtk = att.atkId; def.lastHurtBy = att; }
     def.hurtT = this.clock; const chainN = def.hurtN || 1;
-    let dmg = w.dmg * (counter ? 1.3 : 1) * (juggling ? Math.pow(0.75, def.juggle + 1) : 1) * Math.max(0.55, 1 - 0.07 * (chainN - 1));
+    let dmg = w.dmg * (punish ? 1.45 : counter ? 1.3 : 1) * (juggling ? Math.pow(0.75, def.juggle + 1) : 1) * Math.max(0.55, 1 - 0.07 * (chainN - 1));
     dmg = Math.max(1, Math.round(dmg));
     const wasHurt = def.state === 'hit' || juggling;
     const stunK = Math.max(0.35, 1 - 0.13 * (chainN - 1)), breakOut = chainN >= 6 && !juggling && !w.launch;
@@ -3425,6 +3448,7 @@ const game = {
     att.comboDmg = att.hitCount > 1 ? (att.comboDmg || 0) + dmg : dmg;
     att.landedId = att.atkId;
     if ((guardBroken || worn) && wasGuarding) { this.comboText(att, 'SAVUNMA KIRILDI!', 4); this.shake(0.05, 0.18); }
+    else if (punish) { this.comboText(att, 'CEZA!', 4); this.shake(0.04, 0.15); }
     else if (counter) this.comboText(att, 'KONTRA!', 3);
     else if (att.hitCount >= 2) this.comboText(att, att.hitCount + ' VURUŞ', att.hitCount, att.comboDmg + ' HASAR');
     if (att.hitCount >= 2) SFX.combo(att.hitCount);

@@ -134,7 +134,15 @@ Oyunun iOS ve Android uygulaması `../ar-fighter-app/` klasöründedir (Capacito
 
 ## Karakter dengesi
 
-Amaç: maçı karakter değil oyuncunun becerisi kazansın. Karakterlerin görünüşü ve hareket şekli aynı kaldı; yalnızca bazı hareketlerin hızı, hasarı ve menzili ayarlandı (kodda `BUFF`, `CHARS` listesinin hemen üstünde). Ayar, bilgisayara karşı bilgisayar 420 maçlık testlerle (her eşleşme iki köşeden) kontrol edildi: karakterlerin raunt kazanma oranı yaklaşık %42-59 aralığında.
+Amaç: maçı karakter değil oyuncunun becerisi kazansın. Karakterlerin görünüşü ve hareket şekli aynı kaldı; yalnızca bazı hareketlerin hızı, hasarı ve menzili ayarlandı (kodda `BUFF`, `CHARS` listesinin hemen üstünde). Ayar, bilgisayara karşı bilgisayar 420 maçlık testlerle (her eşleşme iki köşeden) kontrol edildi: karakterlerin raunt kazanma oranı yaklaşık %42-56 aralığında.
+
+## Beceri hareketleri
+
+- **CEZA:** Ağır bir vuruş savunulursa saldıran kısa süre açıkta kalır, yeni saldırı başlatamaz ve az geri sekar. Bu anda vuran fazla hasar verir (ekranda CEZA!).
+- **KAPMADAN KURTULMA:** Kapıldığın anda (yaklaşık 0,4 saniye içinde) YUMRUK'a basarsan kurtulursun (KURTULDU!).
+- **YANA KAÇIŞ:** Yön kolunu yana hızlıca iki kez itince yana adım atılır; ilk anlarında düz vuruşlar boşa gider (KAÇTI!). Döner tekme gibi geniş vuruşlar yine yakalar.
+
+Bilgisayar rakip de bunları seviyesine göre kullanır.
 
 ## ZEMİN DEĞİŞTİR
 
