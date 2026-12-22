@@ -184,7 +184,7 @@ Takılıp kalınmasın diye uyarı 7 saniye sürerse küçük bir **YİNE DE BUR
 ## Kontrol yerleşimi (dikey ekranda başparmak rahatlığı)
 - **Sol alt:** artı biçimli yön tuşu (▲ ▼ ◀ ▶; basılan ok yanar, iki okun arasına basınca çapraz gider). Hareket hissi eski kolla aynıdır.
 - **Yön tuşunun sağında, başparmak yayında:** üstte ZIPLA, altta EĞİL.
-- **Sağ alt, karo düzeni:** üstte TEKME, solda YUMRUK (seri basmak için biraz büyük), sağ kenarda SAVUNMA, altta ÖZEL; her birinde kendi simgesi var.
+- **Sağ alt, karo düzeni:** üstte TEKME, solda YUMRUK (seri basmak için biraz büyük), sağ kenarda ÖZEL, altta SAVUNMA; her birinde kendi simgesi var.
 - **Alt orta boş:** parmak yanlışlıkla bir şeye değmez.
 - **Sağ üst:** ayarlar, ses ve **ZEMİN VEYA KARAKTER DEĞİŞTİR**. Bu düğmeye basınca ayrı bir pencere açılır:
   ZEMİN DEĞİŞTİR / KARAKTER DEĞİŞTİR / VAZGEÇ. Karakter değiştirirken maç sürüyorsa "maçı kaybetmiş sayılırsın" uyarısı çıkar.
