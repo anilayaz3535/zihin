@@ -52,6 +52,35 @@ jobs:
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Simülatörde duman testi (uygulama açılır, oyun menüye kadar yüklenir)
+        if: env.HAS_ASC != 'true'
+        working-directory: ar-fighter-app/ios/App
+        run: |
+          set -e
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build | tail -5
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -name 'App.app' -maxdepth 3 | head -1)
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          xcrun simctl spawn "$DEV" log stream --style compact --predicate 'process == "App"' > "$RUNNER_TEMP/app.log" 2>&1 &
+          sleep 3
+          xcrun simctl launch "$DEV" io.github.anilayaz3535.arfighter
+          for i in $(seq 1 60); do grep -q AR_FIGHTER_READY "$RUNNER_TEMP/app.log" && break; sleep 3; done
+          xcrun simctl io "$DEV" screenshot "$RUNNER_TEMP/ekran.png" || true
+          grep -E "⚡️|AR_FIGHTER|\[AR-Dövüş\]" "$RUNNER_TEMP/app.log" | tail -40 || true
+          grep -q AR_FIGHTER_READY "$RUNNER_TEMP/app.log" || { echo "::error::Oyun simülatörde menüye kadar yüklenmedi"; exit 1; }
+          if grep -E "⚡️.*(ERROR|Uncaught|HATA)" "$RUNNER_TEMP/app.log"; then echo "::error::JavaScript hatası"; exit 1; fi
+          cp "$RUNNER_TEMP/app.log" "$RUNNER_TEMP/ekran.png" "$GITHUB_WORKSPACE/" || true
+          echo "Duman testi tamam."
+      - uses: actions/upload-artifact@v4
+        if: always() && env.HAS_ASC != 'true'
+        with:
+          name: ios-simulator-duman-testi
+          path: |
+            app.log
+            ekran.png
+          if-no-files-found: ignore
       - name: App Store Connect anahtarı
         if: env.HAS_ASC == 'true'
         env:
