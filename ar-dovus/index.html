@@ -4019,6 +4019,7 @@ async function boot() {
   else { Menu.chMode = 'intro'; Menu.show('mChar'); } // açılış: önce karakter seç, sonra menü
   requestAnimationFrame(loop);
   console.log('AR_FIGHTER_READY ' + APP_VERSION + (NATIVE ? ' native' : ' web')); // uygulama duman testi bu satırı bekler
+  Native.mark('ready', APP_VERSION + ' kamera:' + (camStream ? 'var' : 'yok'));
 }
 const camBase = new V3();
 function loop(now) {
@@ -4256,6 +4257,7 @@ const Native = {
   },
   open(url) { const B = Plug('Browser'); if (B) { B.open({ url }).catch(() => window.open(url, '_blank')); return; } window.open(url, '_blank'); },
   // kalıcı kayıt: iOS uygulama içi web deposunu yer darlığında silebilir → kayıt ayrıca yerel depoya yazılır
+  mark(k, v) { const P = Plug('Preferences'); if (P) P.set({ key: '__' + k, value: String(v).slice(0, 300) }).catch(() => {}); }, // test işaretleri (uygulama deposunda)
   persist(json) { const P = Plug('Preferences'); if (P) P.set({ key: SAVE_KEY, value: json }).catch(() => {}); },
   async restore() {
     const P = Plug('Preferences'); if (!P) return;
@@ -4263,8 +4265,8 @@ const Native = {
   }
 };
 // Beklenmeyen hatalar test paneline yazılır, oyun durmaz
-addEventListener('error', e => { try { dlog('HATA: ' + (e.message || e) + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')); } catch (_) {} });
-addEventListener('unhandledrejection', e => { try { dlog('HATA (promise): ' + ((e.reason && e.reason.message) || e.reason)); } catch (_) {} });
+addEventListener('error', e => { try { Native.mark('error', e.message || e); } catch (_) {} try { dlog('HATA: ' + (e.message || e) + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')); } catch (_) {} });
+addEventListener('unhandledrejection', e => { try { Native.mark('error', (e.reason && e.reason.message) || e.reason); } catch (_) {} try { dlog('HATA (promise): ' + ((e.reason && e.reason.message) || e.reason)); } catch (_) {} });
 // WebGL bağlamı kaybolursa (telefon belleği / uzun süre arka plan): geri gelmesini bekle, gelmezse oyunu yeniden yükle
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); Menu.toast('Görüntü yeniden hazırlanıyor…'); clearTimeout(canvas._lostT); canvas._lostT = setTimeout(() => location.reload(), 4000); });
 canvas.addEventListener('webglcontextrestored', () => { clearTimeout(canvas._lostT); });
