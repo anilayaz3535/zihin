@@ -13,7 +13,8 @@ if (map) for (const v of Object.values(JSON.parse(map[1]).imports)) { const p = 
 // 2) oyunun yüklediği yerel dosyalar paketin içinde
 const want = new Set();
 for (const m of html.matchAll(/['"`]\.\/([\w./-]+\.(?:glb|png|m4a|js|html))(?:\?[^'"`]*)?['"`]/g)) want.add(m[1]);
-for (let i = 1; i <= 16; i++) want.add(`kartlar/k${i}.png`);
+const nChars = (html.match(/file: '\.\/fighter\d+\.glb'/g) || []).length; // her karakterin seçim kartı
+for (let i = 1; i <= nChars; i++) want.add(`kartlar/k${i}.png`);
 for (const f of want) if (!existsSync(join(www, f))) errs.push('Eksik dosya: ' + f);
 for (const f of ['lib/three/examples/jsm/loaders/GLTFLoader.js', 'lib/three/examples/jsm/utils/BufferGeometryUtils.js', 'lib/three/examples/jsm/environments/RoomEnvironment.js', 'lib/three/build/three.core.min.js', 'lib/peerjs.min.js', 'gizlilik.html'])
   if (!existsSync(join(www, f))) errs.push('Eksik dosya: ' + f);
