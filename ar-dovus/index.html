@@ -202,7 +202,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 #dbg .warn{color:#fbbf24}
 </style>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
+{"imports":{"three":"./lib/three/build/three.module.min.js","three/addons/":"./lib/three/examples/jsm/"}}
 </script>
 </head>
 <body>
@@ -250,6 +250,11 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 
 <audio id="bgm" src="./muzik.m4a" loop preload="auto" playsinline></audio>
 <div id="load"><h1><span class="a">AR</span> <span class="b">FIGHTER</span></h1><div class="pb"><i id="lbar"></i></div><p id="ltxt">Yükleniyor…</p></div>
+<script>/* eski tarayıcı denetimi: oyun modül haritası (import map) ve WebGL2 ister; yoksa nedenini yaz */
+(function(){var t=document.getElementById('ltxt'),ok=window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap'),gl=false;
+try{gl=!!document.createElement('canvas').getContext('webgl2')}catch(e){}
+if(!ok)t.textContent='Bu cihazın tarayıcısı çok eski. iPhone\'da iOS\'u, Android\'de "Android System WebView" ve Chrome\'u güncelleyip tekrar aç.';
+else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</script>
 
 <div id="menu" class="uiclick"><div class="mw">
   <h1><span class="a">AR</span> <span class="b">FIGHTER</span></h1>
@@ -258,7 +263,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
     <button class="mb ghost uiclick" id="bChar">KARAKTER SEÇ</button>
     <button class="mb uiclick" id="bAI">YAPAY ZEKAYA KARŞI</button>
     <button class="mb green uiclick" id="bFriend">ARKADAŞINLA OYNA</button>
-    <button class="mb blue uiclick" id="bOnline">ONLINE OYNA</button>
+    <button class="mb blue uiclick" id="bOnline">LİG MAÇI</button>
     <div class="orow"><button class="mb ghost uiclick" id="bSet">AYARLAR</button><button class="mb ghost uiclick" id="bSave">KAYDET</button></div>
     <div class="mstat" id="mStat"></div>
   </div>
@@ -271,11 +276,12 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
     <p class="mnote">Seçtiğin karakteri sen yönetirsin; diğeri rakibin olur.</p>
   </div>
   <div class="scr" id="mRank">
-    <h2 style="text-align:center">ONLINE OYNA</h2>
+    <h2 style="text-align:center">LİG MAÇI</h2>
+    <p class="mnote">Bilgisayar rakiplere karşı sıralama ligi: her rakip kendi tarzı ve gücüyle dövüşür, kazandıkça puanın ve sıran yükselir. Gerçek bir oyuncuyla dövüşmek için <b>ARKADAŞINLA OYNA</b>.</p>
     <input id="rName" class="uiclick" maxlength="12" placeholder="OYUNCU ADIN" autocomplete="off" autocapitalize="characters">
     <div class="mstat" id="rMe"></div>
-    <button class="mb blue uiclick" id="rFind">RAKİP BUL</button>
-    <div id="rSearch"><div class="spin"></div><div class="mstat" id="rTxt">Rakip aranıyor…</div></div>
+    <button class="mb blue uiclick" id="rFind">LİG MAÇINA BAŞLA</button>
+    <div id="rSearch"><div class="spin"></div><div class="mstat" id="rTxt">Lig rakibin hazırlanıyor…</div></div>
     <button class="mb ghost uiclick" id="rBoard">PUAN TABLOSU</button>
     <button class="mb ghost uiclick" id="rBack">GERİ</button>
   </div>
@@ -357,10 +363,11 @@ const K = FH / 2.0;           // oynanış mesafe ölçeği
 const ROUND_TIME = 99;
 // ---- kayıt (localStorage): ayarlar, karakter, istatistik ----
 const SAVE_KEY = 'ardovus.v1';
+const APP_VERSION = '1.0.0';
 const Save = {
   data: { char: 0, settings: { sound: true, vib: true, level: 1, roundTime: 99, arena: 1, fov: 65 }, stats: { win: 0, loss: 0, onlineWin: 0, onlineLoss: 0 }, rank: { name: '', pts: 1000, w: 0, l: 0, bots: {} } },
   load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.rank) Object.assign(this.data.rank, d.rank); if (d.char >= 0 && d.char <= 15 && Number.isInteger(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
-  store() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); return true; } catch (e) { return false; } }
+  store() { const j = JSON.stringify(this.data); try { Native.persist(j); } catch (e) {} try { localStorage.setItem(SAVE_KEY, j); return true; } catch (e) { return false; } }
 };
 Save.load();
 const SET = Save.data.settings;
@@ -375,6 +382,7 @@ const Haptic = {
   },
   buzz(ms, a = -1, b = -1) {
     if (!SET.vib) return; if (a >= 0 && a !== game.player && b !== game.player) return;
+    if (Native.haptic(ms)) return;
     if (navigator.vibrate) { navigator.vibrate(ms); return; }
     this.tick(); const n = ms >= 34 ? 2 : 0; for (let k = 1; k <= n; k++) setTimeout(() => this.tick(), 55 * k); // ağır vuruş / K.O. daha güçlü
   }
@@ -2936,7 +2944,7 @@ const Input = {
   document.querySelectorAll('.btn').forEach(b => {
     const k = b.dataset.k;
     const HOLD = k === 'def' || k === 'jmp' || k === 'dck'; // basılı tutulan tuşlar
-    const down = e => { e.preventDefault(); SFX.unlock(); try { b.setPointerCapture(e.pointerId); } catch (_) {} Input.btnPtr.set(e.pointerId, k); b.classList.add('down'); SFX.tick(k === 'jmp' || k === 'dck' ? 'def' : k); if (SET.vib && !navigator.vibrate && game.state === 'fight') Haptic.tick(); if (HOLD) Input.held[k] = true; else Input.presses[k]++; };
+    const down = e => { e.preventDefault(); SFX.unlock(); try { b.setPointerCapture(e.pointerId); } catch (_) {} Input.btnPtr.set(e.pointerId, k); b.classList.add('down'); SFX.tick(k === 'jmp' || k === 'dck' ? 'def' : k); if (SET.vib && game.state === 'fight') { if (!Native.haptic(8) && !navigator.vibrate) Haptic.tick(); } if (HOLD) Input.held[k] = true; else Input.presses[k]++; };
     const up = e => { if (Input.btnPtr.get(e.pointerId) !== k) return; Input.btnPtr.delete(e.pointerId); if (![...Input.btnPtr.values()].includes(k)) { b.classList.remove('down'); if (HOLD) Input.held[k] = false; } };
     b.addEventListener('pointerdown', down);
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
@@ -3477,11 +3485,11 @@ const Net = {
   role: null, colo: false, anc: null, code: '', conn: null, peer: null, bc: null, connected: false, peerReady: false,
   snap: null, snapNew: false, rin: null, used: { atk: 0, cmb: 0, sp: 0, dn: 0 }, cnt: { atk: 0, cmb: 0, sp: 0, dn: 0 }, sendT: 0, onStatus: null, proj: [],
   newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[Math.floor(Math.random() * A.length)]; return c; },
-  link() { return location.origin + location.pathname + '?oda=' + this.code + (this.colo ? '&yan=1' : Menu.friend ? '&ark=1' : ''); },
+  link() { return (NATIVE ? WEB_URL : location.origin + location.pathname) + '?oda=' + this.code + (this.colo ? '&yan=1' : Menu.friend ? '&ark=1' : ''); },
   local() { return new URLSearchParams(location.search).has('yerel'); },
   async loadPeer() {
     if (window.Peer) return;
-    await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; sc.onload = res; sc.onerror = () => rej(new Error('Bağlantı kütüphanesi yüklenemedi')); document.head.appendChild(sc); });
+    await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = './lib/peerjs.min.js'; sc.onload = res; sc.onerror = () => rej(new Error('Bağlantı kütüphanesi yüklenemedi')); document.head.appendChild(sc); });
   },
   status(s, info) { if (this.onStatus) this.onStatus(s, info); },
   async host(code) {
@@ -3663,7 +3671,7 @@ const Menu = {
     if (id === 'mFine') this.fine();
     if (id === 'mChar') { const inv = this.pick != null, m = inv ? null : this.chMode; // m: 'intro' (açılış) | 'swap' (maç içinden değiştir)
       $('cGo').style.display = inv || m ? '' : 'none'; $('cInvite').style.display = inv || m === 'swap' ? '' : 'none'; $('cBack').textContent = inv ? 'VAZGEÇ' : m === 'swap' ? 'ANA MENÜ' : 'GERİ'; $('cBack').style.display = m === 'intro' ? 'none' : '';
-      $('cGo').textContent = inv ? 'SEÇ VE ZEMİNE GEÇ' : m === 'intro' ? 'SEÇ VE DEVAM ET' : m === 'swap' ? (this.swapFrom === 'ai' ? 'SEÇ VE YENİ MAÇA BAŞLA' : this.swapFrom === 'bot' ? 'SEÇ VE RAKİP BUL' : 'SEÇ VE DEVAM ET') : '';
+      $('cGo').textContent = inv ? 'SEÇ VE ZEMİNE GEÇ' : m === 'intro' ? 'SEÇ VE DEVAM ET' : m === 'swap' ? (this.swapFrom === 'ai' ? 'SEÇ VE YENİ MAÇA BAŞLA' : this.swapFrom === 'bot' ? 'SEÇ VE LİG MAÇINA BAŞLA' : 'SEÇ VE DEVAM ET') : '';
       if (inv) $('cInvite').textContent = 'Arkadaşının odasına bağlandın. Önce karakterini seç (' + (this.pick ? 'turuncu' : 'mavi') + ' köşe), sonra zeminini seçip dövüşe başla.';
       else if (m === 'swap') $('cInvite').textContent = 'Maçı bıraktın, mağlubiyet sayıldı. Yeni karakterini seç.';
       this.renderChars(); }
@@ -3700,7 +3708,7 @@ const Menu = {
   toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(this._t); this._t = setTimeout(() => el.style.opacity = 0, 1600); },
   stats() {
     const s = Save.data.stats, c = CHARS[Save.data.char];
-    $('mStat').innerHTML = `Karakterin: <b>${c ? c.name : ''}</b><br>Yapay zekaya karşı: ${s.win} galibiyet · ${s.loss} mağlubiyet<br>Arkadaşlarla: ${s.onlineWin} galibiyet · ${s.onlineLoss} mağlubiyet<br>Online puan: ${Save.data.rank.pts} · ${Rank.place()}. sıra`;
+    $('mStat').innerHTML = `Karakterin: <b>${c ? c.name : ''}</b><br>Yapay zekaya karşı: ${s.win} galibiyet · ${s.loss} mağlubiyet<br>Arkadaşlarla: ${s.onlineWin} galibiyet · ${s.onlineLoss} mağlubiyet<br>Lig puanı: ${Save.data.rank.pts} · ${Rank.place()}. sıra`;
   },
   renderChars() {
     const box = $('mChars'); box.innerHTML = '';
@@ -3727,6 +3735,17 @@ const Menu = {
     const note = document.createElement('p'); note.className = 'mnote';
     note.textContent = 'AR kamera açısı: arena yürürken kayıyorsa değiştir. Arena sen yaklaşınca fazla büyüyorsa açıyı düşür, az büyüyorsa artır.';
     box.appendChild(note);
+    // gizlilik ve veriler (mağaza gereği): tüm veriler yalnız bu cihazda tutulur
+    const row = document.createElement('div'); row.className = 'orow';
+    const pv = document.createElement('button'); pv.className = 'mb ghost uiclick'; pv.textContent = 'GİZLİLİK'; pv.addEventListener('click', () => Native.open(WEB_URL + 'gizlilik.html'));
+    const del = document.createElement('button'); del.className = 'mb ghost uiclick'; del.textContent = 'VERİLERİ SİL';
+    del.addEventListener('click', () => {
+      if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'EMİN MİSİN? TEKRAR BAS'; setTimeout(() => { delete del.dataset.sure; del.textContent = 'VERİLERİ SİL'; }, 3000); return; }
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {} const P = Plug('Preferences'); if (P) P.remove({ key: SAVE_KEY }).catch(() => {});
+      Menu.toast('Tüm kayıtlar silindi'); setTimeout(() => location.reload(), 900);
+    });
+    row.append(pv, del); box.appendChild(row);
+    const ver = document.createElement('p'); ver.className = 'mnote'; ver.textContent = 'AR Fighter · sürüm ' + APP_VERSION; box.appendChild(ver);
   },
   online(st, info) {
     const s = $('oStatus');
@@ -3769,7 +3788,7 @@ const Rank = {
   find() {
     if (this.timer) return;
     const R = this.R(); R.name = $('rName').value.trim().toUpperCase().slice(0, 12); Save.store();
-    $('rFind').style.display = 'none'; $('rSearch').style.display = 'flex'; $('rSearch').querySelector('.spin').style.display = ''; $('rTxt').textContent = 'Rakip aranıyor…';
+    $('rFind').style.display = 'none'; $('rSearch').style.display = 'flex'; $('rSearch').querySelector('.spin').style.display = ''; $('rTxt').textContent = 'Lig rakibin hazırlanıyor…';
     // rakip: puanı sana yakın botlardan biri; karakteri karşı köşeden rastgele
     const near = this.bots().sort((a, b) => Math.abs(a.pts - R.pts) - Math.abs(b.pts - R.pts)).slice(0, 6), bot = near[Math.floor(Math.random() * near.length)];
     const mySlot = slotOf(Save.data.char), pool = CHARS.map((c, i) => i).filter(i => CHARS[i].slot !== mySlot), ch = pool[Math.floor(Math.random() * pool.length)];
@@ -3778,13 +3797,13 @@ const Rank = {
     const load = ensureChar(ch); // arama sürerken rakibin modeli yüklenir
     this.timer = setTimeout(async () => {
       $('rSearch').querySelector('.spin').style.display = 'none';
-      $('rTxt').innerHTML = `RAKİP BULUNDU!<br><b></b><br>${CHARS[ch].name} · ${bot.pts} puan`; $('rTxt').querySelector('b').textContent = bot.name;
+      $('rTxt').innerHTML = `LİG RAKİBİN (bilgisayar)<br><b></b><br>${CHARS[ch].name} · ${bot.pts} puan`; $('rTxt').querySelector('b').textContent = bot.name;
       SFX.gong(0.3); await load;
       this.timer = setTimeout(async () => {
         this.timer = 0; if (Menu.cur !== 'mRank') return;
         game.player = mySlot; await useSlot(mySlot, Save.data.char); await useSlot(1 - mySlot, ch); beginPlay('bot');
       }, 1600);
-    }, 5000);
+    }, 1800);
   },
   result(won) { // ELO benzeri: güçlü rakibi yenmek daha çok puan
     const R = this.R(), b = this.cur; if (!b) return;
@@ -3873,7 +3892,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('oBack', () => { Net.close(); Menu.show('mMain'); });
   on('oHost', async () => { if (!Menu.arenaOk()) return; game.player = slotOf(Save.data.char); await useSlot(game.player, Save.data.char); try { await Net.host(); } catch (e) {} Menu.mode(Net.colo, Menu.friend); Menu.online(Net.connected ? 'connected' : 'wait'); });
   on('oJoin', () => { const c = $('oInput').value.trim().toUpperCase(); if (c.length < 4) { Menu.toast('Oda kodunu yaz'); return; } Net.join(c).catch(e => Menu.online('error', e.message)); Menu.mode(Net.colo, Menu.friend); });
-  const waInvite = () => { const txt = (Net.colo ? 'Yanıma gel, aynı zeminde AR Fighter\'da kapışalım! 🥊' : "AR Fighter'da benimle kapış! 🥊") + ` Oda kodu: ${Net.code}\n${Net.link()}`; window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); };
+  const waInvite = () => { const txt = (Net.colo ? 'Yanıma gel, aynı zeminde AR Fighter\'da kapışalım! 🥊' : "AR Fighter'da benimle kapış! 🥊") + ` Oda kodu: ${Net.code}\n${Net.link()}`; Native.wa(txt); };
   on('oWaNew', async () => { // ODA KUR + WhatsApp daveti tek dokunuşta
     if (Net.role) { waInvite(); return; }
     if (!Menu.arenaOk()) return;
@@ -3882,8 +3901,8 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
     try { await Net.host(code); } catch (e) {}
     Menu.mode(Net.colo, Menu.friend); Menu.online(Net.connected ? 'connected' : 'wait');
   });
-  on('oWa', () => { const txt = (Net.colo ? 'Yanıma gel, aynı zeminde AR Fighter\'da kapışalım! 🥊' : "AR Fighter'da benimle kapış! 🥊") + ` Oda kodu: ${Net.code}\n${Net.link()}`; window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); });
-  on('oShare', async () => { const url = Net.link(); try { if (navigator.share) await navigator.share({ title: 'AR Fighter', text: `Oda kodu: ${Net.code}`, url }); else { await navigator.clipboard.writeText(url); Menu.toast('Link kopyalandı'); } } catch (e) {} });
+  on('oWa', () => { const txt = (Net.colo ? 'Yanıma gel, aynı zeminde AR Fighter\'da kapışalım! 🥊' : "AR Fighter'da benimle kapış! 🥊") + ` Oda kodu: ${Net.code}\n${Net.link()}`; Native.wa(txt); });
+  on('oShare', async () => { const url = Net.link(); try { if (await Native.share(`Oda kodu: ${Net.code}`, url)) return; if (navigator.share) await navigator.share({ title: 'AR Fighter', text: `Oda kodu: ${Net.code}`, url }); else { await navigator.clipboard.writeText(url); Menu.toast('Link kopyalandı'); } } catch (e) {} });
   on('oGo', () => beginPlay(Net.role));
   // duraklatma (⚙)
   on('pResume', () => { game.paused = false; Menu.hide(); });
@@ -3973,6 +3992,7 @@ async function useSlot(slot, c) {
 async function useSlots(c) { await useSlot(0, c); await useSlot(1, c); }
 let lastT = performance.now(), fpsAcc = 0, fpsN = 0, ringTime = 0;
 async function boot() {
+  await Native.restore();
   frameCamera(); applyArena();
   addEventListener('resize', frameCamera);
   addEventListener('orientationchange', () => setTimeout(frameCamera, 250));
@@ -4181,8 +4201,79 @@ function placeArena() {
   dlog('Zemin bulundu' + (camElevDeg != null ? `, kamera eğimi ${camElevDeg.toFixed(0)}°` : ''));
   game.placed = true; afterPlaced();
 }
-window.__ar = AR; window.__input = Input; window.__dbg = { CLIP_NAMES, CHARS, ensureChar, useSlot, IK_OFF }; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE, K }; window.__preview = previewClip; window.__makeThumbs = async () => { for (let i = 0; i < CHARS.length; i++) await ensureChar(i); game.roster.forEach(f => f.root.visible = true); const t = game.roster.map(makeThumb); setSlots(Save.data.char); return t; };
-boot().catch(e => { $('ltxt').textContent = 'Hata: ' + e.message; console.error(e); });
+/* =====================================================================
+   UYGULAMA (App Store / Google Play) — Capacitor köprüsü
+   Tarayıcıda bu blok hiçbir şey yapmaz; uygulama içinde yerel titreşim, geri tuşu,
+   arka plana alınınca duraklatma, ekranın kararmaması ve kalıcı kayıt sağlar.
+   ===================================================================== */
+const WEB_URL = 'https://anilayaz3535.github.io/zihin/ar-dovus/'; // davet linkleri ve gizlilik sayfası her zaman web adresini gösterir
+const NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+const Plug = name => (NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins[name]) || null;
+const Native = {
+  init() {
+    if (!NATIVE) return;
+    document.body.classList.add('native');
+    const SB = Plug('StatusBar'); if (SB) SB.hide().catch(() => {});
+    const KA = Plug('KeepAwake'); if (KA) KA.keepAwake().catch(() => {}); // dövüş sırasında ekran kararmasın
+    const SS = Plug('SplashScreen'); if (SS) SS.hide().catch(() => {});
+    const App = Plug('App');
+    if (App) {
+      App.addListener('backButton', () => this.back()); // Android geri tuşu
+      App.addListener('appStateChange', st => { if (!st.isActive) this.toBackground(); });
+    }
+  },
+  toBackground() { // uygulama arka plana: maç duraklar, müzik susar
+    if (game.state !== 'menu' && game.state !== 'scan' && game.fighters.length && !Net.role && Menu.cur !== 'mPause') { game.paused = true; Menu.show('mPause'); }
+  },
+  back() {
+    const vis = id => { const e = $(id); return e && e.offsetParent !== null; };
+    if ($('dbg').style.display === 'block') { $('dbg').style.display = 'none'; return; }
+    if (game.state === 'menu' || $('menu').style.display === 'flex') {
+      const map = { mChar: 'cBack', mRank: 'rBack', mBoard: 'bdBack', mOnline: 'oBack', mSet: 'sBack', mSwap: 'swNo', mPause: 'pResume', mFine: 'fOk' };
+      const b = map[Menu.cur];
+      if (b && vis(b)) { $(b).click(); return; }
+      if (Menu.cur === 'mMain' || Menu.cur === 'mChar') { const App = Plug('App'); if (App) App.minimizeApp ? App.minimizeApp().catch(() => App.exitApp()) : App.exitApp(); }
+      return;
+    }
+    if (game.fighters.length) { game.paused = !Net.role; Menu.show('mPause'); } // dövüşte geri tuşu = duraklat
+  },
+  haptic(ms) { // gerçek titreşim motoru (iPhone Taptic Engine / Android)
+    const H = Plug('Haptics'); if (!H) return false;
+    H.impact({ style: ms >= 60 ? 'HEAVY' : ms >= 30 ? 'MEDIUM' : 'LIGHT' }).catch(() => {});
+    return true;
+  },
+  async share(text, url) { // paylaşım: uygulamada sistemin paylaşım menüsü
+    const S = Plug('Share'); if (S) { await S.share({ title: 'AR Fighter', text, url: url || undefined, dialogTitle: 'Arkadaşını davet et' }); return true; }
+    return false;
+  },
+  wa(txt) { // WhatsApp daveti: uygulamada doğrudan WhatsApp açılır, yoksa sistem paylaşımı
+    const u = 'https://wa.me/?text=' + encodeURIComponent(txt);
+    if (!NATIVE) { window.open(u, '_blank'); return; }
+    const L = Plug('AppLauncher');
+    const fb = () => this.share(txt, '').catch(() => this.open(u));
+    if (L) L.openUrl({ url: 'whatsapp://send?text=' + encodeURIComponent(txt) }).then(r => { if (!r || !r.completed) fb(); }).catch(fb); else fb();
+  },
+  open(url) { const B = Plug('Browser'); if (B) { B.open({ url }).catch(() => window.open(url, '_blank')); return; } window.open(url, '_blank'); },
+  // kalıcı kayıt: iOS uygulama içi web deposunu yer darlığında silebilir → kayıt ayrıca yerel depoya yazılır
+  persist(json) { const P = Plug('Preferences'); if (P) P.set({ key: SAVE_KEY, value: json }).catch(() => {}); },
+  async restore() {
+    const P = Plug('Preferences'); if (!P) return;
+    try { const r = await P.get({ key: SAVE_KEY }); if (r && r.value && !localStorage.getItem(SAVE_KEY)) { localStorage.setItem(SAVE_KEY, r.value); Save.load(); } } catch (e) {}
+  }
+};
+// Beklenmeyen hatalar test paneline yazılır, oyun durmaz
+addEventListener('error', e => { try { dlog('HATA: ' + (e.message || e) + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')); } catch (_) {} });
+addEventListener('unhandledrejection', e => { try { dlog('HATA (promise): ' + ((e.reason && e.reason.message) || e.reason)); } catch (_) {} });
+// WebGL bağlamı kaybolursa (telefon belleği / uzun süre arka plan): geri gelmesini bekle, gelmezse oyunu yeniden yükle
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); Menu.toast('Görüntü yeniden hazırlanıyor…'); clearTimeout(canvas._lostT); canvas._lostT = setTimeout(() => location.reload(), 4000); });
+canvas.addEventListener('webglcontextrestored', () => { clearTimeout(canvas._lostT); });
+window.__app = { Menu, Native, Save, Net, LOG }; window.__ar = AR; window.__input = Input; window.__dbg = { CLIP_NAMES, CHARS, ensureChar, useSlot, IK_OFF }; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE, K }; window.__preview = previewClip; window.__makeThumbs = async () => { for (let i = 0; i < CHARS.length; i++) await ensureChar(i); game.roster.forEach(f => f.root.visible = true); const t = game.roster.map(makeThumb); setSlots(Save.data.char); return t; };
+Native.init();
+boot().catch(e => {
+  console.error(e); $('ltxt').textContent = 'Yüklenemedi: ' + e.message;
+  const b = document.createElement('button'); b.className = 'mb'; b.textContent = 'TEKRAR DENE'; b.style.cssText = 'margin-top:18px;max-width:240px';
+  b.onclick = () => location.reload(); $('load').appendChild(b);
+});
 </script>
 </body>
 </html>

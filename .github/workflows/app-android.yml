@@ -1,0 +1,69 @@
+# AR Fighter — Android derlemesi (Google Play)
+# Elle çalıştır: Actions → "Uygulama · Android" → Run workflow. Ya da app-v1.0.0 gibi bir etiket gönder.
+# İmzalı yayın paketi (AAB) için depo sırları: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+name: Uygulama · Android
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Play sürüm kodu (her yüklemede bir artır)'
+        required: false
+        default: '1'
+  push:
+    tags: ['app-v*']
+permissions:
+  contents: read
+concurrency:
+  group: app-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ar-fighter-app
+    env:
+      VERSION_CODE: ${{ github.event.inputs.version_code || github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ar-fighter-app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Bağımlılıklar
+        run: npm ci
+      - name: Oyunu kopyala, denetle, yerel projeye aktar
+        run: npm run sync
+      - name: İmza anahtarı (varsa)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "İmzalı yayın derlemesi yapılacak."
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 sırrı yok: AAB imzasız üretilecek (Play'e yüklenemez, yalnız deneme)."
+          fi
+      - name: Derle (deneme APK + yayın AAB)
+        working-directory: ar-fighter-app/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleDebug bundleRelease lintRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ar-fighter-android
+          path: |
+            ar-fighter-app/android/app/build/outputs/apk/debug/*.apk
+            ar-fighter-app/android/app/build/outputs/bundle/release/*.aab
+            ar-fighter-app/android/app/build/reports/lint-results-release.html
+          if-no-files-found: error
