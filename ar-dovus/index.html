@@ -127,6 +127,23 @@ body.scanning #hud,body.scanning #pad,body.scanning .btn,body.scanning #tools{vi
 #load p{font-size:calc(var(--u)*3.4);opacity:.8;text-align:center;padding:0 8%}
 #end{position:fixed;left:50%;top:58%;transform:translate(-50%,-50%);z-index:9;display:none}
 #end button{font:inherit;font-weight:900;font-size:calc(var(--u)*5);padding:calc(var(--u)*2.6) calc(var(--u)*8);border-radius:99px;border:calc(var(--u)*0.5) solid #ffd45a;color:#fff;background:linear-gradient(180deg,#f7b21b,#b45f00);box-shadow:0 0 calc(var(--u)*3) rgba(255,180,40,.8)}
+#board{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,calc(var(--u)*92));display:none;flex-direction:column;align-items:center;gap:calc(var(--u)*1.6);padding:calc(var(--u)*3) calc(var(--u)*3) calc(var(--u)*3.4);border-radius:calc(var(--u)*3.5);background:rgba(8,12,22,.9);border:calc(var(--u)*0.4) solid #ffd45a;box-shadow:0 0 calc(var(--u)*4) rgba(255,180,40,.45);color:#fff;font-weight:800;text-align:center}
+#board.on{display:flex}
+#board .bT{font-weight:900;font-size:calc(var(--u)*5);letter-spacing:calc(var(--u)*0.3);color:#ffd45a}
+#board .bTeams{font-weight:900;font-size:calc(var(--u)*4)}
+#board table{width:100%;border-collapse:collapse;font-size:calc(var(--u)*3.2)}
+#board th{font-size:calc(var(--u)*2.4);color:#9fb3c8;font-weight:800;padding:0 calc(var(--u)*0.8) calc(var(--u)*0.8)}
+#board td{padding:calc(var(--u)*1.1) calc(var(--u)*0.8);border-top:1px solid rgba(255,255,255,.12)}
+#board td.nm{text-align:left;font-size:calc(var(--u)*2.9);line-height:1.1;word-break:break-word;max-width:calc(var(--u)*34)}
+#board td.nm small{display:block;font-size:calc(var(--u)*2.1);color:#ffd45a}
+#board tr.me td{background:rgba(255,212,90,.16)}
+#board tr.out td{opacity:.4}
+#board .ok{color:#5dff9a;font-size:calc(var(--u)*2.4)}
+#board .bHot{font-size:calc(var(--u)*3.1);color:#ff9d3a;min-height:1em}
+#board button{font:inherit;font-weight:900;font-size:calc(var(--u)*4.6);padding:calc(var(--u)*2.2) calc(var(--u)*7);border-radius:99px;border:calc(var(--u)*0.5) solid #ffd45a;color:#fff;background:linear-gradient(180deg,#f7b21b,#b45f00);box-shadow:0 0 calc(var(--u)*3) rgba(255,180,40,.8)}
+#board button:disabled{background:#3a4250;border-color:#6b7686;box-shadow:none;color:#c8d2de}
+#board .bInfo{font-size:calc(var(--u)*2.8);color:#c8d2de}
+body.inmenu #board{display:none}
 #alignHint{position:fixed;z-index:8;left:50%;top:calc(var(--sat) + var(--u)*24);transform:translateX(-50%);display:none;align-items:center;gap:calc(var(--u)*2);padding:calc(var(--u)*1.6) calc(var(--u)*3);border-radius:99px;background:rgba(8,14,24,.85);border:1px solid rgba(120,200,255,.6);font-size:calc(var(--u)*3.2);font-weight:700;white-space:nowrap}
 #alignHint button{font:inherit;padding:calc(var(--u)*1) calc(var(--u)*2.6);border-radius:99px;border:0;background:#2fb8ff;color:#00131f;font-weight:900}
 
@@ -260,6 +277,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 <div id="ann" class="ui"><div class="big" id="annBig">RAUNT 1</div><br><div class="small" id="annSmall"></div></div>
 <div id="combo">KOMBO</div>
 <div id="end" class="ui"><button class="uiclick" id="again">TEKRAR OYNA</button></div>
+<div id="board" class="ui"><div class="bT">PUAN TABLOSU</div><div class="bTeams" id="bvTeams"></div><table id="bvTab"></table><div class="bHot" id="bvHot"></div><button class="uiclick" id="bvReq">RÖVANŞ İSTE</button><div class="bInfo" id="bvInfo"></div></div>
 <div id="alignHint" class="ui"><span>Arenayı parmağınla sürükle</span><button class="uiclick" id="alignOk">TAMAM</button></div>
 
 <audio id="bgm" src="./muzik.m4a" loop preload="auto" playsinline></audio>
@@ -3487,6 +3505,7 @@ const game = {
   onKO(loser, winner) {
     if (Party.built) return Party.onKO(loser, winner);
     if (this.state === 'ko' || this.state === 'roundEnd' || this.state === 'matchEnd') return;
+    Board.ko(game.fighters.indexOf(winner));
     this.state = 'ko'; this.slowmo = 1.1; this.shake(0.16, 0.5); SFX.ko(); Zoom.punch(loser.chest(), 1.2, 0.9); // sinematik K.O.: ağır çekimde yaklaş Haptic.buzz(80, loser.idx, winner.idx);
     this.wins[winner.idx]++;
     this.announce('K.O.!', '', 0);
@@ -3512,6 +3531,7 @@ const game = {
       const champ = w[0] > w[1] ? this.fighters[0] : w[1] > w[0] ? this.fighters[1] : null;
       this.announce(champ ? 'K.O.!' : 'BERABERE', champ ? champ.name + ' KAZANDI' : '', 0, champ && champ.idx === 1);
       this.showEnd(true);
+      if (Net.role === 'host') { Board.win(champ ? [this.fighters.indexOf(champ)] : []); this.after(1.6, () => { if (this.state === 'matchEnd') Board.show(); }); }
       if (champ && this.mode === 'bot') Rank.result(champ.idx === this.player); // online (bot) maçı: puan tablosu
       else if (champ) { // istatistik kaydı
         const st = Save.data.stats, on = Net.role ? 'online' : '';
@@ -3523,7 +3543,7 @@ const game = {
     this.round++; this.startRound();
   },
   newMatch() { this.wins = [0, 0]; this.round = 1; this.startRound(true); },
-  showEnd(on) { $('end').style.display = on ? 'block' : 'none'; },
+  showEnd(on) { $('end').style.display = on && !Net.role ? 'block' : 'none'; }, // arkadaşla oyunda maç sonu: puan tablosu (Board)
   update(dt, rdt) {
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= rdt; if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); } }
     if (this.state === 'fight') {
@@ -3651,6 +3671,7 @@ function previewClip(i, name) {
   $('dSm').addEventListener('click', () => scaleArena(1 / 1.12));
   $('dSp').addEventListener('click', () => scaleArena(1.12));
   $('camRetry').addEventListener('click', async () => { if (await startCamera()) $('camNote').style.display = 'none'; });
+  $('bvReq').addEventListener('click', () => Board.press());
   $('again').addEventListener('click', () => { SFX.unlock(); if (Net.role === 'guest') Net.send({ t: 'again' }); else game.newMatch(); });
 })();
 
@@ -3775,6 +3796,7 @@ const Net = {
       case 'ready': rec.ready = true; if (this.colo && game.placed) Anchor.share(); Party.lobby(); break;
       case 'i': rec.rin = o; rec.seen = performance.now(); break;
       case 'bye': this.guestLeft(rec); break;
+      case 'rq': Board.ask(rec.idx); break;
     }
   },
   recv(o, rec) {
@@ -3798,7 +3820,8 @@ const Net = {
       case 's': if (this.role === 'guest') { this.snap = o; this.snapNew = true; } break;
       case 'fx': if (this.role === 'guest') for (const [k, a] of o.l) { const fn = NET_TARGETS[k]; if (fn) try { fn(...a.map(netDe)); } catch (e) {} } break;
       case 'i': if (this.role === 'host') this.rin = o; break;
-      case 'again': if (this.role === 'host' && game.state === 'matchEnd') game.newMatch(); break;
+      case 'again': case 'rq': if (this.role === 'host') Board.ask(1 - game.player); break;
+      case 'board': if (this.role === 'guest') Board.recv(o); break;
       case 'bye': this.lost(); break;
       case 'ff': { // rakip maçı bırakıp karakter değiştirdi → kazandın
         if (matchLive()) { Save.data.stats.onlineWin++; Save.store(); }
@@ -3863,6 +3886,7 @@ const Net = {
     const hs = S.g[5];
     game.state = S.g[0]; game.time = S.g[1]; game.round = S.g[2]; game.wins = [S.g[3], S.g[4]]; if (S.sc) Party.score = S.sc;
     game.showEnd(game.state === 'matchEnd');
+    if ((game.state === 'intro' || game.state === 'fight') && Board.last && Board.last.open) Board.render({ open: false }); // rövanş başladı
     const k = Math.min(1, rdt * 16);
     game.fighters.forEach((f, i) => {
       const d = S.f[i]; if (!d) return;
@@ -3914,6 +3938,66 @@ const TEAM_FX = [0x35b9ff, 0xff3030], PARTY_FX = [0x35b9ff, 0xff6a1f, 0x3ee07a, 
 const TEAM_CSS = [['#7fe3ff', '#1aa0ff', '#0a4fd6', 'rgba(40,170,255,.75)'], ['#ff9a8a', '#ff2a2a', '#b30c0c', 'rgba(255,50,40,.75)']];
 const PARTY_CSS = [TEAM_CSS[0], ['#ffb08a', '#ff4d2a', '#c3160c', 'rgba(255,80,40,.75)'], ['#a8ffc4', '#2fd36f', '#0b6b33', 'rgba(40,220,110,.75)'], ['#e7c4ff', '#b061ff', '#5a1aa8', 'rgba(170,90,255,.75)']];
 const TEAM_NAME = ['MAVİ TAKIM', 'KIRMIZI TAKIM'];
+// Arkadaşla oyun (2-3-4 kişi): maç bitince puan tablosu; herkes RÖVANŞ İSTE deyince yeni maç. Puanlar oda boyunca birikir.
+const Board = {
+  st: {}, req: new Set(), open: false, last: null, asked: false,
+  reset() { this.st = {}; this.req.clear(); this.open = false; this.last = null; this.asked = false; $('board').classList.remove('on'); },
+  row(i) { return this.st[i] || (this.st[i] = { w: 0, ko: 0, s: 0, best: 0 }); },
+  ko(i) { if (Net.role === 'host' && i >= 0) this.row(i).ko++; },
+  win(ws) { // ws: kazanan dövüşçü sıraları
+    if (Net.role !== 'host') return;
+    game.fighters.forEach((f, i) => { if (f.left) return; const r = this.row(i); if (ws.includes(i)) { r.w++; r.s++; r.best = Math.max(r.best, r.s); } else r.s = 0; });
+  },
+  need() { return game.fighters.map((f, i) => f.left ? -1 : i).filter(i => i >= 0); },
+  data() {
+    const fs = game.fighters, teams = Party.built && Party.teams();
+    const rows = fs.map((f, i) => { const r = this.row(i); return { i, n: f.name, t: teams ? f.team : null, w: r.w, ko: r.ko, s: r.s, b: r.best, out: !!f.left, rq: this.req.has(i) }; });
+    return { t: 'board', open: this.open, rows, sc: teams ? [Party.score[0] || 0, Party.score[1] || 0] : null, need: this.need().length };
+  },
+  push() { const d = this.data(); Net.send(d); this.render(d); },
+  show() { if (Net.role !== 'host') return; this.open = true; this.req.clear(); this.push(); },
+  ask(i) { // biri rövanş istedi
+    if (Net.role !== 'host' || !this.open || !game.fighters[i]) return;
+    this.req.add(i); this.check();
+  },
+  check() {
+    if (Net.role !== 'host' || !this.open) return;
+    const need = this.need();
+    if (need.length >= 2 && need.every(i => this.req.has(i))) return this.go();
+    this.push();
+  },
+  go() { // herkes hazır: rövanş
+    this.open = false; this.req.clear(); this.push();
+    if (Party.built) { if (game.state === 'roundEnd') { game.round++; Party.startRound(false); } }
+    else if (game.state === 'matchEnd') game.newMatch();
+  },
+  recv(o) { this.render(o); },
+  render(d) {
+    this.last = d; const el = $('board');
+    if (!d.open) { el.classList.remove('on'); this.asked = false; return; }
+    const me = game.player, rows = d.rows.slice().sort((a, b) => b.w - a.w || b.ko - a.ko || a.i - b.i);
+    const col = t => t == null ? '' : t ? '#ff5a5a' : '#4fb4ff';
+    $('bvTeams').innerHTML = d.sc ? `<span style="color:#4fb4ff">MAVİ ${d.sc[0]}</span> – <span style="color:#ff5a5a">${d.sc[1]} KIRMIZI</span>` : '';
+    $('bvTab').innerHTML = '<tr><th>#</th><th style="text-align:left">OYUNCU</th><th>GALİBİYET</th><th>YERE SERDİ</th><th>ÜST ÜSTE</th><th></th></tr>' + rows.map((r, k) =>
+      `<tr class="${r.i === me ? 'me' : ''}${r.out ? ' out' : ''}"><td>${k + 1}</td><td class="nm" style="color:${col(r.t) || '#fff'}">${r.n}${r.i === me ? '<small>SEN</small>' : ''}</td><td>${r.w}</td><td>${r.ko}</td><td>${r.s >= 2 ? r.s + 'x' : r.s}</td><td class="ok">${r.out ? 'AYRILDI' : r.rq ? 'HAZIR' : ''}</td></tr>`).join('');
+    const top = rows[0], hot = rows.filter(r => r.s >= 2).sort((a, b) => b.s - a.s)[0], mine = d.rows.find(r => r.i === me);
+    let msg = '';
+    if (hot) msg = `${hot.i === me ? 'SEN' : hot.n} ÜST ÜSTE ${hot.s}. GALİBİYET! SERİYİ KİM BOZACAK?`;
+    else if (mine && top && top.i !== me && top.w > mine.w) msg = `LİDERE ${top.w - mine.w} GALİBİYET UZAKTASIN`;
+    else if (mine && top && top.i === me && top.w > 0) msg = 'ZİRVEDESİN · YERİNİ KORU';
+    else if (mine && top && mine.w === top.w && mine.w > 0) msg = 'LİDERLE EŞİTSİN · FARKI AÇ';
+    $('bvHot').textContent = msg;
+    const ready = d.rows.filter(r => r.rq && !r.out).length, mineReq = mine && mine.rq;
+    const b = $('bvReq'); b.disabled = !!(mineReq || this.asked); b.textContent = b.disabled ? 'RÖVANŞ İSTENDİ' : 'RÖVANŞ İSTE';
+    $('bvInfo').textContent = `RÖVANŞ: ${ready}/${d.need} HAZIR` + (b.disabled && ready < d.need ? ' · DİĞERLERİ BEKLENİYOR' : '');
+    el.classList.add('on');
+  },
+  press() {
+    if (!this.last || !this.last.open || this.asked) return;
+    this.asked = true; SFX.unlock();
+    if (Net.role === 'host') this.ask(game.player); else { Net.send({ t: 'rq' }); this.render(this.last); }
+  }
+};
 function setArenaR(r) { ARENA_R = r; const k = r / ARENA_R0; for (const m of [...arenaVis, textRing]) m.scale.setScalar(k); frameCamera(); }
 function localAnn(...a) { NET_FX.depth++; try { game.announce(...a); } finally { NET_FX.depth--; } } // yalnız bu telefonda
 addEventListener('pagehide', () => { if (Net.role) Net.close(); }); // sayfa / uygulama kapanınca odadakilere haber ver
@@ -4011,7 +4095,7 @@ const Party = {
     game.after(1.35, () => { game.announce('DÖVÜŞ!', '', 0.7); SFX.blast(); game.state = 'fight'; });
   },
   onKO(loser, by) { // elenen yerde kalır, kalanlar dövüşmeye devam eder
-    if (loser.out) return; loser.out = true;
+    if (loser.out) return; loser.out = true; Board.ko(game.fighters.indexOf(by));
     game.shake(0.14, 0.45); SFX.ko(); game.slowmo = Math.max(game.slowmo, 0.5); Haptic.buzz(80, loser.idx, by.idx);
     const sides = new Set(game.fighters.filter(f => this.alive(f)).map(f => this.side(f)));
     if (sides.size <= 1) this.end(sides.size ? [...sides][0] : null);
@@ -4033,14 +4117,15 @@ const Party = {
     game.announce(time ? 'SÜRE DOLDU' : 'K.O.!', time ? who : '', 0, red);
     game.after(1.5, () => { if (game.state !== 'roundEnd') return; if (!time) game.annSmall(who, red); for (const f of win) if (f.hp > 0) { f.state = 'win'; f.play('victory', 0.25); } });
     if (Net.role === 'host') { const st = Save.data.stats, me = game.fighters[game.player]; if (side != null) { st[this.side(me) === side ? 'onlineWin' : 'onlineLoss']++; Save.store(); } }
-    game.after(4.2, () => { if (game.state === 'roundEnd' && this.built) { game.round++; this.startRound(false); } }); // hemen rövanş
+    Board.win(win.map(f => game.fighters.indexOf(f)));
+    game.after(2.6, () => { if (game.state === 'roundEnd' && this.built) Board.show(); }); // maç sonu: puan tablosu + RÖVANŞ İSTE
   },
   leave(idx) { // maç sırasında biri çıktı
     const f = game.fighters[idx]; if (!f || f.left) return;
     f.left = true; f.hp = 0; showFighter(f, false); if (f.mark) f.mark.visible = false;
     const sides = new Set(game.fighters.filter(o => !o.left).map(o => this.side(o)));
     if (sides.size < 2) { game.announce('OYUNCULAR AYRILDI', '', 2.2); setTimeout(() => { if (game.state !== 'menu') exitToMenu(); }, 2400); return; }
-    game.annSmall(f.name + ' AYRILDI');
+    game.annSmall(f.name + ' AYRILDI'); Board.check();
     if (game.state === 'fight') { const al = new Set(game.fighters.filter(o => this.alive(o)).map(o => this.side(o))); if (al.size <= 1) this.end(al.size ? [...al][0] : null); }
   },
   step(dt) { // ev sahibi: N dövüşçülü kare
@@ -4323,7 +4408,7 @@ function afterPlaced() {
 }
 function exitToMenu(keepArena = false) {
   Net.close(); Party.teardown(); game.timers = []; for (const p of game.projectiles) p.kill(); game.projectiles = []; Zoom.v = 0; Zoom.hold = 0; Zoom.update(0);
-  game.state = 'menu'; game.paused = false; world.visible = false; game.showEnd(false);
+  game.state = 'menu'; game.paused = false; world.visible = false; game.showEnd(false); Board.reset();
   $('annBig').className = 'big'; $('annSmall').className = 'small'; $('combo').style.opacity = 0;
   document.body.classList.remove('scanning', 'colo', 'pick', 'arlost'); Menu.pick = null; Menu.show('mMain');
   if (!keepArena) { game.placed = false; AR.active = false; } // oyundan çıkınca arena bırakılır: tekrar girişte zemin yeniden seçilir
@@ -4813,7 +4898,7 @@ addEventListener('unhandledrejection', e => { try { Native.mark('error', (e.reas
 // WebGL bağlamı kaybolursa (telefon belleği / uzun süre arka plan): geri gelmesini bekle, gelmezse oyunu yeniden yükle
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); Menu.toast('Görüntü yeniden hazırlanıyor…'); clearTimeout(canvas._lostT); canvas._lostT = setTimeout(() => location.reload(), 4000); });
 canvas.addEventListener('webglcontextrestored', () => { clearTimeout(canvas._lostT); });
-window.__app = { Menu, Native, Save, Net, LOG, Party }; window.__ar = AR; window.__input = Input; window.__dbg = { CLIP_NAMES, CHARS, ensureChar, useSlot, IK_OFF }; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE, K }; window.__preview = previewClip; window.__makeThumbs = async () => { for (let i = 0; i < CHARS.length; i++) await ensureChar(i); game.roster.forEach(f => f.root.visible = true); const t = game.roster.map(makeThumb); setSlots(Save.data.char); return t; };
+window.__app = { Menu, Native, Save, Net, LOG, Party, Board }; window.__ar = AR; window.__input = Input; window.__dbg = { CLIP_NAMES, CHARS, ensureChar, useSlot, IK_OFF }; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE, K }; window.__preview = previewClip; window.__makeThumbs = async () => { for (let i = 0; i < CHARS.length; i++) await ensureChar(i); game.roster.forEach(f => f.root.visible = true); const t = game.roster.map(makeThumb); setSlots(Save.data.char); return t; };
 Native.init();
 boot().catch(e => {
   console.error(e); $('ltxt').textContent = 'Yüklenemedi: ' + e.message;
