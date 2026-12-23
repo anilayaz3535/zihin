@@ -1077,7 +1077,8 @@ const rim = new THREE.DirectionalLight(0xd8ecff, 1.5); rim.position.set(0, 4, -5
 if (Math.min(window.devicePixelRatio, 3) >= 2) sun.shadow.mapSize.set(2048, 2048);
 // temas gölgesi: ayakların altında yumuşak koyuluk (karakter yerde "basıyor" hissi), zıplayınca küçülüp açılır
 const blobTex = (() => { const [c, g] = makeCanvas(128, 128); const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, 'rgba(0,0,0,0.85)'); r.addColorStop(0.45, 'rgba(0,0,0,0.45)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
-function makeBlob() { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.55 })); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; world.add(m); return m; }
+const BLOBS = []; // tüm ayak gölgeleri: karakter değişince eski dövüşçünün gölgesi yerde kalmasın
+function makeBlob() { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.55 })); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; world.add(m); BLOBS.push(m); return m; }
 function updateBlob(f) {
   const b = f.blob || (f.blob = makeBlob()); b.visible = f.root.visible;
   const h = clamp(f.y / (1.2 * K), 0, 1), down = f.state === 'knockdown' || f.state === 'ko' || f.state === 'thrown';
@@ -5149,7 +5150,7 @@ function renderFrame(rdt) {
   pBlue.position.set(wa.pos.x - 0.8, 1.8, wa.pos.y + 0.9); pOrange.position.set(wb.pos.x + 0.8, 1.8, wb.pos.y + 0.9);
   pBlue.intensity = (5 + (wa.state === 'attack' ? 3 : 0)) * LIGHT_K; pOrange.intensity = (5 + (wb.state === 'attack' ? 3 : 0)) * LIGHT_K;
   { const c = world.worldToLocal(camera.position.clone()); const l = Math.hypot(c.x, c.z) || 1; rim.position.set(-c.x / l * 5, 4, -c.z / l * 5); } // kenar ışığı hep kameranın karşısında
-  for (const f of game.fighters) updateBlob(f);
+  for (const b of BLOBS) b.visible = false; for (const f of game.fighters) updateBlob(f); // yalnız sahadaki dövüşçülerin gölgesi görünür
   if (Party.built) Party.marks(rdt);
   Zoom.update(rdt); DynRes.update(rdt);
   // kamera sarsıntısı
