@@ -212,3 +212,9 @@ Lig: ligin üst yarısındaki (1400+ puan) rakipler en zor seviyede dövüşür.
 - **ÖZEL vuruş savunmayı kırar:** yakın ÖZEL hareketler ve enerji topu savunulamaz (SAVUNMA KIRILDI! çıkar). ÖZEL 50 enerji
   ister, yani arka arkaya atılamaz; ondan kaçmak için yana kay, zıpla ya da geri atıl. Bilgisayar da ÖZEL vuruşu savunmak yerine kaçmaya çalışır.
 - **En zor seviye:** bilgisayarın vuruşları %60 güçlüdür ve tepkisi daha hızlıdır (ligin üst yarısı da en zor seviyededir). Arkadaşla oyunda etkisi yoktur.
+
+## Sürüm kontrolü (eski sürüm açılmasın)
+Oyun açılırken `version.json` dosyasını önbelleksiz okur. Oradaki sürüm, sayfadaki `APP_VER`'den farklıysa
+sayfayı bir kez `?v=YENİSÜRÜM` ile yeniden açar (aynı sürüm için tek deneme, sonsuz yenileme olmaz; oda linki gibi diğer parametreler korunur).
+Oyuna geri dönüldüğünde de yalnızca ana menüdeyken kontrol eder; maç ya da oda bozulmaz. Uygulama (Capacitor) paketinde çalışmaz.
+Ana menünün altında küçük harflerle "sürüm ..." yazar. **Her yayında** `index.html` içindeki `var V = '...'` ile `version.json` birlikte değiştirilmeli.

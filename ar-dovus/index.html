@@ -7,6 +7,24 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0b0f18">
 <title>AR Fighter</title>
+<script>
+// Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
+(function () {
+  var V = '20261223a'; window.APP_VER = V;
+  if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
+  function check() {
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.v || j.v === V) return;
+      var k = 'verReload:' + j.v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) { return; } // aynı sürüm için tek deneme: sonsuz yenileme olmaz
+      var u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u.toString());
+    }).catch(function () {});
+  }
+  check();
+  document.addEventListener('visibilitychange', function () { // oyuna geri dönünce: yalnızca ana menüdeyken (maç ya da oda bozulmasın)
+    if (document.visibilityState === 'visible' && window.__app && __app.Menu.cur === 'mMain' && document.body.classList.contains('inmenu')) check();
+  });
+})();
+</script>
 <style>
 :root{--u:min(1vw,0.52vh);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -227,6 +245,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 .mb.ghost{border-color:rgba(255,255,255,.35);background:rgba(20,26,38,.75);box-shadow:none;font-size:calc(var(--u)*4)}
 .mstat{text-align:center;font-size:calc(var(--u)*3.3);line-height:1.5;color:#c9d6e6;padding:calc(var(--u)*1.5) calc(var(--u)*3);border-radius:calc(var(--u)*3);background:rgba(10,16,26,.6)}
 .mstat.good{color:#7dffb0}.mstat.bad{color:#ff9a8a}
+.mver{font-size:calc(var(--u)*2.4);color:#6f8296;text-align:center;opacity:.8}
 .mnote{font-size:calc(var(--u)*3);color:#9fb3c8;text-align:center;line-height:1.4}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*1.6)}
 .card{flex:1;min-width:0;font:inherit;color:#fff;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*0.8);padding:calc(var(--u)*1.8) calc(var(--u)*1) calc(var(--u)*1.2);border-radius:calc(var(--u)*4);border:calc(var(--u)*0.6) solid rgba(255,255,255,.25);background:linear-gradient(180deg,rgba(30,40,60,.85),rgba(8,12,20,.9))}
@@ -350,6 +369,7 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
     <button class="mb blue uiclick" id="bOnline">LİG MAÇI</button>
     <div class="orow"><button class="mb ghost uiclick" id="bSet">AYARLAR</button><button class="mb ghost uiclick" id="bSave">KAYDET</button></div>
     <div class="mstat" id="mStat"></div>
+    <div class="mver" id="mVer"></div>
   </div>
   <div class="scr" id="mChar">
     <button class="mb ghost uiclick" id="cBack">GERİ</button>
@@ -5365,6 +5385,7 @@ addEventListener('unhandledrejection', e => { try { Native.mark('error', (e.reas
 // WebGL bağlamı kaybolursa (telefon belleği / uzun süre arka plan): geri gelmesini bekle, gelmezse oyunu yeniden yükle
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); Menu.toast('Görüntü yeniden hazırlanıyor…'); clearTimeout(canvas._lostT); canvas._lostT = setTimeout(() => location.reload(), 4000); });
 canvas.addEventListener('webglcontextrestored', () => { clearTimeout(canvas._lostT); });
+$('mVer').textContent = 'sürüm ' + (window.APP_VER || '-');
 window.__app = { Menu, Native, Save, Net, LOG, Party, Board, Floor, NoCam }; window.__ar = AR; window.__input = Input; window.__dbg = { CLIP_NAMES, CHARS, ensureChar, useSlot, IK_OFF }; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE, K }; window.__preview = previewClip; window.__makeThumbs = async () => { for (let i = 0; i < CHARS.length; i++) await ensureChar(i); game.roster.forEach(f => f.root.visible = true); const t = game.roster.map(makeThumb); setSlots(Save.data.char); return t; };
 Native.init();
 boot().catch(e => {
