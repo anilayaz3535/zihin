@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261223f'; window.APP_VER = V;
+  var V = '20261223g'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -531,7 +531,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
 const smooth = t => t * t * (3 - 2 * t);
 const CLIP_NAMES = ['combat_idle','walk_forward','walk_backward','jump','crouch','light_punch','heavy_punch','light_kick','heavy_kick','crouch_attack','combo_attack','special_move','block','hit_reaction','knockdown','get_up',
-  'uppercut','spin_kick','flying_kick','throw','thrown','launch','hit_body','slash_h','slash_v','stab','elbow','knee','mt_combo','ginga','meia_lua','compasso','cap_combo','flying_knee','au','chain_punch','palm','double_kick','kote_gaeshi','irimi_nage','superman','takedown','gyaku_zuki','mae_geri','mawashi_geri','kiai_zuki','hammer','low_front','headbutt','km_combo','dollyo','yop','naeryo','tornado','tk_combo','bencao','martelo','rasteira','kpg_combo','ginga_danca','tk_idle','kr_idle','mt_idle','kf_idle','ak_idle','mma_idle','bx_idle','cross','bx_hook','body_hook','overhand','bx_low','bx_air','box_combo','dempsey','retzev','twimyo','kage_giri','iai','shield_charge','leap_strike','one_inch','kokyu_nage','slam','shuto','shomen_uchi','yokomen_uchi','parafuso','flying_elbow','victory','defeat','sm_idle','tsuppari','harite','oshi','butsukari','sm_low','sm_combo','uwatenage','tachiai','gr_idle','el_ense','omuz','kafa_kol','celme','dalis_low','gr_combo','dalis','suplex','calf_kick','mma2_combo','gnp','aw_idle', 'kb_head', 'kb_combo', 'kb_special', 'clothesline', 'dropkick', 'body_slam', 'elbow_drop', 'ready'];
+  'uppercut','spin_kick','flying_kick','throw','thrown','launch','hit_body','slash_h','slash_v','stab','elbow','knee','mt_combo','ginga','meia_lua','compasso','cap_combo','flying_knee','au','chain_punch','palm','double_kick','kote_gaeshi','irimi_nage','superman','takedown','gyaku_zuki','mae_geri','mawashi_geri','kiai_zuki','hammer','low_front','headbutt','km_combo','dollyo','yop','naeryo','tornado','tk_combo','bencao','martelo','rasteira','kpg_combo','ginga_danca','tk_idle','kr_idle','mt_idle','kf_idle','ak_idle','mma_idle','bx_idle','cross','bx_hook','body_hook','overhand','bx_low','bx_air','box_combo','dempsey','retzev','twimyo','kage_giri','iai','shield_charge','leap_strike','one_inch','kokyu_nage','slam','shuto','shomen_uchi','yokomen_uchi','parafuso','flying_elbow','victory','defeat','sm_idle','tsuppari','harite','oshi','butsukari','sm_low','sm_combo','uwatenage','tachiai','gr_idle','el_ense','omuz','kafa_kol','celme','dalis_low','gr_combo','dalis','suplex','calf_kick','mma2_combo','gnp','aw_idle', 'kb_head', 'kb_combo', 'kb_special', 'clothesline', 'dropkick', 'body_slam', 'elbow_drop', 'ready', 'hit_head_l', 'hit_head_r', 'hit_side_l', 'hit_side_r', 'hit_low', 'launch_tw'];
 const LOG = [];
 // Saydam (AR) tuvalde eklemeli karışım: renk eklenir, alfa kanalına yazılmaz (kamerayı karartmaz)
 const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
@@ -1806,12 +1806,46 @@ const VIC = P(GUARD, { hips: [0, -10, 0], hp: [0, 0, 0], spine: [-4, -4, 0], che
   thL: [-12, 0, 4], shL: [14, 0, 0], ftL: [-2, 0, 0], thR: [8, 0, -4], shR: [6, 0, 0], ftR: [-12, 0, 0] });
 const DEFEAT = P(GUARD, { hips: [0, -10, 0], hp: [0, -0.04, 0], spine: [16, 0, 0], chest: [12, 0, 0], neck: [10, 0, 0], head: [22, 5, 0], uaL: [-8, 0, 12], faL: [-25, 0, 0], uaR: [-8, 0, -12], faR: [-25, 0, 0],
   thL: [-14, 0, 4], shL: [22, 0, 0], ftL: [-6, 0, 0], thR: [6, 0, -4], shR: [14, 0, 0], ftR: [-18, 0, 0] });
+// ---- Darbenin geldiği yöne ve yüksekliğe göre tepkiler ----
+const HIT_HR = P(GUARD, { hips: [-4, -32, 0], spine: [-10, -14, 8], chest: [-6, -20, 8], neck: [-4, -14, 0], head: [-12, -46, 14], uaL: [-58, 0, 34], faL: [-62, 0, 0], uaR: [-8, 0, -46], faR: [-58, 0, 0], thR: [22, 0, -8], shR: [16, 0, 0], ftR: [-38, 0, 0], hp: [0, -0.04, -0.02], rz: -0.07, fist: 0.5 }); // sağdan gelen: kafa sağa savrulur
+const HIT_HL = P(GUARD, { hips: [-4, -2, 0], spine: [-10, 14, -8], chest: [-6, 20, -8], neck: [-4, 14, 0], head: [-12, 44, -14], uaL: [-10, 0, 48], faL: [-56, 0, 0], uaR: [-52, 0, -36], faR: [-66, 0, 0], thL: [-36, 0, 8], shL: [48, 0, 0], ftL: [-12, 0, 0], hp: [0, -0.04, -0.02], rz: -0.07, fist: 0.5 });
+const HIT_SR = P(GUARD, { hips: [6, -34, -5], spine: [16, -12, -20], chest: [10, -8, -12], neck: [4, 8, 0], head: [6, 24, 14], uaL: [-22, 0, 2], faL: [-104, 0, 0], uaR: [-52, 0, -44], faR: [-84, 0, 0], thL: [-40, 0, 6], shL: [60, 0, 0], ftL: [-20, 0, 0], thR: [8, 0, -8], shR: [36, 0, 0], ftR: [-44, 0, 0], hp: [0, -0.06, -0.02], rz: -0.06 }); // sol böğre darbe: o yana katlanır
+const HIT_SL = P(GUARD, { hips: [6, -4, 5], spine: [16, 10, 20], chest: [10, 6, 12], neck: [4, 0, 0], head: [6, -6, -14], uaL: [-54, 0, 40], faL: [-84, 0, 0], uaR: [-20, 0, -2], faR: [-108, 0, 0], thL: [-40, 0, 8], shL: [60, 0, 0], ftL: [-20, 0, 0], thR: [8, 0, -6], shR: [36, 0, 0], ftR: [-44, 0, 0], hp: [0, -0.06, -0.02], rz: -0.06 });
+const HIT_LO = P(GUARD, { hips: [12, -24, 6], spine: [20, -6, -6], chest: [8, -8, -4], neck: [6, 8, 0], head: [8, 20, 0], uaL: [-20, 0, 34], faL: [-54, 0, 0], uaR: [-44, 0, -34], faR: [-76, 0, 0], thL: [-66, 0, 6], shL: [98, 0, 0], ftL: [-44, 0, 0], thR: [-6, 0, -6], shR: [66, 0, 0], ftR: [-72, 0, 0], hp: [0, -0.115, -0.01], rz: -0.03, fist: 0.6 }); // bacağa darbe: diz boşalır
+// ---- Karaktere özel zafer duruşları ----
+const UPR = P(GUARD, { hips: [0, 0, 0], hp: [0, 0, 0], spine: [-2, 0, 0], chest: [-4, 0, 0], neck: [0, 0, 0], head: [-2, 0, 0], uaL: [2, 0, 9], faL: [-12, 0, 0], uaR: [2, 0, -9], faR: [-12, 0, 0], thL: [-3, 0, 5], shL: [4, 0, 0], ftL: [-1, 0, 0], thR: [-1, 0, -5], shR: [4, 0, 0], ftR: [-3, 0, 0], fist: 0.4 }); // dik duruş
+const V_BOW = P(UPR, { hips: [24, 0, 0], hp: [0, -0.015, -0.05], spine: [20, 0, 0], chest: [10, 0, 0], neck: [6, 0, 0], head: [8, 0, 0], thL: [-27, 0, 5], thR: [-25, 0, -5], uaL: [-34, 0, 6], uaR: [-34, 0, -6], faL: [-14, 0, 0], faR: [-14, 0, 0], fist: 0 });
+const V_SAL = P(UPR, { uaL: [-34, 0, -10], faL: [-84, 0, 0], uaR: [-34, 0, 10], faR: [-84, 0, 0] }); // yumruk-avuç selamı
+const V_WAI = P(UPR, { uaL: [-26, 0, -6], faL: [-112, 0, 0], uaR: [-26, 0, 6], faR: [-112, 0, 0], head: [14, 0, 0], spine: [6, 0, 0], fist: 0 });
+const V_ARMS = P(UPR, { chest: [-12, 0, 0], spine: [-6, 0, 0], head: [-14, 0, 0], uaL: [-166, 0, 24], faL: [-16, 0, 0], uaR: [-166, 0, -24], faR: [-16, 0, 0], fist: 1 });
+const V_FLEX = P(UPR, { chest: [-8, 0, 0], head: [-6, 14, 0], uaL: [-92, 0, 92], faL: [-112, 0, 0], uaR: [-92, 0, -92], faR: [-112, 0, 0], thL: [-14, 0, 14], shL: [16, 0, 0], thR: [-10, 0, -14], shR: [14, 0, 0], hp: [0, -0.025, 0], fist: 1 });
+const V_ROAR = P(UPR, { chest: [-16, 0, 0], spine: [-8, 0, 0], head: [-18, 0, 0], uaL: [-24, 0, 62], faL: [-52, 0, 0], uaR: [-24, 0, -62], faR: [-52, 0, 0], thL: [-16, 0, 14], shL: [20, 0, 0], thR: [-10, 0, -14], shR: [16, 0, 0], hp: [0, -0.03, 0], fist: 1 });
+const V_PUMP = P(UPR, { hips: [0, 22, 0], chest: [-4, 8, 0], head: [-6, -26, 0], uaR: [-34, 0, -30], faR: [-128, 0, 0], uaL: [10, 0, 18], faL: [-96, 0, 0], thL: [-26, 0, 8], shL: [34, 0, 0], ftL: [-8, 0, 0], thR: [12, 0, -8], shR: [14, 0, 0], ftR: [-26, 0, 0], hp: [0, -0.03, 0], fist: 1 });
+const V_SAL2 = P(UPR, { uaR: [-72, 0, -74], faR: [-146, 0, 0], fist: 0 }); // asker selamı
+const V_SUMO = P(UPR, { hp: [0, -0.15, 0], spine: [6, 0, 0], thL: [-62, 0, 40], shL: [78, 0, 0], ftL: [-16, 0, 0], thR: [-62, 0, -40], shR: [78, 0, 0], ftR: [-16, 0, 0], uaL: [-10, 0, 88], faL: [-10, 0, 0], uaR: [-10, 0, -88], faR: [-10, 0, 0], fist: 0 });
+const V_CAP = P(UPR, { hips: [0, 24, 0], chest: [-10, 6, 0], spine: [-8, 4, -8], head: [-10, -22, 0], uaL: [-20, 0, 96], faL: [-24, 0, 0], uaR: [-158, 0, -30], faR: [-20, 0, 0], thL: [-34, 0, 12], shL: [46, 0, 0], ftL: [-12, 0, 0], thR: [18, 0, -10], shR: [16, 0, 0], ftR: [-34, 0, 0], hp: [0, -0.05, 0], fist: 0 });
 const SPEC = {
+  vic_bow: { dur: 1.7, keys: [[0, GUARD], [0.35, UPR], [0.55, UPR], [0.95, V_BOW], [1.2, V_BOW], [1.6, UPR], [1.7, UPR]] },
+  vic_salute: { dur: 1.7, keys: [[0, GUARD], [0.35, UPR], [0.65, V_SAL], [0.95, P(V_SAL, { spine: [12, 0, 0], chest: [6, 0, 0], head: [8, 0, 0] })], [1.35, V_SAL], [1.7, V_SAL]] },
+  vic_wai: { dur: 1.7, keys: [[0, GUARD], [0.35, UPR], [0.7, V_WAI], [1.1, P(V_WAI, { spine: [16, 0, 0], head: [18, 0, 0] })], [1.5, V_WAI], [1.7, V_WAI]] },
+  vic_arms: { dur: 1.6, keys: [[0, GUARD], [0.2, P(GUARD, { hp: [0, -0.07, 0], spine: [16, 0, 0], uaL: [-20, 0, 14], uaR: [-10, 0, -14], thL: [-42, 0, 4], shL: [66, 0, 0], ftL: [-24, 0, 0], thR: [-2, 0, -4], shR: [48, 0, 0], ftR: [-46, 0, 0] })], [0.5, V_ARMS], [0.75, P(V_ARMS, { uaL: [-150, 0, 34], uaR: [-150, 0, -34], faL: [-44, 0, 0], faR: [-44, 0, 0] })], [1.0, V_ARMS], [1.3, P(V_ARMS, { uaL: [-154, 0, 32], uaR: [-154, 0, -32], faL: [-36, 0, 0], faR: [-36, 0, 0] })], [1.6, V_ARMS]] },
+  vic_flex: { dur: 1.7, keys: [[0, GUARD], [0.35, P(UPR, { uaL: [-70, 0, 70], faL: [-20, 0, 0], uaR: [-70, 0, -70], faR: [-20, 0, 0], chest: [-10, 0, 0] })], [0.7, V_FLEX], [1.0, P(V_FLEX, { faL: [-126, 0, 0], faR: [-126, 0, 0], head: [-6, -16, 0], chest: [-2, 0, 0] })], [1.35, V_FLEX], [1.7, P(V_FLEX, { faL: [-124, 0, 0], faR: [-124, 0, 0] })]] },
+  vic_roar: { dur: 1.5, keys: [[0, GUARD], [0.3, P(GUARD, { spine: [22, 0, 0], chest: [14, 0, 0], head: [4, 0, 0], hp: [0, -0.06, 0], uaL: [-50, 0, -12], uaR: [-50, 0, 12], thL: [-40, 0, 6], shL: [60, 0, 0], ftL: [-20, 0, 0], thR: [2, 0, -6], shR: [38, 0, 0], ftR: [-40, 0, 0] })], [0.6, V_ROAR], [0.95, P(V_ROAR, { chest: [-20, 0, 0], faL: [-64, 0, 0], faR: [-64, 0, 0] })], [1.5, V_ROAR]] },
+  vic_pump: { dur: 1.5, keys: [[0, GUARD], [0.3, P(V_PUMP, { uaR: [-140, 0, -10], faR: [-40, 0, 0], hp: [0, -0.01, 0] })], [0.5, V_PUMP], [0.7, P(V_PUMP, { uaR: [-120, 0, -10], faR: [-60, 0, 0] })], [0.9, V_PUMP], [1.5, V_PUMP]] },
+  vic_soldier: { dur: 1.6, keys: [[0, GUARD], [0.4, UPR], [0.62, V_SAL2], [1.25, V_SAL2], [1.5, UPR], [1.6, UPR]] },
+  vic_sumo: { dur: 1.8, keys: [[0, GUARD], [0.35, P(V_SUMO, { uaL: [-60, 0, -10], faL: [-60, 0, 0], uaR: [-60, 0, 10], faR: [-60, 0, 0] })], [0.75, V_SUMO], [1.15, P(V_SUMO, { hp: [0, -0.165, 0], uaL: [-6, 0, 94], uaR: [-6, 0, -94], thL: [-66, 0, 40], thR: [-66, 0, -40], shL: [84, 0, 0], shR: [84, 0, 0], ftL: [-18, 0, 0], ftR: [-18, 0, 0] })], [1.8, V_SUMO]] },
+  vic_cap: { dur: 1.6, keys: [[0, GUARD], [0.3, GG_A], [0.6, GG_M], [0.95, V_CAP], [1.25, P(V_CAP, { uaL: [-30, 0, 84], uaR: [-146, 0, -36] })], [1.6, V_CAP]] },
+  hit_head_r: { dur: 0.6, keys: [[0, GUARD], [0.06, HIT_HR], [0.2, P(HIT_HR, { head: [2, -34, 8], neck: [4, -8, 0], chest: [6, -16, 4], spine: [2, -12, 5], uaR: [-18, 0, -34], hp: [0, -0.055, -0.02] })], [0.4, P(GUARD, { spine: [12, -8, 0], head: [4, 14, 0], hp: [0, -0.04, 0], uaL: [-34, 0, 16], uaR: [-22, 0, -24] })], [0.6, GUARD]] },
+  hit_head_l: { dur: 0.6, keys: [[0, GUARD], [0.06, HIT_HL], [0.2, P(HIT_HL, { head: [2, 40, -8], neck: [4, 8, 0], chest: [6, 12, -4], spine: [2, 8, -5], uaL: [-20, 0, 36], hp: [0, -0.055, -0.02] })], [0.4, P(GUARD, { spine: [12, -4, 0], head: [4, 26, 0], hp: [0, -0.04, 0], uaL: [-34, 0, 16], uaR: [-22, 0, -24] })], [0.6, GUARD]] },
+  hit_side_r: { dur: 0.6, keys: [[0, GUARD], [0.07, HIT_SR], [0.24, P(HIT_SR, { spine: [22, -12, -16], head: [14, 22, 8] })], [0.6, GUARD]] },
+  hit_side_l: { dur: 0.6, keys: [[0, GUARD], [0.07, HIT_SL], [0.24, P(HIT_SL, { spine: [22, 8, 16], head: [14, -2, -8] })], [0.6, GUARD]] },
+  hit_low: { dur: 0.6, keys: [[0, GUARD], [0.08, HIT_LO], [0.24, P(HIT_LO, { spine: [26, -6, -4], head: [2, 20, 0] })], [0.6, GUARD]] },
+  launch_tw: { dur: 1.0, keys: [[0, HIT_SN], [0.1, P(LAUNCH, { hips: [-50, 50, 0] })], [0.3, P(LAUNCH, { hips: [-68, 190, 0], uaL: [-95, 0, 62], uaR: [-70, 0, -70] })], [0.52, P(LAUNCH, { hips: [-76, 330, 0], uaL: [-60, 0, 74], uaR: [-50, 0, -74] })], [0.66, P(LAUNCH, { hips: [-80, 360, 0], hp: [0, -0.2, 0], uaL: [-50, 0, 78], uaR: [-50, 0, -74] })], [1.0, P(LAUNCH, { hips: [-82, 360, 0], hp: [0, -0.22, 0], uaL: [-50, 0, 78], uaR: [-50, 0, -74] })]] },
   victory: { dur: 1.1, keys: [[0, GUARD], [0.3, P(VIC, { uaR: [-140, 0, -24], faR: [-70, 0, 0], hp: [0, -0.05, 0] })], [0.55, VIC], [0.8, P(VIC, { uaR: [-160, 0, -16], faR: [-35, 0, 0] })], [1.1, VIC]] },
   defeat: { dur: 0.9, keys: [[0, GUARD], [0.5, P(DEFEAT, { head: [12, 5, 0] })], [0.9, DEFEAT]] },
   ready: { dur: 0.9, keys: [[0, GUARD], [0.22, P(GUARD, { hp: [0, -0.07, 0], chest: [14, -8, 0], head: [6, 22, 0], uaL: [-30, 0, 18], faL: [-125, 0, 0], uaR: [-20, 0, -26], faR: [-130, 0, 0] })],
     [0.5, P(GUARD, { hp: [0, 0, 0], chest: [0, -8, 0], uaL: [-62, 0, 10], faL: [-132, 0, 0], uaR: [-52, 0, -16], faR: [-136, 0, 0] })], [0.9, GUARD]] },
-  combat_idle: { dur: 1.2, loop: true, keys: [[0, GUARD], [0.6, P(GUARD, { hp: [0, -0.036, 0], chest: [9, -8, 0], uaL: [-45, 0, 14], uaR: [-30, 0, -22] })], [1.2, GUARD]] },
+  combat_idle: { dur: 2.4, loop: true, keys: [[0, GUARD], [0.55, P(GUARD, { hp: [0.008, -0.042, 0.006], hips: [0, -23, 1], spine: [8, -7, -1], chest: [9, -11, 0], uaL: [-47, 0, 15], faL: [-108, 0, 0], uaR: [-29, 0, -21], head: [-4, 27, 0] })], [1.15, P(GUARD, { hp: [0, -0.026, 0.002], uaL: [-41, 0, 13], uaR: [-31, 0, -23], faR: [-124, 0, 0] })], [1.75, P(GUARD, { hp: [-0.008, -0.044, -0.006], hips: [0, -17, -1], spine: [8, -5, 1], chest: [8, -5, 0], uaL: [-44, 0, 16], faL: [-116, 0, 0], uaR: [-33, 0, -22], faR: [-126, 0, 0], head: [-4, 17, 0] })], [2.4, GUARD]] },
   walk_forward: { dur: 0.64, loop: true, keys: [[0, GUARD], [0.16, P(GUARD, { thL: [-48, 0, 4], shL: [62, 0, 0], ftL: [-14, 0, 0], hp: [0, -0.022, 0] })], [0.32, P(GUARD, { thL: [-38, 0, 4], shL: [40, 0, 0], ftL: [-2, 0, 0], thR: [22, 0, -4], shR: [12, 0, 0], ftR: [-34, 0, 0] })], [0.48, P(GUARD, { thR: [-5, 0, -4], shR: [50, 0, 0], ftR: [-45, 0, 0], hp: [0, -0.024, 0] })], [0.64, GUARD]] },
   walk_backward: { dur: 0.7, loop: true, keys: [[0, GUARD], [0.17, P(GUARD, { thR: [25, 0, -4], shR: [45, 0, 0], ftR: [-70, 0, 0], hp: [0, -0.024, 0] })], [0.35, P(GUARD, { thR: [25, 0, -4], shR: [14, 0, 0], ftR: [-39, 0, 0] })], [0.52, P(GUARD, { thL: [-15, 0, 4], shL: [55, 0, 0], ftL: [-40, 0, 0], hp: [0, -0.022, 0] })], [0.7, GUARD]] },
   jump: { dur: 1.0, keys: [[0, GUARD], [0.12, JPREP], [0.24, P(GUARD, { hp: [0, 0, 0], hips: [0, -10, 0], thL: [-10, 0, 4], shL: [10, 0, 0], ftL: [30, 0, 0], thR: [10, 0, -4], shR: [15, 0, 0], ftR: [35, 0, 0], uaL: [-120, 0, 25], faL: [-40, 0, 0], uaR: [-120, 0, -25], faR: [-40, 0, 0] })],
@@ -1923,7 +1957,7 @@ const SPEC = {
   block: { dur: 0.5, keys: [[0, GUARD], [0.1, BLK], [0.2, BLK_RC], [0.5, BLK]] },
   hit_reaction: { dur: 0.45, keys: [[0, GUARD], [0.07, HIT_SN], [0.2, P(HIT_SN, { head: [-15, 15, 0], spine: [-8, -10, 4] })], [0.45, GUARD]] },
   knockdown: { dur: 1.0, keys: [[0, HIT_SN], [0.18, KD_AIR], [0.45, LYING], [0.58, P(LYING, { hips: [-80, 0, 0], hp: [0, -0.40, 0] })], [0.75, LYING], [1.0, LYING]] },
-  get_up: { dur: 0.9, keys: [[0, LYING], [0.3, SITUP], [0.6, CROUCH], [0.9, GUARD]] },
+  get_up: { dur: 0.9, keys: [[0, LYING], [0.14, P(LYING, { hips: [-66, 14, 0], spine: [18, 6, 0], chest: [14, 6, 0], head: [16, 10, 0], hp: [0, -0.4, 0], uaR: [30, 0, -34], faR: [-50, 0, 0], thL: [-52, 0, 6], shL: [82, 0, 0] })], [0.3, P(SITUP, { uaR: [34, 0, -26], faR: [-34, 0, 0], chest: [15, 8, 0] })], [0.46, P(CROUCH, { hp: [0, -0.23, -0.01], spine: [30, 4, 0], chest: [14, 4, 0], head: [-14, 8, 0], uaR: [-4, 0, -26], faR: [-44, 0, 0], uaL: [-62, 0, 18], faL: [-58, 0, 0] })], [0.64, P(CROUCH, { hp: [0, -0.15, 0], thL: [-66, 0, 6], shL: [88, 0, 0], ftL: [-32, 0, 0], thR: [-26, 0, -6], shR: [88, 0, 0], ftR: [-72, 0, 0], spine: [18, -4, 0] })], [0.9, GUARD]] },
   uppercut: { dur: 0.72, keys: [[0, GUARD], [0.16, UP_DIP], [0.28, UP_HIT], [0.4, UP_HIT], [0.72, GUARD]] },
   spin_kick: { dur: 0.9, keys: [[0, GUARD], [0.12, SPK_A], [0.22, SPK_B], [0.3, SPK_HIT], [0.42, SPK_HIT], [0.6, SPK_REC], [0.9, P(GUARD, { hips: [0, 340, 0] })]] },
   flying_kick: { dur: 0.5, keys: [[0, JPREP], [0.1, FK_AIR], [0.5, FK_AIR]] },
@@ -2052,16 +2086,57 @@ const CANON_DOWN = new Set(['uaL', 'faL', 'haL', 'uaR', 'faR', 'haR', 'thL', 'sh
 const CHILD_ROLE = { uaL: 'faL', faL: 'haL', uaR: 'faR', faR: 'haR', thL: 'shL', shL: 'ftL', thR: 'shR', shR: 'ftR' };
 const _e = new THREE.Euler();
 function eulerQ(a, out = new Q()) { _e.set(a[0] * DEG, a[1] * DEG, a[2] * DEG, 'XYZ'); return out.setFromEuler(_e); }
+/* AKICI HAREKET: ara pozlar tek tek durmadan birbirine akar (hız sürekli eğri; pozların dışına taşmaz).
+   - Kinetik zincir: kalça önden gider, gövde, omuz, dirsek ve bilek sırayla arkadan gelir (kırbaç etkisi).
+   - Vuruş anında (aynı pozun tutulduğu aralık) gecikme sıfırdır: poz, menzil ve zamanlama birebir korunur.
+   - Vuruş anında gövde donmaz: hızının devamıyla hafifçe ileri akar ve yerine oturur. */
+const LAG = { spine: 0.006, chest: 0.014, head: 0.02, neck: 0.016, clL: 0.02, clR: 0.02, uaL: 0.024, uaR: 0.024, faL: 0.036, faR: 0.036, haL: 0.05, haR: 0.05 };
+const FLOW = { spine: 0.5, chest: 0.5, neck: 0.3, clL: 0.4, clR: 0.4 }; // vuruşta akmaya devam eden bölgeler (ayaklar kaymasın diye kalça ve bacaklar sabit)
+const CURVES = new WeakMap(), ZERO3 = [0, 0, 0];
+function specCurves(spec) {
+  let c = CURVES.get(spec); if (c) return c;
+  const k = spec.keys, n = k.length, T = k.map(x => x[0]), ch = {};
+  const same = (a, b) => a === b || [...ROLE_KEYS, 'hp'].every(r => { const x = a[r] || ZERO3, y = b[r] || ZERO3; return x[0] === y[0] && x[1] === y[1] && x[2] === y[2]; });
+  const hold = k.map((x, i) => i < n - 1 && same(x[1], k[i + 1][1]));
+  const make = (v, flow) => { // tek yönlü kübik (Fritsch-Carlson): ara pozda durmaz, taşma yapmaz
+    const d = [], m0 = new Array(n).fill(0), m1 = new Array(n).fill(0); // m0: düğümden çıkış, m1: düğüme giriş eğimi
+    for (let i = 0; i < n - 1; i++) d[i] = T[i + 1] > T[i] ? (v[i + 1] - v[i]) / (T[i + 1] - T[i]) : 0;
+    for (let i = 0; i < n; i++) {
+      let a = d[i - 1], b = d[i], ha = T[i] - T[i - 1], hb = T[i + 1] - T[i];
+      if (spec.loop && (i === 0 || i === n - 1)) { a = d[n - 2]; b = d[0]; ha = T[n - 1] - T[n - 2]; hb = T[1] - T[0]; }
+      if (a === undefined || b === undefined || a * b <= 0) continue;
+      const w1 = 2 * hb + ha, w2 = hb + 2 * ha; m0[i] = m1[i] = (w1 + w2) / (w1 / a + w2 / b);
+    }
+    if (flow) for (let i = 1; i < n - 1; i++) if (hold[i] && !hold[i - 1]) { const h = T[i + 1] - T[i]; m0[i] = m1[i] = clamp(d[i - 1] * flow, -40 / h, 40 / h); }
+    return { v, m0, m1 };
+  };
+  for (const r of [...ROLE_KEYS, 'hp']) ch[r] = [0, 1, 2].map(a => make(k.map(x => (x[1][r] || ZERO3)[a]), FLOW[r]));
+  ch.rz = make(k.map(x => x[1].rz || 0)); ch.fist = make(k.map(x => x[1].fist ?? 1));
+  const pins = []; // gecikmenin sıfır olduğu aralıklar: başlangıç, bitiş ve vuruş anları
+  if (!spec.loop) { pins.push([T[0], T[0]], [T[n - 1], T[n - 1]]); for (let i = 0; i < n - 1; i++) if (hold[i]) pins.push([T[i], T[i + 1]]); }
+  c = { T, n, ch, pins }; CURVES.set(spec, c); return c;
+}
+function curveAt(c, f, t) {
+  const T = c.T; let i = 0; while (i < c.n - 2 && t > T[i + 1]) i++;
+  const h = T[i + 1] - T[i]; if (!(h > 0)) return f.v[i];
+  const u = clamp((t - T[i]) / h, 0, 1), u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * f.v[i] + (u3 - 2 * u2 + u) * h * f.m0[i] + (3 * u2 - 2 * u3) * f.v[i + 1] + (u3 - u2) * h * f.m1[i + 1];
+}
 function samplePose(spec, t) {
-  const k = spec.keys; let i = 0;
-  while (i < k.length - 2 && t > k[i + 1][0]) i++;
-  const [t0, A] = k[i], [t1, B] = k[Math.min(i + 1, k.length - 1)];
-  const u = t1 > t0 ? smooth(clamp((t - t0) / (t1 - t0), 0, 1)) : 0;
-  const out = {};
-  for (const r of [...ROLE_KEYS, 'hp']) { const a = A[r] || [0, 0, 0], b = B[r] || [0, 0, 0]; out[r] = [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)]; }
-  out.rz = lerp(A.rz || 0, B.rz || 0, u);
-  out.fist = lerp(A.fist ?? 1, B.fist ?? 1, u);
+  const c = specCurves(spec), out = {}, dur = c.T[c.n - 1];
+  let env = 1; for (const [a, b] of c.pins) env = Math.min(env, t < a ? (a - t) / 0.1 : t > b ? (t - b) / 0.1 : 0);
+  env = smooth(clamp(env, 0, 1));
+  for (const r of [...ROLE_KEYS, 'hp']) {
+    let tt = t - (LAG[r] || 0) * env; if (tt < 0) tt = spec.loop ? tt + dur : 0;
+    const f = c.ch[r]; out[r] = [curveAt(c, f[0], tt), curveAt(c, f[1], tt), curveAt(c, f[2], tt)];
+  }
+  out.rz = curveAt(c, c.ch.rz, t); out.fist = clamp(curveAt(c, c.ch.fist, t), 0, 1);
   return out;
+}
+function clipTimes(spec) { // saniyede 30 kare + anahtar pozların tam anı (hızlı vuruşun tepe noktası kaçmasın)
+  const n = Math.max(2, Math.round(spec.dur * 30) + 1), a = Array.from({ length: n }, (_, i) => i / (n - 1) * spec.dur);
+  for (const [t] of spec.keys) if (t > 0 && t < spec.dur && !a.some(x => Math.abs(x - t) < 0.004)) a.push(t);
+  return new Float32Array(a.sort((x, y) => x - y));
 }
 
 class BoneRig { // karakter uzayında dinlenme verisi + FK çözücü
@@ -2146,13 +2221,13 @@ class BoneRig { // karakter uzayında dinlenme verisi + FK çözücü
     return this.hipsRestLocal.clone().add(d);
   }
   buildClip(name, spec) {
-    const fps = 30, n = Math.max(2, Math.round(spec.dur * fps) + 1), times = new Float32Array(n);
+    const times = clipTimes(spec), n = times.length;
     const animated = this.bones.filter(b => this.roleOf.has(b) || this.finger.has(b));
     const qv = new Map(animated.map(b => [b, new Float32Array(n * 4)]));
     const hv = this.roles.hips ? new Float32Array(n * 3) : null;
     const out = new Map();
     for (let i = 0; i < n; i++) {
-      const t = i / (n - 1) * spec.dur; times[i] = t;
+      const t = times[i];
       const pose = samplePose(spec, t);
       this.solve(pose, out);
       for (const b of animated) { const q = out.get(b); qv.get(b).set([q.x, q.y, q.z, q.w], i * 4); }
@@ -2166,10 +2241,10 @@ class BoneRig { // karakter uzayında dinlenme verisi + FK çözücü
 }
 // Kemiksiz model için: tüm gövde tek parça (pivot) hareketi — iskelet uydurulmaz
 function buildRigidClip(name, spec, pivot, pivotH) {
-  const fps = 30, n = Math.max(2, Math.round(spec.dur * fps) + 1), times = new Float32Array(n);
+  const times = clipTimes(spec), n = times.length;
   const qv = new Float32Array(n * 4), pv = new Float32Array(n * 3), q = new Q();
   for (let i = 0; i < n; i++) {
-    const t = i / (n - 1) * spec.dur; times[i] = t; const p = samplePose(spec, t);
+    const t = times[i]; const p = samplePose(spec, t);
     const rx = p.hips[0] + 0.5 * (p.spine[0] + p.chest[0]), ry = 0.6 * (p.hips[1] + p.spine[1] + p.chest[1]), rz = p.hips[2] + 0.5 * p.spine[2];
     eulerQ([rx, ry, rz], q); qv.set([q.x, q.y, q.z, q.w], i * 4);
     const crouchK = clamp(-p.hp[1] / 0.21, 0, 1) * (Math.abs(p.hips[0]) < 45 ? 1 : 0);
@@ -2381,7 +2456,7 @@ function ikLeg(A, B, C, target, hingeLocal, pole) {
 }
 const WALK_STATES = new Set(['walkF', 'walkB', 'walkS', 'dash']);
 const IK_OFF = new Set(['jump', 'launch', 'knockdown', 'getup', 'thrown', 'ko', 'preview']);
-const IK_ON = new Set(['idle', 'block', 'crouch', 'walkF', 'walkB', 'walkS', 'dash']);
+const IK_ON = new Set(['hit', 'idle', 'block', 'crouch', 'walkF', 'walkB', 'walkS', 'dash']);
 class Motion {
   constructor(f) {
     this.f = f; const R = this.R = f.roles;
@@ -2429,6 +2504,7 @@ class Motion {
     const rp = _v1.set(f.pos.x, ARENA_TOP + f.y, f.pos.y);
     if (dt > 0) { this.vel.subVectors(rp, this.lastPos).multiplyScalar(1 / dt); if (this.vel.length() > 12 * K) this.vel.set(0, 0, 0); }
     this.lastPos.copy(rp);
+    if (this.on && st === 'attack' && f.y < 0.02 && !f.air && this.stance.L) this.liftFeet();
     const ikOn = this.on && IK_ON.has(st) && f.y < 0.02 && !f.air; // ayak sabitleme yalnız duruş/yürüyüşte; saldırı ve darbe kliplerinde ayakları klip yönetir
     // 1) dövüş yaylanması (Tekken duruşu): kalça ritmik iner-kalkar, IK dizleri büker
     if (R.hips && f.rig.hipsParentInv && (st === 'idle' || st === 'block' || st === 'walkS')) {
@@ -2478,6 +2554,24 @@ class Motion {
         ikTwoBone(R['ua' + sd], R['fa' + sd], R['ha' + sd], tgt, wt, hint, false);
       }
     }
+    // 4b) tekme hedefleme: yüksek tekme kafaya, orta tekme gövdeye gelir (açı çok tersse karışmaz; dönen tekmenin yayı bozulmaz)
+    if (this.on && st === 'attack' && f.atk && opp.roles.chest && (opp.state !== 'knockdown' && opp.state !== 'thrown')) {
+      const fr = f.t / f.atkDur * f.procDur;
+      for (const w of f.atk.w) {
+        if (!w.limb || (w.limb !== 'ftL' && w.limb !== 'ftR') || w.lvl === 'low') continue;
+        const u = fr < w.a ? (fr - (w.a - 0.09)) / 0.09 : fr <= w.b ? 1 : 1 - (fr - w.b) / 0.12;
+        let wt = smooth(clamp(u, 0, 1)) * 0.8; if (wt <= 0) continue;
+        const sd = w.limb[2], hip = R['th' + sd].getWorldPosition(new V3()), ft = R['ft' + sd].getWorldPosition(new V3()), kn = R['sh' + sd].getWorldPosition(new V3());
+        const tgt = (w.lvl === 'high' && opp.roles.head ? opp.roles.head : opp.roles.chest).getWorldPosition(new V3());
+        if (w.lvl !== 'high' && opp.roles.spine) tgt.lerp(opp.roles.spine.getWorldPosition(new V3()), 0.6);
+        const cur = ft.clone().sub(hip), leg = kn.distanceTo(hip) + ft.distanceTo(kn), to = tgt.clone().sub(hip);
+        if (cur.length() < 0.7 * leg) continue; // bacak uzanmamışsa (diz, çekiş) karışma
+        const flat = Math.acos(clamp((cur.x * to.x + cur.z * to.z) / Math.max(1e-6, Math.hypot(cur.x, cur.z) * Math.hypot(to.x, to.z)), -1, 1)) / DEG;
+        wt *= clamp((75 - flat) / 35, 0, 1) * clamp((1.9 * leg - to.length()) / (0.4 * leg), 0, 1); if (wt <= 0) continue;
+        const dir = cur.clone().normalize().lerp(to.normalize(), wt).normalize();
+        rotateBoneWorld(R['th' + sd], new Q().setFromUnitVectors(cur.normalize(), dir));
+      }
+    }
     // 5) ayaklar: adım planlayıcı + bacak IK
     if (!this.on) return;
     const freeLeg = this.freeLegs();
@@ -2495,11 +2589,13 @@ class Motion {
     for (const sd of ['L', 'R']) {
       const ft = this.feet[sd];
       if (walking && this.stance[sd]) desired[sd] = this.stance[sd].clone().applyQuaternion(yawQ).add(rp);
-      else desired[sd] = ft.anim.clone();
+      else { desired[sd] = ft.anim.clone(); if (st === 'hit' && this.stance[sd]) desired[sd].y = Math.max(desired[sd].y, ARENA_TOP + this.stance[sd].y); }
     }
     const th = (walking ? 0.065 : 0.1) * FH;
     const sw = sd => this.feet[sd].swing >= 0;
-    const dist2 = sd => Math.hypot(this.feet[sd].plant.x - desired[sd].x, this.feet[sd].plant.z - desired[sd].z);
+    const spd = Math.hypot(this.vel.x, this.vel.z), stride = walking && spd > 0.5 * K;
+    // yürürken: öne basılmış ayak yerinde kalır, ancak gövdenin gerisinde kalınca adım atar (ayak kaymaz)
+    const dist2 = sd => { const dx = desired[sd].x - this.feet[sd].plant.x, dz = desired[sd].z - this.feet[sd].plant.z; return stride ? Math.max((dx * this.vel.x + dz * this.vel.z) / spd, Math.abs(dx * this.vel.z - dz * this.vel.x) / spd) : Math.hypot(dx, dz); };
     const order = dist2('L') > dist2('R') ? ['L', 'R'] : ['R', 'L'];
     for (const sd of order) {
       const ft = this.feet[sd], other = this.feet[sd === 'L' ? 'R' : 'L'];
@@ -2507,8 +2603,8 @@ class Motion {
       const d = dist2(sd);
       if (d > th && (other.swing < 0 || d > th * 2.4)) {
         ft.swing = 0; ft.from.copy(ft.plant);
-        ft.to.copy(desired[sd]); if (walking) ft.to.addScaledVector(this.vel, 0.09).setY(desired[sd].y);
-        ft.dur = walking ? clamp(0.2 - this.vel.length() * 0.012, 0.12, 0.2) : 0.16;
+        ft.dur = walking ? clamp(0.2 - this.vel.length() * 0.012, 0.12, 0.2) : 0.16; if (stride) ft.dur = Math.min(ft.dur, 0.19 * FH / spd);
+        ft.to.copy(desired[sd]); if (walking) ft.to.addScaledVector(this.vel, stride ? ft.dur * 1.5 : 0.09).setY(desired[sd].y); // gövdenin adım bitince olacağı yerin yarım adım önüne basar
         ft.lift = clamp(d / FH * 0.55, 0.02, 0.07) * FH;
         if (walking && f.state === 'dash') ft.dur *= 0.75;
       }
@@ -2524,8 +2620,8 @@ class Motion {
         if (u >= 1) { ft.swing = -1; ft.plant.copy(ft.to); }
       } else if (!walking) ft.plant.y = desired[sd].y; // dikey: klibin bilek yüksekliği (çömelme vb.)
       else ft.plant.y = desired[sd].y;
-      const off = _v2.set(ft.plant.x - ft.anim.x, 0, ft.plant.z - ft.anim.z), ol = off.length(), mx = 0.14 * FH;
-      if (ol > mx) { ft.plant.x = ft.anim.x + off.x * mx / ol; ft.plant.z = ft.anim.z + off.z * mx / ol; } // bacak gerilip burulmasın: ayak en fazla bu kadar geride kalır
+      const c0 = stride ? desired[sd] : ft.anim, off = _v2.set(ft.plant.x - c0.x, 0, ft.plant.z - c0.z), ol = off.length(), mx = (stride ? 0.2 : 0.14) * FH;
+      if (ol > mx) { ft.plant.x = c0.x + off.x * mx / ol; ft.plant.z = c0.z + off.z * mx / ol; } // bacak gerilip burulmasın: ayak en fazla bu kadar geride kalır
       const tgt = this.toWorld(ft.plant.clone());
       // diz yönü: klipteki diz yönü (yeterince bükülüyse ve önde ise), yoksa ayak ucu / gövde önü
       const a = R['th' + sd].getWorldPosition(new V3()), kn = R['sh' + sd].getWorldPosition(new V3()), an = R['ft' + sd].getWorldPosition(new V3());
@@ -2537,6 +2633,11 @@ class Motion {
       if (this.hinge) ikLeg(R['th' + sd], R['sh' + sd], R['ft' + sd], tgt, this.hinge[sd], pole);
       else ikTwoBone(R['th' + sd], R['sh' + sd], R['ft' + sd], tgt, 1, kneeHint, true);
     }
+  }
+  liftFeet() { // saldırıda ayak zemine batıyorsa gövde o kadar yükselir (ayak zeminin içinde kaybolmaz)
+    const f = this.f, R = this.R, v = _v2; let low = 0;
+    for (const sd of ['L', 'R']) { R['ft' + sd].getWorldPosition(v); this.toLocal(v); low = Math.max(low, ARENA_TOP + this.stance[sd].y - v.y); }
+    if (low > 1e-4 && low < 0.3 * FH && f.rig.hipsParentInv) { R.hips.position.add(new V3(0, low, 0).applyMatrix3(f.rig.hipsParentInv)); R.hips.updateMatrixWorld(true); }
   }
   freeLegs() { // tekme atan bacak serbest (klip yönetir)
     const f = this.f, out = { L: false, R: false };
@@ -3461,7 +3562,7 @@ class Fighter {
       this.whiffT -= dt; if (this.whiffT <= 0) { this.takeBuffered() || this.toNeutral(); }
     } else if (st === 'hit') {
       if (pressed) this.bufferPress(inp);
-      this.stun -= dt; if (this.stun <= 0 && this.t > this.clipDur(this.curName === 'hit_body' ? 'hit_body' : 'hit_reaction') * 0.55) { if (!this.takeBuffered()) this.toNeutral(); }
+      this.stun -= dt; if (this.stun <= 0 && this.t > (/^hit_(body|side|low)/.test(this.curName) ? 0.275 : 0.2475)) { if (!this.takeBuffered()) this.toNeutral(); }
     } else if (st === 'launch' || st === 'knockdown') {
       this.updateAirborne(dt);
     } else if (st === 'getup') {
@@ -3565,7 +3666,7 @@ class Fighter {
   launchUp(vy, dirX, dirZ, kb) {
     this.state = 'launch'; this.t = 0; this.gHit = false; this.inv = 0; this.air = false; this.jumpDelay = 0; this.crouching = false; this.blocking = false;
     this.vy = vy; this.y = Math.max(this.y, 0.02); this.vel.set(dirX * kb, dirZ * kb); this.bounced = false;
-    this.play('launch', 0.05); this.buf = null; this.atk = null;
+    this.play(vy >= 3.9 * K ? 'launch_tw' : 'launch', 0.05); this.buf = null; this.atk = null; // güçlü savrulmada kendi ekseninde döner
   }
   updateAirborne(dt) {
     const g = 13 * K;
@@ -3785,7 +3886,9 @@ class Fighter {
     } else {
       this.state = 'hit'; this.t = 0; this.stun = w.stun; this.crouching = false; this.blocking = false;
       this.vel.set(dir.x * kp, dir.z * kp);
-      this.play(w.lvl === 'mid' || w.lvl === 'low' ? 'hit_body' : 'hit_reaction', 0.04);
+      const kick = w.limb && (w.limb[0] === 'f' && w.limb[1] === 't' || w.limb[0] === 's'), sd = side > 0 ? 'l' : 'r';
+      const hc = w.lvl === 'low' ? 'hit_low' : w.lvl === 'mid' ? (kick && w.limb[0] === 'f' && (w.cone || 45) >= 55 ? 'hit_side_' + sd : 'hit_body') : (w.heavy || kick || this.curName === 'hit_reaction') ? 'hit_head_' + sd : 'hit_reaction';
+      const again = this.curName === hc; this.play(hc, 0.04); if (again && this.cur) this.cur.time = 0.04; // aynı tepki üst üste: duruşa sıçramadan yeniden savrulur
     }
   }
 }
@@ -4797,6 +4900,7 @@ const Net = {
     });
     if (Party.built) for (const f of game.fighters) f.postAnim(rdt, Party.target(f), false);
     else { const [p1, p2] = game.fighters; p1.postAnim(rdt, p2, false); p2.postAnim(rdt, p1, false); }
+    hitShake(hs);
     // enerji topları
     while (this.proj.length < S.p.length) {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, transparent: true, depthWrite: false, ...ADD })); sp.scale.setScalar(0.9); sp.renderOrder = 12; world.add(sp); this.proj.push(sp);
@@ -5067,7 +5171,7 @@ const Party = {
     for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++) if (this.alive(fs[i]) && this.alive(fs[j])) pushApart(fs[i], fs[j]); // yerdeki elenenin üstünden geçilir
     for (const f of fs) f.clampArena();
     for (const f of fs) { f.restorePose(); f.mixer.update(dt); }
-    for (const f of fs) f.postAnim(dt, f.tgt);
+    for (const f of fs) f.postAnim(dt, f.tgt); hitShake();
   },
   marks(rdt) { // her dövüşçünün ayağının altında takım rengi halka (kim kimin takımında belli olsun)
     for (const f of game.fighters) {
@@ -5514,29 +5618,83 @@ const KR_B = BUFF(KR_ATK, 'b', { light_punch: { dmg: 0.93 }, heavy_punch: { dmg:
 const WIZ_B = BUFF(WIZ_ATK, 'b', { light_punch: { dmg: 1.08 }, heavy_punch: { dmg: 1.08 }, light_kick: { dmg: 1.08 }, heavy_kick: { dmg: 1.08 }, combo_attack: { dmg: 1.1 } }); // BÜYÜCÜ
 // DENGE ÇARPANI: karakterin verdiği bütün hasar (bilgisayar-bilgisayar maç testleriyle ayarlandı)
 const POW = { 'IRON SOLDIER': 1.093, 'RED': 1.06, 'NİNJA': 0.855, 'SAMURAY': 0.861, 'GLADYATÖR': 0.932, 'BÜYÜCÜ': 1.06, 'ŞÖVALYE': 0.969, 'MUAY THAI': 0.94, 'KAPOEYRA': 1.24, 'KUNG FU': 1.059, 'AİKİDO': 1.458, 'MMA': 1.024, 'KARATE': 1.003, 'GİNGA': 1.107, 'NAK MUAY': 1.012, 'BOKSÖR': 0.969, 'SUMO': 0.977, 'GÜREŞÇİ': 1.167, 'MMA 2': 1.062, 'AMERİKAN GÜREŞÇİ': 1.017, 'KICKBOKSÖR': 0.942 };
+/* VURUŞA GÖVDEYİ KATMA: her yumrukta omuz ve gövde hedefe döner (kolun yönü değişmez), ağır vuruştan önce ters yöne
+   kurulur, tekmede vuran bacak tarafındaki kol denge için aşağı savrulur. Süre, menzil ve vuruş anı aynı kalır. */
+(function bodyDrive() {
+  const q = new Q(), e = new THREE.Euler(), Y = new V3(0, 1, 0), z = [0, 0, 0], same = (a, b) => a.length === 3 && a.every((v, i) => v === b[i]);
+  const twist = (p, D, keepArms) => { // gövdeyi D derece döndür; bakış (ve istenirse kollar) dünyada aynı yöne bakmaya devam eder
+    const o = Object.assign({}, p), add = (r, k) => { const a = o[r] || z; o[r] = [a[0], a[1] + D * k, a[2]]; };
+    add('spine', 0.45); add('chest', 0.55); add('neck', -0.35); add('head', -0.65);
+    if (keepArms) for (const r of ['uaL', 'uaR']) { const a = o[r] || z; q.setFromAxisAngle(Y, -D * DEG).multiply(eulerQ(a, new Q())); e.setFromQuaternion(q, 'XYZ'); o[r] = [e.x / DEG, e.y / DEG, e.z / DEG]; }
+    return o;
+  };
+  const seen = new Set();
+  for (const n in ATK) {
+    const a = ATK[n], id = a.clip || n, sp = SPEC[id]; if (!sp || a.grab || a.ground || seen.has(id) || /^(sw_|slash|stab|iai|kage|shield)/.test(id)) continue; seen.add(id);
+    const K0 = sp.keys, keys = K0.map(k => k.slice()), done = new Map(); let ch = false;
+    for (const w of a.w) {
+      if (!w.limb || w.sword) continue; const sd = w.limb[2], R = sd === 'R';
+      for (let i = 1; i < K0.length; i++) {
+        const [t, p] = K0[i]; if (t < w.a - 0.04 || t > w.b + 0.06 || done.has(p)) { if (done.has(p)) keys[i][1] = done.get(p); continue; }
+        const next = K0[i + 1], prev = K0[i - 1]; if (!((next && next[1] === p) || prev[1] === p)) continue; // yalnız vuruşun tutulduğu poz
+        let np = p;
+        if (w.limb === 'haR' || w.limb === 'haL') {
+          const ua = p['ua' + sd] || z, fa = p['fa' + sd] || z, tot = (p.hips || z)[1] + (p.spine || z)[1] + (p.chest || z)[1];
+          if (Math.abs((p.hips || z)[1]) < 60 && ua[0] < -50 && ua[0] > -130 && fa[0] > -50) { // düz uzanan kol
+            const D = R ? clamp(56 - tot, 0, 24) : clamp(-54 - tot, -34, 0);
+            if (Math.abs(D) > 3) { np = twist(p, D, true); const c = 'cl' + sd; if (same(np[c] || z, z)) np[c] = [0, R ? 9 : -9, 0]; }
+          }
+        } else if (w.limb === 'ftR' || w.limb === 'ftL') {
+          const u = 'ua' + sd, f = 'fa' + sd;
+          if (same(p[u] || z, GUARD[u]) && same(p[f] || z, GUARD[f]) && !a.air) np = P(p, { [u]: [18, 0, R ? -34 : 34], [f]: [-42, 0, 0] });
+        }
+        if (np !== p) { done.set(p, np); keys[i][1] = np; ch = true;
+          // ağır yumruk: vuruştan önceki pozda ters yöne kurul
+          const j = i - 1; if (w.heavy && w.limb[0] === 'h' && j > 0 && K0[j][0] >= 0.08 && !done.has(K0[j][1]) && K0[j][1] !== p) keys[j][1] = twist(K0[j][1], R ? -13 : 13, false);
+        }
+      }
+    }
+    if (ch) SPEC[id] = Object.assign({}, sp, { keys });
+  }
+})();
 const CHARS = [
-  { name: 'IRON SOLDIER', file: './fighter1.glb', slot: 0, desc: 'Krav Maga, zırhlı asker', atk: IS_ATK },
-  { name: 'RED', file: './fighter2.glb', slot: 1, desc: 'taekwondo ustası', atk: RED_B, clips: { combat_idle: 'tk_idle' } },
+  { name: 'IRON SOLDIER', file: './fighter1.glb', slot: 0, desc: 'Krav Maga, zırhlı asker', atk: IS_ATK, clips: { victory: 'vic_soldier' } },
+  { name: 'RED', file: './fighter2.glb', slot: 1, desc: 'taekwondo ustası', atk: RED_B, clips: { victory: 'vic_pump', combat_idle: 'tk_idle' } },
   { name: 'NİNJA', file: './fighter3.glb', slot: 0, desc: 'iki katanalı ninja', swords: 'ninja', atk: NJ_ATK },
   { name: 'SAMURAY', file: './fighter4.glb', slot: 1, desc: 'iki kılıçlı samuray', swords: 'samurai', atk: SAM_ATK },
   { name: 'GLADYATÖR', file: './fighter5.glb', slot: 0, desc: 'kılıç ve kalkanlı savaşçı', swords: 'gladiator', shield: 'gladiator', atk: GLAD_B },
   { name: 'BÜYÜCÜ', file: './fighter6.glb', slot: 1, desc: 'asalı büyücü', swords: 'wizard', beam: true, atk: WIZ_B },
   { name: 'ŞÖVALYE', file: './fighter7.glb', slot: 0, desc: 'kılıç ve kalkanlı şövalye', swords: 'knight', shield: 'knight', atk: KN_ATK },
-  { name: 'MUAY THAI', file: './fighter8.glb', slot: 1, desc: 'Muay Thai (erkek)', atk: MT_B, clips: { combat_idle: 'mt_idle' } },
-  { name: 'KAPOEYRA', file: './fighter9.glb', slot: 0, desc: 'kapoeyra ustası (erkek)', atk: CAP_B, clips: { combat_idle: 'ginga' } },
-  { name: 'KUNG FU', file: './fighter10.glb', slot: 1, desc: 'kung fu ustası', atk: KF_ATK, clips: { combat_idle: 'kf_idle' } },
-  { name: 'AİKİDO', file: './fighter11.glb', slot: 0, desc: 'aikido ustası', atk: AIK_B, clips: { combat_idle: 'ak_idle' } },
-  { name: 'MMA', file: './fighter12.glb', slot: 1, desc: 'MMA dövüşçüsü', atk: MMA_ATK, clips: { combat_idle: 'mma_idle' } },
-  { name: 'KARATE', file: './fighter13.glb', slot: 0, desc: 'karateka', atk: KR_B, clips: { combat_idle: 'kr_idle' } },
-  { name: 'GİNGA', file: './fighter14.glb', slot: 1, desc: 'kapoeyra ustası (kız)', atk: KPG_B, clips: { combat_idle: 'ginga_danca' } },
-  { name: 'NAK MUAY', file: './fighter15.glb', slot: 0, desc: 'Muay Thai (kız)', atk: NMG_B, clips: { combat_idle: 'mt_idle' } },
-  { name: 'BOKSÖR', file: './fighter16.glb', slot: 1, desc: 'boksör', atk: BOX_B, clips: { combat_idle: 'bx_idle' } },
-  { name: 'SUMO', file: './fighter17.glb', slot: 0, desc: 'sumo güreşçisi', atk: SUMO_B, clips: { combat_idle: 'sm_idle' } },
-  { name: 'GÜREŞÇİ', file: './fighter18.glb', slot: 1, desc: 'güreşçi', atk: GR_B, clips: { combat_idle: 'gr_idle' } },
-  { name: 'MMA 2', file: './fighter19.glb', slot: 0, desc: 'MMA dövüşçüsü (erkek)', atk: MMA2_B, clips: { combat_idle: 'mma_idle' } },
-  { name: 'AMERİKAN GÜREŞÇİ', file: './fighter20.glb', slot: 1, desc: 'Amerikan güreşçisi (pro wrestling)', atk: AW_B, clips: { combat_idle: 'aw_idle' } },
-  { name: 'KICKBOKSÖR', file: './fighter21.glb', slot: 0, desc: 'kickboksör', atk: KB_B, clips: { combat_idle: 'mma_idle' } }
+  { name: 'MUAY THAI', file: './fighter8.glb', slot: 1, desc: 'Muay Thai (erkek)', atk: MT_B, clips: { victory: 'vic_wai', combat_idle: 'mt_idle' } },
+  { name: 'KAPOEYRA', file: './fighter9.glb', slot: 0, desc: 'kapoeyra ustası (erkek)', atk: CAP_B, clips: { victory: 'vic_cap', combat_idle: 'ginga' } },
+  { name: 'KUNG FU', file: './fighter10.glb', slot: 1, desc: 'kung fu ustası', atk: KF_ATK, clips: { victory: 'vic_salute', combat_idle: 'kf_idle' } },
+  { name: 'AİKİDO', file: './fighter11.glb', slot: 0, desc: 'aikido ustası', atk: AIK_B, clips: { victory: 'vic_bow', combat_idle: 'ak_idle' } },
+  { name: 'MMA', file: './fighter12.glb', slot: 1, desc: 'MMA dövüşçüsü', atk: MMA_ATK, clips: { victory: 'vic_roar', combat_idle: 'mma_idle' } },
+  { name: 'KARATE', file: './fighter13.glb', slot: 0, desc: 'karateka', atk: KR_B, clips: { victory: 'vic_bow', combat_idle: 'kr_idle' } },
+  { name: 'GİNGA', file: './fighter14.glb', slot: 1, desc: 'kapoeyra ustası (kız)', atk: KPG_B, clips: { victory: 'vic_cap', combat_idle: 'ginga_danca' } },
+  { name: 'NAK MUAY', file: './fighter15.glb', slot: 0, desc: 'Muay Thai (kız)', atk: NMG_B, clips: { victory: 'vic_wai', combat_idle: 'mt_idle' } },
+  { name: 'BOKSÖR', file: './fighter16.glb', slot: 1, desc: 'boksör', atk: BOX_B, clips: { victory: 'vic_arms', combat_idle: 'bx_idle' } },
+  { name: 'SUMO', file: './fighter17.glb', slot: 0, desc: 'sumo güreşçisi', atk: SUMO_B, clips: { victory: 'vic_sumo', combat_idle: 'sm_idle' } },
+  { name: 'GÜREŞÇİ', file: './fighter18.glb', slot: 1, desc: 'güreşçi', atk: GR_B, clips: { victory: 'vic_flex', combat_idle: 'gr_idle' } },
+  { name: 'MMA 2', file: './fighter19.glb', slot: 0, desc: 'MMA dövüşçüsü (erkek)', atk: MMA2_B, clips: { victory: 'vic_roar', combat_idle: 'mma_idle' } },
+  { name: 'AMERİKAN GÜREŞÇİ', file: './fighter20.glb', slot: 1, desc: 'Amerikan güreşçisi (pro wrestling)', atk: AW_B, clips: { victory: 'vic_flex', combat_idle: 'aw_idle' } },
+  { name: 'KICKBOKSÖR', file: './fighter21.glb', slot: 0, desc: 'kickboksör', atk: KB_B, clips: { victory: 'vic_arms', combat_idle: 'mma_idle' } }
 ];
+// KENDİ DURUŞUNDA YÜRÜME: karakterin bekleme duruşu (gövde ve kollar) + yürüyüş bacakları
+for (const c of CHARS) {
+  const id = c.clips && c.clips.combat_idle; if (!id) continue;
+  const S = id.startsWith('ginga') ? GG_M : SPEC[id].keys[0][1];
+  for (const w of ['walk_forward', 'walk_backward']) {
+    const n = w + '_' + id, base = SPEC[w]; c.clips[w] = n; if (SPEC[n]) continue;
+    SPEC[n] = { dur: base.dur, loop: true, keys: base.keys.map(([t, p], i) => {
+      const o = Object.assign({}, S), sg = i % 2 ? 1 : -1, end = i === 0 || i === base.keys.length - 1;
+      for (const k of ['thL', 'shL', 'ftL', 'thR', 'shR', 'ftR']) o[k] = p[k];
+      const hp = S.hp || [0, 0, 0], ch = S.chest || [0, 0, 0], ul = S.uaL || [0, 0, 0], ur = S.uaR || [0, 0, 0], b = end ? 0 : 1;
+      o.hp = [hp[0], hp[1] + p.hp[1] - GUARD.hp[1], hp[2]]; o.chest = [ch[0] + b * 1.5, ch[1] + b * sg * 3, ch[2]];
+      o.uaL = [ul[0] - b * sg * 3, ul[1], ul[2]]; o.uaR = [ur[0] + b * sg * 3, ur[1], ur[2]];
+      return [t, o]; }) };
+  }
+}
 const rivalOf = c => CHARS[c] && CHARS[c].slot ? 0 : 1; // YAPAY ZEKA modunda karşına çıkan karakter
 function setSide(slot, f) { // dövüşçüyü oyuncunun köşesine koy (köşe karaktere değil oyuncuya ait: 0 mavi, 1 turuncu)
   if (f.idx !== slot || f.theme.fx !== THEMES[slot].fx) { f.idx = slot; f.setFx(THEMES[slot].fx); }
@@ -5559,7 +5717,7 @@ function makeFighter(i, onProg) { // yeni bir dövüşçü örneği (aynı karak
     for (const s of ['counter', ...NEW_SLOTS]) { const n = clipOf((c.atk && c.atk[s]) || s); if (!d.clips[n] && SPEC[n]) d.clips[n] = d.rig ? d.rig.buildClip(n, SPEC[n]) : buildRigidClip(n, SPEC[n], d.pivot, d.pivotH); }
     for (const s of OLD_SLOTS) { const n = clipOf((c.atk && c.atk[s]) || s); if (!d.clips[n] && SPEC[n]) d.clips[n] = d.rig ? d.rig.buildClip(n, SPEC[n]) : buildRigidClip(n, SPEC[n], d.pivot, d.pivotH); }
     d.pow = POW[c.name] || 1; // denge: hasar çarpanı
-    if (c.clips) d.clipMap = c.clips;
+    if (c.clips) { d.clipMap = c.clips; for (const k in c.clips) { const n = c.clips[k]; if (!d.clips[n] && SPEC[n]) d.clips[n] = d.rig ? d.rig.buildClip(n, SPEC[n]) : buildRigidClip(n, SPEC[n], d.pivot, d.pivotH); } }
     if (c.beam) d.beam = true;
     const f = new Fighter(c.slot, c.name, d, THEMES[c.slot]);
     f.root.visible = false; f.trail.mesh.visible = false; f.glows.forEach(g => g.visible = false);
@@ -5626,6 +5784,11 @@ function pushApart(p1, p2) { // gövde çarpışması
     if (!p2.air) { p2.pos.x += nx * push; p2.pos.y += nz * push; } else { p1.pos.x -= nx * push; p1.pos.y -= nz * push; }
   }
 }
+let shakeSg = 1;
+function hitShake(on = game.hitStop > 0) { // darbe anındaki kısa donmada vurulan gövde titreşir (ağırlık hissi)
+  shakeSg = -shakeSg;
+  for (const f of game.fighters) if (f) f.sway.position.z = on && (f.state === 'hit' || f.state === 'launch') && f.t < 0.12 ? shakeSg * 0.011 * K : 0;
+}
 function loop(now) {
   requestAnimationFrame(loop);
   if (window.__freeze) { lastT = now; return; }
@@ -5690,6 +5853,7 @@ function loop(now) {
   p1.clampArena(); p2.clampArena();
   p1.restorePose(); p2.restorePose(); p1.mixer.update(dt); p2.mixer.update(dt);
   p1.postAnim(dt, p2); p2.postAnim(dt, p1);
+  hitShake();
   game.updateProjectiles(dt);
   particles.update(fxdt); shocks.update(fxdt);
   renderFrame(rdt);

@@ -240,3 +240,12 @@ Ana menünün altında küçük harflerle "sürüm ..." yazar. **Her yayında** 
 Yalnızca karakterlerin hasar çarpanı (POW) değişti; hareketler, görünüş ve animasyonlar aynı.
 Yöntem: bilgisayara karşı bilgisayar, aynı seviye, 21 karakter her ikili 8 maç (1680 maç), 6 tur ölçüm ve ayar.
 Sonuç: raunt kazanma oranı en güçlü %55, en zayıf %44 (fark 11 puan; ilk ölçümde %37-67, fark 30 puandı).
+
+## Akıcı animasyon (hareket kalitesi güncellemesi)
+Vuruş zamanları, hasar ve kurallar değişmedi; yalnızca görüntü.
+- **Ara pozlar akar:** `samplePose` pozlar arasında durmaz (hız sürekli eğri). Kalça önden gider; gövde, omuz, dirsek, bilek arkadan gelir (`LAG`). Vuruş anında gecikme sıfırdır.
+- **Vuruşa gövdeyi katma (`bodyDrive`):** yumrukta omuz ve gövde hedefe döner, ağır vuruştan önce ters yöne kurulur, tekmede aynı taraftaki kol dengelenir.
+- **Darbe tepkileri:** yön ve yüksekliğe göre `hit_head_l/r`, `hit_side_l/r`, `hit_low`, `hit_body`, `hit_reaction`; güçlü savrulmada `launch_tw` (dönerek uçma). Darbe donmasında vurulan titreşir (`hitShake`).
+- **Ayaklar:** yürürken basılan ayak kaymaz (adım, gövdenin gideceği yerin önüne atılır); darbede ayaklar yere basar ve sendeler; saldırıda ayak zemine batmaz (`liftFeet`).
+- **Tekme hedefleme:** yüksek tekme kafaya, orta tekme gövdeye yönelir (yumruklardaki gibi; isabet kuralı değişmez).
+- **Karaktere özel:** herkes kendi duruşuyla yürür (`walk_*_<duruş>`) ve kendi zafer hareketini yapar (`vic_*`).
