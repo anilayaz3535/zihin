@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261223e'; window.APP_VER = V;
+  var V = '20261223f'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -59,6 +59,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#140e0a;touch-action
 .p2 .stripe{margin-right:calc(var(--u)*11);clip-path:polygon(0 0,100% 0,100% 100%,calc(var(--u)*1) 100%)}
 .sub{display:flex;align-items:center;justify-content:space-between;margin-top:calc(var(--u)*0.9);padding:0 calc(var(--u)*0.6)}
 .p2 .sub{flex-direction:row-reverse}
+.sub{gap:calc(var(--u)*1.2)}.sub .nm{min-width:0;overflow-wrap:anywhere}.sub .dots{flex-shrink:0} /* uzun isim noktalara ve süreye taşmasın */
 .nm{font-weight:900;font-size:calc(var(--u)*4.2);letter-spacing:calc(var(--u)*0.15);text-shadow:0 0 calc(var(--u)*1) var(--glow),0 calc(var(--u)*0.3) calc(var(--u)*0.6) #000;font-style:italic}
 .dots{display:flex;gap:calc(var(--u)*1.1)}
 .dots b{width:calc(var(--u)*3.1);height:calc(var(--u)*3.1);border-radius:50%;background:radial-gradient(circle at 35% 35%,#59606c,#23272e);border:calc(var(--u)*0.35) solid #8a919b;box-shadow:inset 0 0 calc(var(--u)*0.6) #000}
@@ -255,15 +256,10 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*1.6)}
 .card{flex:1;min-width:0;font:inherit;color:#fff;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*0.8);padding:calc(var(--u)*1.8) calc(var(--u)*1) calc(var(--u)*1.2);border-radius:calc(var(--u)*4);border:calc(var(--u)*0.6) solid rgba(255,255,255,.25);background:linear-gradient(180deg,rgba(30,40,60,.85),rgba(8,12,20,.9))}
 .card img{width:100%;aspect-ratio:3/5;object-fit:contain;object-position:50% 100%}
-.card.off{opacity:.3;filter:grayscale(.8)}
 .card b{font-size:calc(var(--u)*4.4);font-style:italic;font-weight:900;text-align:center;line-height:1.05;min-height:2.1em;display:flex;align-items:center}.card small{font-size:calc(var(--u)*2.8);color:#9fb3c8;text-align:center}
-.card.pa b{color:#7fe3ff;text-shadow:0 0 calc(var(--u)*1.5) #1a8cff}.card.pb b{color:#ffb08a;text-shadow:0 0 calc(var(--u)*1.5) #ff3a10}
-.card.pa.sel{border-color:#3fc0ff;box-shadow:0 0 calc(var(--u)*4) rgba(60,190,255,.8)}.card.pb.sel{border-color:#ff6a3a;box-shadow:0 0 calc(var(--u)*4) rgba(255,90,40,.8)}
+.card.sel{border-color:#ffd45a;box-shadow:0 0 calc(var(--u)*4) rgba(255,212,90,.8)}.card.sel b{color:#ffe9a8}
 .srow{display:flex;flex-direction:column;gap:calc(var(--u)*1.2)}.srow span{font-weight:800;font-size:calc(var(--u)*3.6);color:#dfe8f3}
 .seg{display:flex;gap:calc(var(--u)*1.2)}.seg button{flex:1;font:inherit;font-weight:800;font-size:calc(var(--u)*3.3);padding:calc(var(--u)*2.2) 0;border-radius:calc(var(--u)*2.5);border:1px solid rgba(255,255,255,.25);background:rgba(20,28,42,.85);color:#c9d6e6}
-.seg.unset button{border:2px solid #ffd45a;color:#fff;animation:segp 1.1s ease-in-out infinite}
-@keyframes segp{50%{box-shadow:0 0 calc(var(--u)*3) rgba(255,212,90,.8)}}
-.seg.need{animation:segshake .4s}
 @keyframes segshake{25%{transform:translateX(-3%)}75%{transform:translateX(3%)}}
 .mb.dim{opacity:.4;filter:saturate(.4)}
 .seg button.on{background:linear-gradient(180deg,#3aa2ff,#0b3f9c);color:#fff;border-color:#8fd0ff;box-shadow:0 0 calc(var(--u)*2) rgba(60,150,255,.6)}
@@ -402,8 +398,6 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
   <div class="scr" id="mOnline">
     <h2 style="text-align:center" id="oTitle">ARKADAŞINLA OYNA</h2>
     <input id="oName" class="nmIn uiclick" maxlength="12" placeholder="ADINI YAZ" autocomplete="off" autocapitalize="characters">
-    <div class="mnote" id="oArenaQ" style="font-weight:900;color:#ffd45a;letter-spacing:.04em"></div>
-    <div class="seg" id="oArena"><button class="uiclick" id="oSame">AYNI ARENA</button><button class="uiclick" id="oDiff">FARKLI ARENA</button></div>
     <div class="mnote" id="oCountQ" style="font-weight:900;color:#ffd45a;letter-spacing:.04em">KAÇ KİŞİ?</div>
     <div class="seg" id="oCount"><button class="uiclick" data-n="2">2 KİŞİ</button><button class="uiclick" data-n="3">3 KİŞİ</button><button class="uiclick" data-n="4">4 KİŞİ · 2'YE 2</button></div>
     <p class="mnote" id="oNote"></p>
@@ -412,8 +406,8 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
       <div class="mnote">Oda kodu</div><div id="oCode"></div>
       <div class="orow"><button class="mb wa uiclick" id="oWa">WHATSAPP DAVET</button><button class="mb blue uiclick" id="oShare">LİNK PAYLAŞ</button></div>
     </div>
-    <div class="mnote">— ya da arkadaşının kodunu yaz —</div>
-    <div class="orow"><input id="oInput" class="uiclick" maxlength="6" placeholder="KOD" autocomplete="off" autocapitalize="characters"><button class="mb blue uiclick" id="oJoin">KATIL</button></div>
+    <div class="mnote oJoinRow">— ya da arkadaşının kodunu yaz —</div>
+    <div class="orow oJoinRow"><input id="oInput" class="uiclick" maxlength="6" placeholder="KOD" autocomplete="off" autocapitalize="characters"><button class="mb blue uiclick" id="oJoin">KATIL</button></div>
     <div class="mstat" id="oStatus"></div>
     <button class="mb uiclick" id="oGo" style="display:none">DÖVÜŞE BAŞLA</button>
     <button class="mb ghost uiclick" id="oBack">GERİ</button>
@@ -4329,6 +4323,7 @@ const game = {
 /* =====================================================================
    13) HUD
    ===================================================================== */
+function nmSize(t) { const w = Math.max(...t.split(' ').map(x => x.length)); return `calc(var(--u)*${Math.min(t.length > 7 ? 3.36 : 4.2, 27.5 / w).toFixed(2)})`; } // uzun isim: en uzun kelime tek satıra sığsın
 const hud = { side: [document.querySelector('#hud .p1'), document.querySelector('#hud .p2')], hp: [$('hp1'), $('hp2')], tr: [$('tr1'), $('tr2')], dots: [$('dots1'), $('dots2')], tm: $('tm'), sp: document.querySelector('.b-sp'), last: {} };
 function setIf(key, val, fn) { if (hud.last[key] !== val) { hud.last[key] = val; fn(val); } }
 function updateHUD() {
@@ -4336,7 +4331,7 @@ function updateHUD() {
     const w = Math.round(f.hp * 10) / 10;
     setIf('hp' + i, w, v => { hud.hp[i].style.width = v + '%'; hud.tr[i].style.width = v + '%'; hud.hp[i].classList.toggle('low', v <= 25); });
     setIf('w' + i, game.wins[i], v => [...hud.dots[i].children].forEach((d, k) => d.classList.toggle('on', i === 0 ? k >= 3 - v : k < v)));
-    const el = $('nm' + (i + 1)), t = pn(f); if (el.textContent !== t) { el.textContent = t; el.style.fontSize = t.length > 7 ? '0.8em' : ''; } // arkadaşla oyunda oyuncu adı
+    const el = $('nm' + (i + 1)), t = pn(f); if (el.textContent !== t) { el.textContent = t; el.style.fontSize = nmSize(t); } // arkadaşla oyunda oyuncu adı
   });
   setIf('rn', game.round, v => $('rn').textContent = 'RAUNT ' + v);
   const t = Math.ceil(game.time);
@@ -4495,17 +4490,20 @@ const Net = {
     await this.loadPeer();
     await new Promise((res, rej) => {
       const peer = this.peer = new Peer('ardovus-' + this.code.toLowerCase(), { config: ICE, debug: 0 });
-      peer.on('open', () => { this.status('wait'); res(); });
+      peer.on('open', () => { this.status(this.connected ? 'connected' : 'wait'); res(); });
       peer.on('disconnected', () => { const re = () => { if (this.peer === peer && !peer.destroyed && peer.disconnected) { try { peer.reconnect(); } catch (e) {} setTimeout(re, 3000); } }; setTimeout(re, 500); }); // sinyal bağlantısı hep geri gelsin: kopan oyuncu yeniden bağlanabilsin
       peer.on('connection', c => {
         const m = c.metadata || {};
         if (Party.on) { if (m.resume) this.resumeGuest(c, m.gid); else this.addGuest(c, m.gid || c.peer); return; }
-        if (this.conn) { if (m.resume && m.gid && m.gid === this.guestGid) { this.swapConn(c); return; } c.close(); return; } // 2 kişi: kopan rakip geri geldi
-        this.guestGid = m.gid || ''; this.attach(c);
+        const cur = this.conn, mine = !!m.gid && m.gid === this.guestGid;
+        if (cur && m.resume && mine) { this.swapConn(c); return; } // 2 kişi: kopan rakip geri geldi
+        // yarım kalmış (hiç açılmamış) deneme odayı doldurmasın: aynı konuk yeniden deniyorsa ya da eski deneme bayatladıysa yenisi geçer
+        if (cur && !(mine && !this.peerReady || !this.connected && !cur.open && performance.now() - this.connT > 6000)) { c.close(); return; }
+        this.guestGid = m.gid || ''; this.connT = performance.now(); this.attach(c); if (cur) try { cur.close(); } catch (e) {}
       });
       peer.on('error', e => {
         if (e.type === 'unavailable-id') { peer.destroy(); this.code = this.newCode(); this.host().then(res, rej); }
-        else { this.status('error', e.type || e.message); rej(e); }
+        else if (e.type !== 'webrtc') { this.status('error', e.type || e.message); rej(e); } // 'webrtc': bir konuğun denemesi bozuldu, oda açık kalır
       });
     });
   },
@@ -4515,13 +4513,26 @@ const Net = {
     this.status('joining');
     await this.loadPeer();
     const peer = this.peer = new Peer(undefined, { config: ICE, debug: 0 });
-    const dial = () => this.attach(peer.connect('ardovus-' + this.code.toLowerCase(), { reliable: true, serialization: 'json', metadata: { gid: this.gid } }));
-    let tries = 0;
-    peer.on('open', dial);
+    let tries = 0, wd = 0;
+    const watch = () => { // bağlantı sessizce yarım kalırsa (zayıf internet) 9 sn sonra kendiliğinden yeniden dener
+      clearTimeout(wd); wd = setTimeout(() => {
+        if (this.peer !== peer || this.connected) return;
+        if (++tries > 20 || peer.destroyed) { this.status('error', 'Odaya bağlanılamadı'); return; }
+        if (peer.open) dial(); else { if (peer.disconnected) try { peer.reconnect(); } catch (e) {} watch(); }
+      }, 9000);
+    };
+    const dial = () => {
+      watch(); const old = this.conn, c = peer.connect('ardovus-' + this.code.toLowerCase(), { reliable: true, serialization: 'json', metadata: { gid: this.gid } });
+      if (!c) return; // sunucu bağlantısı o an yok: bekçi yeniden dener
+      this.attach(c); if (old) try { old.close(); } catch (e) {}
+    };
+    watch();
+    peer.on('open', () => { if (!this.connected && !this.conn) dial(); });
     peer.on('error', e => {
       // oda henüz açılmadıysa (kuran WhatsApp'ta olabilir) ~40 sn boyunca tekrar dene
       if (e.type === 'peer-unavailable' && this.peer === peer && !this.connected && ++tries <= 20) { this.status('joining'); setTimeout(() => { if (this.peer === peer && !peer.destroyed && !this.connected) dial(); }, 2000); return; }
-      this.status('error', e.type === 'peer-unavailable' ? 'Oda bulunamadı' : (e.type || e.message));
+      if (this.peer !== peer || this.connected || e.type === 'webrtc') return; // 'webrtc': yalnız o deneme bozuldu, bekçi yeniden dener
+      clearTimeout(wd); this.status('error', e.type === 'peer-unavailable' ? 'Oda bulunamadı' : (e.type || e.message));
     });
   },
   attach(c) {
@@ -4626,12 +4637,18 @@ const Net = {
   },
   // 3-4 kişilik oda: ev sahibi her konuğa bir oyuncu sırası verir (1..n-1)
   addGuest(c, gid) {
+    const hook = rec => { c.on('data', d => this.recv(d, rec)); const end = () => { if (rec.conn === c) rec.drop = rec.drop || performance.now(); }; c.on('close', end); c.on('error', end); };
     const go = () => {
+      const dup = gid && !Party.built && !Party.starting && this.guests.find(g => g.gid === gid);
+      if (dup && c) { // aynı konuk yeniden denedi: aynı sıraya oturur (odada iki kez görünmez)
+        const old = dup.conn; dup.conn = c; dup.drop = 0; dup.seen = performance.now(); if (old && old !== c) try { old.close(); } catch (e) {}
+        hook(dup); this.sendTo(dup, { t: 'pcfg', n: Party.n, idx: dup.idx, colo: this.colo, fr: Menu.friend }); Party.lobby(); return;
+      }
       const free = [1, 2, 3].slice(0, Party.n - 1).find(i => !this.guests.some(g => g.idx === i));
       const rec = { conn: c, gid, idx: free, ch: null, team: null, ready: false, rin: null, used: { atk: 0, cmb: 0, sp: 0, dn: 0 } };
       if (free == null || Party.built || Party.starting) { this.sendTo(rec, { t: 'full' }); if (c) setTimeout(() => { try { c.close(); } catch (e) {} }, 500); return; }
       this.guests.push(rec); this.connected = true;
-      if (c) { c.on('data', d => this.recv(d, rec)); const end = () => { if (rec.conn === c) rec.drop = rec.drop || performance.now(); }; c.on('close', end); c.on('error', end); } // kopma: 45 sn yeniden bağlanması beklenir
+      if (c) hook(rec); // kopma: 45 sn yeniden bağlanması beklenir
       this.sendTo(rec, { t: 'pcfg', n: Party.n, idx: free, colo: this.colo, fr: Menu.friend });
       if (this.colo && game.placed) Anchor.share();
       SFX.gong(0.3); Party.lobby();
@@ -4669,14 +4686,14 @@ const Net = {
     }
     switch (o.t) {
       case 'pcfg': if (this.role === 'guest' && o.resume) { this.resumed(); break; }
-      if (this.role === 'guest') { this.connected = true; Party.setN(o.n); Party.me = game.player = o.idx; Party.team = null; Menu.mode(!!o.colo, o.fr != null ? !!o.fr : !!o.colo); this.status('connected'); SFX.gong(0.3); if (game.state === 'menu') Menu.partyPick(); } break;
+      if (this.role === 'guest') { const was = this.connected; this.connected = true; Party.setN(o.n); Party.me = game.player = o.idx; Party.team = null; Menu.mode(!!o.colo, o.fr != null ? !!o.fr : !!o.colo); this.status('connected'); SFX.gong(0.3); if (game.state === 'menu' && !was) Menu.partyPick(); } break;
       case 'lobby': if (this.role === 'guest') { Party.list = o.l; Party.preload(o.l); Menu.lobby(); } break;
       case 'pok': if (this.role === 'guest' && Party.on && game.state === 'menu') beginPlay('guest'); break;
       case 'teamfull': if (this.role === 'guest') { Menu.toast('Bu takım dolu, diğer takımı seç'); Menu.teamFor = 'guest'; Menu.show('mTeam'); } break;
       case 'pstart': if (this.role === 'guest') Party.begin(o.l); break;
       case 'full': if (this.rc) { this.rc = null; this.lost(); break; } this.close(false); this.status('error', 'Oda dolu ya da maç başladı'); break;
       case 'hello': if (this.role === 'host' && !this.connected) this.hostConnected(); break;
-      case 'cfg': if (this.role === 'guest') { this.connected = true; Party.setN(2); game.player = 1 - o.hostChar; PNames = []; PNames[o.hostChar] = cleanName(o.hn); PNames[game.player] = myName(); useSlot(o.hostChar, o.hc).then(() => useSlot(game.player, Save.data.char)); Menu.mode(!!o.colo, o.fr != null ? !!o.fr : !!o.colo); this.status('connected'); SFX.gong(0.3); if (game.state === 'menu') Menu.choose(game.player); } break;
+      case 'cfg': if (this.role === 'guest') { const was = this.connected; this.connected = true; Party.setN(2); game.player = 1 - o.hostChar; PNames = []; PNames[o.hostChar] = cleanName(o.hn); PNames[game.player] = myName(); useSlots(o.hc); /* konuğun karakteri seçince yüklenir */ Menu.mode(!!o.colo, o.fr != null ? !!o.fr : !!o.colo); this.status('connected'); SFX.gong(0.3); if (game.state === 'menu' && !was) Menu.choose(game.player); } break;
       case 'ready': if (this.role === 'host') { if (!Party.on) PNames[1 - game.player] = cleanName(o.nm); (o.ch != null ? useSlot(1 - game.player, o.ch) : Promise.resolve()).then(() => { this.peerReady = true; if (this.colo && game.placed) Anchor.share(); this.tryStart(); }); } break;
       case 'anc': if (this.role === 'guest') { this.anc = o; if (game.placed && AR.active) Anchor.fromHost(o); } break;
       case 's': if (this.role === 'guest') { this.snap = o; this.snapNew = true; } break;
@@ -4979,10 +4996,10 @@ const Party = {
   },
   teardown() { // 2 kişilik düzene dön
     if (this.built) {
-      for (const f of game.fighters) { showFighter(f, false); if (f.mark) f.mark.visible = false; const sl = CHARS[f.ch] ? CHARS[f.ch].slot : 0; f.idx = sl; f.setFx(THEMES[sl].fx); f.left = false; f.tgt = null; }
-      game.fighters = this.saved;
+      for (const f of game.fighters) { showFighter(f, false); if (f.mark) f.mark.visible = false; f.left = false; f.tgt = null; }
+      game.fighters = this.saved; game.fighters.forEach((f, i) => setSide(i, f));
     }
-    if (this.saved || this.on) for (const f of game.fighters) { showFighter(f, true); f.reset(f.idx ? 1.05 * K : -1.05 * K); $('nm' + (f.idx + 1)).textContent = f.name; }
+    if (this.saved || this.on) for (const f of game.fighters) { showFighter(f, true); f.reset(f.idx ? 1.05 * K : -1.05 * K); $('nm' + (f.idx + 1)).textContent = f.name; $('nm' + (f.idx + 1)).style.fontSize = nmSize(f.name); }
     this.saved = null; this.built = false; this.starting = false; this.lineup = null; this.list = []; this.team = null;
     for (const s of hud.side) for (const k of ['--c1', '--c2', '--c3', '--glow']) s.style.removeProperty(k);
     $('hud').classList.remove('party'); $('pHud').classList.remove('on'); $('pNote').classList.remove('on'); hud.last = {};
@@ -5070,7 +5087,7 @@ function partyHUD() { // sol: sen · sağ: karşındaki rakip · altta: odadaki 
     setIf('pf' + i, f.idx, () => {
       const s = hud.side[i], c = Party.teams() ? TEAM_CSS[f.team] : PARTY_CSS[f.idx];
       ['--c1', '--c2', '--c3', '--glow'].forEach((k, j) => s.style.setProperty(k, c[j]));
-      const nm = $('nm' + (i + 1)), t = pn(f); nm.textContent = t; nm.style.fontSize = t.length > 7 ? '0.8em' : ''; // oyuncu adı (kim kim belli olsun)
+      const nm = $('nm' + (i + 1)), t = pn(f); nm.textContent = t; nm.style.fontSize = nmSize(t); // oyuncu adı (kim kim belli olsun)
     });
   });
   const sc = Party.score || [];
@@ -5103,11 +5120,9 @@ function applySettings() {
 const Menu = {
   cur: null, back: 'mMain', thumbs: [], pick: null, chMode: null, swapFrom: null,
   choose(slot) { // davetli: bağlanınca önce karakter seçer → zemin → dövüş
-    const had = this.chMode === 'jpick' && this.picked, keep = had && slotOf(Save.data.char) === slot;
+    const keep = this.chMode === 'jpick' && this.picked; // link ekranında seçtiyse seçimi korunur
     this.pick = slot; this.chMode = null; this.mustPick = true; this.picked = keep;
-    if (slotOf(Save.data.char) !== slot) { Save.data.char = slot; Save.store(); }
     this.show('mChar');
-    if (had && !keep) { this.pendingGo = false; this.toast('Arkadaşın o köşede: sen ' + (slot ? 'turuncu' : 'mavi') + ' köşeden seç'); }
     this.autoGo();
   },
   show(id) {
@@ -5120,7 +5135,7 @@ const Menu = {
     if (id === 'mChar') { const inv = this.pick != null, m = inv ? null : this.chMode; // m: 'intro' (açılış) | 'swap' (maç içinden değiştir)
       $('cGo').style.display = inv || m ? '' : 'none'; $('cInvite').style.display = inv || m === 'swap' ? '' : 'none'; $('cBack').textContent = inv ? 'VAZGEÇ' : m === 'swap' ? 'ANA MENÜ' : 'GERİ'; $('cBack').style.display = m === 'intro' ? 'none' : '';
       $('cGo').textContent = inv ? 'SEÇ VE ZEMİNE GEÇ' : m === 'intro' ? 'SEÇ VE DEVAM ET' : m === 'swap' ? (this.swapFrom === 'ai' ? 'SEÇ VE YENİ MAÇA BAŞLA' : this.swapFrom === 'bot' ? 'SEÇ VE LİG MAÇINA BAŞLA' : 'SEÇ VE DEVAM ET') : '';
-      if (inv) $('cInvite').textContent = 'Arkadaşının odasına bağlandın. Önce karakterini seç (' + (this.pick ? 'turuncu' : 'mavi') + ' köşe), sonra zeminini seçip dövüşe başla.';
+      if (inv) $('cInvite').textContent = 'Arkadaşının odasına bağlandın. Önce karakterini seç, sonra zeminini seçip dövüşe başla.';
       else if (m === 'swap') $('cInvite').textContent = 'Maçı bıraktın, mağlubiyet sayıldı. Yeni karakterini seç.';
       this.renderChars(); }
     if (id === 'mSet') this.renderSettings();
@@ -5141,7 +5156,7 @@ const Menu = {
     if (id === 'mPause') { $('pFine').style.display = game.placed && AR.active ? '' : 'none'; $('pRestart').style.display = Net.role === 'guest' ? 'none' : ''; $('pPlace').style.display = Net.role ? 'none' : ''; }
   },
   hide() { $('menu').style.display = 'none'; if (game.state !== 'menu') document.body.classList.remove('inmenu'); },
-  friend: false, arena: 'same', count: 2, mustPick: false, picked: false, hostFlow: null, teamFor: null,
+  friend: false, count: 2, mustPick: false, picked: false, hostFlow: null, teamFor: null,
   startPick(mode) { this.chMode = mode; this.pick = null; this.mustPick = true; this.picked = false; this.show('mChar'); }, // girmeden önce herkes karakterini kendisi seçer
   partyPick() { // 3-4 kişilik oda: bağlanınca (link ekranında seçtiyse seçimi korunur)
     const keep = this.chMode === 'jpick' && this.picked; this.startPick('gpick');
@@ -5158,26 +5173,15 @@ const Menu = {
     $('tBlue').textContent = `MAVİ TAKIM (${n[0]}/2)`; $('tRed').textContent = `KIRMIZI TAKIM (${n[1]}/2)`;
     $('tBlue').classList.toggle('dim', n[0] >= 2); $('tRed').classList.toggle('dim', n[1] >= 2);
     $('tInfo').textContent = 'Takımını seç: aynı takımdakiler birbirine vuramaz.';
-  }, // arkadaş modunda AYNI/FARKLI ARENA seçimi zorunlu (null: seçilmedi)
-  arenaOk() {
-    if (!this.friend || this.arena || Net.role) return true;
-    Menu.toast('Önce AYNI ARENA ya da FARKLI ARENA seç'); const g = $('oArena'); g.classList.remove('need'); void g.offsetWidth; g.classList.add('need'); SFX.tick('def'); return false;
   },
-  mode(colo, friend = colo) { // ARKADAŞINLA OYNA (aynı ya da farklı arena) / ONLINE OYNA (uzaktan)
+  joinRow() { for (const e of document.querySelectorAll('.oJoinRow')) e.style.display = Net.role === 'host' ? 'none' : ''; }, // odayı kuran KATIL satırını görmez
+  mode(colo, friend = colo) { // ARKADAŞINLA OYNA: herkes arenayı kendi zeminine kurar
     Net.colo = colo; this.friend = friend;
     $('oTitle').textContent = friend ? 'ARKADAŞINLA OYNA' : 'ONLINE OYNA';
-    $('oArena').style.display = friend ? 'flex' : 'none'; $('oWaNew').style.display = 'none'; $('oHost').style.display = Net.role ? 'none' : ''; $('oName').style.display = Net.role ? 'none' : ''; // oda kurulunca aşağıdaki WHATSAPP DAVET kalır
-    const unset = friend && !this.arena && !Net.role;
-    $('oSame').classList.toggle('on', !unset && colo); $('oDiff').classList.toggle('on', !unset && !colo);
-    $('oArena').classList.toggle('unset', unset); $('oHost').classList.toggle('dim', unset); $('oWaNew').classList.toggle('dim', unset);
-    $('oArenaQ').style.display = friend ? '' : 'none'; $('oArenaQ').textContent = unset ? '1) ÖNCE ARENA TÜRÜNÜ SEÇ' : 'ARENA TÜRÜ';
-    for (const b of [$('oSame'), $('oDiff')]) b.disabled = !!Net.role; // oda kurulunca / katılınca seçimi odayı kuran belirler
+    this.joinRow(); $('oWaNew').style.display = 'none'; $('oHost').style.display = Net.role ? 'none' : ''; $('oName').style.display = Net.role ? 'none' : ''; // oda kurulunca aşağıdaki WHATSAPP DAVET kalır
     $('oCount').style.display = $('oCountQ').style.display = friend ? '' : 'none';
     for (const b of $('oCount').children) { b.classList.toggle('on', +b.dataset.n === (Net.role ? Party.n : this.count)); b.disabled = !!Net.role; }
-    $('oNote').textContent = unset ? 'AYNI ARENA: arkadaşın yanındaysa, ikiniz aynı zeminde dövüşürsünüz. FARKLI ARENA: herkes kendi zemininde oynar.' : colo
-      ? 'AYNI ARENA: arkadaşın yanında olmalı, ikiniz aynı arenada dövüşürsünüz. Arenanın yerini odayı kuran seçer; katılan, telefonunu aynı noktaya tutup BURAYA KUR\'a basar.'
-      : friend ? 'FARKLI ARENA: herkes arenayı kendi seçtiği zemine kurar; ikiniz de kendi zemininizde dövüşürsünüz.'
-      : 'Arkadaşın nerede olursa olsun: herkes arenayı kendi seçtiği zemine kurar ve dövüşü kendi zemininde görür.';
+    $('oNote').textContent = 'Herkes arenayı kendi seçtiği zemine kurar ve dövüşü kendi zemininde görür. Arkadaşın yanında da olabilir, uzakta da.';
   },
   fine() {
     const set = (id, v, u) => { $(id).value = v; $(id + 'V').textContent = v + u; };
@@ -5192,10 +5196,9 @@ const Menu = {
   renderChars() {
     const box = $('mChars'); box.innerHTML = '';
     CHARS.forEach((f, i) => {
-      const off = this.pick != null && f.slot !== this.pick; // davetli: yalnız kendi köşesinin karakterleri
-      const d = document.createElement('button'); d.className = 'card uiclick ' + (f.slot ? 'pb' : 'pa') + (Save.data.char === i && (!this.mustPick || this.picked) ? ' sel' : '') + (off ? ' off' : '');
+      const d = document.createElement('button'); d.className = 'card uiclick' + (Save.data.char === i && (!this.mustPick || this.picked) ? ' sel' : ''); // herkes bütün karakterleri seçebilir
       d.innerHTML = `<b${f.name.length > 8 ? ' style="font-size:calc(var(--u)*3.6)"' : ''}>${f.name}</b><img src="${this.thumbs[i] || ''}" alt="">`; // üstte yalnız isim, altında tam boy görsel
-      d.addEventListener('click', () => { if (off) { Menu.toast(this.pick ? 'Sen turuncu köşedesin' : 'Sen mavi köşedesin'); return; } ensureChar(i); Save.data.char = i; if (!Party.on) game.player = f.slot; this.picked = true; $('cGo').classList.remove('dim'); Save.store(); SFX.unlock(); SFX.tick('atk'); this.renderChars(); });
+      d.addEventListener('click', () => { ensureChar(i); Save.data.char = i; this.picked = true; $('cGo').classList.remove('dim'); Save.store(); SFX.unlock(); SFX.tick('atk'); this.renderChars(); });
       box.appendChild(d);
     });
   },
@@ -5231,7 +5234,7 @@ const Menu = {
     const msg = { opening: 'Oda açılıyor…', wait: 'Arkadaşın bekleniyor…', joining: 'Odaya bağlanılıyor…', connected: 'BAĞLANDI! Zemini tarayıp dövüşe başlayın.', error: 'Bağlantı hatası: ' + (info || '') }[st] || '';
     s.textContent = msg; s.className = 'mstat ' + (st === 'connected' ? 'good' : st === 'error' ? 'bad' : '');
     if (this.cur === 'mChar' && this.chMode === 'jpick' && st === 'error') { this.pendingGo = false; $('cInvite').textContent = msg + ' · Linki tekrar açmayı dene.'; $('cGo').textContent = 'SEÇ VE ODAYA GİR'; }
-    $('oHostBox').style.display = Net.role === 'host' ? 'flex' : 'none';
+    $('oHostBox').style.display = Net.role === 'host' ? 'flex' : 'none'; this.joinRow();
     $('oCode').textContent = Net.code;
     $('oGo').style.display = (st === 'connected' || (Net.role === 'host' && st === 'wait')) ? '' : 'none';
     $('oGo').textContent = Net.role === 'host' && st !== 'connected' ? 'ZEMİNİ TARA (ARKADAŞINI BEKLE)' : 'DÖVÜŞE BAŞLA';
@@ -5279,9 +5282,9 @@ const Rank = {
     if (this.timer) return;
     const R = this.R(); R.name = $('rName').value.trim().toUpperCase().slice(0, 12); Save.store();
     $('rFind').style.display = 'none'; $('rSearch').style.display = 'flex'; $('rSearch').querySelector('.spin').style.display = ''; $('rTxt').textContent = 'Lig rakibin hazırlanıyor…';
-    // rakip: puanı sana yakın botlardan biri; karakteri karşı köşeden rastgele
+    // rakip: puanı sana yakın botlardan biri; karakteri rastgele (seninkinden başka)
     const near = this.bots().sort((a, b) => Math.abs(a.pts - R.pts) - Math.abs(b.pts - R.pts)).slice(0, 6), bot = near[Math.floor(Math.random() * near.length)];
-    const mySlot = slotOf(Save.data.char), pool = CHARS.map((c, i) => i).filter(i => CHARS[i].slot !== mySlot), ch = pool[Math.floor(Math.random() * pool.length)];
+    const pool = CHARS.map((c, i) => i).filter(i => i !== Save.data.char), ch = pool[Math.floor(Math.random() * pool.length)];
     const diff = bot.pts - R.pts;
     this.cur = { name: bot.name, pts: bot.pts, ch, lvl: diff > 120 || bot.pts >= 1400 ? 2 : diff < -120 ? 0 : 1 }; // ligin üst yarısındaki rakipler en zor seviyede dövüşür
     const load = ensureChar(ch); // arama sürerken rakibin modeli yüklenir
@@ -5291,7 +5294,7 @@ const Rank = {
       SFX.gong(0.3); await load;
       this.timer = setTimeout(async () => {
         this.timer = 0; if (Menu.cur !== 'mRank') return;
-        game.player = mySlot; await useSlot(mySlot, Save.data.char); await useSlot(1 - mySlot, ch); beginPlay('bot');
+        game.player = 0; await useSlots(Save.data.char, ch); beginPlay('bot');
       }, 1600);
     }, 1800);
   },
@@ -5359,10 +5362,8 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
 }
 (function setupMenu() {
   const on = (id, fn) => $(id).addEventListener('click', e => { SFX.unlock(); SFX.tick('atk'); fn(e); });
-  on('bAI', async () => { Net.close(); Net.colo = false; game.player = slotOf(Save.data.char); await useSlots(Save.data.char); beginPlay('ai'); });
-  on('bFriend', () => { Net.close(); Party.teardown(); Menu.arena = null; Menu.mode(true, true); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; });
-  on('oSame', () => { if (!Net.role) { Menu.arena = 'same'; Menu.mode(true, true); } });
-  on('oDiff', () => { if (!Net.role) { Menu.arena = 'diff'; Menu.mode(false, true); } });
+  on('bAI', async () => { Net.close(); Net.colo = false; game.player = 0; await useSlots(Save.data.char); beginPlay('ai'); });
+  on('bFriend', () => { Net.close(); Party.teardown(); Menu.mode(false, true); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; Menu.joinRow(); });
   on('bOnline', () => { Net.close(); Net.colo = false; Menu.show('mRank'); });
   on('rFind', () => Rank.find());
   on('rBoard', () => { Rank.cancel(); Menu.show('mBoard'); });
@@ -5390,7 +5391,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
     Menu.mustPick = false;
     if (Menu.pick == null && Menu.chMode) { // açılış seçimi ya da maç içinden karakter değişimi
       const m = Menu.chMode, from = Menu.swapFrom; Menu.chMode = Menu.swapFrom = null;
-      if (m === 'swap' && from === 'ai') { Net.colo = false; game.player = slotOf(Save.data.char); await useSlots(Save.data.char); beginPlay('ai'); return; } // yeni maç: zemin yeniden seçilir
+      if (m === 'swap' && from === 'ai') { Net.colo = false; game.player = 0; await useSlots(Save.data.char); beginPlay('ai'); return; } // yeni maç: zemin yeniden seçilir
       if (m === 'swap' && from === 'bot') { Menu.show('mRank'); return; }
       if (m === 'swap') { game.placed = false; AR.active = false; }
       Menu.show('mMain'); return;
@@ -5404,14 +5405,14 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
     if (wa) { Net.code = Net.newCode(); waInvite(); } // WhatsApp dokunuş anında açılır (iOS açılır pencereyi engellemesin)
     const code = wa ? Net.code : undefined;
     Party.hostCh = Save.data.char; Menu.show('mOnline');
-    if (Party.on) game.player = Party.me = 0; else game.player = slotOf(Save.data.char);
+    game.player = 0; if (Party.on) Party.me = 0;
     // oda hemen açılır (kod + WhatsApp / Link düğmeleri anında görünür); karakter modeli arkada yüklenir
     const net = Net.host(code).catch(() => {});
-    const load = (Party.on ? Party.inst(Save.data.char, 0) : useSlot(game.player, Save.data.char)).catch(() => {});
+    const load = (Party.on ? Party.inst(Save.data.char, 0) : useSlots(Save.data.char)).catch(() => {});
     await Promise.all([net, load]);
     Menu.mode(Net.colo, Menu.friend); Menu.online(Net.connected ? 'connected' : 'wait');
   };
-  const hostPick = wa => { if (!NameIn.ok('oName') || !Menu.arenaOk()) return; Party.setN(Menu.friend ? Menu.count : 2); Party.team = null; Menu.hostFlow = wa ? 'wa' : 'host'; Menu.startPick('hpick'); };
+  const hostPick = wa => { if (!NameIn.ok('oName')) return; Party.setN(Menu.friend ? Menu.count : 2); Party.team = null; Menu.hostFlow = wa ? 'wa' : 'host'; Menu.startPick('hpick'); };
   on('oHost', () => { if (!Net.role) hostPick(false); });
   for (const b of $('oCount').children) on(b.id = 'oN' + b.dataset.n, () => { if (!Net.role) { Menu.count = +b.dataset.n; Menu.mode(Net.colo, Menu.friend); } });
   const pickTeam = t => {
@@ -5478,7 +5479,7 @@ const THEMES = [
   { fx: 0x35b9ff, gi: 0x1f4fbf, glove: 0x2fb8ff, bareArms: false },
   { fx: 0xff6a1f, gi: 0xb8321e, glove: 0xff6a1f, bareArms: true }
 ];
-// karakterler: slot 0 = mavi köşe (IRON SOLDIER ya da NİNJA…), slot 1 = turuncu köşe (RED ya da SAMURAY…)
+// karakterler: herkes hepsini seçebilir; slot yalnız YAPAY ZEKA modundaki rakibi belirler (0 → rakip RED, 1 → rakip IRON SOLDIER)
 // DENGE: en zayıf 5 karakter güçlendirildi (görünüş ve hareket şekli aynı; yalnız hız / hasar / menzil).
 // Diğer karakterler etkilenmesin diye bu karakterlere hareketlerinin kendine ait kopyası verilir.
 const BUFF = (map, tag, mods) => {
@@ -5514,39 +5515,34 @@ const WIZ_B = BUFF(WIZ_ATK, 'b', { light_punch: { dmg: 1.08 }, heavy_punch: { dm
 // DENGE ÇARPANI: karakterin verdiği bütün hasar (bilgisayar-bilgisayar maç testleriyle ayarlandı)
 const POW = { 'IRON SOLDIER': 1.093, 'RED': 1.06, 'NİNJA': 0.855, 'SAMURAY': 0.861, 'GLADYATÖR': 0.932, 'BÜYÜCÜ': 1.06, 'ŞÖVALYE': 0.969, 'MUAY THAI': 0.94, 'KAPOEYRA': 1.24, 'KUNG FU': 1.059, 'AİKİDO': 1.458, 'MMA': 1.024, 'KARATE': 1.003, 'GİNGA': 1.107, 'NAK MUAY': 1.012, 'BOKSÖR': 0.969, 'SUMO': 0.977, 'GÜREŞÇİ': 1.167, 'MMA 2': 1.062, 'AMERİKAN GÜREŞÇİ': 1.017, 'KICKBOKSÖR': 0.942 };
 const CHARS = [
-  { name: 'IRON SOLDIER', file: './fighter1.glb', slot: 0, desc: 'Mavi köşe · Krav Maga, zırhlı asker', atk: IS_ATK },
-  { name: 'RED', file: './fighter2.glb', slot: 1, desc: 'Turuncu köşe · taekwondo ustası', atk: RED_B, clips: { combat_idle: 'tk_idle' } },
-  { name: 'NİNJA', file: './fighter3.glb', slot: 0, desc: 'Mavi köşe · iki katanalı ninja', swords: 'ninja', atk: NJ_ATK },
-  { name: 'SAMURAY', file: './fighter4.glb', slot: 1, desc: 'Turuncu köşe · iki kılıçlı samuray', swords: 'samurai', atk: SAM_ATK },
-  { name: 'GLADYATÖR', file: './fighter5.glb', slot: 0, desc: 'Mavi köşe · kılıç ve kalkanlı savaşçı', swords: 'gladiator', shield: 'gladiator', atk: GLAD_B },
-  { name: 'BÜYÜCÜ', file: './fighter6.glb', slot: 1, desc: 'Turuncu köşe · asalı büyücü', swords: 'wizard', beam: true, atk: WIZ_B },
-  { name: 'ŞÖVALYE', file: './fighter7.glb', slot: 0, desc: 'Mavi köşe · kılıç ve kalkanlı şövalye', swords: 'knight', shield: 'knight', atk: KN_ATK },
-  { name: 'MUAY THAI', file: './fighter8.glb', slot: 1, desc: 'Turuncu köşe · Muay Thai (erkek)', atk: MT_B, clips: { combat_idle: 'mt_idle' } },
-  { name: 'KAPOEYRA', file: './fighter9.glb', slot: 0, desc: 'Mavi köşe · kapoeyra ustası (erkek)', atk: CAP_B, clips: { combat_idle: 'ginga' } },
-  { name: 'KUNG FU', file: './fighter10.glb', slot: 1, desc: 'Turuncu köşe · kung fu ustası', atk: KF_ATK, clips: { combat_idle: 'kf_idle' } },
-  { name: 'AİKİDO', file: './fighter11.glb', slot: 0, desc: 'Mavi köşe · aikido ustası', atk: AIK_B, clips: { combat_idle: 'ak_idle' } },
-  { name: 'MMA', file: './fighter12.glb', slot: 1, desc: 'Turuncu köşe · MMA dövüşçüsü', atk: MMA_ATK, clips: { combat_idle: 'mma_idle' } },
-  { name: 'KARATE', file: './fighter13.glb', slot: 0, desc: 'Mavi köşe · karateka', atk: KR_B, clips: { combat_idle: 'kr_idle' } },
-  { name: 'GİNGA', file: './fighter14.glb', slot: 1, desc: 'Turuncu köşe · kapoeyra ustası (kız)', atk: KPG_B, clips: { combat_idle: 'ginga_danca' } },
-  { name: 'NAK MUAY', file: './fighter15.glb', slot: 0, desc: 'Mavi köşe · Muay Thai (kız)', atk: NMG_B, clips: { combat_idle: 'mt_idle' } },
-  { name: 'BOKSÖR', file: './fighter16.glb', slot: 1, desc: 'Turuncu köşe · boksör', atk: BOX_B, clips: { combat_idle: 'bx_idle' } },
-  { name: 'SUMO', file: './fighter17.glb', slot: 0, desc: 'Mavi köşe · sumo güreşçisi', atk: SUMO_B, clips: { combat_idle: 'sm_idle' } },
-  { name: 'GÜREŞÇİ', file: './fighter18.glb', slot: 1, desc: 'Turuncu köşe · güreşçi', atk: GR_B, clips: { combat_idle: 'gr_idle' } },
-  { name: 'MMA 2', file: './fighter19.glb', slot: 0, desc: 'Mavi köşe · MMA dövüşçüsü (erkek)', atk: MMA2_B, clips: { combat_idle: 'mma_idle' } },
-  { name: 'AMERİKAN GÜREŞÇİ', file: './fighter20.glb', slot: 1, desc: 'Turuncu köşe · Amerikan güreşçisi (pro wrestling)', atk: AW_B, clips: { combat_idle: 'aw_idle' } },
-  { name: 'KICKBOKSÖR', file: './fighter21.glb', slot: 0, desc: 'Mavi köşe · kickboksör', atk: KB_B, clips: { combat_idle: 'mma_idle' } }
+  { name: 'IRON SOLDIER', file: './fighter1.glb', slot: 0, desc: 'Krav Maga, zırhlı asker', atk: IS_ATK },
+  { name: 'RED', file: './fighter2.glb', slot: 1, desc: 'taekwondo ustası', atk: RED_B, clips: { combat_idle: 'tk_idle' } },
+  { name: 'NİNJA', file: './fighter3.glb', slot: 0, desc: 'iki katanalı ninja', swords: 'ninja', atk: NJ_ATK },
+  { name: 'SAMURAY', file: './fighter4.glb', slot: 1, desc: 'iki kılıçlı samuray', swords: 'samurai', atk: SAM_ATK },
+  { name: 'GLADYATÖR', file: './fighter5.glb', slot: 0, desc: 'kılıç ve kalkanlı savaşçı', swords: 'gladiator', shield: 'gladiator', atk: GLAD_B },
+  { name: 'BÜYÜCÜ', file: './fighter6.glb', slot: 1, desc: 'asalı büyücü', swords: 'wizard', beam: true, atk: WIZ_B },
+  { name: 'ŞÖVALYE', file: './fighter7.glb', slot: 0, desc: 'kılıç ve kalkanlı şövalye', swords: 'knight', shield: 'knight', atk: KN_ATK },
+  { name: 'MUAY THAI', file: './fighter8.glb', slot: 1, desc: 'Muay Thai (erkek)', atk: MT_B, clips: { combat_idle: 'mt_idle' } },
+  { name: 'KAPOEYRA', file: './fighter9.glb', slot: 0, desc: 'kapoeyra ustası (erkek)', atk: CAP_B, clips: { combat_idle: 'ginga' } },
+  { name: 'KUNG FU', file: './fighter10.glb', slot: 1, desc: 'kung fu ustası', atk: KF_ATK, clips: { combat_idle: 'kf_idle' } },
+  { name: 'AİKİDO', file: './fighter11.glb', slot: 0, desc: 'aikido ustası', atk: AIK_B, clips: { combat_idle: 'ak_idle' } },
+  { name: 'MMA', file: './fighter12.glb', slot: 1, desc: 'MMA dövüşçüsü', atk: MMA_ATK, clips: { combat_idle: 'mma_idle' } },
+  { name: 'KARATE', file: './fighter13.glb', slot: 0, desc: 'karateka', atk: KR_B, clips: { combat_idle: 'kr_idle' } },
+  { name: 'GİNGA', file: './fighter14.glb', slot: 1, desc: 'kapoeyra ustası (kız)', atk: KPG_B, clips: { combat_idle: 'ginga_danca' } },
+  { name: 'NAK MUAY', file: './fighter15.glb', slot: 0, desc: 'Muay Thai (kız)', atk: NMG_B, clips: { combat_idle: 'mt_idle' } },
+  { name: 'BOKSÖR', file: './fighter16.glb', slot: 1, desc: 'boksör', atk: BOX_B, clips: { combat_idle: 'bx_idle' } },
+  { name: 'SUMO', file: './fighter17.glb', slot: 0, desc: 'sumo güreşçisi', atk: SUMO_B, clips: { combat_idle: 'sm_idle' } },
+  { name: 'GÜREŞÇİ', file: './fighter18.glb', slot: 1, desc: 'güreşçi', atk: GR_B, clips: { combat_idle: 'gr_idle' } },
+  { name: 'MMA 2', file: './fighter19.glb', slot: 0, desc: 'MMA dövüşçüsü (erkek)', atk: MMA2_B, clips: { combat_idle: 'mma_idle' } },
+  { name: 'AMERİKAN GÜREŞÇİ', file: './fighter20.glb', slot: 1, desc: 'Amerikan güreşçisi (pro wrestling)', atk: AW_B, clips: { combat_idle: 'aw_idle' } },
+  { name: 'KICKBOKSÖR', file: './fighter21.glb', slot: 0, desc: 'kickboksör', atk: KB_B, clips: { combat_idle: 'mma_idle' } }
 ];
-const slotOf = c => CHARS[c] ? CHARS[c].slot : 0;
-function setSlot(slot, c) { // bu köşede kim dövüşecek (köşeye ait olmayan seçimde köşenin asıl karakteri)
-  if (!CHARS[c] || CHARS[c].slot !== slot || !game.roster[c]) c = slot;
-  const want = game.roster[c], cur = game.fighters[slot];
-  game.roster.forEach((f, i) => { if (f && CHARS[i].slot === slot && f !== want) { f.root.visible = false; f.trail.mesh.visible = false; f.glows.forEach(g => g.visible = false); } });
-  want.root.visible = true; want.trail.mesh.visible = true; want.glows.forEach(g => g.visible = true);
-  if (cur !== want) { want.reset(cur.pos.x || (slot ? 1.05 : -1.05) * K); game.fighters[slot] = want; }
-  $('nm' + (slot + 1)).textContent = want.name; $('nm' + (slot + 1)).style.fontSize = want.name.length > 7 ? '0.8em' : '';
+const rivalOf = c => CHARS[c] && CHARS[c].slot ? 0 : 1; // YAPAY ZEKA modunda karşına çıkan karakter
+function setSide(slot, f) { // dövüşçüyü oyuncunun köşesine koy (köşe karaktere değil oyuncuya ait: 0 mavi, 1 turuncu)
+  if (f.idx !== slot || f.theme.fx !== THEMES[slot].fx) { f.idx = slot; f.setFx(THEMES[slot].fx); }
+  f.left = f.out = false; f.tgt = null;
 }
 function showFighter(f, on) { if (!f) return; f.root.visible = on; f.trail.mesh.visible = on; f.glows.forEach(g => g.visible = on); }
-function setSlots(c) { setSlot(0, c); setSlot(1, c); } // tek oyunculu: seçtiğin karakter + karşı köşenin asıl karakteri
 // Karakterler gerektiğinde yüklenir (açılışta yalnız dövüşecek ikisi): telefon belleği ve açılış hızı için
 const charLoads = [];
 function ensureChar(i, onProg) {
@@ -5573,12 +5569,22 @@ function makeFighter(i, onProg) { // yeni bir dövüşçü örneği (aynı karak
     return f;
   });
 }
-async function useSlot(slot, c) {
-  const real = CHARS[c] && CHARS[c].slot === slot ? c : slot;
-  if (!game.roster[real]) { Menu.toast('Karakter yükleniyor…'); await ensureChar(real); }
-  setSlot(slot, real);
+// iki köşede kim dövüşecek: her köşeye her karakter gelebilir (iki taraf aynı karakteri seçtiyse ikinci model yüklenir)
+const slotCh = [0, 1]; let slotSeq = 0, slotJob = null;
+function useSlots(a, b = rivalOf(a)) {
+  slotCh[0] = CHARS[a] ? a : 0; slotCh[1] = CHARS[b] ? b : 1;
+  const seq = ++slotSeq, L = slotCh.slice();
+  if (L.some(c => !game.roster[c])) Menu.toast('Karakter yükleniyor…');
+  return slotJob = (async () => {
+    const fs = await Promise.all([Party.inst(L[0], 0), Party.inst(L[1], L[0] === L[1] ? 1 : 0)]);
+    if (seq !== slotSeq) return slotJob; // yüklenirken seçim değişti: yenisi geçerli
+    if (Party.built) return;
+    for (const f of game.fighters) if (!fs.includes(f)) showFighter(f, false);
+    fs.forEach((f, i) => { const same = game.fighters[i] === f && f.idx === i; setSide(i, f); if (!same) f.reset((i ? 1.05 : -1.05) * K); showFighter(f, true); $('nm' + (i + 1)).textContent = f.name; $('nm' + (i + 1)).style.fontSize = nmSize(f.name); });
+    game.fighters = fs;
+  })();
 }
-async function useSlots(c) { await useSlot(0, c); await useSlot(1, c); }
+const useSlot = (slot, c) => slot ? useSlots(slotCh[0], c) : useSlots(c, slotCh[1]);
 let lastT = performance.now(), fpsAcc = 0, fpsN = 0, ringTime = 0;
 async function boot() {
   await Native.restore();
@@ -5587,25 +5593,24 @@ async function boot() {
   addEventListener('resize', frameCamera);
   addEventListener('orientationchange', () => setTimeout(frameCamera, 250));
   const camReady = startCamera();
-  const need = [...new Set([0, 1, CHARS[Save.data.char] ? Save.data.char : 0])];
+  const need = [...new Set([Save.data.char, rivalOf(Save.data.char)])];
   const prog = need.map(() => 0), lb = $('lbar');
   const upd = () => lb.style.width = Math.round(prog.reduce((a, b) => a + b, 0) / prog.length * 100) + '%';
   $('ltxt').textContent = 'Dövüşçüler yükleniyor…';
   game.roster = CHARS.map(() => null);
   await Promise.all(need.map((c, k) => ensureChar(c, p => { prog[k] = p; upd(); })));
-  game.fighters = [game.roster[0], game.roster[1]];
-  setSlots(Save.data.char);
+  game.fighters = []; await useSlots(Save.data.char);
   lb.style.width = '100%';
   await camReady;
   setTimeout(() => { $('load').style.opacity = 0; setTimeout(() => $('load').style.display = 'none', 500); }, 250);
   Floor.init(); AR.init(); Compass.init(); Walk.init();
-  game.player = slotOf(Save.data.char);
+  game.player = 0;
   Menu.thumbs = CHARS.map((c, i) => `./kartlar/k${i + 1}.png?v=2`); // kart görselleri hazır resim (açılışta model çizilmez)
   applySettings();
   // açılış: ana menü (davet linkiyle geldiysen doğrudan odaya bağlanır)
   game.state = 'menu'; world.visible = false;
   const inv = new URLSearchParams(location.search).get('oda');
-  if (inv) { const q = new URLSearchParams(location.search); Menu.mode(q.has('yan'), true); $('jInput').value = inv.toUpperCase(); Menu.show('mJoin'); } // davet linki: önce oda kodu (KATIL), sonra karakter seçimi
+  if (inv) { Menu.mode(false, true); $('jInput').value = inv.toUpperCase(); Menu.show('mJoin'); } // davet linki: önce oda kodu (KATIL), sonra karakter seçimi
   else { Menu.chMode = 'intro'; Menu.show('mChar'); } // açılış: önce karakter seç, sonra menü
   requestAnimationFrame(loop);
   console.log('AR_FIGHTER_READY ' + APP_VERSION + (NATIVE ? ' native' : ' web')); // uygulama duman testi bu satırı bekler
@@ -5938,7 +5943,7 @@ addEventListener('unhandledrejection', e => { try { Native.mark('error', (e.reas
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); Menu.toast('Görüntü yeniden hazırlanıyor…'); clearTimeout(canvas._lostT); canvas._lostT = setTimeout(() => location.reload(), 4000); });
 canvas.addEventListener('webglcontextrestored', () => { clearTimeout(canvas._lostT); });
 $('mVer').textContent = 'sürüm ' + (window.APP_VER || '-');
-window.__app = { Menu, Native, Save, Net, LOG, Party, Board, Floor, NoCam }; window.__ar = AR; window.__input = Input; window.__dbg = { CLIP_NAMES, CHARS, ensureChar, useSlot, IK_OFF, SPEC, ATK, moveList, clipOf, OLD_SLOTS, NEW_SLOTS }; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE, K }; window.__preview = previewClip; window.__makeThumbs = async () => { for (let i = 0; i < CHARS.length; i++) await ensureChar(i); game.roster.forEach(f => f.root.visible = true); const t = game.roster.map(makeThumb); setSlots(Save.data.char); return t; };
+window.__app = { Menu, Native, Save, Net, LOG, Party, Board, Floor, NoCam }; window.__ar = AR; window.__input = Input; window.__dbg = { CLIP_NAMES, CHARS, ensureChar, useSlot, IK_OFF, SPEC, ATK, moveList, clipOf, OLD_SLOTS, NEW_SLOTS }; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE, K }; window.__preview = previewClip; window.__makeThumbs = async () => { for (let i = 0; i < CHARS.length; i++) await ensureChar(i); game.roster.forEach(f => f.root.visible = true); const t = game.roster.map(makeThumb); game.roster.forEach(f => f.root.visible = game.fighters.includes(f)); return t; };
 Native.init();
 boot().catch(e => {
   console.error(e); $('ltxt').textContent = 'Yüklenemedi: ' + e.message;
