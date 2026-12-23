@@ -221,3 +221,8 @@ Oyun açılırken `version.json` dosyasını önbelleksiz okur. Oradaki sürüm,
 sayfayı bir kez `?v=YENİSÜRÜM` ile yeniden açar (aynı sürüm için tek deneme, sonsuz yenileme olmaz; oda linki gibi diğer parametreler korunur).
 Oyuna geri dönüldüğünde de yalnızca ana menüdeyken kontrol eder; maç ya da oda bozulmaz. Uygulama (Capacitor) paketinde çalışmaz.
 Ana menünün altında küçük harflerle "sürüm ..." yazar. **Her yayında** `index.html` içindeki `var V = '...'` ile `version.json` birlikte değiştirilmeli.
+
+## Karakter dengesi (sıra savunana geçme ve ÖZEL kuralından sonra yeniden kuruldu)
+Yalnızca karakterlerin hasar çarpanı (POW) değişti; hareketler, görünüş ve animasyonlar aynı.
+Yöntem: bilgisayara karşı bilgisayar, aynı seviye, 21 karakter her ikili 8 maç (1680 maç), 6 tur ölçüm ve ayar.
+Sonuç: raunt kazanma oranı en güçlü %55, en zayıf %44 (fark 11 puan; ilk ölçümde %37-67, fark 30 puandı).
