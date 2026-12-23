@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261223a'; window.APP_VER = V;
+  var V = '20261223b'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -2852,6 +2852,7 @@ class Fighter {
     const b = this.buf; this.buf = null;
     if (!b || game.clock - b.t > BUF_TIME || game.state !== 'fight') return false;
     if (this.punishEnd > game.clock && b.k !== 'def') return false; // savunulan ağır vuruştan sonra hemen saldırılamaz
+    if (this.blockLock > game.clock && b.k !== 'def') return false; // savunulan vuruştan sonra kısa bekleme
     return this.doAction(b.k, b.dir || 'n', b.down, b.def);
   }
   dirIntent(inp) { // hareket yönü rakibe göre: ileri / geri / yan
@@ -3423,7 +3424,7 @@ class AI {
     else if (this.wasHit && me.neutral) { this.wasHit = false;
       if ((op.state === 'attack' || op.state === 'dash') && d < 1.7 * K && Math.random() < [0.45, 0.7, 0.85][aiLevel()] * Math.sqrt(st.guard)) { const w0 = op.atk && op.atk.w[0]; this.lowBlock = !!(w0 && w0.lvl === 'low'); this.blockT = rand(0.3, 0.55); this.plan = []; } }
     // savunmayı tuttuysa karşı saldırı (SAVUNMA + YUMRUK)
-    if ((me.state === 'block' || (me.state === 'crouch' && me.blocking)) && op.recovering && d < 1.3 * K && this.countered !== op.atkId) { this.countered = op.atkId; if (Math.random() < st.counter * (1 + rb)) { this.blockT = 0; this.plan = [{ t: 0.05, k: 'atk', def: true }]; } }
+    if ((me.state === 'block' || (me.state === 'crouch' && me.blocking)) && (op.recovering || op.blockLock > game.clock) && d < 1.6 * K && this.countered !== op.atkId) { this.countered = op.atkId; if (Math.random() < st.counter * (1 + rb) * [0.7, 1.2, 1.8][aiLevel()]) { this.blockT = 0; this.plan = [{ t: 0.05, k: 'atk', def: true }]; } }
     // oyuncunun saldırısına tepki (insanca gecikme)
     if (op.state === 'attack' && op.atkId !== this.seenAtk && op.atk) {
       const L = aiLevel(); this.seenAtk = op.atkId; this.react = rand(0.13, 0.27) + [0.1, 0, -0.1][L] - rb * 0.06;
@@ -3602,6 +3603,7 @@ const game = {
       // savunma: soğuk mavi kıvılcım, saldırana geri sekme, tok metalik ses
       const open = heavy >= 1 && att.state === 'attack' && !perfect; // ağır vuruş savunuldu: saldıran kısa süre açıkta (CEZA)
       if (open) att.punishEnd = this.clock + Math.max(0, att.atkDur - att.t) + 0.2;
+      att.blockLock = this.clock + Math.max(0, att.atkDur - att.t) + (perfect ? BLOCK_LOCK * 2 : BLOCK_LOCK); // savunuldu: sıra savunana geçer (art arda basmayla kilit olmasın)
       const back = new THREE.Vector2(att.pos.x - def.pos.x, att.pos.y - def.pos.y).normalize().multiplyScalar((0.9 + heavy * 0.9) * (perfect ? 1.8 : open ? 0.35 : 1));
       att.vel.add(back);
       def.energy = Math.min(100, def.energy + 6); att.energy = Math.min(100, att.energy + 3);
@@ -4706,6 +4708,7 @@ const BOT_NAMES = ['KaraKartal', 'Fırtına34', 'GeceKurdu', 'DemirYumruk', 'Şi
   'YıldırımTR', 'KurtPençe', 'MaviEjder', 'ÇelikBilek', 'RüzgarGülü', 'KaplanGözü', 'Anka_35', 'GölgeAvcı', 'TitanTR', 'ParsBey'];
 const AI_HARD_DMG = 1.6; // en zor seviyede (ligin üst yarısı dahil) bilgisayarın vuruşları %60 güçlü
 const aiBoost = f => game.ai.enabled && f && f !== game.fighters[game.player] && aiLevel() === 2 ? AI_HARD_DMG : 1;
+let BLOCK_LOCK = 0.2; // savunulan vuruştan sonra saldıranın bekleme süresi (sn); mükemmel savunmada iki katı
 const CHIP = 0.2; // Tekken 8 gibi: ağır vuruş savunulsa da hasarın beşte biri geçer (son canı almaz)
 const aiLevel = () => game.mode === 'bot' && Rank.cur ? Rank.cur.lvl : SET.level;
 const userPick = () => true; // her modda zemini oyuncu seçer: nişan al → BURAYA KUR
