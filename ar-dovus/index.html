@@ -2868,7 +2868,7 @@ class Fighter {
     const dir = this.dirTo(opp); const dist = dir.length(); dir.normalize();
     if (this.preview) { this.preview.t -= dt; if (this.preview.t <= 0) { this.preview = null; this.toNeutral(); } this.faceAndMove(dt, opp, dir, null); return; }
     this.t += dt; if (this.chainT > 0) this.chainT -= dt; if (this.inv > 0) this.inv -= dt;
-    if (this.state !== 'block' && !(this.state === 'crouch' && this.blocking)) this.guard = Math.min(100, (this.guard ?? 100) + dt * 22); // savunma dayanıklılığı savunmadayken dolmaz
+    if (this.state !== 'block' && !(this.state === 'crouch' && this.blocking) && !inp.back) this.guard = Math.min(100, (this.guard ?? 100) + dt * 22); // GERİ basılı tutarken savunma dolmaz // savunma dayanıklılığı savunmadayken dolmaz
     const st = this.state; let mv = null;
     const canAct = game.state === 'fight';
     const pressed = inp.atk || inp.cmb || inp.sp;
@@ -3571,7 +3571,8 @@ const game = {
     const guardBroken = (def.state === 'block' && lowAtk) || (def.state === 'crouch' && airAtk); const wasGuarding = def.blocking; // ayakta savunmayı eğilip vuran, eğik savunmayı zıplayıp vuran kırar
     let canBlock = !juggling && def.blocking && !defAir && !guardBroken && (def.state === 'block' || def.state === 'crouch');
     let worn = false;
-    if (canBlock) { def.guard = (def.guard ?? 100) - (w.dmg * 2.2 + heavy * 6); if (def.guard <= 0) { canBlock = false; worn = true; def.guard = 45; } } // sürekli savunma aşınır: tükenince savunma kırılır
+    const autoG = !!(def.input && def.input.autoDef); // GERİ ile kendiliğinden gard: daha çabuk aşınır
+    if (canBlock) { def.guard = (def.guard ?? 100) - (w.dmg * 2.2 + heavy * 6) * (autoG ? GUARD_AUTO_WEAR : 1); if (def.guard <= 0) { canBlock = false; worn = true; def.guard = 45; } } // sürekli savunma aşınır: tükenince savunma kırılır
     if (canBlock) { def.blockedT = this.clock;
       def.takeHit(w, att, true, contact); // savunma yapan can kaybetmez
       const perfect = def.state === 'block' && def.guardT0 > 0 && this.clock - def.guardT0 < 0.2; // vuruştan hemen önce savunma: mükemmel savunma
@@ -3581,7 +3582,7 @@ const game = {
       if (open) att.punishEnd = this.clock + Math.max(0, att.atkDur - att.t) + 0.2;
       const back = new THREE.Vector2(att.pos.x - def.pos.x, att.pos.y - def.pos.y).normalize().multiplyScalar((0.9 + heavy * 0.9) * (perfect ? 1.8 : open ? 0.35 : 1));
       att.vel.add(back);
-      def.energy = Math.min(100, def.energy + 6); att.energy = Math.min(100, att.energy + 3);
+      def.energy = Math.min(100, def.energy + (def.input && def.input.autoDef ? 2 : 6)); att.energy = Math.min(100, att.energy + 3); // GERİ ile kendiliğinden gard az enerji verir
       const cold = new THREE.Color(0.55, 0.85, 1);
       particles.burst(contact, cold, 18 + heavy * 8, 3.4, 0.07, 0.3);
       particles.burst(contact, new THREE.Color(0.9, 0.97, 1), 6, 2, 0.12, 0.15);
@@ -4681,6 +4682,7 @@ Net.onStatus = (s, i) => Menu.online(s, i);
 /* ---------- ONLINE OYNA (şimdilik botlar): rakip bulma + puan tablosu (cihazda saklanır) ---------- */
 const BOT_NAMES = ['KaraKartal', 'Fırtına34', 'GeceKurdu', 'DemirYumruk', 'Şimşek_07', 'KobraKral', 'SessizGölge', 'AlevKız', 'BuzDağı', 'TayfunX',
   'YıldırımTR', 'KurtPençe', 'MaviEjder', 'ÇelikBilek', 'RüzgarGülü', 'KaplanGözü', 'Anka_35', 'GölgeAvcı', 'TitanTR', 'ParsBey'];
+const GUARD_AUTO_WEAR = 2.5; // GERİ basılı tutarak kendiliğinden gard alan, savunması 2,5 kat çabuk aşınır (sürekli geri tutup beklemek kazandırmasın)
 const aiLevel = () => game.mode === 'bot' && Rank.cur ? Rank.cur.lvl : SET.level;
 const userPick = () => true; // her modda zemini oyuncu seçer: nişan al → BURAYA KUR
 const Rank = {
@@ -4713,7 +4715,7 @@ const Rank = {
     const near = this.bots().sort((a, b) => Math.abs(a.pts - R.pts) - Math.abs(b.pts - R.pts)).slice(0, 6), bot = near[Math.floor(Math.random() * near.length)];
     const mySlot = slotOf(Save.data.char), pool = CHARS.map((c, i) => i).filter(i => CHARS[i].slot !== mySlot), ch = pool[Math.floor(Math.random() * pool.length)];
     const diff = bot.pts - R.pts;
-    this.cur = { name: bot.name, pts: bot.pts, ch, lvl: diff > 120 ? 2 : diff < -120 ? 0 : 1 };
+    this.cur = { name: bot.name, pts: bot.pts, ch, lvl: diff > 120 || bot.pts >= 1400 ? 2 : diff < -120 ? 0 : 1 }; // ligin üst yarısındaki rakipler en zor seviyede dövüşür
     const load = ensureChar(ch); // arama sürerken rakibin modeli yüklenir
     this.timer = setTimeout(async () => {
       $('rSearch').querySelector('.spin').style.display = 'none';
