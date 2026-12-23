@@ -60,14 +60,18 @@ html,body{width:100%;height:100%;overflow:hidden;background:#140e0a;touch-action
 #pad,.btn,#tools{--u:min(1vmin,0.52vmax)}
 @media (orientation:landscape){#tools{top:calc(var(--sat) + var(--u)*3)}} /* yatayda can barları ortada: sağ üst köşe boş, butonlar saldırı tuşlarından uzak durur */
 /* ---------- D-PAD ---------- */
-#pad{left:calc(var(--sal) + var(--u)*18);bottom:calc(var(--sab) + var(--u)*23.5);width:calc(var(--u)*30);height:calc(var(--u)*30);transform:translate(-50%,50%);border-radius:50%;background:radial-gradient(circle,rgba(60,68,82,.5) 0 55%,rgba(30,36,46,.38) 70%,rgba(30,36,46,0) 71%);touch-action:none}
+#pad{left:calc(var(--sal) + var(--u)*20);bottom:calc(var(--sab) + var(--u)*27);width:calc(var(--u)*33);height:calc(var(--u)*33);transform:translate(-50%,50%);border-radius:50%;touch-action:none}
 #pad::before{content:'';position:absolute;inset:-38%;border-radius:50%} /* görünmez geniş dokunma alanı: parmak halkanın biraz dışına değse de algılanır */
-#pad .cross{position:absolute;inset:4%;pointer-events:none;background:linear-gradient(180deg,rgba(120,132,150,.55),rgba(52,60,74,.75));clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%);filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}
-#pad .cross::after{content:'';position:absolute;inset:1.6%;background:linear-gradient(180deg,rgba(70,80,96,.92),rgba(34,40,52,.95));clip-path:inherit}
-#pad .ar{position:absolute;width:28%;height:28%;pointer-events:none;display:flex;align-items:center;justify-content:center}
-#pad .ar svg{width:92%;height:92%;fill:#5fd2ff;filter:drop-shadow(0 0 calc(var(--u)*1) rgba(80,200,255,.9));transition:fill .06s}
-#pad .ar.on svg{fill:#fff;filter:drop-shadow(0 0 calc(var(--u)*2) rgba(120,220,255,1))}
-#pad .a-u{left:36%;top:7%}#pad .a-d{left:36%;bottom:7%;transform:rotate(180deg)}#pad .a-l{left:7%;top:36%;transform:rotate(-90deg)}#pad .a-r{right:7%;top:36%;transform:rotate(90deg)}
+#pad .ar{position:absolute;width:34%;height:34%;transform:translate(-50%,-50%);border-radius:28%;display:flex;align-items:center;justify-content:center;pointer-events:none;background:linear-gradient(160deg,rgba(120,132,152,.72),rgba(40,46,58,.88) 60%);border:calc(var(--u)*0.35) solid rgba(200,215,235,.45);box-shadow:0 calc(var(--u)*0.5) calc(var(--u)*1.2) rgba(0,0,0,.5),inset 0 calc(var(--u)*0.4) calc(var(--u)*0.5) rgba(255,255,255,.18);transition:transform .06s,filter .06s}
+#pad .ar .arr{width:66%;height:66%;fill:#dff4ff;filter:drop-shadow(0 0 calc(var(--u)*0.6) rgba(140,210,255,.7))}
+#pad .a-u{left:50%;top:17%}#pad .a-d{left:50%;top:83%}#pad .a-l{left:17%;top:50%}#pad .a-r{left:83%;top:50%}
+#pad .a-d .arr{transform:rotate(180deg)}#pad .a-l .arr{transform:rotate(-90deg)}#pad .a-r .arr{transform:rotate(90deg)}
+#pad .ar.on{transform:translate(-50%,-50%) scale(.9);filter:brightness(1.45)}
+#pad .bk{display:none;flex-direction:column;align-items:center;gap:calc(var(--u)*0.2);font-weight:900;font-size:calc(var(--u)*1.75);line-height:1.05;text-align:center;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#pad .bk svg{width:calc(var(--u)*4.6);height:calc(var(--u)*4.6);fill:#bfe6ff;filter:drop-shadow(0 0 calc(var(--u)*0.8) rgba(120,200,255,.9))}
+#pad .ar.back{background:radial-gradient(circle at 50% 30%,#5fb4ff,#1a5fc8 55%,#0b2f78);border-color:#8fd0ff;box-shadow:0 0 calc(var(--u)*2.2) rgba(60,150,255,.85),inset 0 calc(var(--u)*0.5) calc(var(--u)*0.6) rgba(255,255,255,.3);width:38%;height:38%}
+#pad .ar.back .arr{display:none}#pad .ar.back .bk{display:flex}
+#pad .ar.back.on.guard{filter:brightness(1.6);box-shadow:0 0 calc(var(--u)*3.4) rgba(120,200,255,1)}
 
 
 
@@ -80,16 +84,14 @@ html,body{width:100%;height:100%;overflow:hidden;background:#140e0a;touch-action
 .btn .ic .ln{fill:none;stroke:#fff;stroke-width:1.4;stroke-linecap:round}.btn .ic .ln.dk{stroke:rgba(0,0,0,.35)}.btn .ic .ct{fill:#fff6c8}
 .btn .ic.st{fill:none;stroke:#fff;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}.btn .ic.st .hd{fill:#fff;stroke:none}
 .btn b{font-weight:900;position:relative;z-index:1;line-height:1;font-size:calc(var(--u)*2.55);letter-spacing:0}
-.b-jmp b,.b-dck b{font-size:calc(var(--u)*2.9)}
-.b-atk{--hi:#ff8f80;--mid:#e0231d;--lo:#7a0a08;--rim:#ff8a76;--gl:rgba(255,50,40,.8);right:calc(var(--sar) + var(--u)*37);bottom:calc(var(--sab) + var(--u)*24.5);width:calc(var(--u)*16.5);height:calc(var(--u)*16.5)}
-.b-def{--hi:#7fc8ff;--mid:#1f6fd8;--lo:#0b2f78;--rim:#8fd0ff;--gl:rgba(60,150,255,.8);right:calc(var(--sar) + var(--u)*23.7);bottom:calc(var(--sab) + var(--u)*11.4);width:calc(var(--u)*15.5);height:calc(var(--u)*15.5)}
-.b-cmb{--hi:#ffe27a;--mid:#f2a012;--lo:#9c5200;--rim:#ffd45a;--gl:rgba(255,190,40,.85);right:calc(var(--sar) + var(--u)*23.7);bottom:calc(var(--sab) + var(--u)*37.6);width:calc(var(--u)*15.5);height:calc(var(--u)*15.5)}
-.b-sp{--hi:#d79bff;--mid:#8a2ee0;--lo:#3d0b78;--rim:#d4a2ff;--gl:rgba(170,80,255,.8);right:calc(var(--sar) + var(--u)*10.5);bottom:calc(var(--sab) + var(--u)*24.5);width:calc(var(--u)*15.5);height:calc(var(--u)*15.5)}
-.b-jmp,.b-dck{z-index:7;width:calc(var(--u)*14);height:calc(var(--u)*16);font-size:calc(var(--u)*3.4);transform:translate(-50%,50%)} /* yön tuşunun sağında, başparmak yayında: ZIPLA üstte, EĞİL altta */
+.b-atk{--hi:#ff8f80;--mid:#e0231d;--lo:#7a0a08;--rim:#ff8a76;--gl:rgba(255,50,40,.8);right:calc(var(--sar) + var(--u)*11);bottom:calc(var(--sab) + var(--u)*40);width:calc(var(--u)*17);height:calc(var(--u)*17)}
+.b-cmb{--hi:#ffe27a;--mid:#f2a012;--lo:#9c5200;--rim:#ffd45a;--gl:rgba(255,190,40,.85);right:calc(var(--sar) + var(--u)*27);bottom:calc(var(--sab) + var(--u)*29);width:calc(var(--u)*16);height:calc(var(--u)*16)}
+.b-sp{--hi:#d79bff;--mid:#8a2ee0;--lo:#3d0b78;--rim:#d4a2ff;--gl:rgba(170,80,255,.8);right:calc(var(--sar) + var(--u)*11);bottom:calc(var(--sab) + var(--u)*20);width:calc(var(--u)*16);height:calc(var(--u)*16)}
+.b-jmp,.b-dck{z-index:7;width:calc(var(--u)*21);height:calc(var(--u)*9);border-radius:99px!important;flex-direction:row!important;gap:calc(var(--u)*1.2)!important;transform:translate(-50%,50%)} /* alt ortada üst üste: ZIPLA üstte, EĞİL altta */
 .b-jmp.down,.b-dck.down{transform:translate(-50%,50%) scale(.9)}
-.b-jmp{border-radius:52% 48% 44% 56%/58% 50% 50% 42%}.b-dck{border-radius:48% 52% 56% 44%/50% 42% 58% 50%}
-.b-jmp{--hi:#9dffd0;--mid:#16b873;--lo:#06582f;--rim:#7dffb0;--gl:rgba(40,220,120,.7);left:calc(var(--sal) + var(--u)*39.5);bottom:calc(var(--sab) + var(--u)*33.5)}
-.b-dck{--hi:#c9d4e4;--mid:#5f6f86;--lo:#232c3a;--rim:#d5e0ef;--gl:rgba(170,195,230,.55);left:calc(var(--sal) + var(--u)*39.5);bottom:calc(var(--sab) + var(--u)*13.5)}
+.b-jmp{--hi:#9dffd0;--mid:#16b873;--lo:#06582f;--rim:#7dffb0;--gl:rgba(40,220,120,.7);left:calc(var(--sal) + var(--u)*50);bottom:calc(var(--sab) + var(--u)*20)}
+.b-jmp .ic,.b-dck .ic{width:calc(var(--u)*5.6);height:calc(var(--u)*5.6);margin:0}.b-jmp b,.b-dck b{font-size:calc(var(--u)*3.6)!important}
+.b-dck{--hi:#c9d4e4;--mid:#5f6f86;--lo:#232c3a;--rim:#d5e0ef;--gl:rgba(170,195,230,.55);left:calc(var(--sal) + var(--u)*50);bottom:calc(var(--sab) + var(--u)*9)}
 .b-sp.off{filter:saturate(.35) brightness(.55);box-shadow:inset 0 calc(var(--u)*-1.4) calc(var(--u)*2) rgba(0,0,0,.45)}
 .b-sp.ready{animation:spready 1s ease-in-out infinite}
 @keyframes spready{50%{box-shadow:0 0 calc(var(--u)*5) rgba(200,120,255,1),0 0 calc(var(--u)*9) rgba(170,80,255,.7),inset 0 calc(var(--u)*-1.4) calc(var(--u)*2) rgba(0,0,0,.45)}}
@@ -314,9 +316,8 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
   <button class="tb uiclick" id="swap" aria-label="Zemin veya karakter değiştir"><span>ZEMİN<br>VEYA<br>KARAKTER<br>DEĞİŞTİR</span></button>
 </div>
 
-<div id="pad" class="ui"><div class="cross"></div><i class="ar a-u"><svg viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg></i><i class="ar a-d"><svg viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg></i><i class="ar a-l"><svg viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg></i><i class="ar a-r"><svg viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg></i></div>
+<div id="pad" class="ui"><i class="ar a-u"><svg class="arr" viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg><b class="bk"><svg viewBox="0 0 24 24"><path d="M12 1.8l8.2 3.1v6.2c0 5.3-3.5 9.5-8.2 11.2C7.3 20.6 3.8 16.4 3.8 11.1V4.9z"/></svg><span>SAVUNMA /<br>GERİ</span></b></i><i class="ar a-d"><svg class="arr" viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg><b class="bk"><svg viewBox="0 0 24 24"><path d="M12 1.8l8.2 3.1v6.2c0 5.3-3.5 9.5-8.2 11.2C7.3 20.6 3.8 16.4 3.8 11.1V4.9z"/></svg><span>SAVUNMA /<br>GERİ</span></b></i><i class="ar a-l"><svg class="arr" viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg><b class="bk"><svg viewBox="0 0 24 24"><path d="M12 1.8l8.2 3.1v6.2c0 5.3-3.5 9.5-8.2 11.2C7.3 20.6 3.8 16.4 3.8 11.1V4.9z"/></svg><span>SAVUNMA /<br>GERİ</span></b></i><i class="ar a-r"><svg class="arr" viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg><b class="bk"><svg viewBox="0 0 24 24"><path d="M12 1.8l8.2 3.1v6.2c0 5.3-3.5 9.5-8.2 11.2C7.3 20.6 3.8 16.4 3.8 11.1V4.9z"/></svg><span>SAVUNMA /<br>GERİ</span></b></i></div>
 <div class="btn b-atk" data-k="atk"><svg viewBox="0 0 24 24" class="ic"><path d="M6.5 9.2c0-1 .8-1.7 1.7-1.7s1.7.8 1.7 1.7V8c0-1 .8-1.7 1.7-1.7s1.7.8 1.7 1.7v.3c0-1 .8-1.6 1.7-1.6s1.7.8 1.7 1.7v.6c.2-.8.9-1.3 1.7-1.2.9.1 1.5.9 1.5 1.8v4.6c0 3.4-2.6 6.1-6 6.1h-1.8c-2.6 0-4.6-1.6-5.4-3.8L4 13.2c-.4-1 .1-2.1 1.1-2.5.6-.2 1-.2 1.4 0z"/><path d="M8.2 13.4h4.6" class="ln"/><path d="M1.5 9.5h2.6M1 13h2.2M1.8 16.4h2.4" class="ln"/></svg><b>YUMRUK</b></div>
-<div class="btn b-def" data-k="def"><svg viewBox="0 0 24 24" class="ic"><path d="M12 1.8l8.2 3.1v6.2c0 5.3-3.5 9.5-8.2 11.2C7.3 20.6 3.8 16.4 3.8 11.1V4.9z"/><path d="M12 5.2v14.2M7 7.2v4.2c0 3 1.8 5.5 5 7" class="ln dk"/></svg><b>SAVUNMA</b></div>
 <div class="btn b-cmb" data-k="cmb"><svg viewBox="0 0 24 24" class="ic"><path d="M9 2.5h5.5l-.6 8.2 6.2 3.4c1.3.7 2 1.9 2 3.3V19H8.6L7.8 17.5 6.5 19H4l1-3.8z"/><path d="M9.5 6h4M9.3 9h4" class="ln dk"/><path d="M1 8l3 1.2M.8 11.6 3.6 12M1.5 15.2l2.2-.4" class="ln"/></svg><b>TEKME</b></div>
 <div class="btn b-sp off" data-k="sp"><svg viewBox="0 0 24 24" class="ic"><path d="M12 .8l1.8 8 6.6-4.9-4.4 7 8 1.1-8 1.4 4.5 6.8-6.7-4.7-1.8 7.7-1.6-7.8-6.9 4.8 4.6-6.9L.8 12l7.9-1.2-4.4-6.9 6.8 4.9z"/><circle cx="12" cy="12" r="3.2" class="ct"/></svg><b>ÖZEL</b></div>
 <div class="btn b-jmp" data-k="jmp"><svg viewBox="0 0 24 24" class="ic st"><circle cx="13.5" cy="3.6" r="2.2" class="hd"/><path d="M13 7.5l-1.6 6M12.6 8.4 8 5.5M12.8 8.6l5.4-3M11.4 13.5l4.3 2.2-1 5M11.4 13.5l-3.6 3.4-3.4-.6"/></svg><b>ZIPLA</b></div>
@@ -2819,8 +2820,8 @@ class Fighter {
   bufferPress(inp) { // tuş tamponu
     const now = game.clock;
     if (inp.atk && inp.cmb) this.buf = { k: 'both', t: now }; // YUMRUK + TEKME birlikte → KOMBO
-    else if (inp.atk) this.buf = { k: 'atk', t: now, dir: this.dirIntent(inp), down: inp.down, def: inp.def };
-    else if (inp.cmb) this.buf = { k: 'cmb', t: now, dir: this.dirIntent(inp), down: inp.down, def: inp.def };
+    else if (inp.atk) this.buf = { k: 'atk', t: now, dir: this.dirIntent(inp), down: inp.down, def: inp.def || inp.back };
+    else if (inp.cmb) this.buf = { k: 'cmb', t: now, dir: this.dirIntent(inp), down: inp.down, def: inp.def || inp.back }; // GERİ basılıyken: kapma / karşı saldırı (eski SAVUNMA + TEKME / YUMRUK)
     else if (inp.sp) this.buf = { k: 'sp', t: now };
   }
   takeBuffered() {
@@ -2859,6 +2860,7 @@ class Fighter {
     return false;
   }
   update(dt, inp, opp) {
+    if (inp.back && !inp.def && opp && BackGuard.threat(this, opp)) { inp.def = true; inp.autoDef = true; } // GERİ basılı + rakip saldırıyor → gard (mükemmel savunma sayılmaz)
     this.input = inp; this.opp = opp;
     const dir = this.dirTo(opp); const dist = dir.length(); dir.normalize();
     if (this.preview) { this.preview.t -= dt; if (this.preview.t <= 0) { this.preview = null; this.toNeutral(); } this.faceAndMove(dt, opp, dir, null); return; }
@@ -2876,7 +2878,7 @@ class Fighter {
       else if (inp.dash) this.startDash(inp.dash, dir);
       else if (inp.up) this.doJump(inp);
       else if (inp.down) { this.state = 'crouch'; this.crouching = true; this.play('crouch', 0.08); }
-      else if (inp.def) { this.state = 'block'; this.blocking = true; this.play('block', 0.06); this.blockRecoil = 0; this.guardT0 = game.clock - (this.blockStart ?? -9) > 0.6 ? game.clock : 0; this.blockStart = game.clock; } // savunmaya art arda girip çıkmak mükemmel savunma vermez
+      else if (inp.def) { this.state = 'block'; this.blocking = true; this.play('block', 0.06); this.blockRecoil = 0; this.guardT0 = !inp.autoDef && game.clock - (this.blockStart ?? -9) > 0.6 ? game.clock : 0; this.blockStart = game.clock; } // savunmaya art arda girip çıkmak mükemmel savunma vermez
       else if (inp.mv && inp.mag > 0.2) {
         mv = inp.mv; const fw = mv.x * dir.x + mv.y * dir.z;
         const ns = fw > 0.45 ? 'walkF' : fw < -0.45 ? 'walkB' : 'walkS';
@@ -3326,11 +3328,39 @@ function screenToArena(kx, ky) {
   v.applyAxisAngle(UP, -world.rotation.y);
   return new THREE.Vector2(v.x, v.z).normalize();
 }
+// GERİ TUŞUYLA SAVUNMA: rakibin ters yönündeki ok "SAVUNMA / GERİ" olur. Basılı tutunca karakter geri yürür,
+// rakip saldırırsa (vuruş, atılma, enerji topu) kendiliğinden gard alır; EĞİL ile birlikte alçak savunma.
+// Karakterler yer değiştirince geri ok da kendiliğinden öbür tarafa geçer.
+const BackGuard = {
+  side: 'l', els: null, _a: new V3(), _b: new V3(),
+  update(p1, p2) { // ekranda rakipten bana doğru yön → geri ok (küçük kıpırtılarda titremesin)
+    if (!p1 || !p2) return this.side;
+    const a = p1.root.getWorldPosition(this._a).project(camera), b = p2.root.getWorldPosition(this._b).project(camera);
+    const dx = (a.x - b.x) * camera.aspect, dy = a.y - b.y, ax = Math.abs(dx), ay = Math.abs(dy);
+    let s = this.side;
+    if (ay > ax * 1.6) s = dy > 0 ? 'u' : 'd'; // üst üste dizildilerse geri yukarı / aşağı
+    else if (ax > 0.03 || ay <= ax * 1.6 && (s === 'u' || s === 'd')) s = dx < 0 ? 'l' : 'r';
+    if (s !== this.side) { this.side = s; this.paint(); }
+    return s;
+  },
+  paint() { if (!this.els) this.els = { u: document.querySelector('#pad .a-u'), d: document.querySelector('#pad .a-d'), l: document.querySelector('#pad .a-l'), r: document.querySelector('#pad .a-r') }; for (const k in this.els) this.els[k].classList.toggle('back', k === this.side); },
+  threat(me, op) { // rakip bana saldırıyor mu
+    if (!op || me.dist(op) > 2.4 * K) { const pr = game.projectiles.find(p => p.owner === op && p.alive); return !!pr; }
+    return op.state === 'attack' || op.state === 'dash' || !!game.projectiles.find(p => p.owner === op && p.alive);
+  }
+};
+BackGuard.paint();
 function readP1(p1, p2) {
   const H = Input.held;
   if (game.state !== 'fight') { Input.presses.atk = Input.presses.cmb = Input.presses.sp = 0; Input.dash = null; }
   const inp = { mv: H.mag > 0 ? screenToArena(H.kx, H.ky) : null, mag: H.mag, up: H.jmp, down: H.dck, def: H.def,
     atk: Input.presses.atk > 0, cmb: Input.presses.cmb > 0, sp: Input.presses.sp > 0, dash: Input.dash ? screenToArena(Input.dash.kx, Input.dash.ky) : null };
+  if (p1 && p2 && game.state === 'fight') {
+    const side = BackGuard.update(p1, p2), on = H.mag > 0;
+    const back = on && (side === 'l' ? H.kx < -0.5 : side === 'r' ? H.kx > 0.5 : side === 'u' ? H.ky < -0.5 : H.ky > 0.5);
+    inp.back = back; // gard kararı dövüşçünün kendisinde (maçı yöneten cihazda) verilir: arkadaşla oynarken gecikme olmaz
+    if (BackGuard.els) BackGuard.els[side].classList.toggle('guard', back && BackGuard.threat(p1, p2));
+  }
   Input.dash = null;
   if (inp.atk) Input.presses.atk--; if (inp.cmb) Input.presses.cmb--; if (inp.sp) Input.presses.sp--;
   return inp;
@@ -4116,7 +4146,7 @@ const Net = {
     const inp = { mv: null, mag: 0, up: false, down: false, def: false, atk: false, cmb: false, sp: false, dash: null }, r = src.rin, used = src.used;
     if (!r) return inp;
     if (game.state !== 'fight') { Object.assign(used, { atk: r.atk, cmb: r.cmb, sp: r.sp, dn: r.dn }); return inp; }
-    inp.mv = r.mv ? new THREE.Vector2(r.mv[0], r.mv[1]) : null; inp.mag = r.mag; inp.up = r.up; inp.down = r.down; inp.def = r.def;
+    inp.mv = r.mv ? new THREE.Vector2(r.mv[0], r.mv[1]) : null; inp.mag = r.mag; inp.up = r.up; inp.down = r.down; inp.def = r.def; inp.back = !!r.bk;
     for (const k of ['atk', 'cmb', 'sp']) if (r[k] > used[k]) { inp[k] = true; used[k]++; }
     if (r.dn > used.dn) { used.dn = r.dn; inp.dash = new THREE.Vector2(r.dash[0], r.dash[1]); }
     return inp;
@@ -4145,7 +4175,7 @@ const Net = {
     if (!fresh && now - (this.inT || 0) < 33) return; // saniyede ~30 yeter (zayıf ağda kuyruk birikmesin)
     const dc = this.conn && this.conn.dataChannel; if (!this.bc && (this.rc || (dc && dc.bufferedAmount > 32000))) return;
     this.inT = now;
-    this.send({ t: 'i', mv: inp.mv ? [r4(inp.mv.x), r4(inp.mv.y)] : null, mag: r4(inp.mag || 0), up: inp.up, down: inp.down, def: inp.def, atk: this.cnt.atk, cmb: this.cnt.cmb, sp: this.cnt.sp, dn: this.cnt.dn, dash: this.lastDash || [0, 0] });
+    this.send({ t: 'i', mv: inp.mv ? [r4(inp.mv.x), r4(inp.mv.y)] : null, mag: r4(inp.mag || 0), up: inp.up, down: inp.down, def: inp.def, bk: inp.back ? 1 : 0, atk: this.cnt.atk, cmb: this.cnt.cmb, sp: this.cnt.sp, dn: this.cnt.dn, dash: this.lastDash || [0, 0] });
   },
   // konuk: gelen durumu uygula (yumuşatarak)
   applySnapshot(rdt) {

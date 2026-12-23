@@ -182,13 +182,20 @@ Uyarı sürerken BURAYA KUR çıkmaz, ekrana dokunmak da kurmaz; iyi bir yere ç
 Takılıp kalınmasın diye uyarı 7 saniye sürerse küçük bir **YİNE DE BURAYA KUR** düğmesi çıkar; KAMERASIZ OYNA da her zaman seçilebilir.
 
 ## Kontrol yerleşimi (dikey ekranda başparmak rahatlığı)
-- **Sol alt:** artı biçimli yön tuşu (▲ ▼ ◀ ▶; basılan ok yanar, iki okun arasına basınca çapraz gider). Hareket hissi eski kolla aynıdır.
-- **Yön tuşunun sağında, başparmak yayında:** üstte ZIPLA, altta EĞİL.
-- **Sağ alt, karo düzeni:** üstte TEKME, solda YUMRUK (seri basmak için biraz büyük), sağ kenarda ÖZEL, altta SAVUNMA; her birinde kendi simgesi var.
-- **Alt orta boş:** parmak yanlışlıkla bir şeye değmez.
-- **Sağ üst:** ayarlar, ses ve **ZEMİN VEYA KARAKTER DEĞİŞTİR**. Bu düğmeye basınca ayrı bir pencere açılır:
+- **Sol alt:** ayrı karolardan dört yön tuşu (▲ ▼ ◀ ▶; basılan karo küçülüp parlar, iki karonun arasına basınca çapraz gider).
+- **Alt orta:** üst üste iki hap buton, üstte ZIPLA, altta EĞİL.
+- **Sağ alt, yay düzeni (3 buton):** üstte YUMRUK, solda TEKME, altta ÖZEL. Ayrı SAVUNMA butonu yok (aşağıya bak).
+- **Sağ üst:** ayarlar, ses ve **ZEMİN VEYA KARAKTER DEĞİŞTİR**. Basınca ayrı bir pencere açılır:
   ZEMİN DEĞİŞTİR / KARAKTER DEĞİŞTİR / VAZGEÇ. Karakter değiştirirken maç sürüyorsa "maçı kaybetmiş sayılırsın" uyarısı çıkar.
-  Kamerasız oyunda pencerede yalnız KARAKTER DEĞİŞTİR görünür. Eski alt ortadaki ZEMİN DEĞİŞTİR düğmesi kaldırıldı
-  (zemin seçerken üstte çıkan VAZGEÇ duruyor).
-- **Yatay ekran:** tuşların ölçüsü ekranın kısa kenarına göre ayarlanır, yan çevrilince küçülmez (dikeydekiyle aynı boyut).
-  Yatayda ayarlar / ses / ZEMİN VEYA KARAKTER DEĞİŞTİR sağ üst köşeye çıkar.
+  Kamerasız oyunda pencerede yalnız KARAKTER DEĞİŞTİR görünür.
+- **Yatay ekran:** tuşların ölçüsü ekranın kısa kenarına göre ayarlanır, yan çevrilince küçülmez. Yatayda sağ üst butonlar köşeye çıkar.
+
+## Geri tuşuyla savunma
+- Rakibin ters yönündeki yön karosu mavi **SAVUNMA / GERİ** karosu olur (kalkan simgeli). Oyuncu rakibin sağına geçince
+  bu karo kendiliğinden sağa taşınır; üst üste dizildiklerinde yukarı / aşağı karo olur.
+- Basılı tutunca karakter geri yürür. Rakip saldırırsa (vuruş, atılma, enerji topu) kendiliğinden gard alır, saldırı bitince geri yürümeye devam eder.
+- **GERİ + EĞİL:** alçak savunma (süpürmelere karşı).
+- **GERİ + TEKME (yakında):** kapma (eskiden SAVUNMA + TEKME). Uzaktayken GERİ + TEKME eskisi gibi dönen tekme.
+- **Gard aldıktan hemen sonra GERİ + YUMRUK:** karşı saldırı (eskiden SAVUNMA + YUMRUK).
+- Kendiliğinden gard "MÜKEMMEL SAVUNMA" sayılmaz (her saldırıda otomatik mükemmel savunma hile olurdu).
+- Arkadaşla oynarken gard kararı maçı yöneten cihazda verilir; konuk da gecikmesiz gard alır.
