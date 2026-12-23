@@ -148,11 +148,15 @@ Her karakterin **50 farklı hareketi** vardır; aynı karakterde iki hareket ayn
 - **Tutuşlar:** önden, eğik rakibe, arkadan · **Karşı saldırı:** savunduktan sonra GERİ + YUMRUK ya da TEKME
 - **ÖZEL:** düz, ileri, geri, EĞİL (hepsi yarım enerji, savunmayı kırar)
 
+**Karaktere özel hareketler:** her karakterin 17-23 hareketi yalnız kendisindedir (eğik, havada, atılarak, yerden kalkarken, yerdeki rakibe, karşı saldırı ve kombolar). Bunları `styleMoves(...)` karakterin kendi vuruş listesinden kurar (`s_` ile başlayan adlar). Tutuşlar ve temel vuruşların çoğu ortaktır.
+
 Kodda: `SLOT_TR` tuşları, `POOL_*` ortak havuzu, `fillMoves(...)` karakterin kendi tarzını, `MOVE_TR` adları tutar. `m_` ile başlayan hareketler aynı vuruşun ters el / ters ayakla yapılanıdır. Yerdeki rakibe her düşüşte yalnız bir kez vurulabilir.
 
 ## Karakter dengesi
 
 Amaç: maçı karakter değil oyuncunun becerisi kazansın. Karakterlerin görünüşü ve hareket şekli aynı kaldı; yalnızca bazı hareketlerin hızı, hasarı ve menzili (`BUFF`) ve karakterin verdiği toplam hasar (`POW` çarpanı) ayarlandı; ikisi de `CHARS` listesinin hemen üstünde. Ayar, bilgisayara karşı bilgisayar 420 maçlık testle (her eşleşme iki köşeden) kontrol edildi: 50 hareketten sonra karakterlerin raunt kazanma oranı yaklaşık %46-57 aralığında.
+
+Karaktere özel hareketlerden sonra `POW` yeniden ayarlandı: 840 maçta raunt kazanma oranı %42-56 (fark 14 puan; ayardan önce %38-61).
 
 **Eğilip sürekli tekme açığı kapatıldı:** süpürmeler arasında kısa bekleme var ve bu sırada karakter yüksek vuruşa açık; arka arkaya süpürme rakibi yere sermez, daha az vurur ve daha yavaştır; bilgisayar eğik rakibe orta vuruş (aparkat, ön tekme) ve alçak savunmayla karşılık verir. Testte bu taktikle oynayan bot rauntların yalnızca %16'sını kazandı.
 
