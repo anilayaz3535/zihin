@@ -211,4 +211,4 @@ yani savunurken nakavt olunmaz. Hafif vuruşlar savunulunca can gitmez.
 Lig: ligin üst yarısındaki (1400+ puan) rakipler en zor seviyede dövüşür.
 - **ÖZEL vuruş savunmayı kırar:** yakın ÖZEL hareketler ve enerji topu savunulamaz (SAVUNMA KIRILDI! çıkar). ÖZEL 50 enerji
   ister, yani arka arkaya atılamaz; ondan kaçmak için yana kay, zıpla ya da geri atıl. Bilgisayar da ÖZEL vuruşu savunmak yerine kaçmaya çalışır.
-- **En zor seviye:** bilgisayarın vuruşları %35 güçlüdür (ligin üst yarısı da en zor seviyededir). Arkadaşla oyunda etkisi yoktur.
+- **En zor seviye:** bilgisayarın vuruşları %60 güçlüdür ve tepkisi daha hızlıdır (ligin üst yarısı da en zor seviyededir). Arkadaşla oyunda etkisi yoktur.

@@ -3406,7 +3406,7 @@ class AI {
     if ((me.state === 'block' || (me.state === 'crouch' && me.blocking)) && op.recovering && d < 1.3 * K && this.countered !== op.atkId) { this.countered = op.atkId; if (Math.random() < st.counter * (1 + rb)) { this.blockT = 0; this.plan = [{ t: 0.05, k: 'atk', def: true }]; } }
     // oyuncunun saldırısına tepki (insanca gecikme)
     if (op.state === 'attack' && op.atkId !== this.seenAtk && op.atk) {
-      const L = aiLevel(); this.seenAtk = op.atkId; this.react = rand(0.13, 0.27) + [0.1, 0, -0.05][L] - rb * 0.06;
+      const L = aiLevel(); this.seenAtk = op.atkId; this.react = rand(0.13, 0.27) + [0.1, 0, -0.1][L] - rb * 0.06;
       const w0 = op.atk.w[0], lvl = w0 ? w0.lvl : 'mid', heavy = op.atk.w.some(w => w.heavy);
       const r = Math.random();
       if (op.atk && op.atk.grab) this.reaction = r < 0.25 ? 'backdash' : null;
@@ -4684,7 +4684,7 @@ Net.onStatus = (s, i) => Menu.online(s, i);
 /* ---------- ONLINE OYNA (şimdilik botlar): rakip bulma + puan tablosu (cihazda saklanır) ---------- */
 const BOT_NAMES = ['KaraKartal', 'Fırtına34', 'GeceKurdu', 'DemirYumruk', 'Şimşek_07', 'KobraKral', 'SessizGölge', 'AlevKız', 'BuzDağı', 'TayfunX',
   'YıldırımTR', 'KurtPençe', 'MaviEjder', 'ÇelikBilek', 'RüzgarGülü', 'KaplanGözü', 'Anka_35', 'GölgeAvcı', 'TitanTR', 'ParsBey'];
-const AI_HARD_DMG = 1.35; // en zor seviyede (ligin üst yarısı dahil) bilgisayarın vuruşları %35 güçlü
+const AI_HARD_DMG = 1.6; // en zor seviyede (ligin üst yarısı dahil) bilgisayarın vuruşları %60 güçlü
 const aiBoost = f => game.ai.enabled && f && f !== game.fighters[game.player] && aiLevel() === 2 ? AI_HARD_DMG : 1;
 const CHIP = 0.2; // Tekken 8 gibi: ağır vuruş savunulsa da hasarın beşte biri geçer (son canı almaz)
 const aiLevel = () => game.mode === 'bot' && Rank.cur ? Rank.cur.lvl : SET.level;
