@@ -2789,6 +2789,7 @@ class Fighter {
   dist(o) { return Math.hypot(o.pos.x - this.pos.x, o.pos.y - this.pos.y); }
   facing() { return new THREE.Vector2(Math.sin(this.yaw), Math.cos(this.yaw)); }
   startAttack(name, opp) {
+    this.isSpecial = name === 'special_move'; // ÖZEL vuruş: savunmayı kırar
     const sm = this.atkMap || (this.katana ? SWORD_ATK : null); if (sm && sm[name]) name = sm[name]; // karaktere özel hamleler
     const def = ATK[name]; const clip = def.clip || name;
     this.lastBtn = null; this.state = 'attack'; this.atkName = name; this.atk = def; this.t = 0; this.done = new Set(); this.atkId++; this.lungeDone = 0;
@@ -3221,7 +3222,7 @@ class Fighter {
       return;
     }
     if (this.grabbed) { const v = this.grabbed; this.grabbed = null; v.releaseThrow(); }
-    this.hp = Math.max(0, this.hp - w.dmg * (from.pow || 1)); // pow: karakter denge çarpanı
+    this.hp = Math.max(0, this.hp - w.dmg * (from.pow || 1) * aiBoost(from)); // pow: karakter denge çarpanı
     this.hitFlash = 0.15;
     const side = w.limb && w.limb.endsWith('L') ? 1 : -1;
     this.swayV += side * (w.heavy ? 7 : 4);
@@ -3409,6 +3410,7 @@ class AI {
       const w0 = op.atk.w[0], lvl = w0 ? w0.lvl : 'mid', heavy = op.atk.w.some(w => w.heavy);
       const r = Math.random();
       if (op.atk && op.atk.grab) this.reaction = r < 0.25 ? 'backdash' : null;
+      else if (op.isSpecial) this.reaction = r < [0.3, 0.5, 0.7][L] ? (Math.random() < 0.5 ? 'backdash' : 'sidestep') : null; // ÖZEL vuruş savunulamaz: kaç
       else if (op.atk.crouch) this.reaction = r < [0.35, 0.55, 0.75][L] ? 'lowblock' : r < 0.85 ? 'backdash' : null; // süpürmeye alçak savunma
       else if (r < (heavy ? 0.42 : 0.32) * [0.55, 1, 1.45][L] * st.guard * (1 + rb)) this.reaction = lvl === 'low' ? 'lowblock' : 'block';
       else if (r < 0.48 && w0 && w0.cone < 60) this.reaction = 'sidestep';
@@ -3428,7 +3430,7 @@ class AI {
     }
     // enerji topu
     const pr = game.projectiles.find(p => p.owner === op && p.alive);
-    if (pr && pr !== this.seenProj) { this.seenProj = pr; const r = Math.random(); if (r < 0.4) this.blockT = 0.9; else if (r < 0.65) this.plan.push({ t: 0.15, k: 'dash', v: perp.clone().multiplyScalar(this.circle) }); else if (r < 0.8) this.jumpReq = true; }
+    if (pr && pr !== this.seenProj) { this.seenProj = pr; const r = Math.random(); if (r < 0.65) this.plan.push({ t: 0.15, k: 'dash', v: perp.clone().multiplyScalar(this.circle) }); else if (r < 0.8) this.jumpReq = true; }
     if (this.blockT > 0) { this.blockT -= dt; inp.def = true; if (this.lowBlock) inp.down = true; return inp; }
     if (this.crouchT > 0) { this.crouchT -= dt; inp.down = true; return inp; }
     if (this.jumpReq && me.neutral) { this.jumpReq = false; inp.up = true; return inp; }
@@ -3568,13 +3570,13 @@ const game = {
     const c = def.chest(); contact.lerp(c, 0.35);
     const heavy = w.heavy || 0;
     const lowAtk = !!(att.atk && att.atk.crouch), airAtk = !!((att.atk && att.atk.air) || att.air); // eğilip vurma / zıplayıp vurma
-    const guardBroken = (def.state === 'block' && lowAtk) || (def.state === 'crouch' && airAtk); const wasGuarding = def.blocking; // ayakta savunmayı eğilip vuran, eğik savunmayı zıplayıp vuran kırar
+    const guardBroken = (def.state === 'block' && lowAtk) || (def.state === 'crouch' && airAtk) || !!att.isSpecial; const wasGuarding = def.blocking; // ayakta savunmayı eğilip vuran, eğik savunmayı zıplayıp vuran kırar
     let canBlock = !juggling && def.blocking && !defAir && !guardBroken && (def.state === 'block' || def.state === 'crouch');
     let worn = false;
     if (canBlock) { def.guard = (def.guard ?? 100) - (w.dmg * 2.2 + heavy * 6); if (def.guard <= 0) { canBlock = false; worn = true; def.guard = 45; } } // sürekli savunma aşınır: tükenince savunma kırılır
     if (canBlock) { def.blockedT = this.clock;
       def.takeHit(w, att, true, contact);
-      if (heavy >= 1 && CHIP > 0) def.hp = Math.max(Math.min(def.hp, 1), def.hp - w.dmg * (att.pow || 1) * CHIP); // ağır vuruş savunulunca küçük çizik hasarı (son canı almaz)
+      if (heavy >= 1 && CHIP > 0) def.hp = Math.max(Math.min(def.hp, 1), def.hp - w.dmg * (att.pow || 1) * aiBoost(att) * CHIP); // ağır vuruş savunulunca küçük çizik hasarı (son canı almaz)
       const perfect = def.state === 'block' && def.guardT0 > 0 && this.clock - def.guardT0 < 0.2; // vuruştan hemen önce savunma: mükemmel savunma
       if (perfect) { def.guardT0 = 0; def.energy = Math.min(100, def.energy + 10); def.counterReady = this.clock; this.comboText(def, 'MÜKEMMEL SAVUNMA', 3); SFX.combo(3); }
       // savunma: soğuk mavi kıvılcım, saldırana geri sekme, tok metalik ses
@@ -3637,7 +3639,7 @@ const game = {
     Haptic.buzz(25);
   },
   groundHit(att, v, dmg) { // yerdeki rakibe yumruk (MMA)
-    v.hp = Math.max(0, v.hp - dmg * (att.pow || 1)); v.hitFlash = 0.2; v.kdT = Math.max(v.kdT, 0.55);
+    v.hp = Math.max(0, v.hp - dmg * (att.pow || 1) * aiBoost(att)); v.hitFlash = 0.2; v.kdT = Math.max(v.kdT, 0.55);
     v.motion.hit(0, -1, 6);
     att.energy = Math.min(100, att.energy + 4);
     const c = v.chest(); particles.burst(c, new THREE.Color(1, 0.75, 0.4).lerp(att.color, 0.4), 12, 2.5, 0.08, 0.35); shocks.flash(c, att.color, 0.8, 0.12);
@@ -3648,7 +3650,7 @@ const game = {
   },
   throwSlam(att, v) { // kapma: kaldırıp yere çakma
     const T = (att.atk && att.atk.grab) ? att.atk : ATK.throw, dmg = T.dmg;
-    v.hp = Math.max(0, v.hp - dmg * (att.pow || 1)); v.hitFlash = 0.2;
+    v.hp = Math.max(0, v.hp - dmg * (att.pow || 1) * aiBoost(att)); v.hitFlash = 0.2;
     v.state = 'knockdown'; v.y = 0; v.vy = 0; v.kdT = 1.05; v.bounced = true; v.thrower = null; v.juggle = 0;
     v.play('knockdown', 0.05); v.act('knockdown').time = 0.4 / SPEC.knockdown.dur * v.clipDur('knockdown');
     v.motion.hit(0, -1, 10);
@@ -3689,8 +3691,8 @@ const game = {
       const overhead = t.air && t.y > 0.55 * K;
       if (hd < 0.45 * K && !overhead && t.inv <= 0 && !['knockdown', 'getup', 'ko', 'thrown'].includes(t.state)) {
         const w = { dmg: ATK.special_move.dmg, lvl: 'mid', heavy: 1, knock: true, push: 0.6, stun: 0.6, limb: 'haR' };
-        const blocked = t.blocking && (t.state === 'block' || t.state === 'crouch');
-        this.explode(pr.pos, pr.owner);
+        const blocked = false, wasG = t.blocking && (t.state === 'block' || t.state === 'crouch'); // ÖZEL vuruş (enerji topu) savunmayı kırar: kaçmak için yana kay, zıpla ya da eğil
+        this.explode(pr.pos, pr.owner); if (wasG) { this.comboText(pr.owner, 'SAVUNMA KIRILDI!', 4); }
         if (blocked) {
           t.takeHit(w, pr.owner, true, pr.pos); // savunmada enerji topu / ışın can götürmez SFX.block(); t.energy = Math.min(100, t.energy + 8);
         } else {
@@ -4682,6 +4684,8 @@ Net.onStatus = (s, i) => Menu.online(s, i);
 /* ---------- ONLINE OYNA (şimdilik botlar): rakip bulma + puan tablosu (cihazda saklanır) ---------- */
 const BOT_NAMES = ['KaraKartal', 'Fırtına34', 'GeceKurdu', 'DemirYumruk', 'Şimşek_07', 'KobraKral', 'SessizGölge', 'AlevKız', 'BuzDağı', 'TayfunX',
   'YıldırımTR', 'KurtPençe', 'MaviEjder', 'ÇelikBilek', 'RüzgarGülü', 'KaplanGözü', 'Anka_35', 'GölgeAvcı', 'TitanTR', 'ParsBey'];
+const AI_HARD_DMG = 1.35; // en zor seviyede (ligin üst yarısı dahil) bilgisayarın vuruşları %35 güçlü
+const aiBoost = f => game.ai.enabled && f && f !== game.fighters[game.player] && aiLevel() === 2 ? AI_HARD_DMG : 1;
 const CHIP = 0.2; // Tekken 8 gibi: ağır vuruş savunulsa da hasarın beşte biri geçer (son canı almaz)
 const aiLevel = () => game.mode === 'bot' && Rank.cur ? Rank.cur.lvl : SET.level;
 const userPick = () => true; // her modda zemini oyuncu seçer: nişan al → BURAYA KUR
