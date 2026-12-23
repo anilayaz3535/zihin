@@ -199,3 +199,7 @@ Takılıp kalınmasın diye uyarı 7 saniye sürerse küçük bir **YİNE DE BUR
 - **Gard aldıktan hemen sonra GERİ + YUMRUK:** karşı saldırı (eskiden SAVUNMA + YUMRUK).
 - Kendiliğinden gard "MÜKEMMEL SAVUNMA" sayılmaz (her saldırıda otomatik mükemmel savunma hile olurdu).
 - Arkadaşla oynarken gard kararı maçı yöneten cihazda verilir; konuk da gecikmesiz gard alır.
+
+## Lig maçı sonu
+Lig maçı bitince TEKRAR OYNA'nın (aynı rakiple rövanş) altında **FARKLI RAKİP ARA** çıkar: arena yerinde kalır,
+puanı sana yakın yeni bir lig rakibi aranır ve maç zemin yeniden seçilmeden başlar. Yapay zekaya karşı modda bu düğme görünmez.

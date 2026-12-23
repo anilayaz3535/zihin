@@ -162,7 +162,9 @@ body.scanning #hud,body.scanning #pad,body.scanning .btn,body.scanning #tools{vi
 #load .pb{width:calc(var(--u)*60);height:calc(var(--u)*1.6);border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
 #load .pb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fc0ff,#ff6a3a);transition:width .25s}
 #load p{font-size:calc(var(--u)*3.4);opacity:.8;text-align:center;padding:0 8%}
-#end{position:fixed;left:50%;top:58%;transform:translate(-50%,-50%);z-index:9;display:none}
+#end{position:fixed;left:50%;top:58%;transform:translate(-50%,-50%);z-index:9;display:none;text-align:center}
+#end #newOpp{display:none;margin:calc(var(--u)*3) auto 0;font-size:calc(var(--u)*4);padding:calc(var(--u)*2.2) calc(var(--u)*6);border-color:#8fd0ff;background:linear-gradient(180deg,#3a9bff,#1450b8)}
+#end.bot #newOpp{display:block}
 #end button{font:inherit;font-weight:900;font-size:calc(var(--u)*5);padding:calc(var(--u)*2.6) calc(var(--u)*8);border-radius:99px;border:calc(var(--u)*0.5) solid #ffd45a;color:#fff;background:linear-gradient(180deg,#f7b21b,#b45f00);box-shadow:0 0 calc(var(--u)*3) rgba(255,180,40,.8)}
 #board{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,calc(var(--u)*92));display:none;flex-direction:column;align-items:center;gap:calc(var(--u)*1.6);padding:calc(var(--u)*3) calc(var(--u)*3) calc(var(--u)*3.4);border-radius:calc(var(--u)*3.5);background:rgba(8,12,22,.9);border:calc(var(--u)*0.4) solid #ffd45a;box-shadow:0 0 calc(var(--u)*4) rgba(255,180,40,.45);color:#fff;font-weight:800;text-align:center}
 #board.on{display:flex}
@@ -325,7 +327,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 
 <div id="ann" class="ui"><div class="big" id="annBig">RAUNT 1</div><br><div class="small" id="annSmall"></div></div>
 <div id="combo">KOMBO</div>
-<div id="end" class="ui"><button class="uiclick" id="again">TEKRAR OYNA</button></div>
+<div id="end" class="ui"><button class="uiclick" id="again">TEKRAR OYNA</button><button class="uiclick" id="newOpp">FARKLI RAKİP ARA</button></div>
 <div id="tags"></div>
 <div id="board" class="ui"><div class="bT">PUAN TABLOSU</div><div class="bTeams" id="bvTeams"></div><table id="bvTab"></table><div class="bLeg">GALİBİYET 3 PUAN · BERABERLİK 1 PUAN · MAĞLUBİYET 0 PUAN</div><div class="bHot" id="bvHot"></div><button class="uiclick" id="bvReq">RÖVANŞ İSTE</button><div class="bInfo" id="bvInfo"></div></div>
 <div id="alignHint" class="ui"><span>Arenayı parmağınla sürükle</span><button class="uiclick" id="alignOk">TAMAM</button></div>
@@ -3748,7 +3750,7 @@ const game = {
     this.round++; this.startRound();
   },
   newMatch() { this.wins = [0, 0]; this.round = 1; this.startRound(true); },
-  showEnd(on) { $('end').style.display = on && !Net.role ? 'block' : 'none'; }, // arkadaşla oyunda maç sonu: puan tablosu (Board)
+  showEnd(on) { $('end').style.display = on && !Net.role ? 'block' : 'none'; $('end').classList.toggle('bot', this.mode === 'bot'); }, // lig maçında: FARKLI RAKİP ARA da çıkar // arkadaşla oyunda maç sonu: puan tablosu (Board)
   update(dt, rdt) {
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= rdt; if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); } }
     if (this.state === 'fight') {
@@ -3878,6 +3880,7 @@ function previewClip(i, name) {
   $('dSp').addEventListener('click', () => scaleArena(1.12));
   $('camRetry').addEventListener('click', async () => { if (await startCamera()) $('camNote').style.display = 'none'; });
   $('bvReq').addEventListener('click', () => Board.press());
+  $('newOpp').addEventListener('click', () => { SFX.unlock(); SFX.tick('atk'); if (game.mode !== 'bot') return; exitToMenu(true); Menu.show('mRank'); Rank.find(); }); // arena yerinde kalır, yeni lig rakibi aranır
   $('again').addEventListener('click', () => { SFX.unlock(); if (Net.role === 'guest') Net.send({ t: 'again' }); else game.newMatch(); });
 })();
 
