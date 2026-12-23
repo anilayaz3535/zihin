@@ -204,11 +204,8 @@ Takılıp kalınmasın diye uyarı 7 saniye sürerse küçük bir **YİNE DE BUR
 Lig maçı bitince TEKRAR OYNA'nın (aynı rakiple rövanş) altında **FARKLI RAKİP ARA** çıkar: arena yerinde kalır,
 puanı sana yakın yeni bir lig rakibi aranır ve maç zemin yeniden seçilmeden başlar. Yapay zekaya karşı modda bu düğme görünmez.
 
-## Geri savunmanın sınırı (sürekli geri tutma açığı kapatıldı)
-GERİ'yi basılı tutup her saldırıyı kendiliğinden savunmak bilgisayara karşı neredeyse kaybetmeyen bir taktikti
-(test botu geri tutarak %90 kazanıyordu, eski SAVUNMA tuşuyla da aynıydı). Şimdi:
-- GERİ ile kendiliğinden alınan gardda savunma dayanıklılığı 2,5 kat çabuk aşınır; GERİ basılıyken dolmaz, bırakınca dolar.
-  Tükenince SAVUNMA KIRILDI! çıkar ve vuruş geçer. Tek tük saldırıları savunmak etkilenmez.
-- Kendiliğinden gard daha az enerji kazandırır (6 yerine 2).
-- Lig: ligin üst yarısındaki (1400+ puan) rakipler en zor seviyede dövüşür.
-Ölçüm (bilgisayarda, en zor seviye, 40'ar maç): geri tutan bot %90 → %60-65; hiç savunmayan bot %55.
+## Savunma (Tekken tarzı)
+GERİ ile savunma aşınmaz ve kırılmaz; savunmanın eskiden beri olan normal dayanıklılığı aynen durur.
+Tekken 8'deki gibi yalnızca **ağır vuruşlar** savunulunca hasarlarının beşte biri geçer (çizik hasarı); bu hasar son canı almaz,
+yani savunurken nakavt olunmaz. Hafif vuruşlar savunulunca can gitmez.
+Lig: ligin üst yarısındaki (1400+ puan) rakipler en zor seviyede dövüşür.
