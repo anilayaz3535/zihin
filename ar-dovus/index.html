@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225h'; window.APP_VER = V;
+  var V = '20261225i'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -2499,9 +2499,9 @@ class Motion {
     this.on = !!(f.rig && R.thL && R.shL && R.ftL && R.thR && R.shR && R.ftR);
     this.arms = !!(f.rig && R.uaL && R.faL && R.haL && R.uaR && R.faR && R.haR);
     this.feet = {};
-    for (const sd of ['L', 'R']) this.feet[sd] = { plant: new V3(), from: new V3(), to: new V3(), swing: -1, dur: 0.17, lift: 0, follow: 1, anim: new V3(), animQ: new Q() };
+    for (const sd of ['L', 'R']) this.feet[sd] = { plant: new V3(), from: new V3(), to: new V3(), swing: -1, dur: 0.17, lift: 0, follow: 1, anim: new V3(), off: new V3(), air: false, y0: 0 };
     this.flex = new THREE.Vector2(); this.flexV = new THREE.Vector2();
-    this.bob = rand(0, 6); this.lastPos = new V3(); this.vel = new V3(); this.stance = {}; this.sole = {};
+    this.bob = rand(0, 6); this.lastPos = new V3(); this.vel = new V3(); this.vs = new V3(); this.stance = {}; this.sole = {};
     this.headFwd = new V3(0, 0, 1);
   }
   calibrate() { // dövüş duruşundaki ayak yerleri (kök uzayında) + kafanın "ileri" ekseni
@@ -2618,60 +2618,94 @@ class Motion {
         rotateBoneWorld(R['th' + sd], new Q().setFromUnitVectors(cur.normalize(), dir));
       }
     }
-    // 5) ayaklar: adım planlayıcı + bacak IK
+    // 5) ayaklar: adım sistemi + bacak IK
     if (!this.on) return;
-    const freeLeg = this.freeLegs();
-    const walking = WALK_STATES.has(st);
-    const yawQ = new Q().setFromAxisAngle(UP, f.yaw);
-    for (const sd of ['L', 'R']) {
-      const ft = this.feet[sd];
-      R['ft' + sd].getWorldPosition(ft.anim); this.toLocal(ft.anim);
-      if (!ikOn || freeLeg[sd]) { ft.follow = 0.14; ft.swing = -1; ft.plant.copy(ft.anim); continue; }
-      if (ft.follow > 0) { ft.follow -= dt; ft.plant.lerp(ft.anim, ft.follow > 0.07 ? 1 : 0.5); ft.swing = -1; }
+    this.steps(dt, rp); this.ground(dt);
+  }
+  /* ADIM SİSTEMİ. Kural: yere basan ayak dünyaya çakılıdır; yalnız kaldırılıp adım atılarak yer değiştirir (kayma yok).
+     Yürürken adımlar gövde hızına bağlı bir yürüyüş döngüsüyle atılır (salınım / basış, topuk ve parmak);
+     duruş, vuruş ve darbede ayak klibin istediği yerden uzaklaşınca küçük bir adımla oraya geçer. */
+  steps(dt, rp) {
+    const ez = u => smooth(clamp((u - 0.1) / 0.78, 0, 1)), arc = u => Math.pow(Math.max(0, Math.sin(Math.PI * u)), 0.6); // önce kalkar sonra ilerler, yere değmeden durur
+    const f = this.f, R = this.R, st = f.state, F = this.feet, both = ['L', 'R'];
+    const pr = st === 'attack' && f.atk && f.clipMap && PAIR_THROW[f.clipMap[f.atk.clip || f.atkName]];
+    const on = GROUND.has(st) && f.y < 0.02 && !f.air && !pr;
+    for (const sd of both) { R['ft' + sd].getWorldPosition(F[sd].anim); this.toLocal(F[sd].anim); }
+    if (!on) { for (const sd of both) { const ft = F[sd]; ft.swing = -1; ft.air = false; ft.plant.copy(ft.anim); ft.tip = ft.last = null; } this.gait = null; this.gaitW = 0; return; }
+    for (const sd of both) { const ft = F[sd]; if (ft.last && ft.follow <= 0 && ft.swing < 0 && !ft.air) { ft.plant.x = ft.last.x; ft.plant.z = ft.last.z; } } // basan ayak: ekranda durduğu yer
+    if (dt > 0) this.vs.lerp(_v2.set(this.vel.x, 0, this.vel.z), 1 - Math.exp(-dt * 16));
+    const spd = this.vs.length(), dir = spd > 1e-4 ? this.vs.clone().divideScalar(spd) : new V3(), sp = spd / FH;
+    const walking = WALK_STATES.has(st) && this.stance.L && this.stance.R, gait = walking && st !== 'dash' && sp > 0.12;
+    const yawQ = _q1.setFromAxisAngle(UP, f.yaw).clone(), want = {};
+    for (const sd of both) {
+      const ft = F[sd];
+      if (walking) {
+        want[sd] = this.stance[sd].clone().applyQuaternion(yawQ);
+        if (gait) { const al = want[sd].x * dir.x + want[sd].z * dir.z; want[sd].addScaledVector(dir, -al * 0.6); } // yürürken ayaklar gövdenin altından geçer
+        want[sd].add(rp);
+      } else { want[sd] = ft.anim.clone(); if (st === 'hit' && this.stance[sd]) want[sd].y = Math.max(want[sd].y, ARENA_TOP + this.stance[sd].y); }
+      if (ft.follow > 0) { ft.follow -= dt; ft.tip = ft.last = null; ft.plant.copy(ft.anim); ft.swing = -1; ft.air = false; }
     }
-    if (!ikOn) { this.ground(dt); return; }
-    // istenen ayak yeri
-    const desired = {};
-    for (const sd of ['L', 'R']) {
-      const ft = this.feet[sd];
-      if (walking && this.stance[sd]) desired[sd] = this.stance[sd].clone().applyQuaternion(yawQ).add(rp);
-      else { desired[sd] = ft.anim.clone(); if (st === 'hit' && this.stance[sd]) desired[sd].y = Math.max(desired[sd].y, ARENA_TOP + this.stance[sd].y); }
-    }
-    const th = (walking ? 0.065 : 0.1) * FH;
-    const sw = sd => this.feet[sd].swing >= 0;
-    const spd = Math.hypot(this.vel.x, this.vel.z), stride = walking && spd > 0.5 * K;
-    // yürürken: öne basılmış ayak yerinde kalır, ancak gövdenin gerisinde kalınca adım atar (ayak kaymaz)
-    const dist2 = sd => { const dx = desired[sd].x - this.feet[sd].plant.x, dz = desired[sd].z - this.feet[sd].plant.z; return stride ? Math.max((dx * this.vel.x + dz * this.vel.z) / spd, Math.abs(dx * this.vel.z - dz * this.vel.x) / spd) : Math.hypot(dx, dz); };
-    const order = dist2('L') > dist2('R') ? ['L', 'R'] : ['R', 'L'];
-    for (const sd of order) {
-      const ft = this.feet[sd], other = this.feet[sd === 'L' ? 'R' : 'L'];
-      if (freeLeg[sd] || ft.follow > 0 || sw(sd)) continue;
-      const d = dist2(sd);
-      if (d > th && (other.swing < 0 || d > th * 2.4)) {
-        ft.swing = 0; ft.from.copy(ft.plant);
-        ft.dur = walking ? clamp(0.2 - this.vel.length() * 0.012, 0.12, 0.2) : 0.16; if (stride) ft.dur = Math.min(ft.dur, 0.19 * FH / spd);
-        ft.to.copy(desired[sd]); if (walking) ft.to.addScaledVector(this.vel, stride ? ft.dur * 1.5 : 0.09).setY(desired[sd].y); // gövdenin adım bitince olacağı yerin yarım adım önüne basar
-        ft.lift = clamp(d / FH * 0.55, 0.02, 0.07) * FH;
-        if (walking && f.state === 'dash') ft.dur *= 0.75;
+    if (gait) {
+      const C = clamp(1.2 + 0.6 * sp, 1.3, 2.15), SF = clamp(0.4 + 0.07 * sp, 0.42, 0.5), Ls = spd / C; // döngü/sn, salınım payı, döngü başına yol
+      const lag = sd => (want[sd].x - F[sd].plant.x) * dir.x + (want[sd].z - F[sd].plant.z) * dir.z;
+      let g = this.gait; if (!g) { const s = F.L.swing >= 0 ? 'L' : F.R.swing >= 0 ? 'R' : lag('L') > lag('R') ? 'L' : 'R'; g = this.gait = { ph: s === 'L' ? 0 : 0.5 }; }
+      else g.ph = (g.ph + C * dt) % 1;
+      for (const sd of both) {
+        const ft = F[sd], lp = (g.ph + (sd === 'L' ? 0 : 0.5)) % 1; ft.air = false;
+        const o = F[sd === 'L' ? 'R' : 'L'];
+        if (lp < SF) {
+          if (!ft.gs) { ft.gs = true; ft.u0 = lp / SF; ft.from.copy(ft.plant); ft.p0 = ft.pit || 0; }
+          const u = clamp((lp / SF - ft.u0) / Math.max(0.2, 1 - ft.u0), 0, 1), e = ez(u);
+          ft.to.copy(want[sd]).addScaledVector(this.vs, (1 - lp / SF) * SF / C).addScaledVector(dir, Ls * (1 - SF) * 0.5);
+          ft.swing = u; ft.dur = 1; ft.gu = u; ft.lift = clamp(0.028 + 0.03 * sp, 0.03, 0.07) * FH; ft.plant.lerpVectors(ft.from, ft.to, e); ft.plant.y = want[sd].y + arc(u) * ft.lift;
+        } else {
+          if (!ft.gs && ft.swing >= 0) { // yürüyüş başlarken yarım kalan küçük adım önce tamamlanır
+            ft.swing += dt; const u = clamp(ft.swing / ft.dur, 0, 1); ft.to.copy(want[sd]).addScaledVector(this.vs, ft.dur * (1 - u)); ft.plant.lerpVectors(ft.from, ft.to, ez(u)); ft.plant.y = want[sd].y + arc(u) * ft.lift; if (u >= 1) ft.swing = -1; continue;
+          }
+          if (ft.gs) { ft.gs = false; ft.swing = -1; }
+          ft.plant.y = want[sd].y;
+          const far = Math.hypot(want[sd].x - ft.plant.x, want[sd].z - ft.plant.z); if (far > 0.25 * FH && o.swing < 0) g.ph = sd === 'L' ? 0 : 0.5; // ani yön değişimi: hemen bu ayakla adım
+        }
+      }
+    } else {
+      this.gait = null;
+      const hot = st === 'attack' || st === 'hit', th = (st === 'dash' ? 0.035 : hot ? 0.085 : walking ? 0.05 : 0.07) * FH, far = (st === 'dash' ? 0.1 : hot ? 0.21 : 0.26) * FH;
+      const D = {}; for (const sd of both) D[sd] = Math.hypot(want[sd].x - F[sd].plant.x, want[sd].z - F[sd].plant.z) + (st === 'dash' ? ((this.stance[sd].clone().applyQuaternion(yawQ)).dot(dir)) * 0.2 : 0);
+      for (const sd of D.L > D.R ? ['L', 'R'] : ['R', 'L']) {
+        const ft = F[sd], o = F[sd === 'L' ? 'R' : 'L']; if (ft.follow > 0) continue;
+        if (ft.gs) { ft.gs = false; if (ft.swing >= 0) { ft.from.copy(ft.plant); ft.dur = 0.14; ft.swing = 0; ft.y0 = Math.max(0, ft.plant.y - want[sd].y); } } // yürüyüş bitti: havadaki ayak adımını tamamlar
+        if (st === 'attack' || st === 'win') { // klip ayağı bilerek kaldırıyorsa (tekme, diz) ayak klibi izler
+          let lo = Infinity; const M = R['ft' + sd].matrixWorld; for (const p of this.sole[sd] || []) lo = Math.min(lo, _v2.copy(p).applyMatrix4(M).y);
+          const gap = (lo - this.toWorld(_v2.set(0, ARENA_TOP, 0)).y) / world.getWorldScale(_v3).x / FH;
+          if (!ft.air && gap > 0.07) { ft.air = true; ft.swing = -1; ft.off.subVectors(ft.plant, ft.anim); }
+          else if (ft.air && gap < 0.04) ft.air = false;
+        } else ft.air = false;
+        if (ft.air) { ft.off.multiplyScalar(Math.exp(-dt * 16)); ft.plant.copy(ft.anim).add(ft.off); continue; }
+        const d = Math.hypot(want[sd].x - ft.plant.x, want[sd].z - ft.plant.z);
+        if (ft.swing < 0 && d > th && (o.swing < 0 && !o.air || d > (o.air ? 0.16 * FH : far))) {
+          ft.swing = 0; ft.y0 = 0; ft.from.copy(ft.plant); ft.dur = st === 'attack' ? 0.12 : st === 'hit' ? 0.13 : st === 'dash' ? 0.15 : 0.18; ft.lift = clamp(d / FH * 0.3, 0.022, 0.05) * FH;
+        }
+        if (ft.swing >= 0) {
+          ft.swing += dt; const u = clamp(ft.swing / ft.dur, 0, 1), e = ez(u); ft.to.copy(want[sd]);
+          if (st === 'dash') ft.to.addScaledVector(this.vel, Math.max(0, (1 - Math.exp(-4.5 * (ft.dur * (1 - u) + 0.05))) / 4.5)); // atılma: gövdenin varacağı yere basar
+          ft.plant.lerpVectors(ft.from, ft.to, e); ft.plant.y = want[sd].y + arc(u) * ft.lift + (ft.y0 || 0) * (1 - e);
+          if (u >= 1) { ft.swing = -1; ft.plant.y = want[sd].y; }
+        } else ft.plant.y = want[sd].y;
       }
     }
-    const kneeHint = new V3(0, 0, 1).applyQuaternion(f.root.getWorldQuaternion(new Q()));
-    for (const sd of ['L', 'R']) {
-      const ft = this.feet[sd]; if (freeLeg[sd] || ft.follow > 0) continue;
-      if (ft.swing >= 0) {
-        ft.swing += dt; const u = clamp(ft.swing / ft.dur, 0, 1), e = smooth(u);
-        ft.plant.lerpVectors(ft.from, ft.to, e);
-        if (walking) ft.to.y = desired[sd].y;
-        ft.plant.y = lerp(ft.from.y, ft.to.y, e) + Math.sin(Math.PI * u) * ft.lift;
-        if (u >= 1) { ft.swing = -1; ft.plant.copy(ft.to); }
-      } else if (!walking) ft.plant.y = desired[sd].y; // dikey: klibin bilek yüksekliği (çömelme vb.)
-      else ft.plant.y = desired[sd].y;
-      const c0 = stride ? desired[sd] : ft.anim, off = _v2.set(ft.plant.x - c0.x, 0, ft.plant.z - c0.z), ol = off.length(), mx = (stride ? 0.2 : 0.14) * FH;
-      if (ol > mx) { ft.plant.x = c0.x + off.x * mx / ol; ft.plant.z = c0.z + off.z * mx / ol; } // bacak gerilip burulmasın: ayak en fazla bu kadar geride kalır
-      const tgt = this.toWorld(ft.plant.clone());
-      this.legTo(sd, tgt);
+    // gövde: ağırlık basan ayağa geçer, kalça adımla döner ve iner kalkar, gövde gidilen yöne hafif eğilir
+    this.gaitW = lerp(this.gaitW || 0, gait ? 1 : 0, dt > 0 ? 1 - Math.exp(-dt * 11) : 0);
+    if (gait) this.gaitPh = this.gait.ph;
+    if (this.gaitW > 0.01 && R.hips && f.rig.hipsParentInv) {
+      const w = this.gaitW, ph = (this.gaitPh || 0) * Math.PI * 2, SFm = 0.22 * Math.PI * 2, sx = Math.sign(this.stance.R.x - this.stance.L.x) || -1, fwd = dir.x * Math.sin(f.yaw) + dir.z * Math.cos(f.yaw);
+      const sway = Math.cos(ph - SFm) * sx * 0.013 * FH, bob = -(0.012 + 0.006 * Math.min(1.5, sp)) * FH * (0.5 - 0.5 * Math.cos(2 * (ph - SFm))); // sol ayak havadayken ağırlık sağda
+      R.hips.position.add(new V3(sway * w, bob * w, 0).applyMatrix3(f.rig.hipsParentInv));
+      const tw = Math.sin(ph - SFm) * 7 * DEG * w * fwd * (-sx), qy = new Q().setFromAxisAngle(UP, tw); rotateBoneWorld(R.hips, qy);
+      if (R.spine) rotateBoneWorld(R.spine, new Q().setFromAxisAngle(UP, -tw * 1.5).premultiply(new Q().setFromAxisAngle(_v2.set(dir.z, 0, -dir.x).applyQuaternion(world.getWorldQuaternion(_qd)).normalize(), clamp(sp, 0, 1.5) * 4.5 * DEG * w)));
+      R.hips.updateMatrixWorld(true);
     }
-    this.ground(dt);
+    for (const sd of both) { const ft = F[sd]; if (ft.follow > 0) continue; this.legTo(sd, this.toWorld(ft.plant.clone())); }
   }
   legTo(sd, tgt) { // bacağı bileği hedefe (dünya konumu) gelecek şekilde büker; ayak kendi dünya yönünü korur
     const R = this.R, kneeHint = new V3(0, 0, 1).applyQuaternion(this.f.root.getWorldQuaternion(new Q()));
@@ -2689,6 +2723,7 @@ class Motion {
      Basan ayak düzleşir, yalnız doğal topuk kalkışı kalır; bacak yetişmiyorsa kalça alçalır, taban batıyorsa diz bükülür. */
   ground(dt) {
     const f = this.f, R = this.R, st = f.state, F = this.feet; if (!this.sole.L || !this.sole.L.length || !this.sole.R.length) return;
+    this.rise(dt);
     const pr = st === 'attack' && f.atk && f.clipMap && PAIR_THROW[f.clipMap[f.atk.clip || f.atkName]], fr = st === 'attack' ? f.t / f.atkDur * f.procDur : 0;
     const on = GROUND.has(st) && f.y < 0.02 && !f.air && !(pr && fr < pr.rest), fl = this.freeLegs(), both = fl.L === fl.R, step = dt * (pr ? 6 : 10);
     const ws = world.getWorldScale(_v3).x, floor = this.toWorld(_v2.set(0, ARENA_TOP, 0)).y, legs = []; let drop = 0;
@@ -2696,40 +2731,46 @@ class Motion {
       const ft = F[sd], foot = R['ft' + sd], M = foot.matrixWorld, S = this.sole[sd], an = new V3().setFromMatrixPosition(M), q0 = foot.getWorldQuaternion(new Q());
       let lo = Infinity; for (const p of S) { p.w.copy(p).applyMatrix4(M).sub(an); lo = Math.min(lo, p.w.y); }
       const gap = (an.y + lo - floor) / ws / FH, loose = st === 'attack' || st === 'win'; // vuruşta ve sevinçte bilerek kaldırılan ayak yerinde kalır
-      const want = !on ? 0 : loose && !both && fl[sd] ? 0 : loose ? 1 - smooth(clamp((gap - 0.06) / 0.08, 0, 1)) : 1;
+      const want = !on ? 0 : ft.swing >= 0 ? 1 : loose && ft.air ? 0 : loose ? 1 - smooth(clamp((gap - 0.06) / 0.08, 0, 1)) : 1;
       ft.gw = clamp(want, (ft.gw || 0) - step, (ft.gw || 0) + step); if (!on && ft.gw <= 0) { ft.tip = null; continue; }
-      const w = smooth(ft.gw), swing = ft.swing >= 0 && IK_ON.has(st), rot = new Q(), t = an.clone();
-      const clr = swing ? Math.sin(Math.PI * clamp(ft.swing / ft.dur, 0, 1)) * ft.lift * ws : 0;
+      const w = smooth(ft.gw), swing = ft.swing >= 0, rot = new Q(), t = an.clone();
+      const clr = swing ? Math.pow(Math.max(0, Math.sin(Math.PI * clamp(ft.swing / ft.dur, 0, 1))), 0.6) * ft.lift * ws : 0;
       const a = R['th' + sd].getWorldPosition(new V3()), k = R['sh' + sd].getWorldPosition(new V3()), len = (a.distanceTo(k) + k.distanceTo(an)) * 0.985;
       const up = S.up.clone().applyQuaternion(q0), fw = S.fw.clone().applyQuaternion(q0).setY(0), tip = S.tip.w.clone(); let need = 0;
       if (w > 0 && fw.lengthSq() > 1e-4) { // tabanı düzle: yana yatma ve parmak kalkması gider, topuk kalkışı sınırlı kalır
         fw.normalize(); const heel = swing ? 24 : st === 'attack' || st === 'crouch' ? 32 : st === 'hit' ? 20 : 12;
         let p = clamp(Math.atan2(up.dot(fw), up.y), (swing ? -10 : 0) * DEG, heel * DEG), tx = 0, tz = 0;
+        if (this.gaitW > 0.3 && this.gait) { // geride kalan ayağın topuğu kalkar; salınımda ayak ucu toparlanır, öne basarken topuk önce değer
+          R.hips.getWorldPosition(_v1); const bk = ((_v1.x - an.x) * fw.x + (_v1.z - an.z) * fw.z) / ws / FH, hl = 24 * smooth(clamp((bk - 0.07) / 0.15, 0, 1)) * DEG;
+          const go = this.vs.length() > 1e-4 ? (this.vs.x * Math.sin(f.yaw) + this.vs.z * Math.cos(f.yaw)) / this.vs.length() : 0;
+          p = ft.pit = swing ? lerp(Math.max(ft.p0 || 0, 0) * (go > 0 ? 1 : 0.5), go > 0 ? -7 * DEG * go : 8 * DEG * -go, smooth(clamp((ft.gu || 0) * 1.25, 0, 1))) : lerp(ft.pit || 0, hl, Math.min(1, dt * 22));
+        } else ft.pit = 0;
+        if (!swing) ft.p1 = null; else { if (ft.p1 == null) ft.p1 = ft.pf || 0; p = lerp(ft.p1, p, smooth(clamp(ft.swing / ft.dur * 1.6, 0, 1))); } // kalkış anı: ayağın o anki açısından başlar
         for (let i = 0; ; i++, p += 2.5 * DEG) { // bacak yetişmiyorsa ayak ucu yerinde kalır, topuk kalkar (gerçek dövüş duruşu); o da yetmezse kalça alçalır
           rot.identity().slerp(_q1.setFromUnitVectors(up, _v1.copy(fw).multiplyScalar(Math.sin(p)).setY(Math.cos(p))), w);
           lo = Infinity; for (const p2 of S) lo = Math.min(lo, _v1.copy(p2.w).applyQuaternion(rot).y);
           _v1.copy(tip).applyQuaternion(rot); if (!i) {
             tx = an.x + _v1.x; tz = an.z + _v1.z;
-            if (swing || ft.gw < 1 || !IK_ON.has(st)) ft.tip = null;
-            else { // basan ayağın ucu yere kilitli: gövde ilerlerken ayak kaymaz
-              const c = this.toLocal(_v2.set(tx, floor, tz)), m = 0.025 * FH; if (!ft.tip) ft.tip = c.clone();
-              const dx = c.x - ft.tip.x, dz = c.z - ft.tip.z, dl = Math.hypot(dx, dz); if (dl > m) { ft.tip.x += dx * (1 - m / dl); ft.tip.z += dz * (1 - m / dl); }
-              const g = this.toWorld(_v2.set(ft.tip.x, c.y, ft.tip.z)); tx = g.x; tz = g.z;
+            if (swing || ft.air || !on || ft.follow > 0) ft.tip = null;
+            else { // basan ayağın ucu yere kilitli: gövde ilerlerken, topuk kalkarken, ayak dönerken uç kımıldamaz
+              if (!ft.tip) ft.tip = this.toLocal(_v2.set(tx, floor, tz)).clone();
+              const g = this.toWorld(_v2.copy(ft.tip)); tx = g.x; tz = g.z;
             }
           }
-          const base = floor - lo; t.set(tx - _v1.x, on ? Math.max(base, lerp(an.y, base + clr, w)) : lerp(an.y, base + clr, w), tz - _v1.z);
+          this._p = p; const base = floor - lo; t.set(tx - _v1.x, on ? Math.max(base, lerp(an.y, base + clr, w)) : lerp(an.y, base + clr, w), tz - _v1.z);
           const flat = Math.min(Math.hypot(t.x - a.x, t.z - a.z), len * 0.97); need = a.y - t.y - Math.sqrt(len * len - flat * flat);
           if (need <= 0.012 * FH * ws || p >= 38 * DEG || swing) break;
         }
       } else if (on) t.y = Math.max(t.y, floor - lo);
-      if (!swing) drop = Math.max(drop, need * w);
+      ft.pf = this._p; drop = Math.max(drop, need * w * (swing ? 1 - smooth(clamp(ft.swing / ft.dur * 2.2, 0, 1)) : 1)); // ayak kalkarken kalça bir anda yükselmesin
       legs.push([sd, t, rot.multiply(q0)]);
     }
-    this.hipD = lerp(this.hipD || 0, clamp(drop / ws, 0, 0.14 * FH), dt > 0 ? Math.min(1, dt * 20) : 0);
+    { const h = this.hipD || 0; this.hipD = h + clamp((clamp(drop / ws, 0, 0.14 * FH) - h) * Math.min(1, dt * 20), -0.7 * FH * dt, 0.7 * FH * dt); }
     if (this.hipD > 1e-4 && f.rig.hipsParentInv && R.hips) { R.hips.position.add(new V3(0, -this.hipD, 0).applyMatrix3(f.rig.hipsParentInv)); R.hips.updateMatrixWorld(true); }
     for (const [sd, t, q] of legs) {
       const foot = R['ft' + sd]; if (this.hipD > 1e-4 || t.distanceTo(foot.getWorldPosition(_v2)) > 1e-4 * ws) this.legTo(sd, t);
       foot.quaternion.copy(foot.parent.getWorldQuaternion(_qd).invert().multiply(q)); foot.updateMatrixWorld(true);
+      if (on) F[sd].last = this.toLocal(foot.getWorldPosition(F[sd].last || new V3()));
     }
   }
   gripAt(opp, g, sd) { // rakibin tutulan yeri (dünya konumu): [kemik, sonraki kemik, oran, x, y, z]
@@ -2740,6 +2781,44 @@ class Motion {
     const a = O[G[0]], b = G[1] && O[G[1]]; if (!a || (G[1] && !b)) return null;
     const p = a.getWorldPosition(new V3()); if (b) p.lerp(b.getWorldPosition(new V3()), G[2]);
     return p.add(new V3(G[3], G[4], G[5]).multiplyScalar(K).applyQuaternion(this.f.canonQ(opp, G[0])));
+  }
+  /* Gövdenin dış noktaları (kemik kemik): düşerken, yerde yatarken ve kalkarken zemine girmesin.
+     Kemiğe göre fazla uzakta duranlar (şapka, sorguç, sırttaki kın) sayılmaz; yoksa karakter havada yatar. */
+  bodyOf() {
+    const R = this.R, D = [], out = [], v = new V3(), g0 = new Map([[R.ftL, 'L'], [R.shL, 'L'], [R.ftR, 'R'], [R.shR, 'R'], [R.haL, 'l'], [R.faL, 'l'], [R.haR, 'r'], [R.faR, 'r'], [R.head, 'H']]);
+    for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) if (x || y || z) D.push(new V3(x, y, z).normalize());
+    this.f.root.traverse(m => {
+      if (!m.isSkinnedMesh) return;
+      const A = m.geometry.attributes, by = new Map();
+      for (let i = 0; i < A.position.count; i++) { let w = 0, k = 0; for (let c = 0; c < 4; c++) { const q = A.skinWeight.getComponent(i, c); if (q > w) { w = q; k = A.skinIndex.getComponent(i, c); } } (by.get(k) || by.set(k, []).get(k)).push(i); }
+      for (const [k, L] of by) {
+        const bone = m.skeleton.bones[k], I = m.skeleton.boneInverses[k]; if (L.length < 12) continue;
+        let g = 'B'; for (let b = bone; b && b.isBone; b = b.parent) if (g0.has(b)) { g = g0.get(b); break; }
+        const P = L.map(i => v.fromBufferAttribute(A.position, i).applyMatrix4(m.bindMatrix).applyMatrix4(I).clone()), c = new V3(); for (const p of P) c.add(p); c.divideScalar(P.length);
+        const d = P.map(p => p.distanceTo(c)), lim = d.slice().sort((a, b) => a - b)[P.length >> 1] * (bone === R.head ? 1.3 : 1.5), best = D.map(() => -Infinity), pts = D.map(() => null);
+        P.forEach((p, i) => { if (d[i] > lim) return; for (let q = 0; q < D.length; q++) { const h = p.dot(D[q]); if (h > best[q]) { best[q] = h; pts[q] = L[i]; } } });
+        out.push({ m, g, P: [...new Set(pts.filter(i => i !== null))] });
+      }
+    });
+    return out;
+  }
+  rise(dt) { // havada, yerde ve kalkarken: gövde zemine giriyorsa o kadar yükselir; el ve ayak kendi eklemlerinden bükülür
+    const f = this.f, R = this.R, st = f.state, air = st === 'jump' || st === 'launch', lie = st === 'knockdown' || st === 'getup' || st === 'ko'; let low = 0;
+    if ((air || lie) && !this.body) this.body = this.bodyOf();
+    const ws = world.getWorldScale(_v3).x, floor = this.toWorld(_v2.set(0, ARENA_TOP, 0)).y;
+    const deep = g => { let y = Infinity; for (const b of this.body) if (!g || b.g === g) for (const i of b.P) y = Math.min(y, b.m.getVertexPosition(i, _v1).applyMatrix4(b.m.matrixWorld).y); return (floor - y) / ws; };
+    if (air) low = deep(''); else if (lie) { low = Math.max(0, deep('B')); low = Math.max(low, Math.min(deep('H'), low + 0.015 * FH)); } // miğfer sorgucu / saç gövdeyi havada tutmasın
+    this.up = Math.max(clamp(low, 0, 0.16 * FH), (this.up || 0) - dt * 0.6 * FH);
+    if (this.up > 1e-4 && f.rig.hipsParentInv && R.hips) { R.hips.position.add(new V3(0, this.up, 0).applyMatrix3(f.rig.hipsParentInv)); R.hips.updateMatrixWorld(true); }
+    if (!lie) return;
+    for (const g of ['L', 'R', 'l', 'r', 'B']) {
+      const d = deep(g); if (d < 1e-3 * FH) continue;
+      if (g === 'B') { if (f.rig.hipsParentInv && R.hips) { R.hips.position.add(new V3(0, Math.min(d, 0.08 * FH), 0).applyMatrix3(f.rig.hipsParentInv)); R.hips.updateMatrixWorld(true); } continue; } // bacak bükülünce kalça/uyluk alçaldıysa
+      const sd = g.toUpperCase(), leg = g === sd; if (!leg && !this.arms) continue;
+      const E = leg ? R['ft' + sd] : R['ha' + sd], t = E.getWorldPosition(new V3()); t.y += Math.min(d, 0.16 * FH) * ws;
+      const q = E.getWorldQuaternion(new Q()); if (leg) this.legTo(sd, t); else ikTwoBone(R['ua' + sd], R['fa' + sd], E, t, 1, UP, true);
+      E.quaternion.copy(E.parent.getWorldQuaternion(_qd).invert().multiply(q)); E.updateMatrixWorld(true);
+    }
   }
   soleOf(bone) { // ayağın (ayakkabı dahil) dış noktaları + taban dikmesi + ayak ucu yönü, ayak kemiğinin uzayında (modelin dik durduğu bağlama pozundan)
     const D = [], best = [], pts = [], sub = new Set(), p = new V3(); let up = null; bone.traverse(o => sub.add(o));
