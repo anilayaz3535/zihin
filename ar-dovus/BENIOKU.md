@@ -249,3 +249,10 @@ Vuruş zamanları, hasar ve kurallar değişmedi; yalnızca görüntü.
 - **Ayaklar:** yürürken basılan ayak kaymaz (adım, gövdenin gideceği yerin önüne atılır); darbede ayaklar yere basar ve sendeler; saldırıda ayak zemine batmaz (`liftFeet`).
 - **Tekme hedefleme:** yüksek tekme kafaya, orta tekme gövdeye yönelir (yumruklardaki gibi; isabet kuralı değişmez).
 - **Karaktere özel:** herkes kendi duruşuyla yürür (`walk_*_<duruş>`) ve kendi zafer hareketini yapar (`vic_*`).
+
+## Antrenman (YAPAY ZEKAYA KARŞI → ANTRENMAN)
+- Süre, raunt ve K.O. yok; can, enerji ve savunma darbe serisi bitince dolar. Hiçbir istatistik yazılmaz.
+- Üstteki kutu sıradaki hareketi ve tuşunu gösterir; yapılınca "TAMAM ✓" olur ve sonrakine geçer. ◀ ▶ gezinir, ✕ kutuyu kapatır.
+- ⚙ → HAREKETLER listesinde bir harekete dokununca o hareket çalışılır. ⚙ → RAKİP NE YAPSIN: DURSUN / SAVUNSUN.
+- Özel durum isteyen hareketlerde (karşı saldırı, yerden kalkış, eğik rakibe / arkadan tutuş, 4. tekme) rakip o durumu kendisi hazırlar.
+- Kod: `Train` (`game.mode === 'train'`), ipuçları `TRAIN_TIP`.

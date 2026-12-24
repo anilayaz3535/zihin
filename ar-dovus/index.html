@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261224a'; window.APP_VER = V;
+  var V = '20261224c'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -384,10 +384,16 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
     <button class="mb uiclick" id="bAI">YAPAY ZEKAYA KARŞI</button>
     <button class="mb green uiclick" id="bFriend">ARKADAŞINLA OYNA</button>
     <button class="mb blue uiclick" id="bOnline">LİG MAÇI</button>
-    <button class="mb ghost uiclick" id="bTrain">ANTRENMAN</button>
     <div class="orow"><button class="mb ghost uiclick" id="bSet">AYARLAR</button><button class="mb ghost uiclick" id="bSave">KAYDET</button></div>
     <div class="mstat" id="mStat"></div>
     <div class="mver" id="mVer"></div>
+  </div>
+  <div class="scr" id="mAI">
+    <h2 style="text-align:center">YAPAY ZEKAYA KARŞI</h2>
+    <button class="mb uiclick" id="aGo">MAÇ YAP</button>
+    <button class="mb blue uiclick" id="bTrain">ANTRENMAN</button>
+    <p class="mnote">Antrenmanda süre ve K.O. yok: karakterinin hareketlerini tek tek öğrenirsin.</p>
+    <button class="mb ghost uiclick" id="aBack">GERİ</button>
   </div>
   <div class="scr" id="mChar">
     <button class="mb ghost uiclick" id="cBack">GERİ</button>
@@ -464,7 +470,7 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
     <h2 style="text-align:center">DURAKLATILDI</h2>
     <button class="mb uiclick" id="pResume">DEVAM ET</button>
     <button class="mb blue uiclick" id="pMoves">HAREKETLER</button>
-    <div id="pTrain"><p>RAKİP NE YAPSIN?</p><div class="seg" id="pTrainSeg"><button class="uiclick" data-d="stand">DURSUN</button><button class="uiclick" data-d="block">SAVUNSUN</button><button class="uiclick" data-d="fight">DÖVÜŞSÜN</button></div></div>
+    <div id="pTrain"><p>RAKİP NE YAPSIN?</p><div class="seg" id="pTrainSeg"><button class="uiclick" data-d="stand">DURSUN</button><button class="uiclick" data-d="block">SAVUNSUN</button></div></div>
     <button class="mb blue uiclick" id="pRestart">MAÇI YENİDEN BAŞLAT</button>
     <button class="mb blue uiclick" id="pPlace">ARENAYI YENİDEN YERLEŞTİR</button>
     <button class="mb blue uiclick" id="pFine">İNCE AYAR</button>
@@ -5448,9 +5454,10 @@ const Train = {
     a.energy = b.energy = 0; g.fighters[g.player].energy = 100; this.hurt = [0, 0]; this.w = 1.2; this.seq = 0; this.okT = 0; this.set(this.dummy); g.showEnd(false); g.time = SET.roundTime; g.state = 'fight';
     g.announce('ANTRENMAN', '', 1.1); SFX.gong(0.35); this.draw();
   },
-  set(d) { this.dummy = d; if (game.mode === 'train') game.ai.enabled = d === 'fight'; this.pause(); },
+  set(d) { this.dummy = d; this.pause(); },
   pause() { const on = game.mode === 'train'; $('pTrain').style.display = on ? 'flex' : 'none'; $('pRestart').textContent = on ? 'BAŞTAN BAŞLA' : 'MAÇI YENİDEN BAŞLAT'; for (const b of $('pTrainSeg').children) b.classList.toggle('on', b.dataset.d === this.dummy); },
-  pick(slot) { const i = this.rows.findIndex(r => r.slot === slot); if (i < 0) return; this.i = i; this.okT = 0; this.w = 0.8; this.seq = 0; this.show = true; this.draw(); },
+  pick(slot) { const i = this.rows.findIndex(r => r.slot === slot); if (i < 0) return; this.i = i; this.okT = 0; this.w = 0.8; this.seq = 0; this.show = true; this.draw();
+    if (slot === 'kick4' && game.state === 'fight') game.fighters.forEach((f, k) => f.reset((k ? 1.05 : -1.05) * K)); }, // uzak mesafe ister: iki dövüşçü başlangıç yerine döner
   go(n) { if (this.rows.length) this.pick(this.rows[(this.i + n + this.rows.length) % this.rows.length].slot); },
   did(f, slot) { // oyuncu bir hareket yaptı: çalıştığı hareketse tamamlandı
     const c = this.cur(); if (!c || this.okT > 0 || c.slot !== slot || f !== game.fighters[game.player]) return;
@@ -5480,7 +5487,6 @@ const Train = {
       if (this.w <= 0 && !far && me.neutral && (op.neutral || op.state === 'block')) { if (hit) { inp.atk = true; this.w = 1.9; } else { this.seq = 0.2; this.w = 3.2; } }
       return inp;
     }
-    if (this.dummy === 'fight') return game.ai.update(dt, me, op);
     if (this.dummy === 'block') inp.def = true;
     return inp;
   },
@@ -5551,7 +5557,8 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
 }
 (function setupMenu() {
   const on = (id, fn) => $(id).addEventListener('click', e => { SFX.unlock(); SFX.tick('atk'); fn(e); });
-  on('bAI', async () => { Net.close(); Net.colo = false; game.player = 0; await useSlots(Save.data.char); beginPlay('ai'); });
+  on('bAI', () => Menu.show('mAI')); on('aBack', () => Menu.show('mMain'));
+  on('aGo', async () => { Net.close(); Net.colo = false; game.player = 0; await useSlots(Save.data.char); beginPlay('ai'); });
   on('bTrain', async () => { Net.close(); Net.colo = false; game.player = 0; await useSlots(Save.data.char); beginPlay('train'); });
   on('bFriend', () => { Net.close(); Party.teardown(); Menu.mode(false, true); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; Menu.joinRow(); });
   on('bOnline', () => { Net.close(); Net.colo = false; Menu.show('mRank'); });
@@ -6158,7 +6165,7 @@ const Native = {
     const vis = id => { const e = $(id); return e && e.offsetParent !== null; };
     if ($('dbg').style.display === 'block') { $('dbg').style.display = 'none'; return; }
     if (game.state === 'menu' || $('menu').style.display === 'flex') {
-      const map = { mChar: 'cBack', mRank: 'rBack', mBoard: 'bdBack', mOnline: 'oBack', mSet: 'sBack', mSwap: 'swNo', mChg: 'chgBack', mPause: 'pResume', mMoves: 'mvBack', mFine: 'fOk' };
+      const map = { mAI: 'aBack', mChar: 'cBack', mRank: 'rBack', mBoard: 'bdBack', mOnline: 'oBack', mSet: 'sBack', mSwap: 'swNo', mChg: 'chgBack', mPause: 'pResume', mMoves: 'mvBack', mFine: 'fOk' };
       const b = map[Menu.cur];
       if (b && vis(b)) { $(b).click(); return; }
       if (Menu.cur === 'mMain' || Menu.cur === 'mChar') { const App = Plug('App'); if (App) App.minimizeApp ? App.minimizeApp().catch(() => App.exitApp()) : App.exitApp(); }
