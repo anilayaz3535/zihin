@@ -153,7 +153,7 @@ Kodda: `SLOT_TR` tuşları, `POOL_*` ortak havuzu, `fillMoves(...)` karakterin k
 
 ## Gerçek insan hareketi kayıtları
 
-21 karakterin her birinde 5 animasyon gerçek insan hareketi kaydından gelir (`MC` ve `MCP`; duruş salınımı, yumruklar, tekmeler). Ginga duran iki karakterin duruşu elle yapılmıştır. Vuruş zamanı, menzil ve hasar kayıttan etkilenmez: kayıt, hareketin eski süresine ve isabet anına oturtulur. Arşivde sumo, güreş, capoeira tutuşları ve kılıç vuruşu için uygun kayıt bulunmadığından bunlar elle yapılmış hâlleriyle durur.
+21 karakterin her birinde 7 animasyon gerçek insan hareketi kaydından gelir (`MC` ve `MCP`; duruş salınımı, yumruklar, tekmeler, yere düşme, yerden kalkma). Üç ayrı kalkış kaydı sağlı sollu dağıtılmıştır; havada savrulma ve ayakta darbe yeme elle yapılmıştır. Ginga duran iki karakterin duruşu elle yapılmıştır. Vuruş zamanı, menzil ve hasar kayıttan etkilenmez: kayıt, hareketin eski süresine ve isabet anına oturtulur. Arşivde sumo, güreş, capoeira tutuşları ve kılıç vuruşu için uygun kayıt bulunmadığından bunlar elle yapılmış hâlleriyle durur.
 
 Kaynak: Carnegie Mellon University hareket arşivi, ticari kullanım serbesttir. *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.*
 
