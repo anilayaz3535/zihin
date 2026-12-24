@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225e'; window.APP_VER = V;
+  var V = '20261225f'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -2490,7 +2490,7 @@ class Motion {
     this.feet = {};
     for (const sd of ['L', 'R']) this.feet[sd] = { plant: new V3(), from: new V3(), to: new V3(), swing: -1, dur: 0.17, lift: 0, follow: 1, anim: new V3(), animQ: new Q() };
     this.flex = new THREE.Vector2(); this.flexV = new THREE.Vector2();
-    this.bob = rand(0, 6); this.lastPos = new V3(); this.vel = new V3(); this.stance = {};
+    this.bob = rand(0, 6); this.lastPos = new V3(); this.vel = new V3(); this.stance = {}; this.sole = {};
     this.headFwd = new V3(0, 0, 1);
   }
   calibrate() { // dövüş duruşundaki ayak yerleri (kök uzayında) + kafanın "ileri" ekseni
@@ -2500,6 +2500,7 @@ class Motion {
       const rpL = this.toLocal(f.root.getWorldPosition(new V3()));
       for (const sd of ['L', 'R']) this.stance[sd] = this.toLocal(this.R['ft' + sd].getWorldPosition(new V3())).sub(rpL).applyAxisAngle(UP, -f.yaw);
     }
+    if (this.on) for (const sd of ['L', 'R']) this.sole[sd] = this.soleOf(this.R['ft' + sd]);
     if (this.on) { // diz menteşe ekseni (bekleme duruşundan, diz kemiğinin kendi uzayında)
       this.hinge = {};
       const fwd = new V3(0, 0, 1).applyQuaternion(f.root.getWorldQuaternion(new Q()));
@@ -2607,6 +2608,7 @@ class Motion {
         rotateBoneWorld(R['th' + sd], new Q().setFromUnitVectors(cur.normalize(), dir));
       }
     }
+    if (this.on && st === 'attack' && f.y < 0.02 && !f.air && this.stance.L) this.liftKick();
     // 5) ayaklar: adım planlayıcı + bacak IK
     if (!this.on) return;
     const freeLeg = this.freeLegs();
@@ -2678,9 +2680,38 @@ class Motion {
     const p = a.getWorldPosition(new V3()); if (b) p.lerp(b.getWorldPosition(new V3()), G[2]);
     return p.add(new V3(G[3], G[4], G[5]).multiplyScalar(K).applyQuaternion(this.f.canonQ(opp, G[0])));
   }
+  soleOf(bone) { // ayağın (ayakkabı dahil) dış noktaları, ayak kemiğinin uzayında: tabanın yere değdiği yer duruştan bağımsız bilinsin
+    const D = [], best = [], pts = [], sub = new Set(), p = new V3(); bone.traverse(o => sub.add(o));
+    for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) if (x || y || z) { D.push(new V3(x, y, z).normalize()); best.push(-Infinity); pts.push(null); }
+    this.f.root.traverse(m => {
+      if (!m.isSkinnedMesh) return;
+      const B = m.skeleton.bones, k = B.indexOf(bone); if (k < 0) return;
+      const ok = B.map(b => sub.has(b)), A = m.geometry.attributes, M = m.skeleton.boneInverses[k].clone().multiply(m.bindMatrix);
+      for (let i = 0; i < A.position.count; i++) {
+        if (A.skinWeight.getX(i) < 0.6 || !ok[A.skinIndex.getX(i)]) continue;
+        p.fromBufferAttribute(A.position, i).applyMatrix4(M);
+        for (let d = 0; d < 26; d++) { const h = p.dot(D[d]); if (h > best[d]) { best[d] = h; pts[d] = p.clone(); } }
+      }
+    });
+    return pts.filter((q, i) => q && pts.findIndex(o => o && o.equals(q)) === i);
+  }
+  sink(sd) { // ayak tabanının zemine batma miktarı (batmıyorsa eksi)
+    const P = this.sole[sd], M = this.R['ft' + sd].matrixWorld; let y = Infinity;
+    if (P && P.length) for (const q of P) y = Math.min(y, this.toLocal(_v2.copy(q).applyMatrix4(M)).y);
+    else y = this.toLocal(_v2.setFromMatrixPosition(M)).y - Math.min(this.stance.L.y, this.stance.R.y);
+    return ARENA_TOP - y;
+  }
+  liftKick() { // tekme atan ayak zemine giriyorsa yalnız o bacak bükülür (gövde sıçramaz)
+    const f = this.f, R = this.R, fl = this.freeLegs(); if (fl.L === fl.R || (f.atk && f.clipMap && PAIR_THROW[f.clipMap[f.atk.clip || f.atkName]])) return;
+    const sd = fl.L ? 'L' : 'R', d = this.sink(sd); if (d < 1e-4 || d > 0.3 * FH) return;
+    const t = this.toLocal(R['ft' + sd].getWorldPosition(new V3())); t.y += d;
+    ikTwoBone(R['th' + sd], R['sh' + sd], R['ft' + sd], this.toWorld(t), 1, new V3(0, 0, 1).applyQuaternion(f.root.getWorldQuaternion(new Q())), true); R['th' + sd].updateMatrixWorld(true);
+  }
   liftFeet() { // saldırıda ayak zemine batıyorsa gövde o kadar yükselir (ayak zeminin içinde kaybolmaz)
-    const f = this.f, R = this.R, v = _v2; let low = 0; const pr = f.atk && f.clipMap && PAIR_THROW[f.clipMap[f.atk.clip || f.atkName]], ease = pr ? clamp((f.t / f.atkDur * f.procDur - pr.rest) / .15, 0, 1) : 1; if (!ease) return; // eşli atışta ayaklar zaten hesaplı basar
-    for (const sd of ['L', 'R']) { R['ft' + sd].getWorldPosition(v); this.toLocal(v); low = Math.max(low, ARENA_TOP + (pr ? Math.min(this.stance.L.y, this.stance.R.y) : this.stance[sd].y) - v.y); } low *= ease;
+    const f = this.f, R = this.R; let low = 0; const pr = f.atk && f.clipMap && PAIR_THROW[f.clipMap[f.atk.clip || f.atkName]], ease = pr ? clamp((f.t / f.atkDur * f.procDur - pr.rest) / .15, 0, 1) : 1; if (!ease) return; // eşli atışta ayaklar zaten hesaplı basar
+    const fl = this.freeLegs(), both = fl.L === fl.R; // gövdeyi destek ayağı belirler; tekme atan ayak batarsa liftKick yalnız o bacağı kaldırır
+    for (const sd of ['L', 'R']) if (both || !fl[sd]) low = Math.max(low, this.sink(sd));
+    low *= ease;
     if (low > 1e-4 && low < 0.3 * FH && f.rig.hipsParentInv) { R.hips.position.add(new V3(0, low, 0).applyMatrix3(f.rig.hipsParentInv)); R.hips.updateMatrixWorld(true); }
   }
   freeLegs() { // tekme atan bacak serbest (klip yönetir)
