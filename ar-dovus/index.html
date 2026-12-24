@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225c'; window.APP_VER = V;
+  var V = '20261225d'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -5891,6 +5891,48 @@ for (const c of CHARS) {
   }
 }
 for (const i in MCP_MAP) CHARS[i].clips = Object.assign(CHARS[i].clips || {}, MCP_MAP[i]); // gerçek hareket kayıtları (yürüyüş pozları asıl duruştan üretildikten sonra)
+/* HAVADA SAVRULMA: vuruşun türüne göre ayrı düşüş. Klip uçuş süresine yayılır (0 = darbe, 1 = yere değme) ve sırtüstü yere çarpma pozunda biter.
+   Yalnız görüntü: yükseklik, uçuş süresi ve hasar değişmez. */
+(function buildAir() {
+  const mirP = p => { const o = {}; for (const k in p) { const a = p[k]; if (!Array.isArray(a)) { o[k] = k === 'rz' ? -a : a; continue; } o[k === 'hp' ? k : k.replace(/[LR]$/, x => x === 'L' ? 'R' : 'L')] = k === 'hp' ? [-a[0], a[1], a[2]] : [a[0], -a[1], -a[2]]; } return o; };
+  const Z = { ftL: [18, 0, 0], ftR: [22, 0, 0], neck: [0, 0, 0], fist: .25, clL: [0, 0, 0], clR: [0, 0, 0], haL: [0, 0, 0], haR: [0, 0, 0], rz: 0 }, p = o => Object.assign({}, Z, o);
+  // aparkat: çene yukarı kırılır, gövde yay gibi gerilir, kollar arkada kalır; tepede gevşer
+  const UP = [
+    [.08, p({ hips: [-14, -4, 0], spine: [-16, 0, 0], chest: [-18, 0, 0], neck: [-18, 0, 0], head: [-32, 0, 4], uaL: [-24, 0, 42], faL: [-62, 0, 0], uaR: [-6, 0, -46], faR: [-70, 0, 0], thL: [-12, 0, 6], shL: [22, 0, 0], thR: [22, 0, -6], shR: [26, 0, 0], hp: [0, -.02, 0] })],
+    [.32, p({ hips: [-46, -8, 4], spine: [-22, 0, 0], chest: [-18, 0, 0], neck: [-14, 0, 0], head: [-26, 6, 6], uaL: [-52, 0, 62], faL: [-34, 0, 0], uaR: [-88, 0, -58], faR: [-30, 0, 0], thL: [-8, 0, 10], shL: [46, 0, 0], thR: [16, 0, -8], shR: [34, 0, 0], hp: [0, -.12, .02] })],
+    [.66, p({ hips: [-80, -4, 2], spine: [-4, 0, 0], chest: [2, 0, 0], neck: [4, 0, 0], head: [-6, 8, 4], uaL: [-82, 0, 44], faL: [-30, 0, 0], uaR: [-104, 0, -36], faR: [-26, 0, 0], thL: [-46, 0, 10], shL: [48, 0, 0], thR: [-22, 0, -10], shR: [34, 0, 0], hp: [0, -.3, .05] })]];
+  // güçlü tekme / geniş vuruş: darbe yönünde kendi ekseninde tam tur
+  const SPIN = [
+    [.07, p({ hips: [-14, -40, 6], spine: [-10, -22, 8], chest: [-8, -28, 8], neck: [-4, -18, 6], head: [-10, -40, 16], uaL: [-40, 0, 46], faL: [-60, 0, 0], uaR: [10, 0, -52], faR: [-50, 0, 0], thL: [-16, 0, 8], shL: [30, 0, 0], thR: [16, 0, -8], shR: [30, 0, 0], hp: [-.01, -.03, 0] })],
+    [.34, p({ hips: [-50, -165, 4], spine: [-10, -18, 6], chest: [-6, -20, 4], neck: [0, -10, 0], head: [-10, -22, 6], uaL: [-66, 0, 74], faL: [-24, 0, 0], uaR: [-40, 0, -78], faR: [-22, 0, 0], thL: [-24, 0, 16], shL: [50, 0, 0], thR: [4, 0, -16], shR: [56, 0, 0], hp: [0, -.13, .02] })],
+    [.68, p({ hips: [-78, -312, 0], spine: [2, -12, 0], chest: [4, -12, 0], neck: [4, -4, 0], head: [2, -10, 0], uaL: [-58, 0, 72], faL: [-30, 0, 0], uaR: [-62, 0, -64], faR: [-34, 0, 0], thL: [-38, 0, 12], shL: [44, 0, 0], thR: [-18, 0, -14], shR: [40, 0, 0], hp: [0, -.3, .05] })]];
+  // orta güçte tekme / dirsek: yana devrilerek savrulur, omuz üstünden sırta oturur
+  const SIDE = [
+    [.12, p({ hips: [-12, -26, 14], spine: [-8, -12, 14], chest: [-6, -18, 12], neck: [-2, -10, 8], head: [-8, -30, 18], uaL: [-30, 0, 50], faL: [-52, 0, 0], uaR: [6, 0, -40], faR: [-60, 0, 0], thL: [-22, 0, 10], shL: [48, 0, 0], thR: [4, 0, -18], shR: [50, 0, 0], hp: [-.02, -.02, 0] })],
+    [.5, p({ hips: [-50, -46, 10], spine: [-6, -14, 10], chest: [0, -16, 6], neck: [4, -4, 2], head: [0, -18, 8], uaL: [-78, 0, 52], faL: [-30, 0, 0], uaR: [-30, 0, -62], faR: [-34, 0, 0], thL: [-44, 0, 14], shL: [44, 0, 0], thR: [-24, 0, -18], shR: [60, 0, 0], hp: [-.02, -.17, .03] })]];
+  // gövdeye ağır vuruş: ikiye katlanıp geriye uçar, kollar ve bacaklar önde kalır
+  const FOLD = [
+    [.12, p({ hips: [4, -6, 0], spine: [26, 0, 0], chest: [20, 0, 0], neck: [8, 0, 0], head: [16, 0, 0], uaL: [-62, 0, 10], faL: [-26, 0, 0], uaR: [-56, 0, -10], faR: [-30, 0, 0], thL: [-52, 0, 6], shL: [24, 0, 0], thR: [-34, 0, -6], shR: [30, 0, 0], hp: [0, -.03, -.05] })],
+    [.52, p({ hips: [-38, -4, 0], spine: [28, 0, 0], chest: [18, 0, 0], neck: [8, 0, 0], head: [12, 0, 0], uaL: [-84, 0, 14], faL: [-14, 0, 0], uaR: [-78, 0, -14], faR: [-18, 0, 0], thL: [-66, 0, 8], shL: [22, 0, 0], thR: [-50, 0, -8], shR: [26, 0, 0], hp: [0, -.24, .0] })]];
+  // ayaktan biçilme: bacaklar öne fırlar, gövde olduğu yere düşer, eller yere uzanır
+  const LOW = [
+    [.22, p({ hips: [-22, 6, -10], spine: [12, 0, -4], chest: [6, 0, -4], neck: [6, 0, 0], head: [10, 0, 0], uaL: [16, 0, 56], faL: [-30, 0, 0], uaR: [22, 0, -50], faR: [-36, 0, 0], thL: [-62, 0, 6], shL: [44, 0, 0], thR: [-46, 0, 4], shR: [58, 0, 0], hp: [0, .01, 0] })],
+    [.6, p({ hips: [-58, 4, -6], spine: [22, 0, 0], chest: [10, 0, 0], neck: [10, 0, 0], head: [14, 0, 0], uaL: [30, 0, 48], faL: [-44, 0, 0], uaR: [34, 0, -44], faR: [-48, 0, 0], thL: [-52, 0, 8], shL: [16, 0, 0], thR: [-38, 0, 0], shR: [22, 0, 0], hp: [0, -.32, .03] })]];
+  // havadayken yeniden vurulma: gövde darbeyle bükülür, kol ve bacak savrulur, sonra yeniden düşer
+  const JUG = [
+    [0, p({ hips: [-66, -10, 0], spine: [-6, 0, 0], chest: [-4, 0, 0], head: [-12, 0, 0], uaL: [-70, 0, 50], faL: [-30, 0, 0], uaR: [-90, 0, -44], faR: [-28, 0, 0], thL: [-30, 0, 10], shL: [46, 0, 0], thR: [-8, 0, -10], shR: [34, 0, 0], hp: [0, -.2, .03] })],
+    [.14, p({ hips: [-48, -30, 8], spine: [22, -12, 6], chest: [16, -12, 6], neck: [-6, -10, 0], head: [-16, -26, 8], uaL: [-96, 0, 26], faL: [-18, 0, 0], uaR: [-70, 0, -56], faR: [-20, 0, 0], thL: [-58, 0, 8], shL: [20, 0, 0], thR: [-40, 0, -14], shR: [24, 0, 0], hp: [0, -.17, 0] })],
+    [.55, p({ hips: [-74, -22, 4], spine: [-10, -6, 0], chest: [-8, -6, 0], neck: [-4, 0, 0], head: [-14, -10, 4], uaL: [-66, 0, 66], faL: [-26, 0, 0], uaR: [-96, 0, -58], faR: [-28, 0, 0], thL: [-20, 0, 14], shL: [50, 0, 0], thR: [-2, 0, -12], shR: [44, 0, 0], hp: [0, -.28, .04] })]];
+  CHARS.forEach((c, ci) => {
+    const S = SPEC[(c.clips && c.clips.combat_idle) || 'combat_idle'].keys[0][1], kd = SPEC[(c.clips && c.clips.knockdown) || 'knockdown'], armed = !!(c.swords || c.shield), E = samplePose(kd, .32 / SPEC.knockdown.dur * kd.dur);
+    const add = (n, keys, turn = 0) => { const id = 'air' + ci + n.slice(3), hand = { fist: Math.max(.25, armed ? S.fist ?? 1 : 0), haL: S.haL || [0, 0, 0], haR: S.haR || [0, 0, 0] }, end = Object.assign({}, E, hand); // silahı tutan el açılmaz if (turn) end.hips = [E.hips[0], E.hips[1] + turn, E.hips[2]];
+      SPEC[id] = { dur: 1, keys: [...(keys[0][0] > 0 ? [[0, S]] : []), ...keys.map(([t, q]) => [t, Object.assign({}, q, hand)]), [1, end]] }; c.clips[n] = id; };
+    const mir = k => k.map(([t, q]) => [t, mirP(q)]);
+    add('air_up', UP); add('air_fold', FOLD); add('air_low', LOW);
+    add('air_spin_r', SPIN, -360); add('air_spin_l', mir(SPIN), 360); add('air_side_r', SIDE); add('air_side_l', mir(SIDE)); add('air_jug_r', JUG); add('air_jug_l', mir(JUG));
+  });
+})();
+/* SAVRULMA SONU */
 /* DARBE YEME: her karakter kendi duruşundan savrulur, kendi duruşuna döner. Darbe önce kafaya biner; omuz, gövde, kalça ve kollar sırayla arkadan gelir.
    Yalnız görüntü: süreler eski kliplerle aynı, hasar/itme/sersemleme değişmez. */
 (function buildHits() {
@@ -5918,7 +5960,8 @@ for (const i in MCP_MAP) CHARS[i].clips = Object.assign(CHARS[i].clips || {}, MC
     const back = clamp(1 + (lean - 16) * .04, .55, 1.05), fold = clamp((66 - lean) / 50, .35, 1), leg1 = clamp((42 - (S.thR ? S.thR[0] : 0)) / 40, .3, 1); // dik duran az geriye, zaten eğik duran az öne bükülür
     c.clips = Object.assign({}, c.clips);
     for (const n in HITS) {
-      const [ov, A] = HITS[n], D = SPEC[n].dur, id = 'hit' + ci + n.slice(3), keys = [], N = 32; let prev = S;
+      const [ov, A] = HITS[n], D = SPEC[n].dur, id = 'hit' + ci + n.slice(3); let made = null;
+      const make = () => { const keys = [], N = 32; let prev = S;
       for (let k = 0; k <= N; k++) {
         const t = D * k / N, p = Object.assign({}, S);
         for (const j in A) {
@@ -5933,54 +5976,13 @@ for (const i in MCP_MAP) CHARS[i].clips = Object.assign(CHARS[i].clips || {}, MC
         }
         keys.push([t, p]); prev = p;
       }
-      SPEC[id] = { dur: D, raw: true, keys }; c.clips[n] = id;
+      return keys; };
+      SPEC[id] = { dur: D, raw: true, get keys() { return made || (made = make()); } }; // kareler ancak karakter yüklenirken hesaplanır: açılış yavaşlamaz
+      c.clips[n] = id;
     }
   });
 })();
 /* DARBE SONU */
-/* HAVADA SAVRULMA: vuruşun türüne göre ayrı düşüş. Klip uçuş süresine yayılır (0 = darbe, 1 = yere değme) ve sırtüstü yere çarpma pozunda biter.
-   Yalnız görüntü: yükseklik, uçuş süresi ve hasar değişmez. */
-const AIR_CHARS = [0]; // deneme: yalnız IRON SOLDIER
-(function buildAir() {
-  const mirP = p => { const o = {}; for (const k in p) { const a = p[k]; if (!Array.isArray(a)) { o[k] = k === 'rz' ? -a : a; continue; } o[k === 'hp' ? k : k.replace(/[LR]$/, x => x === 'L' ? 'R' : 'L')] = k === 'hp' ? [-a[0], a[1], a[2]] : [a[0], -a[1], -a[2]]; } return o; };
-  const Z = { ftL: [18, 0, 0], ftR: [22, 0, 0], neck: [0, 0, 0], fist: .25, clL: [0, 0, 0], clR: [0, 0, 0], haL: [0, 0, 0], haR: [0, 0, 0], rz: 0 }, p = o => Object.assign({}, Z, o);
-  // aparkat: çene yukarı kırılır, gövde yay gibi gerilir, kollar arkada kalır; tepede gevşer
-  const UP = [
-    [.08, p({ hips: [-14, -4, 0], spine: [-16, 0, 0], chest: [-18, 0, 0], neck: [-18, 0, 0], head: [-32, 0, 4], uaL: [-24, 0, 42], faL: [-62, 0, 0], uaR: [-6, 0, -46], faR: [-70, 0, 0], thL: [-12, 0, 6], shL: [22, 0, 0], thR: [22, 0, -6], shR: [26, 0, 0], hp: [0, -.02, 0] })],
-    [.32, p({ hips: [-46, -8, 4], spine: [-22, 0, 0], chest: [-18, 0, 0], neck: [-14, 0, 0], head: [-26, 6, 6], uaL: [-52, 0, 62], faL: [-34, 0, 0], uaR: [-88, 0, -58], faR: [-30, 0, 0], thL: [-8, 0, 10], shL: [46, 0, 0], thR: [16, 0, -8], shR: [34, 0, 0], hp: [0, -.12, .02] })],
-    [.66, p({ hips: [-80, -4, 2], spine: [-4, 0, 0], chest: [2, 0, 0], neck: [4, 0, 0], head: [-6, 8, 4], uaL: [-82, 0, 44], faL: [-30, 0, 0], uaR: [-104, 0, -36], faR: [-26, 0, 0], thL: [-46, 0, 10], shL: [48, 0, 0], thR: [-22, 0, -10], shR: [34, 0, 0], hp: [0, -.3, .05] })]];
-  // güçlü tekme / geniş vuruş: darbe yönünde kendi ekseninde tam tur
-  const SPIN = [
-    [.07, p({ hips: [-14, -40, 6], spine: [-10, -22, 8], chest: [-8, -28, 8], neck: [-4, -18, 6], head: [-10, -40, 16], uaL: [-40, 0, 46], faL: [-60, 0, 0], uaR: [10, 0, -52], faR: [-50, 0, 0], thL: [-16, 0, 8], shL: [30, 0, 0], thR: [16, 0, -8], shR: [30, 0, 0], hp: [-.01, -.03, 0] })],
-    [.34, p({ hips: [-50, -165, 4], spine: [-10, -18, 6], chest: [-6, -20, 4], neck: [0, -10, 0], head: [-10, -22, 6], uaL: [-66, 0, 74], faL: [-24, 0, 0], uaR: [-40, 0, -78], faR: [-22, 0, 0], thL: [-24, 0, 16], shL: [50, 0, 0], thR: [4, 0, -16], shR: [56, 0, 0], hp: [0, -.13, .02] })],
-    [.68, p({ hips: [-78, -312, 0], spine: [2, -12, 0], chest: [4, -12, 0], neck: [4, -4, 0], head: [2, -10, 0], uaL: [-58, 0, 72], faL: [-30, 0, 0], uaR: [-62, 0, -64], faR: [-34, 0, 0], thL: [-38, 0, 12], shL: [44, 0, 0], thR: [-18, 0, -14], shR: [40, 0, 0], hp: [0, -.3, .05] })]];
-  // orta güçte tekme / dirsek: yana devrilerek savrulur, omuz üstünden sırta oturur
-  const SIDE = [
-    [.12, p({ hips: [-12, -26, 14], spine: [-8, -12, 14], chest: [-6, -18, 12], neck: [-2, -10, 8], head: [-8, -30, 18], uaL: [-30, 0, 50], faL: [-52, 0, 0], uaR: [6, 0, -40], faR: [-60, 0, 0], thL: [-22, 0, 10], shL: [48, 0, 0], thR: [4, 0, -18], shR: [50, 0, 0], hp: [-.02, -.02, 0] })],
-    [.5, p({ hips: [-50, -46, 10], spine: [-6, -14, 10], chest: [0, -16, 6], neck: [4, -4, 2], head: [0, -18, 8], uaL: [-78, 0, 52], faL: [-30, 0, 0], uaR: [-30, 0, -62], faR: [-34, 0, 0], thL: [-44, 0, 14], shL: [44, 0, 0], thR: [-24, 0, -18], shR: [60, 0, 0], hp: [-.02, -.17, .03] })]];
-  // gövdeye ağır vuruş: ikiye katlanıp geriye uçar, kollar ve bacaklar önde kalır
-  const FOLD = [
-    [.12, p({ hips: [4, -6, 0], spine: [26, 0, 0], chest: [20, 0, 0], neck: [8, 0, 0], head: [16, 0, 0], uaL: [-62, 0, 10], faL: [-26, 0, 0], uaR: [-56, 0, -10], faR: [-30, 0, 0], thL: [-52, 0, 6], shL: [24, 0, 0], thR: [-34, 0, -6], shR: [30, 0, 0], hp: [0, -.03, -.05] })],
-    [.52, p({ hips: [-38, -4, 0], spine: [28, 0, 0], chest: [18, 0, 0], neck: [8, 0, 0], head: [12, 0, 0], uaL: [-84, 0, 14], faL: [-14, 0, 0], uaR: [-78, 0, -14], faR: [-18, 0, 0], thL: [-66, 0, 8], shL: [22, 0, 0], thR: [-50, 0, -8], shR: [26, 0, 0], hp: [0, -.24, .0] })]];
-  // ayaktan biçilme: bacaklar öne fırlar, gövde olduğu yere düşer, eller yere uzanır
-  const LOW = [
-    [.22, p({ hips: [-22, 6, -10], spine: [12, 0, -4], chest: [6, 0, -4], neck: [6, 0, 0], head: [10, 0, 0], uaL: [16, 0, 56], faL: [-30, 0, 0], uaR: [22, 0, -50], faR: [-36, 0, 0], thL: [-50, 0, 6], shL: [22, 0, 0], thR: [-30, 0, 4], shR: [38, 0, 0], hp: [0, -.09, 0] })],
-    [.6, p({ hips: [-58, 4, -6], spine: [22, 0, 0], chest: [10, 0, 0], neck: [10, 0, 0], head: [14, 0, 0], uaL: [30, 0, 48], faL: [-44, 0, 0], uaR: [34, 0, -44], faR: [-48, 0, 0], thL: [-52, 0, 8], shL: [16, 0, 0], thR: [-38, 0, 0], shR: [22, 0, 0], hp: [0, -.32, .03] })]];
-  // havadayken yeniden vurulma: gövde darbeyle bükülür, kol ve bacak savrulur, sonra yeniden düşer
-  const JUG = [
-    [0, p({ hips: [-66, -10, 0], spine: [-6, 0, 0], chest: [-4, 0, 0], head: [-12, 0, 0], uaL: [-70, 0, 50], faL: [-30, 0, 0], uaR: [-90, 0, -44], faR: [-28, 0, 0], thL: [-30, 0, 10], shL: [46, 0, 0], thR: [-8, 0, -10], shR: [34, 0, 0], hp: [0, -.2, .03] })],
-    [.14, p({ hips: [-48, -30, 8], spine: [22, -12, 6], chest: [16, -12, 6], neck: [-6, -10, 0], head: [-16, -26, 8], uaL: [-96, 0, 26], faL: [-18, 0, 0], uaR: [-70, 0, -56], faR: [-20, 0, 0], thL: [-58, 0, 8], shL: [20, 0, 0], thR: [-40, 0, -14], shR: [24, 0, 0], hp: [0, -.17, 0] })],
-    [.55, p({ hips: [-74, -22, 4], spine: [-10, -6, 0], chest: [-8, -6, 0], neck: [-4, 0, 0], head: [-14, -10, 4], uaL: [-66, 0, 66], faL: [-26, 0, 0], uaR: [-96, 0, -58], faR: [-28, 0, 0], thL: [-20, 0, 14], shL: [50, 0, 0], thR: [-2, 0, -12], shR: [44, 0, 0], hp: [0, -.28, .04] })]];
-  for (const ci of AIR_CHARS) {
-    const c = CHARS[ci], S = SPEC[(c.clips && c.clips.combat_idle) || 'combat_idle'].keys[0][1], kd = SPEC[(c.clips && c.clips.knockdown) || 'knockdown'], E = samplePose(kd, .32 / SPEC.knockdown.dur * kd.dur);
-    const add = (n, keys, turn = 0) => { const id = 'air' + ci + n.slice(3), end = Object.assign({}, E, { fist: .25 }); if (turn) end.hips = [E.hips[0], E.hips[1] + turn, E.hips[2]];
-      SPEC[id] = { dur: 1, keys: [...(keys[0][0] > 0 ? [[0, S]] : []), ...keys, [1, end]] }; c.clips[n] = id; };
-    const mir = k => k.map(([t, q]) => [t, mirP(q)]);
-    add('air_up', UP); add('air_fold', FOLD); add('air_low', LOW);
-    add('air_spin_r', SPIN, -360); add('air_spin_l', mir(SPIN), 360); add('air_side_r', SIDE); add('air_side_l', mir(SIDE)); add('air_jug_r', JUG); add('air_jug_l', mir(JUG));
-  }
-})();
-/* SAVRULMA SONU */
 const rivalOf = c => CHARS[c] && CHARS[c].slot ? 0 : 1; // YAPAY ZEKA modunda karşına çıkan karakter
 function setSide(slot, f) { // dövüşçüyü oyuncunun köşesine koy (köşe karaktere değil oyuncuya ait: 0 mavi, 1 turuncu)
   if (f.idx !== slot || f.theme.fx !== THEMES[slot].fx) { f.idx = slot; f.setFx(THEMES[slot].fx); }
