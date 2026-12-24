@@ -542,9 +542,10 @@ const Haptic = {
     if (!SET.vib) return; if (a >= 0 && a !== game.player && b !== game.player) return;
     if (Native.haptic(ms)) return;
     if (navigator.vibrate) { navigator.vibrate(ms); return; }
-    this.tick(); const n = ms >= 34 ? 2 : 0; for (let k = 1; k <= n; k++) setTimeout(() => this.tick(), 55 * k); // ağır vuruş / K.O. daha güçlü
+    this.tick(); const n = ms >= 34 ? 2 : ms >= 30 ? 1 : 0; for (let k = 1; k <= n; k++) setTimeout(() => this.tick(), 55 * k); // ağır vuruş / K.O. daha güçlü
   }
 };
+const HEFT = new Set([0]); // vuruş ağırlığı denenen karakterler (0: Iron Soldier)
 const WINS_NEEDED = 2;
 const DEG = Math.PI / 180;
 const $ = id => document.getElementById(id);
@@ -1399,13 +1400,21 @@ const SFX = {
   // boşa sallama: zincir ilerledikçe hava sesi tizleşir
   whoosh(h = 0, n = 0) { if (!this.ok()) return; const up = 1 + Math.min(n, 3) * 0.12; this.noise(0.16 + h * 0.1, 380 * up, (2400 + h * 1600) * up, 1.1, 0.28 + h * 0.18); },
   // isabet: tok gövde darbesi + çarpma; ağırda derin bas, kontrada parlak çatlama
-  hit(heavy = 0, n = 1, counter = false) {
-    if (!this.ok()) return;
+  hit(heavy = 0, n = 1, counter = false, w = null) {
+    if (!this.ok()) return; if (w != null) return this.heft(w, counter);
     heavy = +heavy || 0;
     this.tone('sine', heavy ? 150 - heavy * 15 : 220, 42, heavy ? 0.28 + heavy * 0.06 : 0.15, heavy ? 1 : 0.65);
     this.noise(heavy ? 0.12 : 0.07, 3200, 600, 0.7, heavy ? 0.7 : 0.45, 'lowpass');
     this.noise(0.03, 5000, 2500, 0.8, 0.25 + heavy * 0.1, 'highpass');
     if (heavy) { this.tone('triangle', 95, 30, 0.35 + heavy * 0.08, 0.5 + heavy * 0.1); this.noise(0.25, 900, 120, 0.6, 0.35, 'lowpass', 0.02); }
+    if (counter) { this.tone('square', 1800, 900, 0.09, 0.12); this.noise(0.06, 9000, 4000, 1, 0.25, 'highpass'); }
+  },
+  // ağırlıklı isabet: hafif = kısa kuru şaklama · orta = tok gövde · ağır = çatlama + derin bas + kuyruk
+  heft(w, counter) {
+    const p = 0.94 + Math.random() * 0.12; // art arda vuruşlar birbirinin aynısı duyulmasın
+    if (w < 1) { this.noise(0.05, 2600 * p, 1000, 0.8, 0.55); this.noise(0.02, 6000, 3000, 0.8, 0.18, 'highpass'); this.tone('sine', 205 * p, 75, 0.09, 0.55); }
+    else if (w < 2) { this.noise(0.1, 2800 * p, 380, 0.7, 0.72, 'lowpass'); this.noise(0.03, 5000, 2500, 0.8, 0.28, 'highpass'); this.tone('sine', 150 * p, 46, 0.2, 0.95); this.tone('triangle', 100 * p, 45, 0.16, 0.35); }
+    else { this.noise(0.035, 5600, 2000, 0.8, 0.5, 'highpass'); this.noise(0.15, 3400 * p, 220, 0.7, 0.95, 'lowpass'); this.tone('sine', 135 * p, 34, 0.36, 0.95); this.tone('triangle', 82 * p, 28, 0.55, 0.6, 0.02); this.noise(0.42, 700, 90, 0.6, 0.5, 'lowpass', 0.03); }
     if (counter) { this.tone('square', 1800, 900, 0.09, 0.12); this.noise(0.06, 9000, 4000, 1, 0.25, 'highpass'); }
   },
   // blok: metalik, sıkı tıkırtı + kısa tok gövde
@@ -4370,6 +4379,11 @@ const game = {
   hitStop: 0, slowmo: 0, shakeT: 0, shakeMag: 0, shakeDur: 0.2, pulse: 0, timers: [],
   after(sec, fn) { this.timers.push({ t: sec, fn }); },
   shake(mag, dur) { if (mag >= this.shakeMag * (this.shakeT / Math.max(this.shakeDur, 1e-3))) { this.shakeMag = mag; this.shakeT = dur; this.shakeDur = dur; } },
+  heftV: 1, heftT: 0, kickX: 0, kickZ: 0, kickM: 0, kickT: 0,
+  impact(k, x, z) { // vuruş ağırlığı (0 hafif · 1 orta · 2 ağır): gövde titremesi güce göre, kamera yalnız ağırda darbe yönüne kısa bir itiş yapıp oturur
+    this.heftV = [0.7, 1.3, 2][k]; this.heftT = performance.now() + 250;
+    if (k > 1) { this.kickX = x; this.kickZ = z; this.kickM = 0.075; this.kickT = 0.3; }
+  },
   clock: 0,
   comboText(f, txt = 'KOMBO', n = 0, sub = '') { // kombo sayacı: vuruş arttıkça büyür ve ısınır
     const c = $('combo'); c.textContent = txt; if (sub) { const e = document.createElement('span'); e.className = 'cs'; e.textContent = sub; c.appendChild(e); }
@@ -4475,12 +4489,22 @@ const game = {
     particles.burst(contact, new THREE.Color(1, 1, 0.9), 8 + heavy * 4, 2.2, 0.16, 0.18);
     shocks.spawn(contact, hot, 1.1 + heavy * 0.4, 0.22 + heavy * 0.05); shocks.flash(contact, hot, 0.8 + heavy * 0.3, 0.14);
     if (heavy) shocks.spawn(def.worldFeet(), att.color, 1.1 + heavy * 0.5, 0.35, true);
-    SFX.hit(heavy, att.hitCount, counter);
-    // hit-stop: hafifte kısa, ağır/kombo/özelde uzun (yalnız iki dövüşçü ve darbe efekti donar)
-    this.hitStop = Math.max(this.hitStop, (w.hs || (heavy ? 0.065 : 0.035)) + (counter ? 0.015 : 0));
-    if (heavy) { this.shake(0.04 + heavy * 0.025, 0.16 + heavy * 0.05); this.pulse = 1; }
-    if (heavy > 1 || (counter && heavy)) { this.slowmo = Math.max(this.slowmo, 0.16); Zoom.punch(contact, counter ? 0.8 : 0.6); } // ağır vuruşta kısa ağır çekim + yakınlaşma
-    Haptic.buzz(heavy || counter ? 35 : 15, def.idx, att.idx);
+    const wt = att.heft ? (heavy > 1 || (counter && heavy) ? 2 : heavy ? 1 : 0) : -1; // vuruş ağırlığı denemesi
+    if (wt >= 0) {
+      const more = att.atk && att.atk.w.length - 1 > wi, dir = att.dirTo(def); // serinin ara vuruşları kısa, bitirişi uzun donar
+      SFX.hit(heavy, att.hitCount, counter, wt); this.impact(wt, dir.x, dir.z);
+      this.hitStop = Math.max(this.hitStop, ((more ? [0.03, 0.055, 0.08] : [w.dmg > 5 ? 0.045 : 0.03, 0.085, 0.13])[wt] + (counter ? 0.02 : 0)) * (Party.built ? 0.6 : 1));
+      if (wt) this.pulse = wt > 1 ? 1.2 : 0.8;
+      if (wt > 1) { this.slowmo = Math.max(this.slowmo, 0.16); Zoom.punch(contact, counter ? 0.8 : 0.6); }
+      Haptic.buzz([12, 30, 60][wt], def.idx, att.idx);
+    } else {
+      SFX.hit(heavy, att.hitCount, counter);
+      // hit-stop: hafifte kısa, ağır/kombo/özelde uzun (yalnız iki dövüşçü ve darbe efekti donar)
+      this.hitStop = Math.max(this.hitStop, (w.hs || (heavy ? 0.065 : 0.035)) + (counter ? 0.015 : 0));
+      if (heavy) { this.shake(0.04 + heavy * 0.025, 0.16 + heavy * 0.05); this.pulse = 1; }
+      if (heavy > 1 || (counter && heavy)) { this.slowmo = Math.max(this.slowmo, 0.16); Zoom.punch(contact, counter ? 0.8 : 0.6); } // ağır vuruşta kısa ağır çekim + yakınlaşma
+      Haptic.buzz(heavy || counter ? 35 : 15, def.idx, att.idx);
+    }
     if (def.hp <= 0) this.onKO(def, att);
     return true;
   },
@@ -5845,7 +5869,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
 })();
 mirror(particles, 'P', ['burst']); mirror(shocks, 'S', ['spawn', 'flash']);
 mirror(SFX, 'A', ['whoosh', 'hit', 'block', 'combo', 'dash', 'grab', 'charge', 'blast', 'gong', 'ko', 'jump', 'land', 'fall']);
-mirror(game, 'G', ['shake', 'comboText', 'announce', 'annSmall', 'screenFlash']); mirror(Haptic, 'H', ['buzz']);
+mirror(game, 'G', ['shake', 'impact', 'comboText', 'announce', 'annSmall', 'screenFlash']); mirror(Haptic, 'H', ['buzz']);
 
 /* =====================================================================
    16) BAŞLAT + ANA DÖNGÜ
@@ -6435,7 +6459,7 @@ function makeFighter(i, onProg) { // yeni bir dövüşçü örneği (aynı karak
     for (const s of OLD_SLOTS) { const n = clipOf((c.atk && c.atk[s]) || s); if (!d.clips[n] && SPEC[n]) d.clips[n] = d.rig ? d.rig.buildClip(n, SPEC[n]) : buildRigidClip(n, SPEC[n], d.pivot, d.pivotH); }
     d.pow = POW[c.name] || 1; // denge: hasar çarpanı
     if (c.clips) { d.clipMap = c.clips; for (const k in c.clips) { const n = c.clips[k]; if (!d.clips[n] && SPEC[n]) d.clips[n] = d.rig ? d.rig.buildClip(n, SPEC[n]) : buildRigidClip(n, SPEC[n], d.pivot, d.pivotH); } }
-    if (c.beam) d.beam = true;
+    if (c.beam) d.beam = true; d.heft = HEFT.has(CHARS.indexOf(c));
     const f = new Fighter(c.slot, c.name, d, THEMES[c.slot]);
     f.root.visible = false; f.trail.mesh.visible = false; f.glows.forEach(g => g.visible = false);
     f.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (m[k]) renderer.initTexture(m[k]); });
@@ -6503,8 +6527,8 @@ function pushApart(p1, p2) { // gövde çarpışması
 }
 let shakeSg = 1;
 function hitShake(on = game.hitStop > 0) { // darbe anındaki kısa donmada vurulan gövde titreşir (ağırlık hissi)
-  shakeSg = -shakeSg;
-  for (const f of game.fighters) if (f) f.sway.position.z = on && (f.state === 'hit' || f.state === 'launch') && f.t < 0.12 ? shakeSg * 0.011 * K : 0;
+  shakeSg = -shakeSg; const h = performance.now() < game.heftT ? game.heftV : 1;
+  for (const f of game.fighters) if (f) f.sway.position.z = on && (f.state === 'hit' || f.state === 'launch') && f.t < 0.12 ? shakeSg * 0.011 * K * h : 0;
 }
 function loop(now) {
   requestAnimationFrame(loop);
@@ -6622,9 +6646,13 @@ function renderFrame(rdt) {
   if (Party.built) Party.marks(rdt);
   Zoom.update(rdt); DynRes.update(rdt);
   // kamera sarsıntısı
-  if (game.shakeT > 0) {
+  if (game.shakeT > 0 || game.kickT > 0) {
     game.shakeT -= rdt; const m = game.shakeMag * Math.max(0, game.shakeT / game.shakeDur);
-    const ms = m * (AR.active ? worldScale() : 1);
+    const ws = AR.active ? worldScale() : 1, ms = m * ws;
+    if (game.kickT > 0) { // ağır vuruş: rastgele titreme değil, darbe yönünde tek itiş + sönen salınım
+      const u = 0.3 - game.kickT, a = game.kickM * ws * Math.exp(-u * 13) * Math.cos(u * 48); game.kickT -= rdt;
+      const d = _v2.set(game.kickX, 0, game.kickZ).applyQuaternion(world.quaternion); camera.position.x += d.x * a; camera.position.z += d.z * a; camera.position.y -= a * 0.45;
+    }
     camera.position.x += rand(-ms, ms); camera.position.y += rand(-ms, ms) * 0.7;
     renderer.render(scene, camera);
     frameCameraPos();
