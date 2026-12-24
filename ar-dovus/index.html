@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225g'; window.APP_VER = V;
+  var V = '20261225h'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -582,7 +582,7 @@ async function startCamera() {
   if (camStream && camStream.active) { await cam.play().catch(() => {}); return true; }
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('getUserMedia yok');
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }, audio: false });
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', frameRate: { ideal: 30 } }, audio: false });
     camStream = stream;
     cam.srcObject = stream;
     cam.setAttribute('playsinline', ''); cam.muted = true;
@@ -1106,7 +1106,7 @@ const Compass = {
 const canvas = $('gl');
 function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
 const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.25));
 renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping; // dokunun gerçek rengi korunur: cilt ve beyaz kumaş ışıkta patlamaz
@@ -6508,7 +6508,7 @@ function makeFighter(i, onProg) { // yeni bir dövüşçü örneği (aynı karak
     if (c.beam) d.beam = true;
     const f = new Fighter(c.slot, c.name, d, THEMES[c.slot]);
     f.root.visible = false; f.trail.mesh.visible = false; f.glows.forEach(g => g.visible = false);
-    f.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (m[k]) { m[k].anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); renderer.initTexture(m[k]); } });
+    f.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (m[k]) { m[k].anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); renderer.initTexture(m[k]); } });
     const R = f.roles; dlog(`${f.name} kemik eşleştirme: ` + ROLE_KEYS.filter(r => R[r]).map(r => `${r}=${f.nameOf(R[r])}`).join(', '));
     dlog(`${f.name} kaynak: ${f.info.source}`);
     return f;
@@ -6648,7 +6648,7 @@ function loop(now) {
 /* Çözünürlük: maç ortasında artmaz (her değişim anlık takılma yapar); raunt aralarında telefon rahatsa keskinleşir,
    maçta yalnız uzun süre kasarsa bir kademe iner */
 const DynRes = {
-  max: Math.min(window.devicePixelRatio || 1, 2.5), min: Math.min(window.devicePixelRatio || 1, 1.5), pr: Math.min(window.devicePixelRatio || 1, 2.5), acc: 0, n: 0, bad: 0, good: 0, cap: 9,
+  max: Math.min(window.devicePixelRatio || 1, 2.5), min: Math.min(window.devicePixelRatio || 1, 1.5), pr: Math.min(window.devicePixelRatio || 1, 2.25), acc: 0, n: 0, bad: 0, good: 0, cap: 9,
   set(pr) { if (pr === this.pr) return; this.pr = pr; renderer.setPixelRatio(pr); frameCamera(); },
   update(dt) {
     if (game.state === 'intro') { if (this.good >= 4) { this.good = 0; this.set(Math.min(this.max, this.cap, this.pr + 0.25)); } this.acc = this.n = this.bad = 0; return; }
