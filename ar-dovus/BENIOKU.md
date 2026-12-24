@@ -255,4 +255,5 @@ Vuruş zamanları, hasar ve kurallar değişmedi; yalnızca görüntü.
 - Üstteki kutu sıradaki hareketi ve tuşunu gösterir; yapılınca "TAMAM ✓" olur ve sonrakine geçer. ◀ ▶ gezinir, ✕ kutuyu kapatır.
 - ⚙ → HAREKETLER listesinde bir harekete dokununca o hareket çalışılır. ⚙ → RAKİP NE YAPSIN: DURSUN / SAVUNSUN.
 - Özel durum isteyen hareketlerde (karşı saldırı, yerden kalkış, eğik rakibe / arkadan tutuş, 4. tekme) rakip o durumu kendisi hazırlar.
+- Tamamlanan hareketler karakter başına telefonda saklanır (`Save.data.train`); tekrar girince ilk tamamlanmamış hareketten sürer.
 - Kod: `Train` (`game.mode === 'train'`), ipuçları `TRAIN_TIP`.

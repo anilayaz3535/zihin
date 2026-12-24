@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261224c'; window.APP_VER = V;
+  var V = '20261224d'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -523,8 +523,8 @@ const ROUND_TIME = 99;
 const SAVE_KEY = 'ardovus.v1';
 const APP_VERSION = '1.0.0';
 const Save = {
-  data: { char: 0, settings: { sound: true, vib: true, level: 1, roundTime: 99, arena: 1, fov: 65 }, stats: { win: 0, loss: 0, onlineWin: 0, onlineLoss: 0 }, rank: { name: '', pts: 1000, w: 0, l: 0, bots: {} } },
-  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.rank) Object.assign(this.data.rank, d.rank); if (d.char >= 0 && d.char <= 99 && Number.isInteger(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
+  data: { char: 0, settings: { sound: true, vib: true, level: 1, roundTime: 99, arena: 1, fov: 65 }, stats: { win: 0, loss: 0, onlineWin: 0, onlineLoss: 0 }, rank: { name: '', pts: 1000, w: 0, l: 0, bots: {} }, train: {} }, // train: antrenmanda tamamlanan hareketler ('karakter:yuva')
+  load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (d) { Object.assign(this.data.settings, d.settings || {}); Object.assign(this.data.stats, d.stats || {}); if (d.rank) Object.assign(this.data.rank, d.rank); if (d.train && typeof d.train === 'object') Object.assign(this.data.train, d.train); if (d.char >= 0 && d.char <= 99 && Number.isInteger(d.char)) this.data.char = d.char; } } catch (e) {} return this.data; },
   store() { const j = JSON.stringify(this.data); try { Native.persist(j); } catch (e) {} try { localStorage.setItem(SAVE_KEY, j); return true; } catch (e) { return false; } }
 };
 Save.load();
@@ -5442,11 +5442,12 @@ const Rank = {
 const TRAIN_TIP = { kick4: 'Uzaktan yap: 3. tekme değerse rakip düşer', throw: 'Rakibe iyice yaklaş', low_throw: 'Rakip eğiliyor, iyice yaklaş', back_throw: 'Rakip arkasını dönüyor, iyice yaklaş', ground_punch: 'Önce EĞİL + TEKME ile yere düşür', ground_kick: 'Önce EĞİL + TEKME ile yere düşür',
   counter: 'GERİ basılı tut, rakip vurunca karşılık ver', counter_kick: 'GERİ basılı tut, rakip vurunca karşılık ver', getup_punch: 'Rakip seni düşürecek, kalkarken bas', getup_kick: 'Rakip seni düşürecek, kalkarken bas' };
 const Train = {
-  dummy: 'stand', rows: [], i: 0, show: true, ok: {}, okT: 0, hurt: [0, 0], w: 0, seq: 0,
+  dummy: 'stand', rows: [], i: 0, show: true, okT: 0, hurt: [0, 0], w: 0, seq: 0,
   min() { return game.mode === 'train' ? 1 : 0; }, // antrenmanda can bitmez
   cur() { return this.show ? this.rows[this.i] : null; },
   key(slot) { return Save.data.char + ':' + slot; },
-  done(slot) { return !!this.ok[this.key(slot)]; },
+  done(slot) { return !!Save.data.train[this.key(slot)]; },
+  count() { return this.rows.filter(r => this.done(r.slot)).length; },
   enter(on) { document.body.classList.toggle('train', on); if (on) { this.rows = []; this.show = true; } }, // rows: karakter hazır olunca (start) dolar
   start() {
     const g = game, [a, b] = g.fighters; a.reset(-1.05 * K); b.reset(1.05 * K); g.ai.reset(); for (const p of g.projectiles) p.kill(); g.projectiles = [];
@@ -5461,12 +5462,12 @@ const Train = {
   go(n) { if (this.rows.length) this.pick(this.rows[(this.i + n + this.rows.length) % this.rows.length].slot); },
   did(f, slot) { // oyuncu bir hareket yaptı: çalıştığı hareketse tamamlandı
     const c = this.cur(); if (!c || this.okT > 0 || c.slot !== slot || f !== game.fighters[game.player]) return;
-    this.ok[this.key(slot)] = 1; this.okT = 1.1; SFX.combo(4); this.draw();
+    if (!this.done(slot)) { Save.data.train[this.key(slot)] = 1; Save.store(); } this.okT = 1.1; // telefonda kalır SFX.combo(4); this.draw();
   },
   draw() {
     const c = this.cur(), el = $('trn'); el.classList.toggle('on', !!c); if (!c) return;
     el.classList.toggle('ok', this.okT > 0);
-    $('trN').textContent = `${this.i + 1} / ${this.rows.length} · ${this.rows.filter(r => this.done(r.slot)).length} tamam`;
+    $('trN').textContent = `${this.i + 1} / ${this.rows.length} · ${this.count()} tamam`;
     $('trName').textContent = c.name;
     const how = c.how.replace(/(^|\s)Y(?=\s|$)/g, '$1YUMRUK').replace(/(^|\s)T(?=\s|$)/g, '$1TEKME').replace(/(YUMRUK|TEKME) (?=YUMRUK|TEKME)/g, '$1, ').replace(' · ', ' ya da ');
     $('trHow').textContent = this.okT > 0 ? 'TAMAM ✓' : how;
@@ -5637,7 +5638,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('pMoves', () => {
     const f = game.fighters[game.player] || game.fighters[0], rows = moveList(f.atkMap), tr = game.mode === 'train'; let sec = '', h = '';
     for (const r of rows) { if (r.sec !== sec) h += `<h3>${sec = r.sec}</h3>`; h += `<div data-s="${r.slot}"${tr && Train.done(r.slot) ? ' class="ok"' : ''}><b>${tr && Train.done(r.slot) ? '✓ ' : ''}${r.name}</b><span>${r.how}</span></div>`; }
-    $('mvWho').textContent = `${f.name} · ${rows.length} hareket · Y = YUMRUK, T = TEKME` + (tr ? ' · Çalışmak istediğin harekete dokun' : ''); $('mvList').classList.toggle('pick', tr); $('mvList').innerHTML = h; Menu.show('mMoves'); $('mvList').scrollTop = 0;
+    $('mvWho').textContent = `${f.name} · ${tr ? Train.count() + ' / ' + rows.length + ' tamam' : rows.length + ' hareket'} · Y = YUMRUK, T = TEKME` + (tr ? ' · Çalışmak istediğin harekete dokun' : ''); $('mvList').classList.toggle('pick', tr); $('mvList').innerHTML = h; Menu.show('mMoves'); $('mvList').scrollTop = 0;
   });
   $('mvList').addEventListener('click', e => { const d = e.target.closest('[data-s]'); if (!d || game.mode !== 'train') return; SFX.tick('atk'); Train.pick(d.dataset.s); game.paused = false; Menu.hide(); });
   for (const b of $('pTrainSeg').children) b.addEventListener('click', () => { SFX.tick('def'); Train.set(b.dataset.d); });
