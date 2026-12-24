@@ -266,3 +266,8 @@ Vuruş zamanları, hasar ve kurallar değişmedi; yalnızca görüntü.
 - Özel durum isteyen hareketlerde (karşı saldırı, yerden kalkış, eğik rakibe / arkadan tutuş, 4. tekme) rakip o durumu kendisi hazırlar.
 - Tamamlanan hareketler karakter başına telefonda saklanır (`Save.data.train`); tekrar girince ilk tamamlanmamış hareketten sürer.
 - Kod: `Train` (`game.mode === 'train'`), ipuçları `TRAIN_TIP`.
+
+## Adım sistemi (kayma yok)
+- `Motion.steps()`: yere basan ayak dünyaya kilitlidir (`ft.tip`), yalnız kaldırılıp adım atılarak yer değiştirir. Yürürken adım sıklığı ve boyu gövde hızından gelir; duruş, vuruş ve darbede ayak klipten uzaklaşınca küçük adımla yetişir.
+- `Motion.rise()`: savrulma, zıplama, düşme ve kalkmada gövdenin gerçek deri noktaları ölçülür, zemine girmez.
+- Zemin takibi sürerken (AR) menü ve duraklatmada çizim saniyede 30'un altına inmez.

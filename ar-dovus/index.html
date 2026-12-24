@@ -2670,7 +2670,7 @@ class Motion {
       }
     } else {
       this.gait = null;
-      const hot = st === 'attack' || st === 'hit', th = (st === 'dash' ? 0.035 : hot ? 0.085 : walking ? 0.05 : 0.07) * FH, far = (st === 'dash' ? 0.1 : hot ? 0.21 : 0.26) * FH;
+      const hot = st === 'attack' || st === 'hit', th = (st === 'dash' ? 0.035 : hot ? 0.085 : walking ? 0.05 : 0.07) * FH, far = (st === 'dash' ? 0.1 : hot ? 0.21 : 0.4) * FH;
       const D = {}; for (const sd of both) D[sd] = Math.hypot(want[sd].x - F[sd].plant.x, want[sd].z - F[sd].plant.z) + (st === 'dash' ? ((this.stance[sd].clone().applyQuaternion(yawQ)).dot(dir)) * 0.2 : 0);
       for (const sd of D.L > D.R ? ['L', 'R'] : ['R', 'L']) {
         const ft = F[sd], o = F[sd === 'L' ? 'R' : 'L']; if (ft.follow > 0) continue;
@@ -2684,7 +2684,7 @@ class Motion {
         if (ft.air) { ft.off.multiplyScalar(Math.exp(-dt * 16)); ft.plant.copy(ft.anim).add(ft.off); continue; }
         const d = Math.hypot(want[sd].x - ft.plant.x, want[sd].z - ft.plant.z);
         if (ft.swing < 0 && d > th && (o.swing < 0 && !o.air || d > (o.air ? 0.16 * FH : far))) {
-          ft.swing = 0; ft.y0 = 0; ft.from.copy(ft.plant); ft.dur = st === 'attack' ? 0.12 : st === 'hit' ? 0.13 : st === 'dash' ? 0.15 : 0.18; ft.lift = clamp(d / FH * 0.3, 0.022, 0.05) * FH;
+          ft.swing = 0; ft.y0 = 0; ft.from.copy(ft.plant); ft.dur = st === 'attack' ? 0.12 : st === 'hit' ? 0.13 : st === 'dash' ? 0.15 : 0.16; ft.lift = clamp(d / FH * 0.3, 0.022, 0.05) * FH;
         }
         if (ft.swing >= 0) {
           ft.swing += dt; const u = clamp(ft.swing / ft.dur, 0, 1), e = ez(u); ft.to.copy(want[sd]);
