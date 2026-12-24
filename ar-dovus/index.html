@@ -6576,7 +6576,8 @@ function loop(now) {
   if (window.__freeze) { lastT = now; return; }
   if (document.hidden) { lastT = now; return; }
   // pil: menü, duraklatma ve sonuç ekranı seyrek çizilir; 120 Hz ekranda oyun 60 karede kalır
-  const idle = game.state === 'menu' ? 240 : game.paused && !Net.role && !Repick.on ? 90 : game.state === 'matchEnd' && !AR.active ? 30 : 10.5;
+  const tr = AR.active ? 28 : 0; // zemin takibi sürüyorsa saniyede 30'un altına inilmez (yoksa arena yerini kaybeder)
+  const idle = game.state === 'menu' ? tr || 240 : game.paused && !Net.role && !Repick.on ? tr || 90 : game.state === 'matchEnd' && !AR.active ? 30 : 10.5;
   if (now - lastT < idle) return;
   let rdt = Math.min((now - lastT) / 1000, 0.05); lastT = now;
   fpsAcc += rdt; fpsN++;
