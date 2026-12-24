@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261223g'; window.APP_VER = V;
+  var V = '20261224a'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -282,6 +282,21 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 .brow.top i{color:#ffd45a}.brow.me{background:linear-gradient(90deg,rgba(58,162,255,.45),rgba(11,63,156,.45));border:1px solid #8fd0ff;color:#fff}
 #toast{position:fixed;left:50%;bottom:calc(var(--sab) + var(--u)*10);transform:translateX(-50%);z-index:19;padding:calc(var(--u)*2) calc(var(--u)*5);border-radius:99px;background:rgba(10,16,26,.92);border:1px solid rgba(125,255,176,.6);font-weight:900;font-size:calc(var(--u)*3.8);color:#7dffb0;opacity:0;transition:opacity .25s;pointer-events:none}
 
+/* ---------- ANTRENMAN ---------- */
+#trn{position:fixed;z-index:6;left:50%;top:calc(var(--sat) + var(--u)*20);transform:translateX(-50%);display:none;align-items:center;gap:calc(var(--u)*1.4);width:calc(var(--u)*66);box-sizing:border-box;padding:calc(var(--u)*1.2);border-radius:calc(var(--u)*3);background:rgba(8,14,24,.8);border:1px solid rgba(143,208,255,.5);color:#fff;text-align:center;pointer-events:none}
+@media (orientation:landscape){#trn{--u:min(1vmin,0.52vmax);left:calc(var(--sal) + var(--u)*3);top:calc(var(--sat) + var(--u)*3);transform:none;width:min(calc(var(--u)*66),calc(50vw - 27vmin - var(--sal) - var(--u)*5))}} /* yatayda sol üst köşe boş: dövüşçüleri kapatmaz */
+@media (orientation:landscape) and (max-aspect-ratio:3/2){#trn{--u:0.38vmax}} /* tablet */
+body.train #trn.on{display:flex}body.inmenu #trn,body.scanning #trn{visibility:hidden}
+#trn .tx{flex:1;min-width:0;line-height:1.25}
+#trn small{display:block;font-size:calc(var(--u)*2.5);font-weight:700;color:#9fb3c8}
+#trn b{display:block;font-size:calc(var(--u)*3.6);font-weight:900}
+#trn span{display:block;font-size:calc(var(--u)*3.3);font-weight:800;color:#ffd45a}
+#trn button{pointer-events:auto;flex:0 0 auto;font:inherit;font-weight:900;font-size:calc(var(--u)*4);width:calc(var(--u)*8.4);height:calc(var(--u)*10);padding:0;border-radius:calc(var(--u)*2.2);border:1px solid rgba(255,255,255,.3);background:rgba(20,28,42,.9);color:#fff}
+#trn.ok{border-color:#7dffb0;background:rgba(10,60,32,.88)}#trn.ok span{color:#7dffb0}
+body.train .dots{visibility:hidden}
+#mvList.pick div{cursor:pointer}#mvList .ok b{color:#7dffb0}
+#pTrain{display:none;flex-direction:column;gap:calc(var(--u)*1.2)}#pTrain p{font-weight:800;font-size:calc(var(--u)*3.4);color:#dfe8f3;text-align:center;margin:0}
+
 /* ---------- DEBUG PANELİ ---------- */
 #dbg{position:fixed;z-index:15;top:calc(var(--sat) + 8px);right:calc(var(--sar) + 8px);width:min(92vw,380px);max-height:calc(100% - 16px - var(--sat) - var(--sab));overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:rgba(8,12,20,.94);border:1px solid rgba(120,180,255,.35);border-radius:14px;padding:12px 12px 16px;font-size:12px;line-height:1.45;display:none;user-select:text;-webkit-user-select:text}
 #dbg h3{font-size:13px;margin:12px 0 6px;color:#8fd3ff;letter-spacing:.5px}
@@ -347,6 +362,7 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 
 <div id="ann" class="ui"><div class="big" id="annBig">RAUNT 1</div><br><div class="small" id="annSmall"></div></div>
 <div id="combo">KOMBO</div>
+<div id="trn"><button class="uiclick" id="trPrev" aria-label="Önceki hareket">◀</button><div class="tx"><small id="trN"></small><b id="trName"></b><span id="trHow"></span></div><button class="uiclick" id="trNext" aria-label="Sonraki hareket">▶</button><button class="uiclick" id="trX" aria-label="Kapat">✕</button></div>
 <div id="end" class="ui"><button class="uiclick" id="again">TEKRAR OYNA</button><button class="uiclick" id="newOpp">FARKLI RAKİP ARA</button></div>
 <div id="tags"></div>
 <div id="board" class="ui"><div class="bT">PUAN TABLOSU</div><div class="bTeams" id="bvTeams"></div><table id="bvTab"></table><div class="bLeg">GALİBİYET 3 PUAN · BERABERLİK 1 PUAN · MAĞLUBİYET 0 PUAN</div><div class="bHot" id="bvHot"></div><button class="uiclick" id="bvReq">RÖVANŞ İSTE</button><div class="bInfo" id="bvInfo"></div></div>
@@ -368,6 +384,7 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
     <button class="mb uiclick" id="bAI">YAPAY ZEKAYA KARŞI</button>
     <button class="mb green uiclick" id="bFriend">ARKADAŞINLA OYNA</button>
     <button class="mb blue uiclick" id="bOnline">LİG MAÇI</button>
+    <button class="mb ghost uiclick" id="bTrain">ANTRENMAN</button>
     <div class="orow"><button class="mb ghost uiclick" id="bSet">AYARLAR</button><button class="mb ghost uiclick" id="bSave">KAYDET</button></div>
     <div class="mstat" id="mStat"></div>
     <div class="mver" id="mVer"></div>
@@ -447,6 +464,7 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
     <h2 style="text-align:center">DURAKLATILDI</h2>
     <button class="mb uiclick" id="pResume">DEVAM ET</button>
     <button class="mb blue uiclick" id="pMoves">HAREKETLER</button>
+    <div id="pTrain"><p>RAKİP NE YAPSIN?</p><div class="seg" id="pTrainSeg"><button class="uiclick" data-d="stand">DURSUN</button><button class="uiclick" data-d="block">SAVUNSUN</button><button class="uiclick" data-d="fight">DÖVÜŞSÜN</button></div></div>
     <button class="mb blue uiclick" id="pRestart">MAÇI YENİDEN BAŞLAT</button>
     <button class="mb blue uiclick" id="pPlace">ARENAYI YENİDEN YERLEŞTİR</button>
     <button class="mb blue uiclick" id="pFine">İNCE AYAR</button>
@@ -3413,9 +3431,11 @@ class Fighter {
   dist(o) { return Math.hypot(o.pos.x - this.pos.x, o.pos.y - this.pos.y); }
   facing() { return new THREE.Vector2(Math.sin(this.yaw), Math.cos(this.yaw)); }
   startAttack(name, opp) {
+    const slot = name;
     const back = name === 'bdash_punch';
     this.isSpecial = name === 'special_move' || name.startsWith('sp_'); // ÖZEL vuruş: savunmayı kırar
     const sm = this.atkMap || (this.katana ? SWORD_ATK : null); if (sm && sm[name]) name = sm[name]; // karaktere özel hamleler
+    if (game.mode === 'train') Train.did(this, slot);
     const def = ATK[name]; const clip = def.clip || name;
     this.lungeX = back && def.w[0] ? [0, def.w[0].a + 0.05, 0.75 * K] : null; // geri atılmadan yumruk: geri dönüp vurur
     this.lastBtn = null; this.state = 'attack'; this.atkName = name; this.atk = def; this.t = 0; this.done = new Set(); this.atkId++; this.lungeDone = 0; this.gDone = false;
@@ -3867,7 +3887,7 @@ class Fighter {
       return;
     }
     if (this.grabbed) { const v = this.grabbed; this.grabbed = null; v.releaseThrow(); }
-    this.hp = Math.max(0, this.hp - w.dmg * (from.pow || 1) * aiBoost(from)); // pow: karakter denge çarpanı
+    this.hp = Math.max(Train.min(), this.hp - w.dmg * (from.pow || 1) * aiBoost(from)); // pow: karakter denge çarpanı
     this.hitFlash = 0.15;
     const side = w.limb && w.limb.endsWith('L') ? 1 : -1;
     this.swayV += side * (w.heavy ? 7 : 4);
@@ -4196,6 +4216,7 @@ const game = {
   },
   startRound(first = false) {
     if (Party.built) return Party.startRound(first);
+    if (this.mode === 'train') return Train.start();
     const [a, b] = this.fighters;
     a.reset(-1.05 * K); b.reset(1.05 * K); this.ai.reset();
     for (const p of this.projectiles) p.kill(); this.projectiles = [];
@@ -4299,7 +4320,7 @@ const game = {
     Haptic.buzz(25);
   },
   groundHit(att, v, dmg) { // yerdeki rakibe yumruk (MMA)
-    v.hp = Math.max(0, v.hp - dmg * (att.pow || 1) * aiBoost(att)); v.hitFlash = 0.2; v.kdT = Math.max(v.kdT, 0.55);
+    v.hp = Math.max(Train.min(), v.hp - dmg * (att.pow || 1) * aiBoost(att)); v.hitFlash = 0.2; v.kdT = Math.max(v.kdT, 0.55);
     v.gHit = true; v.motion.hit(0, -1, 6);
     att.energy = Math.min(100, att.energy + 4);
     const c = v.chest(); particles.burst(c, new THREE.Color(1, 0.75, 0.4).lerp(att.color, 0.4), 12, 2.5, 0.08, 0.35); shocks.flash(c, att.color, 0.8, 0.12);
@@ -4310,7 +4331,7 @@ const game = {
   },
   throwSlam(att, v) { // kapma: kaldırıp yere çakma
     const T = (att.atk && att.atk.grab) ? att.atk : ATK.throw, dmg = T.dmg;
-    v.hp = Math.max(0, v.hp - dmg * (att.pow || 1) * aiBoost(att)); v.hitFlash = 0.2;
+    v.hp = Math.max(Train.min(), v.hp - dmg * (att.pow || 1) * aiBoost(att)); v.hitFlash = 0.2;
     v.state = 'knockdown'; v.y = 0; v.vy = 0; v.kdT = 1.05; v.bounced = true; v.thrower = null; v.juggle = 0;
     v.play('knockdown', 0.05); v.act('knockdown').time = 0.4 / SPEC.knockdown.dur * v.clipDur('knockdown');
     v.motion.hit(0, -1, 10);
@@ -4375,6 +4396,7 @@ const game = {
   },
   onKO(loser, winner) {
     if (Party.built) return Party.onKO(loser, winner);
+    if (this.mode === 'train') return; // antrenmanda K.O. yok
     if (this.state === 'ko' || this.state === 'roundEnd' || this.state === 'matchEnd') return;
     this.state = 'ko'; this.slowmo = 1.1; this.shake(0.16, 0.5); SFX.ko(); Zoom.punch(loser.chest(), 1.2, 0.9); // sinematik K.O.: ağır çekimde yaklaş Haptic.buzz(80, loser.idx, winner.idx);
     this.wins[winner.idx]++;
@@ -4416,7 +4438,7 @@ const game = {
   showEnd(on) { $('end').style.display = on && !Net.role ? 'block' : 'none'; $('end').classList.toggle('bot', this.mode === 'bot'); }, // lig maçında: FARKLI RAKİP ARA da çıkar // arkadaşla oyunda maç sonu: puan tablosu (Board)
   update(dt, rdt) {
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= rdt; if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); } }
-    if (this.state === 'fight') {
+    if (this.state === 'fight' && this.mode !== 'train') {
       this.time -= dt;
       if (this.time <= 0) { this.time = 0; this.timeUp(); }
     }
@@ -4436,9 +4458,9 @@ function updateHUD() {
     setIf('w' + i, game.wins[i], v => [...hud.dots[i].children].forEach((d, k) => d.classList.toggle('on', i === 0 ? k >= 3 - v : k < v)));
     const el = $('nm' + (i + 1)), t = pn(f); if (el.textContent !== t) { el.textContent = t; el.style.fontSize = nmSize(t); } // arkadaşla oyunda oyuncu adı
   });
-  setIf('rn', game.round, v => $('rn').textContent = 'RAUNT ' + v);
-  const t = Math.ceil(game.time);
-  setIf('tm', t, v => { hud.tm.textContent = Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); hud.tm.classList.toggle('warn', v <= 10); });
+  const trn = game.mode === 'train', t = trn ? '∞' : Math.ceil(game.time);
+  setIf('rn', trn ? 0 : game.round, v => $('rn').textContent = v ? 'RAUNT ' + v : 'SERBEST');
+  setIf('tm', t, v => { if (v === '∞') { hud.tm.textContent = v; hud.tm.classList.remove('warn'); return; } hud.tm.textContent = Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); hud.tm.classList.toggle('warn', v <= 10); });
   const pf = game.fighters[game.player]; if (!pf) return; // 3-4 kişilik odada dövüşçüler kurulmadan önce
   const e = Math.floor(pf.energy);
   setIf('en', e, v => { hud.sp.classList.toggle('off', v < 50); hud.sp.classList.toggle('ready', v >= 50); });
@@ -5238,9 +5260,9 @@ const Menu = {
     if (id === 'mFine') this.fine();
     if (id === 'mChar') { const inv = this.pick != null, m = inv ? null : this.chMode; // m: 'intro' (açılış) | 'swap' (maç içinden değiştir)
       $('cGo').style.display = inv || m ? '' : 'none'; $('cInvite').style.display = inv || m === 'swap' ? '' : 'none'; $('cBack').textContent = inv ? 'VAZGEÇ' : m === 'swap' ? 'ANA MENÜ' : 'GERİ'; $('cBack').style.display = m === 'intro' ? 'none' : '';
-      $('cGo').textContent = inv ? 'SEÇ VE ZEMİNE GEÇ' : m === 'intro' ? 'SEÇ VE DEVAM ET' : m === 'swap' ? (this.swapFrom === 'ai' ? 'SEÇ VE YENİ MAÇA BAŞLA' : this.swapFrom === 'bot' ? 'SEÇ VE LİG MAÇINA BAŞLA' : 'SEÇ VE DEVAM ET') : '';
+      $('cGo').textContent = inv ? 'SEÇ VE ZEMİNE GEÇ' : m === 'intro' ? 'SEÇ VE DEVAM ET' : m === 'swap' ? (this.swapFrom === 'ai' ? 'SEÇ VE YENİ MAÇA BAŞLA' : this.swapFrom === 'bot' ? 'SEÇ VE LİG MAÇINA BAŞLA' : this.swapFrom === 'train' ? 'SEÇ VE ANTRENMANA BAŞLA' : 'SEÇ VE DEVAM ET') : '';
       if (inv) $('cInvite').textContent = 'Arkadaşının odasına bağlandın. Önce karakterini seç, sonra zeminini seçip dövüşe başla.';
-      else if (m === 'swap') $('cInvite').textContent = 'Maçı bıraktın, mağlubiyet sayıldı. Yeni karakterini seç.';
+      else if (m === 'swap') $('cInvite').textContent = this.swapFrom === 'train' ? 'Antrenman için yeni karakterini seç.' : 'Maçı bıraktın, mağlubiyet sayıldı. Yeni karakterini seç.';
       this.renderChars(); }
     if (id === 'mSet') this.renderSettings();
     if (id === 'mTeam') this.teamInfo();
@@ -5257,7 +5279,7 @@ const Menu = {
     if (id === 'mChar') $('cGo').classList.toggle('dim', this.mustPick && !this.picked);
     if (id === 'mRank') Rank.render();
     if (id === 'mBoard') Rank.board();
-    if (id === 'mPause') { $('pFine').style.display = game.placed && AR.active ? '' : 'none'; $('pRestart').style.display = Net.role === 'guest' ? 'none' : ''; $('pPlace').style.display = Net.role ? 'none' : ''; }
+    if (id === 'mPause') { Train.pause(); $('pFine').style.display = game.placed && AR.active ? '' : 'none'; $('pRestart').style.display = Net.role === 'guest' ? 'none' : ''; $('pPlace').style.display = Net.role ? 'none' : ''; }
   },
   hide() { $('menu').style.display = 'none'; if (game.state !== 'menu') document.body.classList.remove('inmenu'); },
   friend: false, count: 2, mustPick: false, picked: false, hostFlow: null, teamFor: null,
@@ -5410,9 +5432,72 @@ const Rank = {
     Save.store(); Menu.toast(`${ch > 0 ? '+' : ''}${ch} PUAN · ${R.pts} · ${this.place()}. sıra`);
   }
 };
+/* ---------- ANTRENMAN: süre ve K.O. yok, can ve enerji dolar; üstteki kutu sıradaki hareketi ve tuşunu gösterir ---------- */
+const TRAIN_TIP = { kick4: 'Uzaktan yap: 3. tekme değerse rakip düşer', throw: 'Rakibe iyice yaklaş', low_throw: 'Rakip eğiliyor, iyice yaklaş', back_throw: 'Rakip arkasını dönüyor, iyice yaklaş', ground_punch: 'Önce EĞİL + TEKME ile yere düşür', ground_kick: 'Önce EĞİL + TEKME ile yere düşür',
+  counter: 'GERİ basılı tut, rakip vurunca karşılık ver', counter_kick: 'GERİ basılı tut, rakip vurunca karşılık ver', getup_punch: 'Rakip seni düşürecek, kalkarken bas', getup_kick: 'Rakip seni düşürecek, kalkarken bas' };
+const Train = {
+  dummy: 'stand', rows: [], i: 0, show: true, ok: {}, okT: 0, hurt: [0, 0], w: 0, seq: 0,
+  min() { return game.mode === 'train' ? 1 : 0; }, // antrenmanda can bitmez
+  cur() { return this.show ? this.rows[this.i] : null; },
+  key(slot) { return Save.data.char + ':' + slot; },
+  done(slot) { return !!this.ok[this.key(slot)]; },
+  enter(on) { document.body.classList.toggle('train', on); if (on) { this.rows = []; this.show = true; } }, // rows: karakter hazır olunca (start) dolar
+  start() {
+    const g = game, [a, b] = g.fighters; a.reset(-1.05 * K); b.reset(1.05 * K); g.ai.reset(); for (const p of g.projectiles) p.kill(); g.projectiles = [];
+    if (!this.rows.length) { this.rows = moveList(g.fighters[g.player].atkMap); const n = this.rows.findIndex(r => !this.done(r.slot)); this.i = Math.max(0, n); }
+    a.energy = b.energy = 0; g.fighters[g.player].energy = 100; this.hurt = [0, 0]; this.w = 1.2; this.seq = 0; this.okT = 0; this.set(this.dummy); g.showEnd(false); g.time = SET.roundTime; g.state = 'fight';
+    g.announce('ANTRENMAN', '', 1.1); SFX.gong(0.35); this.draw();
+  },
+  set(d) { this.dummy = d; if (game.mode === 'train') game.ai.enabled = d === 'fight'; this.pause(); },
+  pause() { const on = game.mode === 'train'; $('pTrain').style.display = on ? 'flex' : 'none'; $('pRestart').textContent = on ? 'BAŞTAN BAŞLA' : 'MAÇI YENİDEN BAŞLAT'; for (const b of $('pTrainSeg').children) b.classList.toggle('on', b.dataset.d === this.dummy); },
+  pick(slot) { const i = this.rows.findIndex(r => r.slot === slot); if (i < 0) return; this.i = i; this.okT = 0; this.w = 0.8; this.seq = 0; this.show = true; this.draw(); },
+  go(n) { if (this.rows.length) this.pick(this.rows[(this.i + n + this.rows.length) % this.rows.length].slot); },
+  did(f, slot) { // oyuncu bir hareket yaptı: çalıştığı hareketse tamamlandı
+    const c = this.cur(); if (!c || this.okT > 0 || c.slot !== slot || f !== game.fighters[game.player]) return;
+    this.ok[this.key(slot)] = 1; this.okT = 1.1; SFX.combo(4); this.draw();
+  },
+  draw() {
+    const c = this.cur(), el = $('trn'); el.classList.toggle('on', !!c); if (!c) return;
+    el.classList.toggle('ok', this.okT > 0);
+    $('trN').textContent = `${this.i + 1} / ${this.rows.length} · ${this.rows.filter(r => this.done(r.slot)).length} tamam`;
+    $('trName').textContent = c.name;
+    const how = c.how.replace(/(^|\s)Y(?=\s|$)/g, '$1YUMRUK').replace(/(^|\s)T(?=\s|$)/g, '$1TEKME').replace(/(YUMRUK|TEKME) (?=YUMRUK|TEKME)/g, '$1, ').replace(' · ', ' ya da ');
+    $('trHow').textContent = this.okT > 0 ? 'TAMAM ✓' : how;
+    if (this.okT <= 0 && TRAIN_TIP[c.slot]) { const t = document.createElement('small'); t.textContent = TRAIN_TIP[c.slot]; $('trHow').appendChild(t); }
+  },
+  input(dt, me, op) { // rakibin tuşları: çalışılan hareket özel durum istiyorsa onu hazırlar, yoksa seçilen davranış
+    const inp = { mv: null, mag: 0, up: false, down: false, def: false, atk: false, cmb: false, sp: false, dash: null };
+    if (game.state !== 'fight') return inp;
+    const s = this.okT > 0 ? '' : (this.cur() || {}).slot;
+    if (s === 'low_throw') { inp.down = true; return inp; }
+    if (s === 'back_throw' || s === 'throw') return inp;
+    if (s === 'kick4') { const d = me.dirTo(op), l = Math.hypot(d.x, d.z) || 1; if (l < 2.6 * K && me.neutral) { inp.mv = new THREE.Vector2(-d.x / l, -d.z / l); inp.mag = 1; } return inp; } // uzak durur: seri boşa tamamlanabilsin
+    const hit = s === 'counter' || s === 'counter_kick', fell = s === 'getup_punch' || s === 'getup_kick';
+    if (hit || fell) { // yaklaşır, aralıklı vurur (karşı saldırı) ya da süpürüp düşürür (yerden kalkış)
+      const far = me.dist(op) > 0.95 * K; this.w -= dt;
+      if (this.seq > 0) { this.seq -= dt; inp.down = true; if (this.seq <= 0.05 && this.seq + dt > 0.05) inp.cmb = true; return inp; }
+      if (far && me.neutral && ['knockdown', 'getup', 'launch'].indexOf(op.state) < 0) { const d = me.dirTo(op), l = Math.hypot(d.x, d.z) || 1; inp.mv = new THREE.Vector2(d.x / l, d.z / l); inp.mag = 0.8; return inp; }
+      if (this.w <= 0 && !far && me.neutral && (op.neutral || op.state === 'block')) { if (hit) { inp.atk = true; this.w = 1.9; } else { this.seq = 0.2; this.w = 3.2; } }
+      return inp;
+    }
+    if (this.dummy === 'fight') return game.ai.update(dt, me, op);
+    if (this.dummy === 'block') inp.def = true;
+    return inp;
+  },
+  tick(dt, me, op) {
+    if (this.okT > 0) { this.okT -= dt; if (this.okT <= 0) { const n = this.rows.length; let k = 1; while (k < n && this.done(this.rows[(this.i + k) % n].slot)) k++; this.pick(this.rows[(this.i + (k < n ? k : 1)) % n].slot); if (k >= n) Menu.toast(n + ' hareketin hepsini yaptın!'); } }
+    const s = (this.cur() || {}).slot;
+    if (s === 'back_throw' && op.neutral && me.state !== 'attack') { const d = me.dirTo(op); op.yaw = Math.atan2(d.x, d.z); op.root.rotation.y = op.yaw; } // arkasını döner
+    for (const f of [me, op]) { // darbe serisi bitince can, enerji ve savunma dolar
+      const busy = !(f.neutral || f.state === 'block' || f.state === 'crouch') || game.clock - (f.hurtT ?? -9) < 0.9;
+      this.hurt[f.idx] = busy ? 0 : this.hurt[f.idx] + dt;
+      if (this.hurt[f.idx] > 0.5) { f.hp = 100; f.guard = 100; if (f === me) f.energy = 100; }
+    }
+  }
+};
 function beginPlay(mode) {
   game.mode = mode; game.paused = false; Menu.hide(); document.body.classList.remove('inmenu');
-  game.ai.enabled = mode === 'ai' || mode === 'bot';
+  game.ai.enabled = mode === 'ai' || mode === 'bot'; Train.enter(mode === 'train');
   document.body.classList.toggle('colo', !!(Net.colo && Net.role)); document.body.classList.toggle('pick', !(Net.colo && Net.role));
   if (Net.colo && Net.role) { game.placed = false; AR.active = false; }
   Floor.can = false;
@@ -5432,7 +5517,7 @@ function afterPlaced() {
 function exitToMenu(keepArena = false) {
   Net.close(); Party.teardown(); game.timers = []; for (const p of game.projectiles) p.kill(); game.projectiles = []; Zoom.v = 0; Zoom.hold = 0; Zoom.update(0);
   if (Repick.on) { Repick.on = false; Repick.paused = false; document.body.classList.remove('repick'); $('rePlaceT').innerHTML = 'ZEMİN<br>DEĞİŞTİR'; }
-  game.state = 'menu'; game.paused = false; world.visible = false; game.showEnd(false); Board.reset(); PNames = [];
+  Train.enter(false); game.state = 'menu'; game.paused = false; world.visible = false; game.showEnd(false); Board.reset(); PNames = [];
   $('annBig').className = 'big'; $('annSmall').className = 'small'; $('combo').style.opacity = 0;
   document.body.classList.remove('scanning', 'colo', 'pick', 'arlost'); Menu.pick = null; Menu.show('mMain');
   if (!keepArena) { NoCam.stop(); game.placed = false; AR.active = false; } // oyundan çıkınca arena bırakılır: tekrar girişte zemin yeniden seçilir
@@ -5467,6 +5552,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
 (function setupMenu() {
   const on = (id, fn) => $(id).addEventListener('click', e => { SFX.unlock(); SFX.tick('atk'); fn(e); });
   on('bAI', async () => { Net.close(); Net.colo = false; game.player = 0; await useSlots(Save.data.char); beginPlay('ai'); });
+  on('bTrain', async () => { Net.close(); Net.colo = false; game.player = 0; await useSlots(Save.data.char); beginPlay('train'); });
   on('bFriend', () => { Net.close(); Party.teardown(); Menu.mode(false, true); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; Menu.joinRow(); });
   on('bOnline', () => { Net.close(); Net.colo = false; Menu.show('mRank'); });
   on('rFind', () => Rank.find());
@@ -5495,7 +5581,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
     Menu.mustPick = false;
     if (Menu.pick == null && Menu.chMode) { // açılış seçimi ya da maç içinden karakter değişimi
       const m = Menu.chMode, from = Menu.swapFrom; Menu.chMode = Menu.swapFrom = null;
-      if (m === 'swap' && from === 'ai') { Net.colo = false; game.player = 0; await useSlots(Save.data.char); beginPlay('ai'); return; } // yeni maç: zemin yeniden seçilir
+      if (m === 'swap' && (from === 'ai' || from === 'train')) { Net.colo = false; game.player = 0; await useSlots(Save.data.char); beginPlay(from); return; } // yeni maç: zemin yeniden seçilir
       if (m === 'swap' && from === 'bot') { Menu.show('mRank'); return; }
       if (m === 'swap') { game.placed = false; AR.active = false; }
       Menu.show('mMain'); return;
@@ -5542,10 +5628,14 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('pRestart', () => { game.paused = false; Menu.hide(); game.newMatch(); });
   on('pPlace', () => { game.paused = false; game.placed = false; AR.active = false; beginPlay(game.mode || 'ai'); });
   on('pMoves', () => {
-    const f = game.fighters[game.player] || game.fighters[0], rows = moveList(f.atkMap); let sec = '', h = '';
-    for (const r of rows) { if (r.sec !== sec) h += `<h3>${sec = r.sec}</h3>`; h += `<div><b>${r.name}</b><span>${r.how}</span></div>`; }
-    $('mvWho').textContent = `${f.name} · ${rows.length} hareket · Y = YUMRUK, T = TEKME`; $('mvList').innerHTML = h; Menu.show('mMoves'); $('mvList').scrollTop = 0;
+    const f = game.fighters[game.player] || game.fighters[0], rows = moveList(f.atkMap), tr = game.mode === 'train'; let sec = '', h = '';
+    for (const r of rows) { if (r.sec !== sec) h += `<h3>${sec = r.sec}</h3>`; h += `<div data-s="${r.slot}"${tr && Train.done(r.slot) ? ' class="ok"' : ''}><b>${tr && Train.done(r.slot) ? '✓ ' : ''}${r.name}</b><span>${r.how}</span></div>`; }
+    $('mvWho').textContent = `${f.name} · ${rows.length} hareket · Y = YUMRUK, T = TEKME` + (tr ? ' · Çalışmak istediğin harekete dokun' : ''); $('mvList').classList.toggle('pick', tr); $('mvList').innerHTML = h; Menu.show('mMoves'); $('mvList').scrollTop = 0;
   });
+  $('mvList').addEventListener('click', e => { const d = e.target.closest('[data-s]'); if (!d || game.mode !== 'train') return; SFX.tick('atk'); Train.pick(d.dataset.s); game.paused = false; Menu.hide(); });
+  for (const b of $('pTrainSeg').children) b.addEventListener('click', () => { SFX.tick('def'); Train.set(b.dataset.d); });
+  const tap = (id, fn) => $(id).addEventListener('click', () => { SFX.tick('def'); fn(); });
+  tap('trPrev', () => Train.go(-1)); tap('trNext', () => Train.go(1)); tap('trX', () => { Train.show = false; Train.draw(); Menu.toast('Geri açmak için: ⚙ → HAREKETLER'); });
   on('mvBack', () => Menu.show('mPause'));
   on('pSave', () => Menu.toast(Save.store() ? 'Kaydedildi ✓' : 'Kaydedilemedi'));
   on('pSet', () => { Menu.back = 'mPause'; Menu.show('mSet'); });
@@ -5562,7 +5652,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   $('chgFloor').addEventListener('click', () => { SFX.tick('atk'); game.paused = false; Menu.hide(); if (!NoCam.on) Repick.start(); });
   $('chgChar').addEventListener('click', () => { // KARAKTER DEĞİŞTİR: maç sürüyorsa önce onay (bırakan kaybeder)
     SFX.unlock(); SFX.tick('atk'); game.paused = false; Menu.hide(); if (game.state === 'menu' || !game.fighters.length) return;
-    if (matchLive()) { game.paused = !Net.role; Menu.show('mSwap'); } else swapChar(false);
+    if (matchLive() && game.mode !== 'train') { game.paused = !Net.role; Menu.show('mSwap'); } else swapChar(false);
   });
   on('swYes', () => swapChar(true));
   on('swNo', () => { game.paused = false; Menu.hide(); });
@@ -5844,10 +5934,11 @@ function loop(now) {
   }
   const me = game.player, A = game.fighters[me], B = game.fighters[1 - me];
   const iMe = window.__p1ai ? window.__p1ai.update(dt, A, B) : readP1(A, B);
-  const iOp = Net.role === 'host' ? Net.remoteInput() : game.ai.update(dt, B, A);
+  const iOp = Net.role === 'host' ? Net.remoteInput() : game.mode === 'train' ? Train.input(dt, B, A) : game.ai.update(dt, B, A);
   if (aligning) { for (const k in iMe) iMe[k] = false; }
   const i1 = me === 0 ? iMe : iOp, i2 = me === 0 ? iOp : iMe;
   p1.update(dt, i1, p2); p2.update(dt, i2, p1);
+  if (game.mode === 'train') Train.tick(dt, A, B);
   // gövde çarpışması + arena sınırı
   pushApart(p1, p2);
   p1.clampArena(); p2.clampArena();
@@ -6107,7 +6198,7 @@ addEventListener('unhandledrejection', e => { try { Native.mark('error', (e.reas
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); Menu.toast('Görüntü yeniden hazırlanıyor…'); clearTimeout(canvas._lostT); canvas._lostT = setTimeout(() => location.reload(), 4000); });
 canvas.addEventListener('webglcontextrestored', () => { clearTimeout(canvas._lostT); });
 $('mVer').textContent = 'sürüm ' + (window.APP_VER || '-');
-window.__app = { Menu, Native, Save, Net, LOG, Party, Board, Floor, NoCam }; window.__ar = AR; window.__input = Input; window.__dbg = { CLIP_NAMES, CHARS, ensureChar, useSlot, IK_OFF, SPEC, ATK, moveList, clipOf, OLD_SLOTS, NEW_SLOTS }; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE, K }; window.__preview = previewClip; window.__makeThumbs = async () => { for (let i = 0; i < CHARS.length; i++) await ensureChar(i); game.roster.forEach(f => f.root.visible = true); const t = game.roster.map(makeThumb); game.roster.forEach(f => f.root.visible = game.fighters.includes(f)); return t; };
+window.__app = { Menu, Train, Native, Save, Net, LOG, Party, Board, Floor, NoCam }; window.__ar = AR; window.__input = Input; window.__dbg = { CLIP_NAMES, CHARS, ensureChar, useSlot, IK_OFF, SPEC, ATK, moveList, clipOf, OLD_SLOTS, NEW_SLOTS }; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE, K }; window.__preview = previewClip; window.__makeThumbs = async () => { for (let i = 0; i < CHARS.length; i++) await ensureChar(i); game.roster.forEach(f => f.root.visible = true); const t = game.roster.map(makeThumb); game.roster.forEach(f => f.root.visible = game.fighters.includes(f)); return t; };
 Native.init();
 boot().catch(e => {
   console.error(e); $('ltxt').textContent = 'Yüklenemedi: ' + e.message;
