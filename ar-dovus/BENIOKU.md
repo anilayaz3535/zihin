@@ -136,11 +136,12 @@ Sanal kameranın yönü jiroskop ile ekranın dönüklüğünden hesaplanır. Ta
 
 Denenen durumlar (sensör taklidiyle, bilgisayarda): telefon dikey / iki yöne yatay, iPad dikey / ters / yatay, doğal yönü yatay Android tablet dikey / ters / yatay, tarayıcının yanlış açı bildirdiği 6 durum, farklı eğimler, oyun sırasında döndürme.
 
-## 50 hareket
+## 52 hareket
 
-Her karakterin **50 farklı hareketi** vardır; aynı karakterde iki hareket aynı animasyonu kullanmaz. Oyunda **⚙ → HAREKETLER** o anki karakterin listesini tuşlarıyla gösterir. Tuş sayısı değişmedi: hareket, tuş + yön + duruma göre seçilir.
+Her karakterin **52 farklı hareketi** vardır; aynı karakterde iki hareket aynı animasyonu kullanmaz. Oyunda **⚙ → HAREKETLER** o anki karakterin listesini tuşlarıyla gösterir. Tuş sayısı değişmedi: hareket, tuş + yön + duruma göre seçilir.
 
 - **Seriler:** YUMRUK ×4, TEKME ×4, Y-T, Y-Y-T, T-Y, T-T-Y
+- **Basılı tut:** YUMRUK ya da TEKME basılı tutulunca (0,33 sn) karakterin o tuşa özel hareketi gelir. Kısa dokunuş her zamanki gibi hemen çıkar; ikisine birden basmak kombodur. Enerji harcamaz, savunulabilir. Kodda `HOLDS` tablosu ve `takeHold()`.
 - **Yön + tuş:** ileri / geri / yan + YUMRUK ya da TEKME; ileri / geri / EĞİL + ikisi birden
 - **Duruma göre:** eğikken, eğilmeden kalkarken, havada (düz ya da ileri zıplarken), ileri / geri atılırken, yana adımda, koşarken, rakip yerdeyken, yerden kalkarken
 - **Tutuşlar:** önden, eğik rakibe, arkadan · **Karşı saldırı:** savunduktan sonra GERİ + YUMRUK ya da TEKME
@@ -149,6 +150,12 @@ Her karakterin **50 farklı hareketi** vardır; aynı karakterde iki hareket ayn
 **Karaktere özel hareketler:** her karakterin 17-23 hareketi yalnız kendisindedir (eğik, havada, atılarak, yerden kalkarken, yerdeki rakibe, karşı saldırı ve kombolar). Bunları `styleMoves(...)` karakterin kendi vuruş listesinden kurar (`s_` ile başlayan adlar). Tutuşlar ve temel vuruşların çoğu ortaktır.
 
 Kodda: `SLOT_TR` tuşları, `POOL_*` ortak havuzu, `fillMoves(...)` karakterin kendi tarzını, `MOVE_TR` adları tutar. `m_` ile başlayan hareketler aynı vuruşun ters el / ters ayakla yapılanıdır. Yerdeki rakibe her düşüşte yalnız bir kez vurulabilir.
+
+## Gerçek insan hareketi kayıtları
+
+21 karakterin her birinde 5 animasyon gerçek insan hareketi kaydından gelir (`MC` ve `MCP`; duruş salınımı, yumruklar, tekmeler). Ginga duran iki karakterin duruşu elle yapılmıştır. Vuruş zamanı, menzil ve hasar kayıttan etkilenmez: kayıt, hareketin eski süresine ve isabet anına oturtulur. Arşivde sumo, güreş, capoeira tutuşları ve kılıç vuruşu için uygun kayıt bulunmadığından bunlar elle yapılmış hâlleriyle durur.
+
+Kaynak: Carnegie Mellon University hareket arşivi, ticari kullanım serbesttir. *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.*
 
 ## Karakter dengesi
 
