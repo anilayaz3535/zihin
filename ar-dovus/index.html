@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225f'; window.APP_VER = V;
+  var V = '20261225g'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -545,7 +545,6 @@ const Haptic = {
     this.tick(); const n = ms >= 34 ? 2 : ms >= 30 ? 1 : 0; for (let k = 1; k <= n; k++) setTimeout(() => this.tick(), 55 * k); // ağır vuruş / K.O. daha güçlü
   }
 };
-const HEFT = new Set([0]); // vuruş ağırlığı denenen karakterler (0: Iron Soldier)
 const WINS_NEEDED = 2;
 const DEG = Math.PI / 180;
 const $ = id => document.getElementById(id);
@@ -1399,18 +1398,9 @@ const SFX = {
   },
   // boşa sallama: zincir ilerledikçe hava sesi tizleşir
   whoosh(h = 0, n = 0) { if (!this.ok()) return; const up = 1 + Math.min(n, 3) * 0.12; this.noise(0.16 + h * 0.1, 380 * up, (2400 + h * 1600) * up, 1.1, 0.28 + h * 0.18); },
-  // isabet: tok gövde darbesi + çarpma; ağırda derin bas, kontrada parlak çatlama
-  hit(heavy = 0, n = 1, counter = false, w = null) {
-    if (!this.ok()) return; if (w != null) return this.heft(w, counter);
-    heavy = +heavy || 0;
-    this.tone('sine', heavy ? 150 - heavy * 15 : 220, 42, heavy ? 0.28 + heavy * 0.06 : 0.15, heavy ? 1 : 0.65);
-    this.noise(heavy ? 0.12 : 0.07, 3200, 600, 0.7, heavy ? 0.7 : 0.45, 'lowpass');
-    this.noise(0.03, 5000, 2500, 0.8, 0.25 + heavy * 0.1, 'highpass');
-    if (heavy) { this.tone('triangle', 95, 30, 0.35 + heavy * 0.08, 0.5 + heavy * 0.1); this.noise(0.25, 900, 120, 0.6, 0.35, 'lowpass', 0.02); }
-    if (counter) { this.tone('square', 1800, 900, 0.09, 0.12); this.noise(0.06, 9000, 4000, 1, 0.25, 'highpass'); }
-  },
   // ağırlıklı isabet: hafif = kısa kuru şaklama · orta = tok gövde · ağır = çatlama + derin bas + kuyruk
-  heft(w, counter) {
+  hit(w = 0, counter = false) {
+    if (!this.ok()) return;
     const p = 0.94 + Math.random() * 0.12; // art arda vuruşlar birbirinin aynısı duyulmasın
     if (w < 1) { this.noise(0.05, 2600 * p, 1000, 0.8, 0.55); this.noise(0.02, 6000, 3000, 0.8, 0.18, 'highpass'); this.tone('sine', 205 * p, 75, 0.09, 0.55); }
     else if (w < 2) { this.noise(0.1, 2800 * p, 380, 0.7, 0.72, 'lowpass'); this.noise(0.03, 5000, 2500, 0.8, 0.28, 'highpass'); this.tone('sine', 150 * p, 46, 0.2, 0.95); this.tone('triangle', 100 * p, 45, 0.16, 0.35); }
@@ -4489,22 +4479,13 @@ const game = {
     particles.burst(contact, new THREE.Color(1, 1, 0.9), 8 + heavy * 4, 2.2, 0.16, 0.18);
     shocks.spawn(contact, hot, 1.1 + heavy * 0.4, 0.22 + heavy * 0.05); shocks.flash(contact, hot, 0.8 + heavy * 0.3, 0.14);
     if (heavy) shocks.spawn(def.worldFeet(), att.color, 1.1 + heavy * 0.5, 0.35, true);
-    const wt = att.heft ? (heavy > 1 || (counter && heavy) ? 2 : heavy ? 1 : 0) : -1; // vuruş ağırlığı denemesi
-    if (wt >= 0) {
-      const more = att.atk && att.atk.w.length - 1 > wi, dir = att.dirTo(def); // serinin ara vuruşları kısa, bitirişi uzun donar
-      SFX.hit(heavy, att.hitCount, counter, wt); this.impact(wt, dir.x, dir.z);
-      this.hitStop = Math.max(this.hitStop, ((more ? [0.03, 0.055, 0.08] : [w.dmg > 5 ? 0.045 : 0.03, 0.085, 0.13])[wt] + (counter ? 0.02 : 0)) * (Party.built ? 0.6 : 1));
-      if (wt) this.pulse = wt > 1 ? 1.2 : 0.8;
-      if (wt > 1) { this.slowmo = Math.max(this.slowmo, 0.16); Zoom.punch(contact, counter ? 0.8 : 0.6); }
-      Haptic.buzz([12, 30, 60][wt], def.idx, att.idx);
-    } else {
-      SFX.hit(heavy, att.hitCount, counter);
-      // hit-stop: hafifte kısa, ağır/kombo/özelde uzun (yalnız iki dövüşçü ve darbe efekti donar)
-      this.hitStop = Math.max(this.hitStop, (w.hs || (heavy ? 0.065 : 0.035)) + (counter ? 0.015 : 0));
-      if (heavy) { this.shake(0.04 + heavy * 0.025, 0.16 + heavy * 0.05); this.pulse = 1; }
-      if (heavy > 1 || (counter && heavy)) { this.slowmo = Math.max(this.slowmo, 0.16); Zoom.punch(contact, counter ? 0.8 : 0.6); } // ağır vuruşta kısa ağır çekim + yakınlaşma
-      Haptic.buzz(heavy || counter ? 35 : 15, def.idx, att.idx);
-    }
+    // vuruş ağırlığı (0 hafif · 1 orta · 2 ağır): donma, ses, titreşim ve kamera hep bu kademeden
+    const wt = heavy > 1 || (counter && heavy) ? 2 : heavy ? 1 : 0, more = att.atk && att.atk.w.length - 1 > wi, dir = att.dirTo(def); // serinin ara vuruşları kısa, bitirişi uzun donar
+    SFX.hit(wt, counter); this.impact(wt, dir.x, dir.z);
+    this.hitStop = Math.max(this.hitStop, ((more ? [0.03, 0.055, 0.08] : [w.dmg > 5 ? 0.045 : 0.03, 0.085, Math.max(0.13, w.hs || 0)])[wt] + (counter ? 0.02 : 0)) * (Party.built ? 0.6 : 1));
+    if (wt) this.pulse = wt > 1 ? 1.2 : 0.8;
+    if (wt > 1) { this.slowmo = Math.max(this.slowmo, 0.16); Zoom.punch(contact, counter ? 0.8 : 0.6); } // ağır vuruşta kısa ağır çekim + yakınlaşma
+    Haptic.buzz([12, 30, 60][wt], def.idx, att.idx);
     if (def.hp <= 0) this.onKO(def, att);
     return true;
   },
@@ -4572,7 +4553,7 @@ const game = {
         const blocked = false, wasG = t.blocking && (t.state === 'block' || t.state === 'crouch'); // ÖZEL vuruş (enerji topu) savunmayı kırar: kaçmak için yana kay, zıpla ya da eğil
         this.explode(pr.pos, pr.owner); if (wasG) { this.comboText(pr.owner, 'SAVUNMA KIRILDI!', 4); }
         if (blocked) {
-          t.takeHit(w, pr.owner, true, pr.pos); // savunmada enerji topu / ışın can götürmez SFX.block(); t.energy = Math.min(100, t.energy + 8);
+          t.takeHit(w, pr.owner, true, pr.pos); SFX.block(); // savunmada enerji topu / ışın can götürmez
         } else {
           t.takeHit(w, pr.owner, false, pr.pos); pr.owner.energy = Math.min(100, pr.owner.energy + 6); t.energy = Math.min(100, t.energy + 4);
           this.hitStop = Math.max(this.hitStop, 0.08); this.shake(0.12, 0.35); Haptic.buzz(35, t.idx, pr.owner.idx);
@@ -4595,7 +4576,7 @@ const game = {
     if (Party.built) return Party.onKO(loser, winner);
     if (this.mode === 'train') return; // antrenmanda K.O. yok
     if (this.state === 'ko' || this.state === 'roundEnd' || this.state === 'matchEnd') return;
-    this.state = 'ko'; this.slowmo = 1.1; this.shake(0.16, 0.5); SFX.ko(); Zoom.punch(loser.chest(), 1.2, 0.9); // sinematik K.O.: ağır çekimde yaklaş Haptic.buzz(80, loser.idx, winner.idx);
+    this.state = 'ko'; this.slowmo = 1.1; this.shake(0.16, 0.5); SFX.ko(); Zoom.punch(loser.chest(), 1.2, 0.9); Haptic.buzz(80, loser.idx, winner.idx); // sinematik K.O.: ağır çekimde yaklaş
     this.wins[winner.idx]++;
     this.announce('K.O.!', '', 0);
     this.after(1.8, () => {
@@ -6459,7 +6440,7 @@ function makeFighter(i, onProg) { // yeni bir dövüşçü örneği (aynı karak
     for (const s of OLD_SLOTS) { const n = clipOf((c.atk && c.atk[s]) || s); if (!d.clips[n] && SPEC[n]) d.clips[n] = d.rig ? d.rig.buildClip(n, SPEC[n]) : buildRigidClip(n, SPEC[n], d.pivot, d.pivotH); }
     d.pow = POW[c.name] || 1; // denge: hasar çarpanı
     if (c.clips) { d.clipMap = c.clips; for (const k in c.clips) { const n = c.clips[k]; if (!d.clips[n] && SPEC[n]) d.clips[n] = d.rig ? d.rig.buildClip(n, SPEC[n]) : buildRigidClip(n, SPEC[n], d.pivot, d.pivotH); } }
-    if (c.beam) d.beam = true; d.heft = HEFT.has(CHARS.indexOf(c));
+    if (c.beam) d.beam = true;
     const f = new Fighter(c.slot, c.name, d, THEMES[c.slot]);
     f.root.visible = false; f.trail.mesh.visible = false; f.glows.forEach(g => g.visible = false);
     f.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (m[k]) renderer.initTexture(m[k]); });
