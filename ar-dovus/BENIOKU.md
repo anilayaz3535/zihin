@@ -72,7 +72,7 @@ Vuruş hissiyatı:
 - **Titreşim:** Android'de vuruşta titreşir; iPhone'da (iOS 18 ve sonrası) sistemin dokunsal geri bildirimi kullanılır: tuşa basınca hafif tık, ağır vuruşta ve K.O.'da daha güçlü. Eski iOS sürümlerinde titreşim yoktur.
 - **Kombo sayacı:** art arda isabetlerde "N VURUŞ" ve toplam hasar yazar; seri uzadıkça yazı büyür ve turuncuya döner.
 - **Nişan yardımı:** menzildeki rakibe vururken karakter hamlenin başında rakibe doğru döner (yana adım yine işe yarar).
-- **Ağır çekim ve yakınlaşma:** ağır vuruşta ve kontrada görüntü bir an yavaşlayıp vuruş noktasına hafifçe yaklaşır; K.O.'da sinematik ağır çekim + yakınlaşma olur.
+- **Akıcılık önce:** vuruşta ekran sarsılmaz, yakınlaşmaz; hafif vuruş hiç durdurmaz, orta 1 kare, ağır bitiriş en çok 0,045 sn duraklar. Yalnız K.O.'da 0,45 sn'lik kısa ağır çekim vardır.
 - **Yapay zeka tarzları:** her rakip kendi tarzıyla dövüşür (boksör baskı kurar, aikido bekleyip karşılar, şövalye ve gladyatör savunmacıdır, büyücü mesafe korur, Muay Thai/taekwondo/kapoeyra tekmeyi sever, MMA kapmayı sever). Maç tek taraflı giderse yapay zeka hafifçe uyum sağlar: gerideyken keskinleşir, çok öndeyken gevşer.
 
 Görüntü:
@@ -115,7 +115,9 @@ Görünüşü korunacak iskeletsiz Tripo modeline, iskeletli bir GLB'nin iskelet
 ## Açılış hızı
 - Açılışta yalnız dövüşecek iki karakter yüklenir; diğerleri kartı seçilince yüklenir.
 - Karakter kartlarının resimleri `kartlar/` klasöründe hazır durur (açılışta model çizilmez).
-- Model dokuları 1024 piksele küçültülmüştür (`araclar/doku-kucult.py giris.glb cikis.glb 1024`); telefonda görüntü farkı yoktur, bellek 4 kat azalır.
+- Ana renk dokusu 2048 px WebP, normal/pürüz 1024 px WebP'dir (asıl modellerden; dosyalar eskisinden küçük). Maçta olmayan karakterin dokusu ekran kartı belleğinden atılır (`trimTex`), sahaya çıkınca geri yüklenir. Işık `NeutralToneMapping` ile çizilir: cilt ve beyaz kumaş patlamaz.
+- Kemik ağırlıkları gerçek oyun pozlarına göre onarılmıştır (gerilen kumaş/el ağı); yumruktaki parmak kıvrılması model başına `CURL` ile ayarlanır (eldiven kıvrılmaz).
+- **Pil:** menü 4, duraklatma 10 kare/sn çizilir; 120 Hz ekranda oyun 60 karede kalır; telefon kıpırdamıyorken kamera görüntüsü saniyede ~10 kez işlenir; gölge haritası dövüşçülerin çevresine sıkıştırılmıştır (`fitShadow`). Çözünürlük maç ortasında yükselmez (`DynRes`).
 
 ## Müzik
 - `muzik.m4a`: oyun müziği (gönderilen videonun sesi, ~3 dk). İlk dokunuşta başlar, döngüde çalar; sağ üstteki ses tuşu kapatınca müzik de susar.
@@ -153,7 +155,7 @@ Kodda: `SLOT_TR` tuşları, `POOL_*` ortak havuzu, `fillMoves(...)` karakterin k
 
 ## Gerçek insan hareketi kayıtları
 
-21 karakterin her birinde 7 animasyon gerçek insan hareketi kaydından gelir (`MC` ve `MCP`; duruş salınımı, yumruklar, tekmeler, yere düşme, yerden kalkma). Üç ayrı kalkış kaydı sağlı sollu dağıtılmıştır; havada savrulma elle yapılmıştır: `buildAir` vuruşun türüne göre 6 ayrı düşüş üretir (aparkat, güçlü tekme, orta tekme/dirsek, gövde, süpürme, havada yeniden vurulma), klip uçuş süresine yayılır. Ayakta darbe yeme (7 tepki) da elle yapılmıştır: `buildHits` açılışta her karakterin kendi duruşundan hesaplar, ağır karakterler daha az savrulur; süreler ve hasar değişmez. Bütün atışlar eşlidir ve her karakterin KAPMA'sı kendi tarzındadır (asker biçme, taekwondo topukla indirme, ninja süpürme, büyücü asayla kaldırma…): `buildPairs` atan ve atılan için aynı çizelgeden iki klip üretir, eller rakibi gerçekten kavrar (Motion 4c, `gripAt`), rakip atanın hareketine bağlı gider (`pairOf`, konukta `pairFollow`); tutma penceresi, çarpma anı, düşüş yeri ve hasar eski atışla aynıdır. Vuruş ağırlığı üç kademedir (0 hafif, 1 orta, 2 ağır; `tryHit` içinde `wt`): donma süresi, ses (`SFX.hit`), titreşim, gövde titremesi ve yalnız ağırda kamera itişi (`game.impact`) hep bu kademeden gelir. Vuruşta ayağın yere batıp batmadığı ayak tabanının gerçek noktalarından ölçülür (`soleOf`, `sink`): gövdeyi yalnız destek ayağı kaldırır (`liftFeet`), tekme atan ayak batarsa o bacak bükülür (`liftKick`). Ginga duran iki karakterin duruşu elle yapılmıştır. Vuruş zamanı, menzil ve hasar kayıttan etkilenmez: kayıt, hareketin eski süresine ve isabet anına oturtulur. Arşivde sumo, güreş, capoeira tutuşları ve kılıç vuruşu için uygun kayıt bulunmadığından bunlar elle yapılmış hâlleriyle durur.
+21 karakterin her birinde 7 animasyon gerçek insan hareketi kaydından gelir (`MC` ve `MCP`; duruş salınımı, yumruklar, tekmeler, yere düşme, yerden kalkma). Üç ayrı kalkış kaydı sağlı sollu dağıtılmıştır; havada savrulma elle yapılmıştır: `buildAir` vuruşun türüne göre 6 ayrı düşüş üretir (aparkat, güçlü tekme, orta tekme/dirsek, gövde, süpürme, havada yeniden vurulma), klip uçuş süresine yayılır. Ayakta darbe yeme (7 tepki) da elle yapılmıştır: `buildHits` açılışta her karakterin kendi duruşundan hesaplar, ağır karakterler daha az savrulur; süreler ve hasar değişmez. Bütün atışlar eşlidir ve her karakterin KAPMA'sı kendi tarzındadır (asker biçme, taekwondo topukla indirme, ninja süpürme, büyücü asayla kaldırma…): `buildPairs` atan ve atılan için aynı çizelgeden iki klip üretir, eller rakibi gerçekten kavrar (Motion 4c, `gripAt`), rakip atanın hareketine bağlı gider (`pairOf`, konukta `pairFollow`); tutma penceresi, çarpma anı, düşüş yeri ve hasar eski atışla aynıdır. Vuruş ağırlığı üç kademedir (0 hafif, 1 orta, 2 ağır; `tryHit` içinde `wt`): ses (`SFX.hit`), telefon titreşimi ve kısacık duraklama aynı kademeden gelir; ekran sarsılmaz. Ayakların zemine basması `ground()` ile sağlanır (gerçek taban noktaları `soleOf`). Ginga duran iki karakterin duruşu elle yapılmıştır. Vuruş zamanı, menzil ve hasar kayıttan etkilenmez: kayıt, hareketin eski süresine ve isabet anına oturtulur. Arşivde sumo, güreş, capoeira tutuşları ve kılıç vuruşu için uygun kayıt bulunmadığından bunlar elle yapılmış hâlleriyle durur.
 
 Kaynak: Carnegie Mellon University hareket arşivi, ticari kullanım serbesttir. *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.*
 
@@ -252,8 +254,8 @@ Sonuç: raunt kazanma oranı en güçlü %55, en zayıf %44 (fark 11 puan; ilk �
 Vuruş zamanları, hasar ve kurallar değişmedi; yalnızca görüntü.
 - **Ara pozlar akar:** `samplePose` pozlar arasında durmaz (hız sürekli eğri). Kalça önden gider; gövde, omuz, dirsek, bilek arkadan gelir (`LAG`). Vuruş anında gecikme sıfırdır.
 - **Vuruşa gövdeyi katma (`bodyDrive`):** yumrukta omuz ve gövde hedefe döner, ağır vuruştan önce ters yöne kurulur, tekmede aynı taraftaki kol dengelenir.
-- **Darbe tepkileri:** yön ve yüksekliğe göre `hit_head_l/r`, `hit_side_l/r`, `hit_low`, `hit_body`, `hit_reaction`; güçlü savrulmada `launch_tw` (dönerek uçma). Darbe donmasında vurulan titreşir (`hitShake`).
-- **Ayaklar:** yürürken basılan ayak kaymaz (adım, gövdenin gideceği yerin önüne atılır); darbede ayaklar yere basar ve sendeler; saldırıda ayak zemine batmaz (`liftFeet`).
+- **Darbe tepkileri:** yön ve yüksekliğe göre `hit_head_l/r`, `hit_side_l/r`, `hit_low`, `hit_body`, `hit_reaction`; güçlü savrulmada `launch_tw` (dönerek uçma). 
+- **Ayaklar:** `ground()` her karede gerçek taban noktalarını ölçer (`soleOf`), basan ayağı tam zemine oturtur, tabanı düzler, yetişmeyen arka ayağı parmak ucunda tutar ve ucu yere kilitler (kaymaz); bilerek kalkan tekme ayağına dokunmaz, yalnız zemine batmasını önler.
 - **Tekme hedefleme:** yüksek tekme kafaya, orta tekme gövdeye yönelir (yumruklardaki gibi; isabet kuralı değişmez).
 - **Karaktere özel:** herkes kendi duruşuyla yürür (`walk_*_<duruş>`) ve kendi zafer hareketini yapar (`vic_*`).
 
