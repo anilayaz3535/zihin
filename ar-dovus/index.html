@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225n'; window.APP_VER = V;
+  var V = '20261225o'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -1371,11 +1371,11 @@ const Music = { // oyun müziği: ilk dokunuşta başlar, döngüde çalar; ses 
   apply() { this.vol(); if (SFX.on && !this.started && SFX.ctx) this.start(); }
 };
 document.addEventListener('visibilitychange', () => { const el = Music.el(); if (!el || !Music.started) return; if (document.hidden) el.pause(); else if (SFX.on) el.play().catch(() => {}); });
-/* Darbe sesleri: gerçek kayıtlardan karıştırılmış tek dosya (sesler.wav; araclar/sesler_uret.py, kaynak Kenney CC0). TAB: başlangıç ve uzunluk (32 kHz örnek).
+/* Darbe sesleri: gerçek kayıtların asıllarından kesilmiş tek dosya (sesler.wav; araclar/sesler_uret.py, kaynaklar sesler-kaynak.txt). TAB: başlangıç ve uzunluk (44,1 kHz örnek).
    Dosya inmezse sesler cihazda hesaplanır. Art arda aynı çeşit çalınmaz. */
 const SfxBank = {
   sr: 44100, b: {}, last: {}, ok: false, job: null, real: false,
-  TAB: {fist0:[[320,7680],[8160,7680],[16000,7680],[23840,7680]],fist1:[[31680,10240],[42080,10240],[52480,10240],[62880,10240],[73280,10240]],fist2:[[83680,14720],[98560,14720],[113440,14720],[128320,14720],[143200,14720]],kick0:[[158080,8960],[167200,8960],[176320,8960],[185440,8960]],kick1:[[194560,11520],[206240,11520],[217920,11520],[229600,11520],[241280,11520]],kick2:[[252960,16000],[269120,16000],[285280,16000],[301440,16000],[317600,16000]],blade:[[333760,12800],[346720,12800],[359680,12800],[372640,12800]],metal:[[385600,13440],[399200,13440],[412800,13440],[426400,13440],[440000,13440]],guard:[[453600,8320],[462080,8320],[470560,8320],[479040,8320],[487520,8320]],clang:[[496000,11520],[507680,11520],[519360,11520],[531040,11520],[542720,11520]],body:[[554400,19200],[573760,19200],[593120,19200]],step:[[612480,5120],[617760,5120],[623040,5120],[628320,5120]],grab:[[633600,10880],[644640,10880],[655680,10880]],swing:[[666720,6400],[673280,6400],[679840,6400],[686400,6400],[692960,6400]],swingH:[[699520,8960],[708640,8960],[717760,8960],[726880,8960]],swish:[[736000,8320],[744480,8320],[752960,8320],[761440,8320]],blast:[[769920,43200],[813280,43200]],charge:[[856640,17920],[874720,17920]],gong:[[892800,80000]],cue:[[972960,16000]],tap:[[989120,2240],[991520,2240],[993920,2240]]},
+  TAB: {fist0:[[441,8820],[9481,8820],[18521,8820],[27561,8820],[36601,8820]],fist1:[[45641,13230],[59091,13230],[72541,13230],[85991,13230],[99441,13230]],fist2:[[112891,18522],[131633,18522],[150375,18522],[169117,18522],[187859,18522]],kick0:[[206601,10584],[217405,10584],[228209,10584],[239013,10584],[249817,10584]],kick1:[[260621,14994],[275835,14994],[291049,14994],[306263,14994],[321477,14994]],kick2:[[336691,20286],[357197,20286],[377703,20286],[398209,20286],[418715,20286]],blade:[[439221,14112],[453553,14112],[467885,14112],[482217,14112]],metal:[[496549,17640],[514409,17640],[532269,17640],[550129,17640],[567989,17640]],guard:[[585849,10584],[596653,10584],[607457,10584],[618261,10584],[629065,10584]],clang:[[639869,17640],[657729,17640],[675589,17640],[693449,17640],[711309,17640]],body:[[729169,22050],[751439,22050],[773709,22050]],step:[[795979,7938],[804137,7938],[812295,7938],[820453,7938],[828611,7938]],grab:[[836769,14994],[851983,14994],[867197,14994]],swing:[[882411,9702],[892333,9702],[902255,9702],[912177,9702],[922099,9702]],swingH:[[932021,12348],[944589,12348],[957157,12348],[969725,12348],[982293,12348]],swish:[[994861,10584],[1005665,10584],[1016469,10584],[1027273,10584]],blast:[[1038077,70560],[1108857,70560]],charge:[[1179637,24696],[1204553,24696]],gong:[[1229469,62622]],cue:[[1292311,26460]],tap:[[1318991,3087],[1322298,3087],[1325605,3087]]},
   LIST: { fist0: 4, fist1: 4, fist2: 3, kick0: 3, kick1: 4, kick2: 3, blade: 3, metal: 3, guard: 4, clang: 3, swing: 4, swingH: 3, swish: 3, body: 3, step: 3, grab: 2 },
   make(kind, v) { // saf ton ve kayan perde YOK (elektronik davul gibi duyulur): her şey gürültüyle uyarılan, çabuk sönen gövde titreşimleri
     const sr = this.sr, rnd = (() => { let a = (kind.length * 7919 + kind.charCodeAt(0) * 131 + kind.charCodeAt(kind.length - 1) * 977 + v * 104729) >>> 0; return () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296); })();
@@ -1417,8 +1417,8 @@ const SfxBank = {
   },
   build(ctx) { // dokunuştan sonra arkada, dilim dilim (oyunu durdurmaz)
     return this.job ||= (async () => {
-      let raw = null; try { const q = await fetch('./sesler.wav'); if (q.ok) raw = new DataView(await q.arrayBuffer()); } catch (e) {}
-      if (raw && raw.byteLength > 44) for (const k in this.TAB) { await breathe(); this.b[k] = this.TAB[k].map(([p, n]) => { const B = ctx.createBuffer(1, n, 32000), d = B.getChannelData(0); for (let i = 0; i < n; i++) d[i] = raw.getInt16(44 + (p + i) * 2, true) / 32768; return B; }); }
+      let raw = null; try { const q = await fetch('./sesler.wav?v=' + window.APP_VER); if (q.ok) raw = new DataView(await q.arrayBuffer()); } catch (e) {}
+      if (raw && raw.byteLength > 44) for (const k in this.TAB) { await breathe(); this.b[k] = this.TAB[k].map(([p, n]) => { const B = ctx.createBuffer(1, n, 44100), d = B.getChannelData(0); for (let i = 0; i < n; i++) d[i] = raw.getInt16(44 + (p + i) * 2, true) / 32768; return B; }); }
       this.real = !!this.b.fist0;
       for (const k in this.LIST) { if (this.b[k]) continue; const L = []; for (let v = 0; v < this.LIST[k]; v++) { await breathe(); const d = this.make(k, v), B = ctx.createBuffer(1, d.length, this.sr); B.getChannelData(0).set(d); L.push(B); } this.b[k] = L; }
       this.ok = true;
@@ -1471,9 +1471,10 @@ const SFX = {
     if (SfxBank.ok) {
       const k = Math.min(2, Math.max(0, w | 0)), g = [0.55, 0.75, 0.95][k];
       if (mat.includes('y')) this.play('body', 0.9);
+      else if (mat.includes('b') && mat.includes('z')) { this.play('clang', g, 1.03 - k * 0.04); if (k) this.play('fist' + k, g * 0.45); } // kılıç zırha: çelik çeliğe
       else if (mat.includes('b')) { this.play('blade', g * 0.95, 1.06 - k * 0.07); if (k) this.play('fist' + k, g * 0.5); }
       else this.play((mat.includes('k') ? 'kick' : 'fist') + k, g);
-      if (mat.includes('z')) this.play('metal', g * 0.6, 1.1 - k * 0.1);
+      if (mat.includes('z') && !mat.includes('b')) this.play('metal', g * 0.6, 1.1 - k * 0.1);
       if (counter) this.noise(0.05, 7000, 3500, 1, 0.22, 'highpass');
       return;
     }
@@ -1490,7 +1491,7 @@ const SFX = {
   dash() { if (!this.ok()) return; if (SfxBank.ok) { this.play('step', 0.22, 1.1); this.play('swingH', SfxBank.real ? 0.12 : 0.06, 0.9); return; } this.noise(0.12, 900, 300, 0.9, 0.18, 'bandpass'); this.tone('sine', 90, 60, 0.07, 0.2); },
   grab() { if (!this.ok()) return; if (SfxBank.ok) { this.play('grab', 0.5); return; } this.noise(0.08, 1500, 400, 1, 0.4, 'lowpass'); this.tone('sine', 160, 90, 0.12, 0.5); },
   tick(k) { if (!this.ok() || this.play('tap', 0.09, k === 'sp' ? 1.25 : k === 'def' ? 0.85 : 1)) return; this.tone('sine', k === 'sp' ? 660 : k === 'def' ? 330 : 520, k === 'sp' ? 990 : 300, 0.04, 0.05); },
-  charge() { if (!this.ok() || this.play('charge', 0.24)) return; this.tone('sawtooth', 110, 880, 0.5, 0.16, 0, 0.2); this.noise(0.5, 300, 4000, 3, 0.2, 'bandpass'); },
+  charge() { if (!this.ok() || this.play('charge', 0.4)) return; this.tone('sawtooth', 110, 880, 0.5, 0.16, 0, 0.2); this.noise(0.5, 300, 4000, 3, 0.2, 'bandpass'); },
   blast() { if (!this.ok() || this.play('blast', 0.95)) return; this.tone('sine', 110, 26, 0.8, 1); this.noise(0.7, 2500, 90, 0.6, 0.8, 'lowpass'); this.tone('sawtooth', 60, 30, 0.5, 0.25); },
   gong(vol = 0.5) { if (!this.ok() || this.play('gong', vol * 1.9)) return; for (const [m, g] of [[1, 1], [2.76, 0.5], [5.4, 0.28], [8.93, 0.16], [0.5, 0.4]]) this.tone('sine', 98 * m, 98 * m * 0.995, 2.6, vol * g, 0, 0.004); this.noise(0.12, 4000, 1500, 1, 0.2); },
   ko() { if (!this.ok()) return; this.blast(); setTimeout(() => this.gong(0.6), 120); },

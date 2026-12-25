@@ -279,7 +279,7 @@ Vuruş zamanları, hasar ve kurallar değişmedi; yalnızca görüntü.
 - Davet linkinde KATIL ekranı da hemen açılır; bağlantı dövüşçüler hazır olunca kurulur (`joinRoom`).
 
 ## Vuruş hissi
-- `sesler.wav`: gerçek kayıtlardan karıştırılmış darbe sesleri ve sallama, yüklenme, patlama, gong, dokunma ve işaret sesleri (hepsi CC0 1.0: Kenney www.kenney.nl; OpenGameArt "100 CC0 SFX" 1-2 ve "Swishes Sound Pack"; Freesound 198337). Üretici: `araclar/sesler_uret.py`; yazdırdığı tablo `SfxBank.TAB`'a konur. Dosya inmezse sesler cihazda hesaplanır (`SfxBank.make`).
+- `sesler.wav`: gerçek kayıtların asıllarından kesilmiş dövüş sesleri (kaynak ve lisanslar: `sesler-kaynak.txt`). Kayıtlar kendi perdesindedir, efekt yoktur; en çok üç kayıt üst üste gelir. Üretici: `araclar/sesler_uret.py`; yazdırdığı tablo `SfxBank.TAB`'a konur. Dosya inmezse sesler cihazda hesaplanır (`SfxBank.make`).
 - `hitMat()` malzemeyi seçer: yumruk, tekme (k), bıçak (b), zırh/kalkan (z), yere çakma (y).
 - `Motion.tw`: isabette gövde ve kafa, darbenin geldiği yana göre burulur (yalnız görünüş).
 
