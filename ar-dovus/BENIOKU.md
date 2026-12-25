@@ -271,3 +271,4 @@ Vuruş zamanları, hasar ve kurallar değişmedi; yalnızca görüntü.
 - `Motion.steps()`: yere basan ayak dünyaya kilitlidir (`ft.tip`), yalnız kaldırılıp adım atılarak yer değiştirir. Yürürken adım sıklığı ve boyu gövde hızından gelir; duruş, vuruş ve darbede ayak klipten uzaklaşınca küçük adımla yetişir.
 - `Motion.rise()`: savrulma, zıplama, düşme ve kalkmada gövdenin gerçek deri noktaları ölçülür, zemine girmez.
 - Zemin takibi sürerken (AR) menü ve duraklatmada çizim saniyede 30'un altına inmez.
+- `WALK` tablosu: 21 karakterin her birine özel yürüyüş (adım sıklığı, ayak kalkışı, açıklık, ağırlık aktarma, kalça dönüşü, eğim, çömelme, parmak ucu, duruşta sekme). Yalnız görünüş; hareket hızı, menzil ve hasar ortaktır, değişmez.
