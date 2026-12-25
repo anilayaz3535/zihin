@@ -97,6 +97,8 @@ for k, t, lo, ko in (('k1', 1, .3, (7.33, 8.08)), ('k2', 2, .24, (.48, 1.12)), (
     v = lambda *L: [f'Type {t}/{n}' for n in L]
     R.update({k + 'ef0': tek(v('jump1', 'jump2', 'jump3'), lo), k + 'ef1': tek(v('attack1', 'attack2', 'attack3'), lo), k + 'ac0': tek(v('damaged1', 'damaged3'), lo), k + 'ac1': tek(v('damaged2', 'damaged3'), lo) + [man((KG(*((3.71, 4.12) if t == 1 else (5.57, 6.09) if t == 3 else (2.09, 2.69))), 1), loud=lo)], k + 'ko': [man((KG(*ko), 1), loud=lo)]})
 R.update({'k4ef0': R['k2ef0'], 'k4ef1': R['k2ef1'], 'k4ac0': R['k2ac0'], 'k4ac1': [man((KG(a, b), 1)) for a, b in ((.48, 1.12), (3.71, 4.12), (2.09, 2.69))], 'k4ko': [man((KG(11.68, 12.55), 1))]})
+# sp: nefes/homurtu tarzındakilerin yalnız ÖZEL vuruştaki bağırışı (m2 = m1 ile aynı kişi)
+R.update({'m2sp': tek(('attackbig0', 'attackbig5', 'attackbig2', 'attack6'), .3), 'm3sp': tek(('1yell3', '1yell4', '3yell5', '3yell8'), .3), 'k1sp': R['k1ef1'], 'k3sp': R['k3ef1']})
 def yaz(ad, R):  # tek wav + başlangıç/uzunluk tablosu; ortak kayıt dosyaya bir kez yazılır
     out = [np.zeros(441)]; pos = 441; tab = {}; yer = {}
     for k, L in R.items():
