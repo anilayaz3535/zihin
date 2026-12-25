@@ -276,3 +276,8 @@ Vuruş zamanları, hasar ve kurallar değişmedi; yalnızca görüntü.
 ## Açılış
 - Karakter seçimi hazır kart resimleriyle hemen açılır; ilk iki dövüşçü arkada iner (`Opening`). Erken geçilirse yükleme ekranı bekletir. Davet linkinde dövüşçüler beklenir.
 - `breathe()`: karakter kurulumu ~8 ms'lik dilimlere bölünür, ekran kilitlenmez. Müzik dövüşçülerden sonra iner.
+- Davet linkinde KATIL ekranı da hemen açılır; bağlantı dövüşçüler hazır olunca kurulur (`joinRoom`).
+
+## Vuruş hissi
+- `SfxBank`: darbe sesleri ilk dokunuştan sonra cihazda bir kez hesaplanır (dosya yok). `hitMat()` malzemeyi seçer: yumruk, tekme (k), bıçak (b), zırh/kalkan (z), yere çakma (y). Sesin gövdesi telefon hoparlörünün çalabildiği 200 Hz üstüne taşındı.
+- `Motion.tw`: isabette gövde ve kafa, darbenin geldiği yana göre burulur (yalnız görünüş).
