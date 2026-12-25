@@ -3745,6 +3745,69 @@ function equipKatanas(d, KATANAS) {
   dlog('İki kılıç ellere takıldı, kınlar yerinde');
 }
 
+/* Yüz ifadeleri: modellerde yüz kası yok; kaş, göz kapağı, yanak ve çene ekran kartında, yüz haritasındaki noktalara göre kaydırılır.
+   Değerler modelin kendi ölçüsünde: x orta çizgi, göz (yana, yukarı), kaş yüksekliği, ağız (yarı genişlik, yükseklik), çene altı, yüzün başladığı derinlik. */
+const FACE = {
+  'BOKSÖR': { x: -0.0005, eye: [0.0187, 0.9015], brow: 0.9085, mouth: [0.0165, 0.8604], chin: 0.834, z: 0.012, teeth: 1 }
+};
+class Face {
+  constructor(f, d) {
+    this.f = f; this.v = { pain: 0, eff: 0, jaw: 0 }; this.u = { uFx: { value: new THREE.Vector4() }, uFa: { value: new THREE.Vector4(d.x, d.eye[0], d.eye[1], d.brow) }, uFb: { value: new THREE.Vector4(d.mouth[0], d.mouth[1], d.chin, d.z) } };
+    f.root.traverse(m => {
+      if (!m.isSkinnedMesh) return; const M = m.material = m.material.clone(); // iki dövüşçü aynı karakterse yüzleri ayrı oynasın
+      M.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, this.u);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+uniform vec4 uFx, uFa, uFb; varying vec3 vFc; varying float vFy;
+float fG(float d, float s) { d /= s; return exp(-d * d); }`).replace('#include <begin_vertex>', `#include <begin_vertex>
+vFc = vec3(position.x - uFa.x, position.y, position.z); vFy = position.y;
+if (position.y > uFb.z - .03 && position.z > uFb.w - .012) {
+  float U = uFa.y / .0187, ax = abs(vFc.x), sx = sign(vFc.x), y = position.y, fr = smoothstep(uFb.w - .012, uFb.w + .012, position.z);
+  float pain = uFx.x, eff = uFx.y, jaw = uFx.z, sq = clamp(pain * .8 + eff * .32, 0., .85);
+  // kaşlar iner ve ortaya çekilir
+  float bw = fG(y - uFa.w - .001 * U, .0062 * U) * fG(ax - uFa.y * .75, .0125 * U), inn = fG(ax - uFa.y * .4, .008 * U);
+  vec3 d = vec3(-sx * inn * .0016, -(.0019 + .0017 * inn), .0008) * bw * (pain + eff * .85) * U;
+  // göz kapakları göz çizgisine kapanır
+  float ew = fG(ax - uFa.y, .0115 * U), dy = y - (uFa.z - .0008 * U);
+  d.y -= dy * sq * ew * (1. - smoothstep(.0035 * U, .0085 * U, abs(dy)));
+  // yanaklar kalkar
+  d += vec3(0., .0026, .0014) * U * fG(y - (uFa.z - .0145 * U), .008 * U) * fG(ax - uFa.y * 1.05, .011 * U) * (pain + eff * .5);
+  // ağız: köşeler gerilir, alt çene iner
+  float my = y - uFb.y, mw = uFb.x * (1. + .12 * pain), e = sqrt(max(0., 1. - ax * ax / (mw * mw)));
+  float near = fG(my, .012 * U) * fG(ax - uFb.x, .009 * U);
+  d.x += sx * near * (.0026 * pain + .0014 * eff) * U; d.y -= near * (.0011 * eff + .0013 * pain) * U;
+  float lo = 1. - smoothstep(-.0011 * U, .0003 * U, my), far = smoothstep(0., .016 * U, -my), side = 1. - smoothstep(uFb.x * 1.1, uFb.x * 2.3, ax), end = smoothstep(uFb.z - .024 * U, uFb.z - .004 * U, y);
+  d.y -= jaw * .0105 * U * lo * mix(e, side, far) * end; d.z -= jaw * .0022 * U * lo * far * side * end;
+  d.y += (1. - lo) * e * fG(my, .007 * U) * (jaw * .0016 + pain * .0012) * U;
+  transformed += d * fr; vFy = transformed.y;
+}`);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uFx, uFa, uFb; varying vec3 vFc; varying float vFy;').replace('#include <map_fragment>', `#include <map_fragment>
+float mIn = 0.;
+if (uFx.z > .02 && vFc.z > uFb.w && vFc.y < uFa.z) { // açılan ağzın içi: üstte dişler, altta karanlık
+  float U = uFa.y / .0187, t = (vFc.y - uFb.y + .0011 * U) / (.0014 * U), ax = abs(vFc.x) / uFb.x, w = fwidth(t) * .75 + .02;
+  float in_ = smoothstep(-w, w, t) * (1. - smoothstep(1. - w, 1. + w, t)) * (1. - smoothstep(.8, .95, ax)) * smoothstep(.02, .2, uFx.z);
+  float gap = abs(fract(vFc.x / (.0041 * U)) - .5) * 2., yb = uFb.y - (.0026 - .0012 * ax * ax) * U, tw = fwidth(vFy) + .0001 * U, th = smoothstep(yb - tw, yb + tw, vFy) * (1. - smoothstep(.6, .85, ax));
+  vec3 ic = mix(vec3(.035, .008, .008), vec3(.74, .68, .58) * (1. - .45 * ax) * mix(1., .8, smoothstep(.86, .98, gap)), th);
+  diffuseColor.rgb = mix(diffuseColor.rgb, ic, in_); mIn = in_;
+}`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+roughnessFactor = mix(roughnessFactor, .8, mIn); metalnessFactor *= 1. - mIn;`);
+      };
+      M.customProgramCacheKey = () => 'yuz1';
+    });
+  }
+  apply(dt) { // durum → ifade (yalnız görünüş; iki telefonda da aynı durumdan hesaplanır)
+    const f = this.f, s = f.state, v = this.v; let pain = 0, eff = 0, jaw = 0;
+    if (s === 'hit') { pain = 1; jaw = 0.55; }
+    else if (s === 'launch' || s === 'thrown') { pain = 1; jaw = 0.8; }
+    else if (s === 'knockdown' || s === 'ko') { pain = 0.8; jaw = 0.3; }
+    else if (s === 'getup') { pain = 0.35; eff = 0.4; jaw = 0.12; }
+    else if (s === 'attack' && f.atk) { const w = f.atk.w[0], t = f.t / f.atkDur * f.procDur, h = f.atk.w.some(x => x.heavy); const on = t > (w ? w.a - 0.14 : 0) && t < (f.atk.w.at(-1) || { b: 9 }).b + 0.12; eff = on ? 1 : 0.45; jaw = on ? (h ? 0.85 : 0.3) : 0.05; }
+    else if (s === 'block') { eff = 0.8; }
+    const k = (a, b, up, dn) => a + (b - a) * (1 - Math.exp(-dt * (b > a ? up : dn)));
+    v.pain = k(v.pain, pain, 38, 6); v.eff = k(v.eff, eff, 26, 7); v.jaw = k(v.jaw, jaw, 32, 9);
+    this.u.uFx.value.set(v.pain, v.eff, v.jaw, 0);
+  }
+}
 class Fighter {
   constructor(idx, name, data, theme) {
     Object.assign(this, data);
@@ -3762,7 +3825,7 @@ class Fighter {
     this.cur = null; this.curName = '';
     this.mixer.addEventListener('finished', e => this.onFinished(e.action));
     this.energy = 0;
-    this.motion = new Motion(this);
+    this.motion = new Motion(this); if (FACE[name]) this.face = new Face(this, FACE[name]);
     this.reset(idx === 0 ? -1.05 * K : 1.05 * K);
     this.motion.calibrate();
   }
@@ -4255,7 +4318,7 @@ class Fighter {
   }
   postAnim(dt, opp, sim = true) {
     this.savePose(); // saf klip pozu (bir sonraki karede geri yüklenir)
-    this.motion.apply(dt, opp);
+    this.motion.apply(dt, opp); if (this.face) this.face.apply(dt);
     this.root.updateMatrixWorld(true);
     this.katanaPose(opp); this.shieldPose(opp);
     // vuruş penceresi
