@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225l'; window.APP_VER = V;
+  var V = '20261225m'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -1371,10 +1371,11 @@ const Music = { // oyun müziği: ilk dokunuşta başlar, döngüde çalar; ses 
   apply() { this.vol(); if (SFX.on && !this.started && SFX.ctx) this.start(); }
 };
 document.addEventListener('visibilitychange', () => { const el = Music.el(); if (!el || !Music.started) return; if (document.hidden) el.pause(); else if (SFX.on) el.play().catch(() => {}); });
-/* Darbe sesleri: gerçek darbenin katmanları hesaplanıp bir kez belleğe yazılır (dosya indirilmez, vuruş anında yalnız çalınır).
-   temas şaklaması + etin/kumaşın tok gövdesi + metalde çınlama kipleri + küçük oda yansıması. Her sesin birkaç çeşidi var, art arda aynısı duyulmaz. */
+/* Darbe sesleri: gerçek kayıtlardan karıştırılmış tek dosya (sesler.wav; araclar/sesler_uret.py, kaynak Kenney CC0). TAB: başlangıç ve uzunluk (32 kHz örnek).
+   Dosya inmezse aynı sesler cihazda hesaplanır; hava sesi (sallama) hep hesaplanır. Art arda aynı çeşit çalınmaz. */
 const SfxBank = {
-  sr: 44100, b: {}, last: {}, ok: false, job: null,
+  sr: 44100, b: {}, last: {}, ok: false, job: null, real: false,
+  TAB: {fist0:[[320,7680],[8160,7680],[16000,7680],[23840,7680]],fist1:[[31680,10240],[42080,10240],[52480,10240],[62880,10240],[73280,10240]],fist2:[[83680,14720],[98560,14720],[113440,14720],[128320,14720],[143200,14720]],kick0:[[158080,8960],[167200,8960],[176320,8960],[185440,8960]],kick1:[[194560,11520],[206240,11520],[217920,11520],[229600,11520],[241280,11520]],kick2:[[252960,16000],[269120,16000],[285280,16000],[301440,16000],[317600,16000]],blade:[[333760,12800],[346720,12800],[359680,12800],[372640,12800]],metal:[[385600,13440],[399200,13440],[412800,13440],[426400,13440],[440000,13440]],guard:[[453600,8320],[462080,8320],[470560,8320],[479040,8320],[487520,8320]],clang:[[496000,11520],[507680,11520],[519360,11520],[531040,11520],[542720,11520]],body:[[554400,19200],[573760,19200],[593120,19200]],step:[[612480,5120],[617760,5120],[623040,5120],[628320,5120]],grab:[[633600,10880],[644640,10880],[655680,10880]]},
   LIST: { fist0: 4, fist1: 4, fist2: 3, kick0: 3, kick1: 4, kick2: 3, blade: 3, metal: 3, guard: 4, clang: 3, swing: 4, swingH: 3, swish: 3, body: 3, step: 3, grab: 2 },
   make(kind, v) { // saf ton ve kayan perde YOK (elektronik davul gibi duyulur): her şey gürültüyle uyarılan, çabuk sönen gövde titreşimleri
     const sr = this.sr, rnd = (() => { let a = (kind.length * 7919 + kind.charCodeAt(0) * 131 + kind.charCodeAt(kind.length - 1) * 977 + v * 104729) >>> 0; return () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296); })();
@@ -1415,7 +1416,13 @@ const SfxBank = {
     return o;
   },
   build(ctx) { // dokunuştan sonra arkada, dilim dilim (oyunu durdurmaz)
-    return this.job ||= (async () => { for (const k in this.LIST) { const L = []; for (let v = 0; v < this.LIST[k]; v++) { await breathe(); const d = this.make(k, v), B = ctx.createBuffer(1, d.length, this.sr); B.getChannelData(0).set(d); L.push(B); } this.b[k] = L; } this.ok = true; })().catch(() => {});
+    return this.job ||= (async () => {
+      let raw = null; try { const q = await fetch('./sesler.wav'); if (q.ok) raw = new DataView(await q.arrayBuffer()); } catch (e) {}
+      if (raw && raw.byteLength > 44) for (const k in this.TAB) { await breathe(); this.b[k] = this.TAB[k].map(([p, n]) => { const B = ctx.createBuffer(1, n, 32000), d = B.getChannelData(0); for (let i = 0; i < n; i++) d[i] = raw.getInt16(44 + (p + i) * 2, true) / 32768; return B; }); }
+      this.real = !!this.b.fist0;
+      for (const k in this.LIST) { if (this.b[k]) continue; const L = []; for (let v = 0; v < this.LIST[k]; v++) { await breathe(); const d = this.make(k, v), B = ctx.createBuffer(1, d.length, this.sr); B.getChannelData(0).set(d); L.push(B); } this.b[k] = L; }
+      this.ok = true;
+    })().catch(() => {});
   }
 };
 const SFX = {
@@ -3755,13 +3762,61 @@ function equipKatanas(d, KATANAS) {
 /* Yüz ifadeleri: modellerde yüz kası yok; kaş, göz kapağı, yanak ve çene ekran kartında, yüz haritasındaki noktalara göre kaydırılır.
    Değerler modelin kendi ölçüsünde: x orta çizgi, göz (yana, yukarı), kaş yüksekliği, ağız (yarı genişlik, yükseklik), çene altı, yüzün başladığı derinlik. */
 const FACE = {
-  'BOKSÖR': { x: -0.0005, eye: [0.0187, 0.9015], brow: 0.9085, mouth: [0.0165, 0.8604], chin: 0.834, z: 0.012, teeth: 1 }
+  'BOKSÖR': { x: -0.0005, eye: [0.0187, 0.9015], brow: 0.9085, mouth: [0.0165, 0.8604], chin: 0.834, z: 0.012 },
+  'RED': { x: 0.0004, eye: [0.0201, 0.9058], brow: 0.9171, mouth: [0.0158, 0.8626], chin: 0.8350, z: 0.012 },
+  'BÜYÜCÜ': { x: -0.0009, eye: [0.0172, 0.8478], brow: 0.8547, mouth: [0.0160, 0.8096], chin: 0.7830, z: 0.012 },
+  'MUAY THAI': { x: 0.0002, eye: [0.0223, 0.9072], brow: 0.9174, mouth: [0.0159, 0.8631], chin: 0.8360, z: 0.012 },
+  'KAPOEYRA': { x: -0.0013, eye: [0.0206, 0.8964], brow: 0.9062, mouth: [0.0171, 0.8548], chin: 0.8232, z: 0.012, dense: 1 },
+  'KUNG FU': { x: 0.0005, eye: [0.0191, 0.8984], brow: 0.9093, mouth: [0.0165, 0.8540], chin: 0.8304, z: 0.012 },
+  'AİKİDO': { x: -0.0009, eye: [0.0220, 0.9018], brow: 0.9141, mouth: [0.0175, 0.8569], chin: 0.8295, z: 0.012 },
+  'MMA': { x: 0.0003, eye: [0.0210, 0.8738], brow: 0.8840, mouth: [0.0153, 0.8351], chin: 0.8107, z: 0.012 },
+  'KARATE': { x: 0.0001, eye: [0.0205, 0.8851], brow: 0.8958, mouth: [0.0156, 0.8430], chin: 0.8169, z: 0.012 },
+  'GİNGA': { x: -0.0017, eye: [0.0199, 0.8992], brow: 0.9102, mouth: [0.0161, 0.8570], chin: 0.8323, z: 0.012 },
+  'NAK MUAY': { x: -0.0020, eye: [0.0180, 0.8807], brow: 0.8908, mouth: [0.0149, 0.8386], chin: 0.8153, z: 0.012 },
+  'SUMO': { x: -0.0010, eye: [0.0238, 0.8926], brow: 0.9041, mouth: [0.0175, 0.8485], chin: 0.8243, z: 0.012 },
+  'GÜREŞÇİ': { x: 0.0008, eye: [0.0189, 0.9193], brow: 0.9281, mouth: [0.0180, 0.8723], chin: 0.8394, z: 0.012 },
+  'MMA 2': { x: -0.0024, eye: [0.0185, 0.9186], brow: 0.9262, mouth: [0.0127, 0.8758], chin: 0.8511, z: 0.012, dense: 1 },
+  'AMERİKAN GÜREŞÇİ': { x: -0.0001, eye: [0.0189, 0.9224], brow: 0.9283, mouth: [0.0168, 0.8798], chin: 0.8415, z: 0.012 },
+  'KICKBOKSÖR': { x: -0.0018, eye: [0.0199, 0.9011], brow: 0.9126, mouth: [0.0152, 0.8596], chin: 0.8277, z: 0.012 }
 };
+function denseEyes(g, d) { // göz çevresinde ağı seyrek olan modellerde yalnız o üçgenleri böler (biçim ve doku aynı kalır)
+  if (g.userData.dense) return; g.userData.dense = true;
+  const P = g.attributes.position, I = g.index, n = 6, U = d.eye[0] / 0.0187, keep = [], cut = [], names = Object.keys(g.attributes), add = [];
+  for (let k = 0; k < I.count; k += 3) {
+    const v = [I.getX(k), I.getX(k + 1), I.getX(k + 2)]; let on = false;
+    if (v.every(i => P.getZ(i) > 0.02)) for (const e of [-1, 1]) { const x = v.map(i => P.getX(i) - d.x - e * d.eye[0]), y = v.map(i => P.getY(i) - d.eye[1]); if (Math.min(...x) < 0.014 * U && Math.max(...x) > -0.014 * U && Math.min(...y) < 0.011 * U && Math.max(...y) > -0.011 * U) on = true; }
+    (on ? cut : keep).push(...v);
+  }
+  let N = P.count; const nKeep = keep.length;
+  for (let k = 0; k < cut.length; k += 3) {
+    const id = []; for (let a = 0; a <= n; a++) for (let b = 0; b <= n - a; b++) { const c = n - a - b, w = [a / n, b / n, c / n], q = w.indexOf(1); if (q >= 0) id.push(cut[k + q]); else { add.push([cut[k], cut[k + 1], cut[k + 2], ...w]); id.push(N++); } }
+    const at = (a, b) => id[a * (n + 1) - a * (a - 1) / 2 + b];
+    for (let a = 0; a < n; a++) for (let b = 0; b < n - a; b++) { keep.push(at(a + 1, b), at(a, b + 1), at(a, b)); if (b < n - a - 1) keep.push(at(a + 1, b), at(a + 1, b + 1), at(a, b + 1)); }
+  }
+  // komşu üçgenler de ortak kenardaki aynı noktalardan bölünür: yüz oynarken aralık açılmaz
+  const ky = i => Math.round(P.getX(i) * 1e6) + ',' + Math.round(P.getY(i) * 1e6) + ',' + Math.round(P.getZ(i) * 1e6), ek = (a, b) => { const p = ky(a), q = ky(b); return p < q ? p + '|' + q : q + '|' + p; }, E = new Set();
+  for (let k = 0; k < cut.length; k += 3) for (let j = 0; j < 3; j++) E.add(ek(cut[k + j], cut[k + (j + 1) % 3]));
+  const all = keep.splice(0, nKeep), fan = [];
+  for (let k = 0; k < all.length; k += 3) {
+    const v = [all[k], all[k + 1], all[k + 2]], hit = [0, 1, 2].map(j => E.has(ek(v[j], v[(j + 1) % 3])));
+    if (!hit.some(Boolean)) { fan.push(...v); continue; }
+    const ring = []; for (let j = 0; j < 3; j++) { ring.push(v[j]); if (hit[j]) for (let q = 1; q < n; q++) { const w = [0, 0, 0]; w[j] = 1 - q / n; w[(j + 1) % 3] = q / n; add.push([...v, ...w]); ring.push(N++); } }
+    add.push([...v, 1 / 3, 1 / 3, 1 / 3]); const c = N++; for (let q = 0; q < ring.length; q++) fan.push(c, ring[q], ring[(q + 1) % ring.length]);
+  }
+  keep.push(...fan);
+  for (const nm of names) {
+    const A = g.attributes[nm], z = A.itemSize, Z = new THREE.BufferAttribute(new (A.array.constructor)(N * z), z, A.normalized), sk = /^skin/.test(nm);
+    for (let i = 0; i < A.count; i++) for (let j = 0; j < z; j++) Z.setComponent(i, j, A.getComponent(i, j));
+    add.forEach((q, i) => { const top = q[3] >= q[4] && q[3] >= q[5] ? 0 : q[4] >= q[5] ? 1 : 2; for (let j = 0; j < z; j++) Z.setComponent(A.count + i, j, sk ? A.getComponent(q[top], j) : A.getComponent(q[0], j) * q[3] + A.getComponent(q[1], j) * q[4] + A.getComponent(q[2], j) * q[5]); });
+    g.setAttribute(nm, Z);
+  }
+  g.setIndex(keep);
+}
 class Face {
   constructor(f, d) {
     this.f = f; this.v = { pain: 0, eff: 0, jaw: 0 }; this.u = { uFx: { value: new THREE.Vector4() }, uFa: { value: new THREE.Vector4(d.x, d.eye[0], d.eye[1], d.brow) }, uFb: { value: new THREE.Vector4(d.mouth[0], d.mouth[1], d.chin, d.z) } };
     f.root.traverse(m => {
-      if (!m.isSkinnedMesh) return; const M = m.material = m.material.clone(); // iki dövüşçü aynı karakterse yüzleri ayrı oynasın
+      if (!m.isSkinnedMesh) return; if (d.dense) denseEyes(m.geometry, d); const M = m.material = m.material.clone(); // iki dövüşçü aynı karakterse yüzleri ayrı oynasın
       M.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, this.u);
         sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
@@ -3790,14 +3845,16 @@ if (position.y > uFb.z - .03 && position.z > uFb.w - .012) {
 }`);
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uFx, uFa, uFb; varying vec3 vFc; varying float vFy;').replace('#include <map_fragment>', `#include <map_fragment>
 float mIn = 0.;
-if (uFx.z > .02 && vFc.z > uFb.w && vFc.y < uFa.z) { // açılan ağzın içi: üstte dişler, altta karanlık
-  float U = uFa.y / .0187, t = (vFc.y - uFb.y + .0011 * U) / (.0014 * U), ax = abs(vFc.x) / uFb.x, w = fwidth(t) * .75 + .02;
-  float in_ = smoothstep(-w, w, t) * (1. - smoothstep(1. - w, 1. + w, t)) * (1. - smoothstep(.8, .95, ax)) * smoothstep(.02, .2, uFx.z);
-  float gap = abs(fract(vFc.x / (.0041 * U)) - .5) * 2., yb = uFb.y - (.0026 - .0012 * ax * ax) * U, tw = fwidth(vFy) + .0001 * U, th = smoothstep(yb - tw, yb + tw, vFy) * (1. - smoothstep(.6, .85, ax));
-  vec3 ic = mix(vec3(.035, .008, .008), vec3(.74, .68, .58) * (1. - .45 * ax) * mix(1., .8, smoothstep(.86, .98, gap)), th);
+if (uFx.z > .02 && vFc.z > .0 && vFc.y < uFa.z) { // açılan ağzın içi: üstte dişler, altta karanlık
+  float U = uFa.y / .0187, ax = abs(vFc.x) / (uFb.x * (1. + .12 * uFx.x)), e = sqrt(max(0., 1. - ax * ax)), w = fwidth(vFy) + .00005 * U;
+  float up = uFb.y + e * (uFx.z * .0016 + uFx.x * .0012 - .0002) * U, dn = uFb.y - e * (.0009 + uFx.z * .0105) * U; // dudak kenarları hesapla çizilir: ağın üçgenleri görünmez
+  float in_ = smoothstep(dn - w, dn + w, vFy) * (1. - smoothstep(up - w, up + w, vFy)) * (1. - smoothstep(.9, 1., ax)) * smoothstep(.02, .15, uFx.z);
+  float gap = abs(fract(vFc.x / (.0041 * U)) - .5) * 2., yb = uFb.y - (.0026 - .0014 * ax * ax) * U, th = smoothstep(yb - w * 1.5, yb + w * 1.5, vFy) * (1. - smoothstep(.6, .85, ax));
+  vec3 ic = mix(vec3(.035, .008, .008), vec3(.6, .55, .47) * (1. - .45 * ax) * mix(1., .8, smoothstep(.86, .98, gap)), th);
   diffuseColor.rgb = mix(diffuseColor.rgb, ic, in_); mIn = in_;
 }`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-roughnessFactor = mix(roughnessFactor, .8, mIn); metalnessFactor *= 1. - mIn;`);
+roughnessFactor = mix(roughnessFactor, .8, mIn); metalnessFactor *= 1. - mIn;`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+normal = normalize(mix(normal, normalize(vViewPosition), mIn));`);
       };
       M.customProgramCacheKey = () => 'yuz1';
     });

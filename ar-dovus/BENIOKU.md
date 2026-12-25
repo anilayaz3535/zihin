@@ -279,5 +279,10 @@ Vuruş zamanları, hasar ve kurallar değişmedi; yalnızca görüntü.
 - Davet linkinde KATIL ekranı da hemen açılır; bağlantı dövüşçüler hazır olunca kurulur (`joinRoom`).
 
 ## Vuruş hissi
-- `SfxBank`: darbe sesleri ilk dokunuştan sonra cihazda bir kez hesaplanır (dosya yok). `hitMat()` malzemeyi seçer: yumruk, tekme (k), bıçak (b), zırh/kalkan (z), yere çakma (y). Sesin gövdesi telefon hoparlörünün çalabildiği 200 Hz üstüne taşındı.
+- `sesler.wav`: gerçek kayıtlardan karıştırılmış darbe sesleri (Kenney "Impact Sounds" ve "RPG Audio", CC0 1.0, www.kenney.nl). Üretici: `araclar/sesler_uret.py`; yazdırdığı tablo `SfxBank.TAB`'a konur. Dosya inmezse sesler cihazda hesaplanır (`SfxBank.make`).
+- `hitMat()` malzemeyi seçer: yumruk, tekme (k), bıçak (b), zırh/kalkan (z), yere çakma (y).
 - `Motion.tw`: isabette gövde ve kafa, darbenin geldiği yana göre burulur (yalnız görünüş).
+
+## Yüz ifadeleri
+- `FACE`: 16 karakterin yüz haritası (göz, kaş, ağız, çene yerleri). `Face` bunları ekran kartında oynatır; ağız içi ve dişler hesapla çizilir. `dense`: göz çevresinde ağı seyrek olan modelde o bölge yüklemede sıklaştırılır.
+- Yüzü örtülü olanlarda yok: Iron Soldier, Ninja, Samuray, Gladyatör, Şövalye.
