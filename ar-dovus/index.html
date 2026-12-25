@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225m'; window.APP_VER = V;
+  var V = '20261225n'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -1372,10 +1372,10 @@ const Music = { // oyun müziği: ilk dokunuşta başlar, döngüde çalar; ses 
 };
 document.addEventListener('visibilitychange', () => { const el = Music.el(); if (!el || !Music.started) return; if (document.hidden) el.pause(); else if (SFX.on) el.play().catch(() => {}); });
 /* Darbe sesleri: gerçek kayıtlardan karıştırılmış tek dosya (sesler.wav; araclar/sesler_uret.py, kaynak Kenney CC0). TAB: başlangıç ve uzunluk (32 kHz örnek).
-   Dosya inmezse aynı sesler cihazda hesaplanır; hava sesi (sallama) hep hesaplanır. Art arda aynı çeşit çalınmaz. */
+   Dosya inmezse sesler cihazda hesaplanır. Art arda aynı çeşit çalınmaz. */
 const SfxBank = {
   sr: 44100, b: {}, last: {}, ok: false, job: null, real: false,
-  TAB: {fist0:[[320,7680],[8160,7680],[16000,7680],[23840,7680]],fist1:[[31680,10240],[42080,10240],[52480,10240],[62880,10240],[73280,10240]],fist2:[[83680,14720],[98560,14720],[113440,14720],[128320,14720],[143200,14720]],kick0:[[158080,8960],[167200,8960],[176320,8960],[185440,8960]],kick1:[[194560,11520],[206240,11520],[217920,11520],[229600,11520],[241280,11520]],kick2:[[252960,16000],[269120,16000],[285280,16000],[301440,16000],[317600,16000]],blade:[[333760,12800],[346720,12800],[359680,12800],[372640,12800]],metal:[[385600,13440],[399200,13440],[412800,13440],[426400,13440],[440000,13440]],guard:[[453600,8320],[462080,8320],[470560,8320],[479040,8320],[487520,8320]],clang:[[496000,11520],[507680,11520],[519360,11520],[531040,11520],[542720,11520]],body:[[554400,19200],[573760,19200],[593120,19200]],step:[[612480,5120],[617760,5120],[623040,5120],[628320,5120]],grab:[[633600,10880],[644640,10880],[655680,10880]]},
+  TAB: {fist0:[[320,7680],[8160,7680],[16000,7680],[23840,7680]],fist1:[[31680,10240],[42080,10240],[52480,10240],[62880,10240],[73280,10240]],fist2:[[83680,14720],[98560,14720],[113440,14720],[128320,14720],[143200,14720]],kick0:[[158080,8960],[167200,8960],[176320,8960],[185440,8960]],kick1:[[194560,11520],[206240,11520],[217920,11520],[229600,11520],[241280,11520]],kick2:[[252960,16000],[269120,16000],[285280,16000],[301440,16000],[317600,16000]],blade:[[333760,12800],[346720,12800],[359680,12800],[372640,12800]],metal:[[385600,13440],[399200,13440],[412800,13440],[426400,13440],[440000,13440]],guard:[[453600,8320],[462080,8320],[470560,8320],[479040,8320],[487520,8320]],clang:[[496000,11520],[507680,11520],[519360,11520],[531040,11520],[542720,11520]],body:[[554400,19200],[573760,19200],[593120,19200]],step:[[612480,5120],[617760,5120],[623040,5120],[628320,5120]],grab:[[633600,10880],[644640,10880],[655680,10880]],swing:[[666720,6400],[673280,6400],[679840,6400],[686400,6400],[692960,6400]],swingH:[[699520,8960],[708640,8960],[717760,8960],[726880,8960]],swish:[[736000,8320],[744480,8320],[752960,8320],[761440,8320]],blast:[[769920,43200],[813280,43200]],charge:[[856640,17920],[874720,17920]],gong:[[892800,80000]],cue:[[972960,16000]],tap:[[989120,2240],[991520,2240],[993920,2240]]},
   LIST: { fist0: 4, fist1: 4, fist2: 3, kick0: 3, kick1: 4, kick2: 3, blade: 3, metal: 3, guard: 4, clang: 3, swing: 4, swingH: 3, swish: 3, body: 3, step: 3, grab: 2 },
   make(kind, v) { // saf ton ve kayan perde YOK (elektronik davul gibi duyulur): her şey gürültüyle uyarılan, çabuk sönen gövde titreşimleri
     const sr = this.sr, rnd = (() => { let a = (kind.length * 7919 + kind.charCodeAt(0) * 131 + kind.charCodeAt(kind.length - 1) * 977 + v * 104729) >>> 0; return () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296); })();
@@ -1464,7 +1464,7 @@ const SFX = {
     const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; s.playbackRate.value = rate * (0.95 + Math.random() * 0.1); g.gain.value = gain; s.connect(g); g.connect(this.master); s.start(c.currentTime + t0); return true;
   },
   // boşa sallama: zincir ilerledikçe hava sesi tizleşir
-  whoosh(h = 0, n = 0, bl = 0) { if (!this.ok()) return; const up = 1 + Math.min(n, 3) * 0.12; if (SfxBank.ok) { this.play(bl ? 'swish' : h ? 'swingH' : 'swing', bl ? 0.085 : 0.06 + h * 0.035, up); return; } this.noise(0.16 + h * 0.1, 380 * up, (2400 + h * 1600) * up, 1.1, 0.28 + h * 0.18); },
+  whoosh(h = 0, n = 0, bl = 0) { if (!this.ok()) return; const up = 1 + Math.min(n, 3) * 0.12; if (SfxBank.ok) { this.play(bl ? 'swish' : h ? 'swingH' : 'swing', SfxBank.real ? (bl ? 0.16 : 0.13 + h * 0.07) : bl ? 0.085 : 0.06 + h * 0.035, SfxBank.real ? 1 + (up - 1) * 0.5 : up); return; } this.noise(0.16 + h * 0.1, 380 * up, (2400 + h * 1600) * up, 1.1, 0.28 + h * 0.18); },
   // ağırlıklı isabet: hafif = kısa kuru şaklama · orta = tok gövde · ağır = çatlama + derin bas + kuyruk
   hit(w = 0, counter = false, mat = '') { // mat: k tekme · b bıçak · z zırhlı rakip · y yere çakma
     if (!this.ok()) return;
@@ -1485,13 +1485,14 @@ const SFX = {
   },
   // blok: metalik, sıkı tıkırtı + kısa tok gövde
   block(heavy = 0, mat = '') { if (!this.ok()) return; if (SfxBank.ok) { const g = 0.5 + Math.min(1, heavy) * 0.22; this.play('guard', g, 1 - Math.min(1, heavy) * 0.1); if (/[bz]/.test(mat)) this.play('clang', g * 0.75); else this.noise(0.03, 5000, 2600, 1.2, 0.12, 'highpass'); return; } this.tone('square', 1320 - heavy * 120, 1150, 0.1, 0.1); this.tone('triangle', 2640, 2400, 0.22, 0.14); this.tone('sine', 880, 860, 0.3, 0.12); this.noise(0.05, 6000, 3000, 1.5, 0.22, 'highpass'); this.tone('sine', 180, 70, 0.08, 0.35 + heavy * 0.15); },
+  cue() { if (!this.ok()) return; if (!this.play('cue', 0.2)) { this.tone('triangle', 740, 1100, 0.12, 0.14, 0.03); this.tone('sine', 1480, 1500, 0.18, 0.06, 0.05); } }, // mükemmel savunma, antrenmanda tamamlanan hareket
   combo(n) { if (!this.ok() || SfxBank.ok) return; const f = 520 * Math.pow(1.12, Math.min(n, 8)); this.tone('triangle', f, f * 1.5, 0.12, 0.14, 0.03); this.tone('sine', f * 2, f * 2.02, 0.18, 0.06, 0.05); },
-  dash() { if (!this.ok()) return; if (SfxBank.ok) { this.play('step', 0.22, 1.1); this.play('swingH', 0.06, 0.9); return; } this.noise(0.12, 900, 300, 0.9, 0.18, 'bandpass'); this.tone('sine', 90, 60, 0.07, 0.2); },
+  dash() { if (!this.ok()) return; if (SfxBank.ok) { this.play('step', 0.22, 1.1); this.play('swingH', SfxBank.real ? 0.12 : 0.06, 0.9); return; } this.noise(0.12, 900, 300, 0.9, 0.18, 'bandpass'); this.tone('sine', 90, 60, 0.07, 0.2); },
   grab() { if (!this.ok()) return; if (SfxBank.ok) { this.play('grab', 0.5); return; } this.noise(0.08, 1500, 400, 1, 0.4, 'lowpass'); this.tone('sine', 160, 90, 0.12, 0.5); },
-  tick(k) { if (!this.ok()) return; this.tone('sine', k === 'sp' ? 660 : k === 'def' ? 330 : 520, k === 'sp' ? 990 : 300, 0.04, 0.05); },
-  charge() { if (!this.ok()) return; this.tone('sawtooth', 110, 880, 0.5, 0.16, 0, 0.2); this.noise(0.5, 300, 4000, 3, 0.2, 'bandpass'); },
-  blast() { if (!this.ok()) return; this.tone('sine', 110, 26, 0.8, 1); this.noise(0.7, 2500, 90, 0.6, 0.8, 'lowpass'); this.tone('sawtooth', 60, 30, 0.5, 0.25); },
-  gong(vol = 0.5) { if (!this.ok()) return; for (const [m, g] of [[1, 1], [2.76, 0.5], [5.4, 0.28], [8.93, 0.16], [0.5, 0.4]]) this.tone('sine', 98 * m, 98 * m * 0.995, 2.6, vol * g, 0, 0.004); this.noise(0.12, 4000, 1500, 1, 0.2); },
+  tick(k) { if (!this.ok() || this.play('tap', 0.09, k === 'sp' ? 1.25 : k === 'def' ? 0.85 : 1)) return; this.tone('sine', k === 'sp' ? 660 : k === 'def' ? 330 : 520, k === 'sp' ? 990 : 300, 0.04, 0.05); },
+  charge() { if (!this.ok() || this.play('charge', 0.24)) return; this.tone('sawtooth', 110, 880, 0.5, 0.16, 0, 0.2); this.noise(0.5, 300, 4000, 3, 0.2, 'bandpass'); },
+  blast() { if (!this.ok() || this.play('blast', 0.95)) return; this.tone('sine', 110, 26, 0.8, 1); this.noise(0.7, 2500, 90, 0.6, 0.8, 'lowpass'); this.tone('sawtooth', 60, 30, 0.5, 0.25); },
+  gong(vol = 0.5) { if (!this.ok() || this.play('gong', vol * 1.9)) return; for (const [m, g] of [[1, 1], [2.76, 0.5], [5.4, 0.28], [8.93, 0.16], [0.5, 0.4]]) this.tone('sine', 98 * m, 98 * m * 0.995, 2.6, vol * g, 0, 0.004); this.noise(0.12, 4000, 1500, 1, 0.2); },
   ko() { if (!this.ok()) return; this.blast(); setTimeout(() => this.gong(0.6), 120); },
   jump() { if (!this.ok()) return; if (SfxBank.ok) { this.play('step', 0.25, 1.15); return; } this.noise(0.12, 600, 1800, 1, 0.12); },
   land() { if (!this.ok()) return; if (SfxBank.ok) { this.play('step', 0.45, 0.85); return; } this.tone('sine', 120, 50, 0.12, 0.35); },
@@ -4805,7 +4806,7 @@ const game = {
       def.takeHit(w, att, true, contact);
       if (heavy >= 1 && CHIP > 0) def.hp = Math.max(Math.min(def.hp, 1), def.hp - w.dmg * (att.pow || 1) * aiBoost(att) * CHIP); // ağır vuruş savunulunca küçük çizik hasarı (son canı almaz)
       const perfect = def.state === 'block' && def.guardT0 > 0 && this.clock - def.guardT0 < 0.2; // vuruştan hemen önce savunma: mükemmel savunma
-      if (perfect) { def.guardT0 = 0; def.energy = Math.min(100, def.energy + 10); def.counterReady = this.clock; this.comboText(def, 'MÜKEMMEL SAVUNMA', 3); SFX.combo(3); }
+      if (perfect) { def.guardT0 = 0; def.energy = Math.min(100, def.energy + 10); def.counterReady = this.clock; this.comboText(def, 'MÜKEMMEL SAVUNMA', 3); SFX.cue(); }
       // savunma: soğuk mavi kıvılcım, saldırana geri sekme, tok metalik ses
       const open = heavy >= 1 && att.state === 'attack' && !perfect; // ağır vuruş savunuldu: saldıran kısa süre açıkta (CEZA)
       if (open) att.punishEnd = this.clock + Math.max(0, att.atkDur - att.t) + 0.2;
@@ -6008,7 +6009,7 @@ const Train = {
   go(n) { if (this.rows.length) this.pick(this.rows[(this.i + n + this.rows.length) % this.rows.length].slot); },
   did(f, slot) { // oyuncu bir hareket yaptı: çalıştığı hareketse tamamlandı
     const c = this.cur(); if (!c || this.okT > 0 || c.slot !== slot || f !== game.fighters[game.player]) return;
-    if (!this.done(slot)) { Save.data.train[this.key(slot)] = 1; Save.store(); } this.okT = 1.1; SFX.combo(4); this.draw(); // tamamlanan hareket telefonda kalır
+    if (!this.done(slot)) { Save.data.train[this.key(slot)] = 1; Save.store(); } this.okT = 1.1; SFX.cue(); this.draw(); // tamamlanan hareket telefonda kalır
   },
   draw() {
     const c = this.cur(), el = $('trn'); el.classList.toggle('on', !!c); if (!c) return;
@@ -6224,7 +6225,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
     $(id).addEventListener('input', () => { Anchor[key] = +$(id).value; $(id + 'V').textContent = $(id).value + u; Anchor.apply(); });
 })();
 mirror(particles, 'P', ['burst']); mirror(shocks, 'S', ['spawn', 'flash']);
-mirror(SFX, 'A', ['whoosh', 'hit', 'block', 'combo', 'dash', 'grab', 'charge', 'blast', 'gong', 'ko', 'jump', 'land', 'fall']);
+mirror(SFX, 'A', ['whoosh', 'hit', 'block', 'combo', 'dash', 'grab', 'charge', 'blast', 'gong', 'ko', 'cue', 'jump', 'land', 'fall']);
 mirror(game, 'G', ['comboText', 'announce', 'annSmall', 'screenFlash']); mirror(Haptic, 'H', ['buzz']);
 
 /* =====================================================================
