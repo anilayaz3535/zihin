@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225r'; window.APP_VER = V;
+  var V = '20261225s'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -1375,7 +1375,8 @@ document.addEventListener('visibilitychange', () => { const el = Music.el(); if 
    Dosya inmezse sesler cihazda hesaplanır. Art arda aynı çeşit çalınmaz. */
 const SfxBank = {
   sr: 44100, b: {}, last: {}, ok: false, job: null, real: false,
-  TAB: {fist0:[[441,8820],[9481,8820],[18521,8820],[27561,8820],[36601,8820]],fist1:[[45641,13230],[59091,13230],[72541,13230],[85991,13230],[99441,13230]],fist2:[[112891,18522],[131633,18522],[150375,18522],[169117,18522],[187859,18522]],kick0:[[206601,10584],[217405,10584],[228209,10584],[239013,10584],[249817,10584]],kick1:[[260621,14994],[275835,14994],[291049,14994],[306263,14994],[321477,14994]],kick2:[[336691,20286],[357197,20286],[377703,20286],[398209,20286],[418715,20286]],blade:[[439221,14112],[453553,14112],[467885,14112],[482217,14112]],metal:[[496549,17640],[514409,17640],[532269,17640],[550129,17640],[567989,17640]],guard:[[585849,10584],[596653,10584],[607457,10584],[618261,10584],[629065,10584]],clang:[[639869,17640],[657729,17640],[675589,17640],[693449,17640],[711309,17640]],body:[[729169,22050],[751439,22050],[773709,22050]],step:[[795979,7938],[804137,7938],[812295,7938],[820453,7938],[828611,7938]],grab:[[836769,14994],[851983,14994],[867197,14994]],swing:[[882411,9702],[892333,9702],[902255,9702],[912177,9702],[922099,9702]],swingH:[[932021,12348],[944589,12348],[957157,12348],[969725,12348],[982293,12348]],swish:[[994861,10584],[1005665,10584],[1016469,10584],[1027273,10584]],blast:[[1038077,70560],[1108857,70560]],charge:[[1179637,24696],[1204553,24696]],gong:[[1229469,62622]],cue:[[1292311,26460]],tap:[[1318991,3087],[1322298,3087],[1325605,3087]],m1ef0:[[1328912,13045],[1342177,10937],[1353334,9469],[1363023,4977]],m1ef1:[[1368220,15679],[1384119,13599],[1397938,9469],[1407627,12109],[1419956,13487]],m1ac0:[[1433663,10937],[1444820,13045],[1458085,13045]],m1ac1:[[1471350,22747],[1494317,18779],[1513316,21473],[1535009,17111]],m1ko:[[1552340,49207],[1601767,45679]]},
+  TAB: {fist0:[[441,8820],[9481,8820],[18521,8820],[27561,8820],[36601,8820]],fist1:[[45641,13230],[59091,13230],[72541,13230],[85991,13230],[99441,13230]],fist2:[[112891,18522],[131633,18522],[150375,18522],[169117,18522],[187859,18522]],kick0:[[206601,10584],[217405,10584],[228209,10584],[239013,10584],[249817,10584]],kick1:[[260621,14994],[275835,14994],[291049,14994],[306263,14994],[321477,14994]],kick2:[[336691,20286],[357197,20286],[377703,20286],[398209,20286],[418715,20286]],blade:[[439221,14112],[453553,14112],[467885,14112],[482217,14112]],metal:[[496549,17640],[514409,17640],[532269,17640],[550129,17640],[567989,17640]],guard:[[585849,10584],[596653,10584],[607457,10584],[618261,10584],[629065,10584]],clang:[[639869,17640],[657729,17640],[675589,17640],[693449,17640],[711309,17640]],body:[[729169,22050],[751439,22050],[773709,22050]],step:[[795979,7938],[804137,7938],[812295,7938],[820453,7938],[828611,7938]],grab:[[836769,14994],[851983,14994],[867197,14994]],swing:[[882411,9702],[892333,9702],[902255,9702],[912177,9702],[922099,9702]],swingH:[[932021,12348],[944589,12348],[957157,12348],[969725,12348],[982293,12348]],swish:[[994861,10584],[1005665,10584],[1016469,10584],[1027273,10584]],blast:[[1038077,70560],[1108857,70560]],charge:[[1179637,24696],[1204553,24696]],gong:[[1229469,62622]],cue:[[1292311,26460]],tap:[[1318991,3087],[1322298,3087],[1325605,3087]]},
+  VTAB: {m1ef0:[[441,13045],[13706,10937],[24863,9469],[34552,4977]],m1ef1:[[39749,15679],[55648,13599],[69467,9469],[79156,12109],[91485,13487]],m1ac0:[[105192,10937],[116349,13045],[129614,13045]],m1ac1:[[142879,22747],[165846,18779],[184845,21473],[206538,17111]],m1ko:[[223869,49207],[273296,45679]],m2ef0:[[319195,6033],[325448,7788],[333456,5852],[339528,7901],[347649,8791]],m2ef1:[[356660,14909],[371789,13599],[385608,21103],[406931,13733],[420884,12109],[433213,15679]],m2ac0:[[449112,11056],[460388,12794],[473402,4525],[478147,4977]],m2ac1:[[483344,12009],[495573,14726],[510519,15834],[526573,14449],[541242,12113]],m2ko:[[553575,20980],[574775,38189]],m3ef0:[[613184,8760],[622164,9797],[632181,12766],[645167,8264]],m3ef1:[[653651,14474],[668345,17403],[685968,14320],[700508,16023],[716751,16893]],m3ac0:[[733864,15431],[749515,15795],[765530,13729]],m3ac1:[[779479,26207],[805906,23188],[829314,20309],[849843,21538]],m3ko:[[871601,34372],[906193,37056]],m4ef0:[[943469,8734],[952423,9388],[962031,9620],[971871,8101],[980192,10479]],m4ef1:[[990891,18955],[1010066,14410],[1024696,12129],[1037045,14649]],m4ac0:[[1051914,7621],[1059755,8589],[1068564,14038]],m4ac1:[[1082822,15888],[1098930,23387],[1122537,19037]],m4ko:[[1141794,35095],[1177109,29459]],m5ef0:[[1206788,14553],[1221561,11175]],m5ef1:[[1232956,20119],[1253295,26260],[1279775,21792]],m5ac0:[[1301787,29210],[1331217,19732]],m5ac1:[[1351169,25578],[1376967,26016],[1403203,25578]],m5ko:[[1429001,37300],[1466521,47382]],m6ef0:[[441,13045],[13706,10937],[24863,9469],[34552,4977]],m6ef1:[[441,13045],[13706,10937],[24863,9469],[34552,4977]],m6ac0:[[1514123,4525],[1518868,4977],[1524065,9469]],m6ac1:[[1533754,22747],[1556721,13487]],m6ko:[[1570428,26717]],k1ef0:[[1597365,8245],[1605830,8350],[1614400,6854]],k1ef1:[[1621474,9288],[1630982,11157],[1642359,10320]],k1ac0:[[1652899,8690],[1661809,10406]],k1ac1:[[1672435,16215],[1688870,10406],[1699496,18522]],k1ko:[[1718238,33516]],k2ef0:[[1751974,6910],[1759104,8613],[1767937,8619]],k2ef1:[[1776776,11707],[1788703,13519],[1802442,11051]],k2ac0:[[1813713,10974],[1824907,13173]],k2ac1:[[1838300,12101],[1850621,13173],[1864014,26901]],k2ko:[[1891135,28665]],k3ef0:[[1920020,7357],[1927597,7416],[1935233,11847]],k3ef1:[[1947300,8476],[1955996,12239],[1968455,15348]],k3ac0:[[1984023,10663],[1994906,14224]],k3ac1:[[2009350,12429],[2021999,14224],[2036443,23373]],k3ko:[[2060036,41013]],k4ef0:[[1751974,6910],[1759104,8613],[1767937,8619]],k4ef1:[[1776776,11707],[1788703,13519],[1802442,11051]],k4ac0:[[1813713,10974],[1824907,13173]],k4ac1:[[2101269,28665],[2130154,18522],[2148896,26901]],k4ko:[[2176017,38808]]},
   LIST: { fist0: 4, fist1: 4, fist2: 3, kick0: 3, kick1: 4, kick2: 3, blade: 3, metal: 3, guard: 4, clang: 3, swing: 4, swingH: 3, swish: 3, body: 3, step: 3, grab: 2 },
   make(kind, v) { // saf ton ve kayan perde YOK (elektronik davul gibi duyulur): her şey gürültüyle uyarılan, çabuk sönen gövde titreşimleri
     const sr = this.sr, rnd = (() => { let a = (kind.length * 7919 + kind.charCodeAt(0) * 131 + kind.charCodeAt(kind.length - 1) * 977 + v * 104729) >>> 0; return () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296); })();
@@ -1417,11 +1418,15 @@ const SfxBank = {
   },
   build(ctx) { // dokunuştan sonra arkada, dilim dilim (oyunu durdurmaz)
     return this.job ||= (async () => {
-      let raw = null; try { const q = await fetch('./sesler.wav?v=' + window.APP_VER); if (q.ok) raw = new DataView(await q.arrayBuffer()); } catch (e) {}
-      if (raw && raw.byteLength > 44) for (const k in this.TAB) { await breathe(); this.b[k] = this.TAB[k].map(([p, n]) => { const B = ctx.createBuffer(1, n, 44100), d = B.getChannelData(0); for (let i = 0; i < n; i++) d[i] = raw.getInt16(44 + (p + i) * 2, true) / 32768; return B; }); }
+      const cek = async (f, T) => { // tek wav'ı parçalarına ayırır
+        let raw = null; try { const q = await fetch(f + '?v=' + window.APP_VER); if (q.ok) raw = new DataView(await q.arrayBuffer()); } catch (e) {}
+        if (raw && raw.byteLength > 44) for (const k in T) { await breathe(); this.b[k] = T[k].map(([p, n]) => { const B = ctx.createBuffer(1, n, 44100), d = B.getChannelData(0); for (let i = 0; i < n; i++) d[i] = raw.getInt16(44 + (p + i) * 2, true) / 32768; return B; }); }
+      };
+      await cek('./sesler.wav', this.TAB);
       this.real = !!this.b.fist0;
       for (const k in this.LIST) { if (this.b[k]) continue; const L = []; for (let v = 0; v < this.LIST[k]; v++) { await breathe(); const d = this.make(k, v), B = ctx.createBuffer(1, d.length, this.sr); B.getChannelData(0).set(d); L.push(B); } this.b[k] = L; }
       this.ok = true;
+      await cek('./sesler-insan.wav', this.VTAB); // dövüşçü sesleri en son: darbe seslerini bekletmez; gelmezse yalnız onlar susar
     })().catch(() => {});
   }
 };
@@ -1470,10 +1475,12 @@ const SFX = {
   },
   // dövüşçünün kendi sesi: aynı kişi yeni ses çıkarınca öncekini keser (insan aynı anda iki ses çıkaramaz)
   vo: {},
-  voice(idx, kind, t0 = 0) {
+  voice(idx, kind, t0 = 0, rate = 1, helm = 0) {
     if (!this.ok() || !SET.voice) return; const L = SfxBank.b[kind]; if (!L) return; let i = Math.floor(Math.random() * L.length); if (i === SfxBank.last[kind]) i = (i + 1) % L.length; SfxBank.last[kind] = i;
     const c = this.ctx, t = c.currentTime, o = this.vo[idx]; if (o) { o.g.gain.setTargetAtTime(0, t, 0.012); try { o.s.stop(t + 0.08); } catch (e) {} }
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; s.playbackRate.value = 0.94 + Math.random() * 0.07; g.gain.value = { ef0: 0.2, ef1: 0.34, ac0: 0.38, ac1: 0.5 }[kind.slice(2)] || 0.6; s.connect(g); g.connect(this.master); if (this.room) g.connect(this.room); s.start(t + t0); this.vo[idx] = { s, g };
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; s.playbackRate.value = rate * (0.94 + Math.random() * 0.07); g.gain.value = { ef0: 0.2, ef1: 0.34, ac0: 0.38, ac1: 0.5 }[kind.slice(2)] || 0.6;
+    if (helm) { g.gain.value *= 0.6; const lp = c.createBiquadFilter(), pk = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2100; lp.Q.value = 0.5; pk.type = 'peaking'; pk.frequency.value = 620; pk.Q.value = 1.6; pk.gain.value = 6; s.connect(pk); pk.connect(lp); lp.connect(g); } else s.connect(g); // miğfer: tizi kesik, kutu tınılı
+    g.connect(this.master); if (this.room) g.connect(this.room); s.start(t + t0); this.vo[idx] = { s, g };
   },
   // boşa sallama: zincir ilerledikçe hava sesi tizleşir
   whoosh(h = 0, n = 0, bl = 0) { if (!this.ok()) return; const up = 1 + Math.min(n, 3) * 0.12; if (SfxBank.ok) { this.play(bl ? 'swish' : h ? 'swingH' : 'swing', SfxBank.real ? (bl ? 0.16 : 0.13 + h * 0.07) : bl ? 0.085 : 0.06 + h * 0.035, SfxBank.real ? 1 + (up - 1) * 0.5 : up); return; } this.noise(0.16 + h * 0.1, 380 * up, (2400 + h * 1600) * up, 1.1, 0.28 + h * 0.18); },
@@ -3886,7 +3893,12 @@ normal = normalize(mix(normal, normalize(vViewPosition), mIn));`);
     this.u.uFx.value.set(v.pain, v.eff, v.jaw, 0);
   }
 }
-const VOICE = { 'BOKSÖR': 'm1' }; // kendi sesi olan dövüşçüler → ses kümesi
+// dövüşçü sesi → [ses kümesi, perde, miğfer (1: boğuk), sıklık]. m2 m3 k1 k3: bağırarak vuranlar; ötekiler nefes ve homurtu
+const VOICE = {
+  'RED': ['m2', 1], 'KUNG FU': ['m2', 1.07], 'SAMURAY': ['m2', 0.9], 'MUAY THAI': ['m3', 1], 'GLADYATÖR': ['m3', 0.94, 1], 'AMERİKAN GÜREŞÇİ': ['m3', 0.87], 'KARATE': ['k1', 1], 'NAK MUAY': ['k3', 1],
+  'BOKSÖR': ['m1', 1], 'MMA 2': ['m1', 0.92], 'AİKİDO': ['m1', 1.07, 0, 0.7], 'IRON SOLDIER': ['m1', 0.88, 1], 'KICKBOKSÖR': ['m4', 0.94], 'KAPOEYRA': ['m4', 1.03], 'BÜYÜCÜ': ['m4', 0.98, 0, 0.8], 'ŞÖVALYE': ['m4', 0.87, 1],
+  'SUMO': ['m5', 0.88], 'GÜREŞÇİ': ['m5', 1], 'NİNJA': ['m6', 1, 0, 0.7], 'MMA': ['k2', 0.97], 'GİNGA': ['k4', 1.05]
+};
 class Fighter {
   constructor(idx, name, data, theme) {
     Object.assign(this, data);
@@ -3944,9 +3956,9 @@ class Fighter {
   dist(o) { return Math.hypot(o.pos.x - this.pos.x, o.pos.y - this.pos.y); }
   facing() { return new THREE.Vector2(Math.sin(this.yaw), Math.cos(this.yaw)); }
   cry(kind, delay = 0) { // nefes (ef) ve inleme (ac): her vuruşta değil, arada bir; ağırlarda neredeyse hep
-    const p = VOICE[this.name]; if (!p) return; const c = game.clock, ac = kind[0] !== 'e', near = (t, s) => Math.abs(c - (t ?? -9)) < s;
-    if (kind !== 'ko' && ((ac ? near(this.painT, kind === 'ac1' ? 0.3 : 0.6) : near(this.painT, 0.35) || near(this.cryT, 0.45)) || Math.random() > { ef0: 0.45, ef1: 0.85, ac0: 0.5, ac1: 1 }[kind])) return;
-    if (ac) this.painT = c; else this.cryT = c; SFX.voice(this.idx, p + kind, delay);
+    const V = VOICE[this.name]; if (!V) return; const [p, rate, helm = 0, sik = 1] = V, c = game.clock, ac = kind[0] !== 'e', near = (t, s) => Math.abs(c - (t ?? -9)) < s;
+    if (kind !== 'ko' && ((ac ? near(this.painT, kind === 'ac1' ? 0.3 : 0.6) : near(this.painT, 0.35) || near(this.cryT, 0.45)) || Math.random() > { ef0: 0.45, ef1: 0.85, ac0: 0.5, ac1: 1 }[kind] * (kind === 'ac1' ? 1 : sik))) return;
+    if (ac) this.painT = c; else this.cryT = c; SFX.voice(this.idx, p + kind, delay, rate, helm);
   }
   startAttack(name, opp) {
     const slot = name;

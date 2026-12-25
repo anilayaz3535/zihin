@@ -1,4 +1,4 @@
-# Dövüş seslerini gerçek kayıtların ASLINDAN hazırlar → ../sesler.wav + ekrana başlangıç/uzunluk tablosu.
+# Dövüş seslerini gerçek kayıtların ASLINDAN hazırlar → ../sesler.wav (darbeler) ve ../sesler-insan.wav (dövüşçü sesleri) + ekrana başlangıç/uzunluk tablosu.
 # Kayıtlar kendi perdesindedir; bozma, yankı, ters çevirme yoktur. Yalnız kırpma, seviye eşitleme ve gerekirse iki kaydı üst üste koyma yapılır.
 # Kaynaklar ve lisanslar: ../sesler-kaynak.txt
 #   Kullanım: python3 sesler_uret.py OPENGAMEART_KLASORU KENNEY_KLASORU
@@ -9,7 +9,9 @@ for root in sys.argv[1:3]:
     for d, _, fs in os.walk(root):
         for f in fs:
             n, e = os.path.splitext(f)
-            if e.lower() in ('.wav', '.flac', '.ogg', '.mp3'): src.setdefault(n.replace('.mp3', ''), os.path.join(d, f))
+            if e.lower() in ('.wav', '.flac', '.ogg', '.mp3'):
+                src.setdefault(os.path.basename(d) + '/' + n, os.path.join(d, f))
+                if not os.path.basename(d).startswith('Type '): src.setdefault(n.replace('.mp3', ''), os.path.join(d, f))  # kadın sesleri yalnız klasör adıyla (attack1 adı erkek paketiyle çakışır)
 def load(n, _c={}):
     if n not in _c: _c[n] = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', src[n], '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
     return _c[n]
@@ -67,10 +69,43 @@ R.update({
  'm1ac1': [man((seg(n), 1), (at(seg(b), t), g)) for n, b, t, g in (('hurt9', 'breath', .22, .35), ('hurt5', 'hurt_05', .12, .55), ('attackbig1', 'hurt_05', .1, .5), ('attack5', 'breath_02', .14, .5))],
  'm1ko': [man((seg(n), 1), (at(seg('hurt_05'), t), .6), (at(seg('breath'), t + .42), .3)) for n, t in (('attackbig0', .4), ('hurt9', .32))],
 })
-out = [np.zeros(441)]; pos = 441; tab = {}
-for k, L in R.items():
-    tab[k] = []
-    for x in L: tab[k].append([pos, len(x)]); out += [x, np.zeros(220)]; pos += len(x) + 220
-a = (np.clip(np.concatenate(out), -1, 1) * 32767).astype('<i2')
-with wave.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sesler.wav'), 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(a.tobytes())
-print(json.dumps(tab, separators=(',', ':')).replace('"', ''))
+B_ = R['m1ef0']  # nefesler
+def tek(L, loud=.24): return [man((seg(n), 1), loud=loud) for n in L]
+def ek(L): return [man((seg(n), 1), (at(seg(b), t), g)) for n, b, t, g in L]
+KG = lambda a, b: (lambda y: y / abs(y).max())(cut('female_hurt_grunts_groans_1', a, b))
+PS = 'Playersounds - Track '; PV = 'Painsounds v2 - Track '
+R.update({
+ # m2: ilk sürümdeki bağırışlar (Male Adventurer)
+ 'm2ef0': tek(('attack0', 'attack2', 'attack4', 'attack8', 'attack1'), .3), 'm2ef1': tek(('attack3', 'attack5', 'attack6', 'attackbig2', 'attackbig3', 'attackbig4'), .3),
+ 'm2ac0': tek(('hurt3', 'hurt6', 'hurt7', 'hurt8'), .3), 'm2ac1': tek(('hurt0', 'hurt1', 'hurt2', 'hurt4', 'hurt5'), .3), 'm2ko': tek(('death0', 'death1'), .3),
+ # m3: başka bir erkek, sert nara (HaelDB)
+ 'm3ef0': tek(('1yell15', '1yell9', '3yell3', '3grunt4'), .3), 'm3ef1': tek(('1yell1', '1yell6', '1yell7', '3yell4', '1yell2'), .3),
+ 'm3ac0': tek(('3grunt1', '3grunt5', '1yell16'), .3), 'm3ac1': tek(('1yell11', '2yell7', '1yell14', '1yell8'), .3), 'm3ko': tek(('3yell7', '3yell11'), .3),
+ # m4: üçüncü erkek, kapalı ağızla zorlanma (qubodup), doğal
+ 'm4ef0': tek([f'slightscream-{i:02d}' for i in (1, 3, 8, 11, 14)]), 'm4ef1': tek([f'slightscream-{i:02d}' for i in (5, 6, 13, 4)]),
+ 'm4ac0': tek([f'slightscream-{i:02d}' for i in (2, 12, 7)]), 'm4ac1': tek([f'slightscream-{i:02d}' for i in (9, 10, 15)]),
+ 'm4ko': ek((('slightscream-10', 'breath', .5, .3), ('slightscream-15', 'breath_02', .42, .3))),
+ # m5: iri gövde, göğüsten homurtu (EmoPreben), doğal
+ 'm5ef0': tek((PS + '5 - Hurt1', PS + '10 - Jump2')), 'm5ef1': tek((PS + '9 - Jump', PV + '3 - Huuurh', PV + '4 - Arrggh ')),
+ 'm5ac0': tek((PS + '6 - Hurt2', PV + '1 - Arrrch')), 'm5ac1': tek((PV + '2 - Hurgh', PS + '7 - Hurt3', PV + '5 - Urggh')),
+ 'm5ko': ek(((PV + '6 - hyyrdhh', 'breath', .55, .3), (PV + '3 - Huuurh', PS + '8 - Hurt4', .42, .5))),
+ # m6: ninja, yalnız nefes
+ 'm6ef0': B_, 'm6ef1': B_, 'm6ac0': tek(('hurt7', 'hurt8', 'hurt_01_0')), 'm6ac1': ek((('hurt9', 'breath', .22, .35), ('hurt_05', 'hurt8', 0, .6))), 'm6ko': ek((('hurt9', 'hurt_05', .3, .6),)),
+})
+# kadın dövüşçüler: k1-k3 aynı paketin üç ayrı ses tipi; k4 Type 2 nefesi + başka bir kadının iniltisi
+for k, t, lo, ko in (('k1', 1, .3, (7.33, 8.08)), ('k2', 2, .24, (.48, 1.12)), ('k3', 3, .3, (9.38, 10.3))):
+    v = lambda *L: [f'Type {t}/{n}' for n in L]
+    R.update({k + 'ef0': tek(v('jump1', 'jump2', 'jump3'), lo), k + 'ef1': tek(v('attack1', 'attack2', 'attack3'), lo), k + 'ac0': tek(v('damaged1', 'damaged3'), lo), k + 'ac1': tek(v('damaged2', 'damaged3'), lo) + [man((KG(*((3.71, 4.12) if t == 1 else (5.57, 6.09) if t == 3 else (2.09, 2.69))), 1), loud=lo)], k + 'ko': [man((KG(*ko), 1), loud=lo)]})
+R.update({'k4ef0': R['k2ef0'], 'k4ef1': R['k2ef1'], 'k4ac0': R['k2ac0'], 'k4ac1': [man((KG(a, b), 1)) for a, b in ((.48, 1.12), (3.71, 4.12), (2.09, 2.69))], 'k4ko': [man((KG(11.68, 12.55), 1))]})
+def yaz(ad, R):  # tek wav + başlangıç/uzunluk tablosu; ortak kayıt dosyaya bir kez yazılır
+    out = [np.zeros(441)]; pos = 441; tab = {}; yer = {}
+    for k, L in R.items():
+        tab[k] = []
+        for x in L:
+            if id(x) not in yer: yer[id(x)] = [pos, len(x)]; out += [x, np.zeros(220)]; pos += len(x) + 220
+            tab[k].append(yer[id(x)])
+    a = (np.clip(np.concatenate(out), -1, 1) * 32767).astype('<i2')
+    with wave.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', ad), 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(a.tobytes())
+    print(json.dumps(tab, separators=(',', ':')).replace('"', ''))
+ses = lambda k: k[0] in 'mk' and k[1].isdigit()
+yaz('sesler.wav', {k: v for k, v in R.items() if not ses(k)}); yaz('sesler-insan.wav', {k: v for k, v in R.items() if ses(k)})
