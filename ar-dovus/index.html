@@ -1375,37 +1375,43 @@ document.addEventListener('visibilitychange', () => { const el = Music.el(); if 
    temas şaklaması + etin/kumaşın tok gövdesi + metalde çınlama kipleri + küçük oda yansıması. Her sesin birkaç çeşidi var, art arda aynısı duyulmaz. */
 const SfxBank = {
   sr: 44100, b: {}, last: {}, ok: false, job: null,
-  LIST: { fist0: 3, fist1: 3, fist2: 3, kick0: 3, kick1: 3, kick2: 3, blade: 3, metal: 3, guard: 3, clang: 3, swing: 3, swingH: 3, swish: 3, body: 2 },
-  make(kind, v) {
+  LIST: { fist0: 4, fist1: 4, fist2: 3, kick0: 3, kick1: 4, kick2: 3, blade: 3, metal: 3, guard: 4, clang: 3, swing: 4, swingH: 3, swish: 3, body: 3, step: 3, grab: 2 },
+  make(kind, v) { // saf ton ve kayan perde YOK (elektronik davul gibi duyulur): her şey gürültüyle uyarılan, çabuk sönen gövde titreşimleri
     const sr = this.sr, rnd = (() => { let a = (kind.length * 7919 + kind.charCodeAt(0) * 131 + kind.charCodeAt(kind.length - 1) * 977 + v * 104729) >>> 0; return () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296); })();
-    const vr = (x, k = 0.12) => x * (1 + (rnd() - 0.5) * 2 * k), S = { fist0: .2, fist1: .3, fist2: .48, kick0: .24, kick1: .36, kick2: .55, blade: .42, metal: .75, guard: .24, clang: .6, swing: .2, swingH: .28, swish: .26, body: .6 }[kind], N = Math.ceil(sr * S), o = new Float32Array(N), T2 = Math.PI * 2;
-    // süzülmüş gürültü: başlangıç, süre sabiti, merkez frekansı (baş → son), genişlik (Q), yükseliş
-    const noise = (t0, tau, f0, f1, q, g, up = 0.0008) => { let lo = 0, bd = 0, dc = 1, sw = 1; const n0 = Math.floor(t0 * sr), nu = Math.max(1, up * sr), dk = Math.exp(-1 / (tau * sr)), sk = Math.exp(-1 / (tau * 1.2 * sr)); for (let i = n0; i < N; i++) { const n = i - n0; if (n > nu) dc *= dk; sw *= sk; if (dc < 1e-4) break; const k = 2 * Math.PI * Math.min(f1 + (f0 - f1) * sw, sr / 7) / sr, hi = (rnd() * 2 - 1) - lo - bd / q; bd += k * hi; lo += k * bd; o[i] += bd * Math.min(1, n / nu) * dc * g * 0.95 / Math.sqrt(k * q); } };
-    // tok gövde: hızla alçalan sinüs (göğüs kafesinin / uyluğun verdiği ses)
-    const thump = (t0, f0, f1, drop, tau, g) => { let ph = 0, a = 1, e = 1; const n0 = Math.floor(t0 * sr), ak = Math.exp(-1 / (drop * sr)), ek = Math.exp(-1 / (tau * sr)); for (let i = n0; i < N && e > 1e-4; i++) { ph += T2 * (f1 + (f0 - f1) * a) / sr; a *= ak; e *= ek; o[i] += Math.sin(ph) * Math.min(1, (i - n0) / 66) * e * g; } };
-    const ring = (t0, base, modes, tau, g) => { const n0 = Math.floor(t0 * sr); modes.forEach((m, j) => { const w = T2 * vr(base * m, 0.012) / sr, d = Math.exp(-(1 + j * 0.45) / (tau * sr)), p0 = rnd() * T2, c = 2 * d * Math.cos(w), d2 = d * d; let y2 = Math.sin(p0 - w) / d, y1 = Math.sin(p0); const gj = g / (1 + j * 0.35); for (let i = n0; i < N; i++) { o[i] += y1 * Math.min(1, (i - n0) / 26) * gj; const y = c * y1 - d2 * y2; y2 = y1; y1 = y; } }); };
-    const slap = (g, f) => { noise(0, 0.0035, vr(f), f * 0.6, 0.9, g); noise(vr(0.0045, .4), 0.005, vr(f * 0.75), f * 0.45, 0.9, g * 0.7); noise(vr(0.011, .3), 0.008, vr(f * 0.5), f * 0.3, 0.8, g * 0.4); }; // parmaklar, avuç, bilek: birkaç ms arayla değer
-    const M = [1, 1.52, 2.33, 3.11, 4.29, 5.67, 7.4];
-    if (kind === 'fist0') { slap(0.75, 3000); noise(0.001, 0.02, vr(900), 420, 1, 0.95); thump(0.001, vr(330), 170, 0.012, 0.026, 0.55); thump(0.001, vr(190), 95, 0.014, 0.03, 0.3); }
-    else if (kind === 'fist1') { slap(0.8, 2700); noise(0.001, 0.034, vr(780), 330, 1, 1.15); thump(0.002, vr(340), 150, 0.016, 0.04, 0.6); thump(0.001, vr(180), 72, 0.02, 0.05, 0.4); }
-    else if (kind === 'fist2') { slap(0.95, 2900); noise(0.0005, 0.007, 5200, 2600, 1.2, 0.4); noise(0.002, 0.05, vr(720), 270, 1, 1.35); thump(0.002, vr(360), 140, 0.02, 0.055, 0.7); thump(0.001, vr(170), 55, 0.028, 0.09, 0.55); }
-    else if (kind === 'kick0') { slap(0.6, 2200); noise(0.001, 0.028, vr(660), 300, 1, 1.1); thump(0.001, vr(290), 135, 0.018, 0.036, 0.6); thump(0.001, vr(160), 75, 0.02, 0.045, 0.35); }
-    else if (kind === 'kick1') { slap(0.8, 2000); noise(0.001, 0.045, vr(600), 250, 1, 1.35); thump(0.002, vr(280), 120, 0.022, 0.055, 0.7); thump(0.001, vr(150), 58, 0.026, 0.075, 0.5); }
-    else if (kind === 'kick2') { slap(1, 2200); noise(0.0005, 0.01, 4200, 1900, 1, 0.45); noise(0.002, 0.065, vr(560), 210, 1, 1.55); thump(0.002, vr(300), 110, 0.028, 0.075, 0.8); thump(0.001, vr(145), 45, 0.034, 0.12, 0.65); }
-    else if (kind === 'blade') { noise(0, 0.045, vr(5600, .08), 2600, 2, 0.5, 0.006); noise(0.004, 0.012, 3200, 1500, 0.9, 0.55); noise(0.008, 0.045, vr(720), 300, 1, 1); thump(0.006, vr(300), 130, 0.018, 0.045, 0.6); ring(0.002, vr(2350, .05), [1, 1.48, 2.17, 2.9], 0.1, 0.09); }
-    else if (kind === 'metal') { slap(0.5, 3200); noise(0.001, 0.03, vr(900), 420, 1, 0.8); thump(0.001, vr(250), 100, 0.02, 0.06, 0.6); ring(0.001, vr(560, .06), M, 0.15, 0.3); ring(0.018, vr(690, .06), M.slice(1, 5), 0.07, 0.13); }
-    else if (kind === 'guard') { slap(0.4, 1800); noise(0.001, 0.024, vr(560), 280, 1, 1.05); thump(0.001, vr(280), 150, 0.014, 0.032, 0.7); thump(0.001, vr(170), 88, 0.016, 0.036, 0.3); }
-    else if (kind === 'clang') { noise(0, 0.004, 5600, 3400, 1, 0.35); noise(0.002, 0.026, vr(1200), 600, 1, 0.5); thump(0.001, vr(260), 120, 0.016, 0.04, 0.45); ring(0, vr(940, .06), M, 0.12, 0.3); }
-    else if (kind === 'body') { slap(0.45, 1400); noise(0.001, 0.08, vr(430), 170, 1, 1.6); thump(0.002, vr(230), 85, 0.03, 0.09, 0.8); thump(0.001, vr(120), 42, 0.04, 0.14, 0.65); noise(vr(0.075, .2), 0.045, 480, 220, 1, 0.7); thump(vr(0.075, .2), 170, 80, 0.03, 0.06, 0.4); }
-    else { // sallama: hava kesen uzuv / bıçak — hız arttıkça tizleşir, geçince alçalır
-      const bl = kind === 'swish', H = kind === 'swingH', pk = S * vr(0.42, .1), f = vr(bl ? 3600 : H ? 780 : 1050, .1), q = bl ? 3.2 : 1.5; let lo = 0, bd = 0;
-      for (let i = 0; i < N; i++) { const t = i / sr, u = (t - pk) / (S * 0.2), e = Math.exp(-u * u), k = 2 * Math.sin(Math.PI * f * (0.55 + 0.75 * e) / sr), hi = (rnd() * 2 - 1) - lo - bd / q; bd += k * hi; lo += k * bd; o[i] += bd * e * e; }
+    const vr = (x, k = 0.15) => x * (1 + (rnd() - 0.5) * 2 * k), nz = () => rnd() * 2 - 1;
+    const S = { fist0: .26, fist1: .34, fist2: .46, kick0: .3, kick1: .4, kick2: .52, blade: .4, metal: .5, guard: .28, clang: .42, swing: .24, swingH: .32, swish: .28, body: .7, step: .2, grab: .3 }[kind], N = Math.ceil(sr * S), o = new Float32Array(N);
+    // gövde: kısa gürültü darbesi, birkaç geniş titreşim kipinden (kaburga, et, kumaş) aynı anda geçer
+    const bodyHit = (t0, hit, modes, g) => { const n0 = Math.floor(t0 * sr), nh = Math.max(8, Math.floor(hit * sr)), ex = new Float32Array(N); let lp = 0; for (let i = n0; i < N && i < n0 + nh * 6; i++) { const u = (i - n0) / nh; lp += 0.35 * (nz() - lp); ex[i] = (u < 1 ? Math.sin(Math.PI * u) * (0.22 + 1.5 * lp) : 0) + lp * 0.9 * Math.exp(-u * 1.1); }
+      for (const [f0, q0, a] of modes) { const w = 2 * Math.PI * vr(f0, .1) / sr, al = Math.sin(w) / (2 * vr(q0)), a0 = 1 + al, b0 = al / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; const k = g * vr(a, .2) * Math.sqrt(0.02 / (w * hit * sr / 200)); for (let i = n0; i < N; i++) { const x = ex[i], y = b0 * (x - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; o[i] += y * k; } } };
+    // temas: deri/deri ya da eldiven; tek "tık" değil, birkaç ms'ye dağılmış düzensiz çatırtı
+    const crack = (t0, n, spread, br, g) => { for (let c = 0; c < n; c++) { const st = Math.floor((t0 + (c ? Math.pow(rnd(), 1.6) * spread : 0)) * sr), tau = vr(0.0022 + 0.002 * rnd(), .3) * sr, gg = g * (c ? 0.25 + 0.5 * rnd() : 1); let a = 0, b = 0; for (let i = st; i < N && i < st + tau * 7; i++) { const x = nz(); a += br * (x - a); b += 0.09 * (a - b); o[i] += (a - b) * Math.exp(-(i - st) / tau) * Math.min(1, (i - st) / 12) * gg; } } };
+    // kumaş/ter/hava: düzensiz titreyen, yumuşak kuyruk
+    const cloth = (t0, tau, br, g) => { const n0 = Math.floor(t0 * sr); let a = 0, b = 0, m = 0, tg = 1; for (let i = n0; i < N; i++) { const u = (i - n0) / sr; if ((i - n0) % 220 === 0) tg = 0.2 + rnd() * rnd() * 1.6; m += 0.004 * (tg - m); a += br * (nz() - a); b += 0.05 * (a - b); o[i] += (a - b) * m * Math.min(1, u / 0.006) * Math.exp(-u / tau) * g; } };
+    // metal: tek nota değil, sık ve düzensiz onlarca kip; çabuk söner, hafif tıngırdar
+    const plate = (t0, lo, hi, n, tau, g) => { const n0 = Math.floor(t0 * sr); for (let j = 0; j < n; j++) { const fr = lo * Math.pow(hi / lo, (j + rnd()) / n), w = 2 * Math.PI * fr / sr, d = Math.exp(-1 / (vr(tau, .5) * Math.pow(lo / fr, .45) * sr)), c = 2 * d * Math.cos(w), d2 = d * d, a = g * (0.3 + rnd()) / Math.sqrt(n), p0 = rnd() * 6.28; let y1 = Math.sin(p0), y2 = Math.sin(p0 - w) / d; for (let i = n0; i < N; i++) { o[i] += y1 * a * Math.min(1, (i - n0) / 30); const y = c * y1 - d2 * y2; y2 = y1; y1 = y; } } };
+    const B = [[95, 1.3, .75], [170, 1.6, 1.15], [265, 1.9, 1.7], [400, 2, 2.3], [610, 1.9, 2.1], [930, 1.6, 1.3]], sc = (k, lo = 1) => B.map(([f, q, a], i) => [f * k, q, a * (i < 2 ? lo : 1)]);
+    if (kind === 'fist0') { crack(0, 4, .008, .5, .75); bodyHit(0, .0035, sc(1.35, .6), 1.4); cloth(.004, .03, .3, .16); }
+    else if (kind === 'fist1') { crack(0, 6, .012, .5, .9); bodyHit(.0008, .005, sc(1.1, .9), 2.1); cloth(.006, .045, .28, .22); }
+    else if (kind === 'fist2') { crack(0, 9, .016, .55, 1.05); bodyHit(.0008, .007, sc(.92, 1.15), 2.9); bodyHit(.013, .009, sc(.8, 1), .9); cloth(.008, .07, .28, .28); }
+    else if (kind === 'kick0') { crack(0, 4, .01, .34, .7); bodyHit(.0008, .005, sc(1.05, .8), 1.8); cloth(.005, .04, .24, .22); }
+    else if (kind === 'kick1') { crack(0, 7, .014, .36, .95); bodyHit(.0008, .007, sc(.88, 1.05), 2.6); cloth(.006, .06, .24, .3); }
+    else if (kind === 'kick2') { crack(0, 10, .02, .4, 1.15); bodyHit(.0008, .009, sc(.76, 1.2), 3.4); bodyHit(.016, .012, sc(.7, 1), 1.2); cloth(.008, .085, .24, .36); }
+    else if (kind === 'blade') { cloth(0, .035, .75, .7); crack(.004, 12, .035, .7, .5); bodyHit(.007, .006, sc(1.05, .8), 1.5); plate(.003, 2600, 7600, 14, .045, .07); }
+    else if (kind === 'metal') { crack(0, 7, .012, .6, .7); bodyHit(.0008, .006, sc(1.1, 1), 1.5); plate(0, 420, 6200, 30, .05, .55); plate(vr(.021), 700, 5200, 16, .03, .2); plate(vr(.047), 900, 5600, 12, .022, .1); }
+    else if (kind === 'guard') { crack(0, 3, .007, .3, .5); bodyHit(.0008, .005, sc(1.2, .7), 1.8); cloth(.004, .035, .22, .2); }
+    else if (kind === 'clang') { crack(0, 5, .006, .8, .6); bodyHit(0, .004, sc(1.4, .7), .8); plate(0, 700, 8200, 34, .055, .6); plate(vr(.017), 1100, 6500, 14, .03, .18); }
+    else if (kind === 'body') { crack(0, 6, .03, .22, .6); bodyHit(.001, .012, sc(.68, 1.3), 3.4); bodyHit(vr(.085), .01, sc(.85, 1), 1.5); crack(vr(.088), 4, .03, .2, .3); cloth(.02, .13, .2, .5); }
+    else if (kind === 'step') { crack(0, 3, .012, .16, .35); bodyHit(0, .006, sc(.9, .9), 1.2); cloth(.004, .03, .2, .22); }
+    else if (kind === 'grab') { crack(0, 5, .03, .25, .45); bodyHit(.002, .007, sc(1.2, .6), 1.2); cloth(.01, .07, .3, .7); }
+    else { // sallama: hava; geniş bantlı, hız eğrisiyle açılıp kapanan üfleme (ıslık yok)
+      const bl = kind === 'swish', H = kind === 'swingH', pk = S * vr(bl ? .36 : .45, .1), wd = S * (bl ? .15 : .19), top = bl ? .75 : H ? .2 : .27; let a = 0, a2 = 0, b = 0, m = 1, tg = 1;
+      for (let i = 0; i < N; i++) { const u = (i / sr - pk) / wd, e = Math.exp(-u * u * (u > 0 ? .7 : 1.2)), br = top * (.25 + .75 * e); if (i % 300 === 0) tg = .7 + rnd() * .6; m += .003 * (tg - m); a += br * (nz() - a); a2 += br * (a - a2); b += (bl ? .16 : .045) * (a2 - b); o[i] += (a2 - b) * e * m; }
     }
-    if (!/^sw/.test(kind)) { // küçük oda: birkaç erken yansıma (tizi emilmiş)
-      const src = o.slice(); for (const [d, g] of [[0.0113, 0.2], [0.0197, 0.15], [0.0311, 0.11], [0.0473, 0.075]]) { const n = Math.floor(vr(d, .06) * sr); let lp = 0; for (let i = n; i < N; i++) { lp += 0.28 * (src[i - n] - lp); o[i] += lp * g; } }
+    if (!/^sw/.test(kind)) { // oda: düzensiz, giderek koyulaşan yansımalar
+      const src = o.slice(); for (let t = 0; t < 22; t++) { const d = .006 + .1 * Math.pow((t + rnd()) / 22, 1.3), g = .2 * Math.exp(-d / .035) * (rnd() < .5 ? -1 : 1), k = .4 * Math.exp(-d / .05) + .06, n = Math.floor(d * sr); let lp = 0; for (let i = n; i < N; i++) { lp += k * (src[i - n] - lp); o[i] += lp * g; } }
     }
-    let pk = 0; for (let i = 0; i < N; i++) { o[i] = Math.tanh(o[i] * 1.5); pk = Math.max(pk, Math.abs(o[i])); }
-    const fd = Math.floor(sr * 0.02); for (let i = 0; i < N; i++) o[i] *= (i > N - fd ? (N - i) / fd : 1) / (pk || 1);
+    let pk = 0, dc = 0; for (let i = 0; i < N; i++) { dc += .007 * (o[i] - dc); o[i] -= dc; pk = Math.max(pk, Math.abs(o[i])); }
+    const D = /^sw/.test(kind) ? 1.2 : 3.4, dr = D / (pk || 1), nm = 1 / Math.tanh(D), fd = Math.floor(sr * .03); for (let i = 0; i < N; i++) o[i] = Math.tanh(o[i] * dr) * nm * (i > N - fd ? (N - i) / fd : 1);
     return o;
   },
   build(ctx) { // dokunuştan sonra arkada, dilim dilim (oyunu durdurmaz)
@@ -1420,7 +1426,9 @@ const SFX = {
       const c = this.ctx = new AC();
       this.master = c.createGain(); this.master.gain.value = this.on ? 0.85 : 0;
       const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5;
-      this.master.connect(comp); comp.connect(c.destination);
+      const lim = c.createWaveShaper(), cv = new Float32Array(2049); // kırpılma koruması: 0.7'ye kadar dokunmaz, üstünü yumuşakça 0.97'ye yaslar
+      for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, a = Math.abs(x); cv[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); }
+      lim.curve = cv; const half = c.createGain(); half.gain.value = 0.5; this.master.connect(comp); comp.connect(half); half.connect(lim); lim.connect(c.destination);
       const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       this.nb = b; SfxBank.build(c);
@@ -1449,17 +1457,16 @@ const SFX = {
     const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; s.playbackRate.value = rate * (0.95 + Math.random() * 0.1); g.gain.value = gain; s.connect(g); g.connect(this.master); s.start(c.currentTime + t0); return true;
   },
   // boşa sallama: zincir ilerledikçe hava sesi tizleşir
-  whoosh(h = 0, n = 0, bl = 0) { if (!this.ok()) return; const up = 1 + Math.min(n, 3) * 0.12; if (SfxBank.ok) { this.play(bl ? 'swish' : h ? 'swingH' : 'swing', bl ? 0.12 : 0.1 + h * 0.05, up); return; } this.noise(0.16 + h * 0.1, 380 * up, (2400 + h * 1600) * up, 1.1, 0.28 + h * 0.18); },
+  whoosh(h = 0, n = 0, bl = 0) { if (!this.ok()) return; const up = 1 + Math.min(n, 3) * 0.12; if (SfxBank.ok) { this.play(bl ? 'swish' : h ? 'swingH' : 'swing', bl ? 0.085 : 0.06 + h * 0.035, up); return; } this.noise(0.16 + h * 0.1, 380 * up, (2400 + h * 1600) * up, 1.1, 0.28 + h * 0.18); },
   // ağırlıklı isabet: hafif = kısa kuru şaklama · orta = tok gövde · ağır = çatlama + derin bas + kuyruk
   hit(w = 0, counter = false, mat = '') { // mat: k tekme · b bıçak · z zırhlı rakip · y yere çakma
     if (!this.ok()) return;
     if (SfxBank.ok) {
-      const k = Math.min(2, Math.max(0, w | 0)), g = [0.42, 0.6, 0.85][k];
-      if (mat.includes('y')) this.play('body', 0.85);
+      const k = Math.min(2, Math.max(0, w | 0)), g = [0.55, 0.75, 0.95][k];
+      if (mat.includes('y')) this.play('body', 0.9);
       else if (mat.includes('b')) { this.play('blade', g * 0.95, 1.06 - k * 0.07); if (k) this.play('fist' + k, g * 0.5); }
       else this.play((mat.includes('k') ? 'kick' : 'fist') + k, g);
       if (mat.includes('z')) this.play('metal', g * 0.6, 1.1 - k * 0.1);
-      if (k > 1) this.tone('sine', 88, 34, 0.3, 0.35, 0.004); // ağır bitiriş: göğüste hissedilen bas
       if (counter) this.noise(0.05, 7000, 3500, 1, 0.22, 'highpass');
       return;
     }
@@ -1470,18 +1477,18 @@ const SFX = {
     if (counter) { this.tone('square', 1800, 900, 0.09, 0.12); this.noise(0.06, 9000, 4000, 1, 0.25, 'highpass'); }
   },
   // blok: metalik, sıkı tıkırtı + kısa tok gövde
-  block(heavy = 0, mat = '') { if (!this.ok()) return; if (SfxBank.ok) { const g = 0.36 + Math.min(1, heavy) * 0.16; this.play('guard', g, 1 - Math.min(1, heavy) * 0.1); if (/[bz]/.test(mat)) this.play('clang', g * 0.75); else this.noise(0.03, 5000, 2600, 1.2, 0.12, 'highpass'); return; } this.tone('square', 1320 - heavy * 120, 1150, 0.1, 0.1); this.tone('triangle', 2640, 2400, 0.22, 0.14); this.tone('sine', 880, 860, 0.3, 0.12); this.noise(0.05, 6000, 3000, 1.5, 0.22, 'highpass'); this.tone('sine', 180, 70, 0.08, 0.35 + heavy * 0.15); },
-  combo(n) { if (!this.ok()) return; const f = 520 * Math.pow(1.12, Math.min(n, 8)); this.tone('triangle', f, f * 1.5, 0.12, 0.14, 0.03); this.tone('sine', f * 2, f * 2.02, 0.18, 0.06, 0.05); },
-  dash() { if (!this.ok()) return; this.noise(0.12, 900, 300, 0.9, 0.18, 'bandpass'); this.tone('sine', 90, 60, 0.07, 0.2); },
-  grab() { if (!this.ok()) return; this.noise(0.08, 1500, 400, 1, 0.4, 'lowpass'); this.tone('sine', 160, 90, 0.12, 0.5); },
+  block(heavy = 0, mat = '') { if (!this.ok()) return; if (SfxBank.ok) { const g = 0.5 + Math.min(1, heavy) * 0.22; this.play('guard', g, 1 - Math.min(1, heavy) * 0.1); if (/[bz]/.test(mat)) this.play('clang', g * 0.75); else this.noise(0.03, 5000, 2600, 1.2, 0.12, 'highpass'); return; } this.tone('square', 1320 - heavy * 120, 1150, 0.1, 0.1); this.tone('triangle', 2640, 2400, 0.22, 0.14); this.tone('sine', 880, 860, 0.3, 0.12); this.noise(0.05, 6000, 3000, 1.5, 0.22, 'highpass'); this.tone('sine', 180, 70, 0.08, 0.35 + heavy * 0.15); },
+  combo(n) { if (!this.ok() || SfxBank.ok) return; const f = 520 * Math.pow(1.12, Math.min(n, 8)); this.tone('triangle', f, f * 1.5, 0.12, 0.14, 0.03); this.tone('sine', f * 2, f * 2.02, 0.18, 0.06, 0.05); },
+  dash() { if (!this.ok()) return; if (SfxBank.ok) { this.play('step', 0.22, 1.1); this.play('swingH', 0.06, 0.9); return; } this.noise(0.12, 900, 300, 0.9, 0.18, 'bandpass'); this.tone('sine', 90, 60, 0.07, 0.2); },
+  grab() { if (!this.ok()) return; if (SfxBank.ok) { this.play('grab', 0.5); return; } this.noise(0.08, 1500, 400, 1, 0.4, 'lowpass'); this.tone('sine', 160, 90, 0.12, 0.5); },
   tick(k) { if (!this.ok()) return; this.tone('sine', k === 'sp' ? 660 : k === 'def' ? 330 : 520, k === 'sp' ? 990 : 300, 0.04, 0.05); },
   charge() { if (!this.ok()) return; this.tone('sawtooth', 110, 880, 0.5, 0.16, 0, 0.2); this.noise(0.5, 300, 4000, 3, 0.2, 'bandpass'); },
   blast() { if (!this.ok()) return; this.tone('sine', 110, 26, 0.8, 1); this.noise(0.7, 2500, 90, 0.6, 0.8, 'lowpass'); this.tone('sawtooth', 60, 30, 0.5, 0.25); },
   gong(vol = 0.5) { if (!this.ok()) return; for (const [m, g] of [[1, 1], [2.76, 0.5], [5.4, 0.28], [8.93, 0.16], [0.5, 0.4]]) this.tone('sine', 98 * m, 98 * m * 0.995, 2.6, vol * g, 0, 0.004); this.noise(0.12, 4000, 1500, 1, 0.2); },
   ko() { if (!this.ok()) return; this.blast(); setTimeout(() => this.gong(0.6), 120); },
-  jump() { if (!this.ok()) return; this.noise(0.12, 600, 1800, 1, 0.12); },
-  land() { if (!this.ok()) return; this.tone('sine', 120, 50, 0.12, 0.35); },
-  fall() { if (!this.ok()) return; if (SfxBank.ok) { this.play('body', 0.6); return; } this.tone('sine', 90, 35, 0.35, 0.9); this.noise(0.3, 700, 80, 0.6, 0.5, 'lowpass'); }
+  jump() { if (!this.ok()) return; if (SfxBank.ok) { this.play('step', 0.25, 1.15); return; } this.noise(0.12, 600, 1800, 1, 0.12); },
+  land() { if (!this.ok()) return; if (SfxBank.ok) { this.play('step', 0.45, 0.85); return; } this.tone('sine', 120, 50, 0.12, 0.35); },
+  fall() { if (!this.ok()) return; if (SfxBank.ok) { this.play('body', 0.7); return; } this.tone('sine', 90, 35, 0.35, 0.9); this.noise(0.3, 700, 80, 0.6, 0.5, 'lowpass'); }
 };
 
 /* =====================================================================
