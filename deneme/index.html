@@ -12,7 +12,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225v'; window.APP_VER = V;
+  var V = '20261225w'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -777,7 +777,7 @@ function camTilt() {
 }
 const AR = {
   active: false, hasOrient: false, hist: [], lat: 0.05,
-  q: new Q(), pos: new V3(0, 1.3, 0), eye: new V3(0, 1.3, 0), pq: new Q(), pT: 0, vel: new V3(), H0: 1.3, fovV: 60, aspect: 1, f: 1,
+  q: new Q(), dRot: new V3(), dShow: new V3(), turn: 0, pos: new V3(0, 1.3, 0), eye: new V3(0, 1.3, 0), pq: new Q(), pT: 0, vel: new V3(), H0: 1.3, fovV: 60, aspect: 1, f: 1,
   TW: 128, TH: 0, cv: null, g: null, prev: null, feats: [], frameN: 0, newFrame: false, lastCT: -1,
   quality: 0, euler: new THREE.Euler(),
   init() {
@@ -897,42 +897,79 @@ const AR = {
     out.sort((a, b) => b.s - a.s);
     for (const f of out) { if (this.feats.length >= 80) break; this.feats.push(f); }
   },
-  process(img, q) { // bir video karesi + o anki yön → kamera konumu
+  /* Zemin noktalarından kameranın yeri ve jiroskop hatası BİRLİKTE çözülür (Gauss-Newton, Huber ağırlıklı).
+     Bilinmeyenler: konum x,y,z + küçük dönüş düzeltmesi. Yalnız x,z çözülürse telefonu eğmek, çevirmek ya da
+     alçaltmak "ileri/geri yürüme" sanılır ve karakterler kendi kendine büyüyüp küçülür. */
+  solve(obs, q, w) {
+    const C = this._C || (this._C = new V3()), d = this._d || (this._d = new V3()), qi = this._qi || (this._qi = new Q()), qc = this._qc || (this._qc = new Q()), v = this._v || (this._v = new V3());
+    C.copy(this.pos).add(this.vel); d.copy(this.dRot);
+    const px = C.x, py = C.y, pz = C.z, x0 = d.x, y0 = d.y, z0 = d.z, f = this.f, n6 = 6;
+    const wm = 1 / (0.0025 + 0.05 * w) ** 2, wh = 1 / (0.004 + 0.02 * w) ** 2, sr = (0.35 + this.turn * 4) * DEG, wr = 1 / (sr * sr), wz = 1 / (3 * DEG) ** 2, wy = 1 / (30 * DEG) ** 2; // öngörüye bağlılık: telefon durgunken sıkı, yürürken gevşek
+    const A = new Float64Array(36), b = new Float64Array(6), J = new Float64Array(12);
+    const im = 0.35; // noktalar birbirinden bağımsız değil: ölçümün ağırlığı kısılır
+    for (let it = 0; it < 5; it++) {
+      A.fill(0); b.fill(0); qc.copy(rotQ(d)).multiply(q); qi.copy(qc).invert();
+      const m = _m4.makeRotationFromQuaternion(qi).elements;
+      for (const o of obs) {
+        const X = o.f.X, vx = X.x - C.x, vy = X.y - C.y, vz = X.z - C.z;
+        const cx = m[0] * vx + m[4] * vy + m[8] * vz, cy = m[1] * vx + m[5] * vy + m[9] * vz, cz = m[2] * vx + m[6] * vy + m[10] * vz; if (cz > -0.05) { o.e = 99; continue; }
+        const iz = -1 / cz, ex = o.x - (cx * iz * f + this.TW / 2 - 0.5), ey = o.y - (-cy * iz * f + this.TH / 2 - 0.5); o.e = Math.hypot(ex, ey);
+        const ww = im * (o.e < 1 ? 1 : 1 / o.e) * (o.e > 6 ? 0 : 1); if (!ww) continue;
+        for (let k = 0; k < 6; k++) { // d(kamera uzayı)/d(parametre)
+          let gx, gy, gz;
+          if (k < 3) { gx = -m[4 * k]; gy = -m[4 * k + 1]; gz = -m[4 * k + 2]; }
+          else { const a = k === 3 ? 0 : k === 4 ? -vz : vy, bb = k === 3 ? vz : k === 4 ? 0 : -vx, c = k === 3 ? -vy : k === 4 ? vx : 0; gx = m[0] * a + m[4] * bb + m[8] * c; gy = m[1] * a + m[5] * bb + m[9] * c; gz = m[2] * a + m[6] * bb + m[10] * c; }
+          J[k] = f * iz * (gx + cx * iz * gz); J[6 + k] = -f * iz * (gy + cy * iz * gz);
+        }
+        for (let a = 0; a < 6; a++) { b[a] += ww * (J[a] * ex + J[6 + a] * ey); for (let c = 0; c <= a; c++) A[a * 6 + c] += ww * (J[a] * J[c] + J[6 + a] * J[6 + c]); }
+      }
+      for (let a = 0; a < 6; a++) for (let c = 0; c < a; c++) A[c * 6 + a] = A[a * 6 + c];
+      A[0] += wm; A[14] += wm; A[7] += wh; b[0] += wm * (px - C.x); b[1] += wh * (py - C.y); b[2] += wm * (pz - C.z);
+      const R = [d.x, d.y, d.z], R0 = [x0, y0, z0]; for (let k = 0; k < 3; k++) { A[(k + 3) * 7] += wr + (k === 1 ? wy : wz); b[k + 3] += wr * (R0[k] - R[k]) - (k === 1 ? wy : wz) * R[k]; }
+      for (let a = 0; a < n6; a++) { // Gauss eleme (simetrik pozitif)
+        const p = A[a * 7]; if (!(p > 1e-9)) return null;
+        for (let r = a + 1; r < n6; r++) { const g = A[r * 6 + a] / p; if (g) { for (let c = a; c < n6; c++) A[r * 6 + c] -= g * A[a * 6 + c]; b[r] -= g * b[a]; } }
+      }
+      for (let a = n6 - 1; a >= 0; a--) { let t = b[a]; for (let c = a + 1; c < n6; c++) t -= A[a * 6 + c] * b[c]; b[a] = t / A[a * 7]; }
+      C.x += b[0]; C.y += b[1]; C.z += b[2]; d.x += b[3]; d.y += b[4]; d.z += b[5];
+      if (!isFinite(C.x + C.y + C.z + d.x + d.y + d.z)) return null;
+      if (Math.abs(b[0]) + Math.abs(b[1]) + Math.abs(b[2]) + Math.abs(b[3]) + Math.abs(b[4]) + Math.abs(b[5]) < 2e-4) break;
+    }
+    v.copy(C); return { C: v, d };
+  },
+  process(img, q0) { // bir video karesi + o anki yön → kamera konumu
     const P = this.pyramid(img, this.TW, this.TH);
-    const qi = q.clone().invert(), d = new V3();
-    const pred = this._pred || (this._pred = new V3()); pred.copy(this.pos).add(this.vel); // sabit hız öngörüsü
+    this.turn = this.lastQ ? Math.min(0.12, this.lastQ.angleTo(q0)) : 0; (this.lastQ || (this.lastQ = new Q())).copy(q0); // bu karede ne kadar döndü
+    const w = Walk.has ? clamp((Walk.e - 0.45) / 1.1, 0, 1) : 0.5; // telefon yürüyor mu (0 yerinde … 1 yürüyor)
+    let q = rotQ(this.dRot).clone().multiply(q0);
     if (this.prev) {
-      const keep = [], ests = [];
+      const qi = q.clone().invert(), pred = (this._pred || (this._pred = new V3())).copy(this.pos).add(this.vel), obs = [];
       for (const f of this.feats) {
         const pr = this.project(f.X, q, pred, qi); if (!pr) continue;
         const fw = this.lk(this.prev, P, f.x, f.y, pr[0], pr[1]); if (!fw) continue;
         if (Math.hypot(fw[0] - pr[0], fw[1] - pr[1]) > 18) continue;
         const bw = this.lk(P, this.prev, fw[0], fw[1], f.x, f.y); if (!bw || Math.hypot(bw[0] - f.x, bw[1] - f.y) > 0.8) continue;
         if (fw[0] < 6 || fw[1] < 6 || fw[0] > this.TW - 7 || fw[1] > this.TH - 7) continue;
-        f.x = fw[0]; f.y = fw[1];
-        this.rayOf(f.x, f.y, q, d);
-        if (d.y > -0.12) continue;
-        const t = this.pos.y / -d.y; if (t > 6) continue;
-        keep.push(f); ests.push([f.X.x - d.x * t, f.X.z - d.z * t, f]);
+        obs.push({ f, x: fw[0], y: fw[1], e: 0 });
       }
-      this.feats = keep;
-      if (ests.length >= 8) { // medyan + MAD aykırı ayıklama
-        const med = a => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
-        const mx = med(ests.map(e => e[0])), mz = med(ests.map(e => e[1]));
-        const dev = ests.map(e => Math.hypot(e[0] - mx, e[1] - mz)), mad = Math.max(0.01, med(dev));
-        let sx = 0, sz = 0, n = 0; const bad = new Set();
-        ests.forEach((e, i) => { if (dev[i] < 3 * mad) { sx += e[0]; sz += e[1]; n++; } else bad.add(e[2]); });
-        if (bad.size && bad.size < ests.length / 2) this.feats = this.feats.filter(f => !bad.has(f));
-        if (n >= 6) {
-          const nx = sx / n, nz = sz / n, jump = Math.hypot(nx - this.pos.x, nz - this.pos.z);
-          if (jump < 0.35) {
-            const ox = this.pos.x, oz = this.pos.z, k = 0.85; this.pos.x += (nx - ox) * k; this.pos.z += (nz - oz) * k;
-            this.vel.set((this.pos.x - ox) * 0.8, 0, (this.pos.z - oz) * 0.8);
-          } else this.vel.multiplyScalar(0.5);
-          this.quality = Math.min(1, n / 30);
-          if (jump < 0.35) { this.goodT = performance.now(); if (n >= 10) this.addKF(img, q); }
-        } else { this.quality *= 0.9; this.vel.multiplyScalar(0.5); }
-      } else { this.quality *= 0.9; this.vel.multiplyScalar(0.5); }
+      // ortak kayma (jiroskop gecikmesi) çıkarılınca tek başına ayrışan nokta zemin değildir: el, ayak, sehpa
+      const s = obs.length >= 8 ? this.solve(obs, q0, w) : null;
+      let n = 0; if (s) for (const o of obs) if (o.e < 2.5) n++;
+      if (s && n >= 6 && n >= obs.length * 0.4) {
+        const jump = Math.hypot(s.C.x - this.pos.x, s.C.y - this.pos.y, s.C.z - this.pos.z);
+        if (jump < 0.35 && s.C.y > this.H0 * 0.45 && s.C.y < this.H0 * 1.6 && Math.hypot(s.d.x, s.d.z) < 12 * DEG && Math.abs(s.d.y) < 60 * DEG) {
+          this.vel.copy(s.C).sub(this.pos).multiplyScalar(0.8 * w); this.pos.copy(s.C); this.dRot.copy(s.d);
+          this.goodT = performance.now();
+        } else this.vel.multiplyScalar(0.5);
+        this.quality = Math.min(1, n / 30); q = rotQ(this.dRot).clone().multiply(q0);
+        this.feats = obs.filter(o => { o.f.x = o.x; o.f.y = o.y; o.f.bad = o.e > 2.5 ? (o.f.bad || 0) + 1 : 0; return o.f.bad < 3 && o.e < 8; }).map(o => o.f);
+        if (n >= 10) this.addKF(img, q);
+      } else {
+        this.quality *= 0.9; this.vel.multiplyScalar(0.5);
+        this.feats = obs.map(o => { o.f.x = o.x; o.f.y = o.y; return o.f; });
+        if (obs.length >= 8) { this.badN = (this.badN || 0) + 1; if (this.badN > 8) { this.feats = []; this.badN = 0; } } // tutarsız noktalar: baştan seç
+      }
+      if (s && n >= 6) this.badN = 0;
     }
     // arena hafızası: kurulduğu ilk kare her zaman; telefon yerinde durup yalnız dönerken de (konum kesin bilinir)
     if (!this.kfs.length || (Walk.has && Walk.e < 0.2 && this.moveAcc === 0)) this.addKF(img, q);
@@ -1023,7 +1060,7 @@ const AR = {
   },
   start() { // zemin bulundu: kamera (0,H0,0), dünya bu andan itibaren sabit
     this.kfs = []; this.lost = false; this.goodT = performance.now(); this.moveAcc = 0; this.relocHit = null; this.relocN = 0;
-    this.active = true; this.pos.set(0, this.H0, 0); this.eye.copy(this.pos); this.pT = 0; this.vel.set(0, 0, 0); this.feats = []; this.prev = null; this.quality = 0;
+    this.active = true; this.pos.set(0, this.H0, 0); this.eye.copy(this.pos); this.pT = 0; this.vel.set(0, 0, 0); this.dRot.set(0, 0, 0); this.dShow.set(0, 0, 0); this.lastQ = null; this.feats = []; this.prev = null; this.quality = 0;
     this.computeFov(); this.qAt(performance.now(), this.q);
   },
   update(now) { // her karede: gecikmeli yön + yeni video karesinde optik akış
@@ -1036,9 +1073,6 @@ const AR = {
       this.moveAcc = bad ? this.moveAcc + Math.max(0, Walk.e - 0.35) * dt : 0;
       if (bad && this.moveAcc > 0.45) { this.lost = true; this.relocHit = null; this.relocN = 0; dlog('AR: takip koptu, arena gizlendi'); }
     }
-    { // görüntülenen konum: milimetrik ölçüm titremesi süzülür, gerçek yürüyüş anında izlenir
-      const d = this.eye.distanceTo(this.pos); if (d > 0.4) this.eye.copy(this.pos); else this.eye.lerp(this.pos, 1 - Math.exp(-dt * (4 + d * 1500)));
-    }
     let fresh = false;
     if (this.rvfc) { fresh = this.newFrame; this.newFrame = false; }
     else if (cam.currentTime !== this.lastCT) { this.lastCT = cam.currentTime; fresh = true; }
@@ -1049,12 +1083,21 @@ const AR = {
       if (Math.abs(this.aspect - innerWidth / innerHeight) > 1e-3) this.computeFov();
       try {
         const img = this.grab();
-        if (this.lost) { if (this.frameN++ % 2 === 0) this.relocalize(img, this.q); }
+        if (this.lost) { if (this.frameN++ % 2 === 0) this.relocalize(img, rotQ(this.dRot).clone().multiply(this.q)); }
         else this.process(img, this.q);
       } catch (e) { this.prev = null; }
     }
-  }
+    this.show(dt);
+  },
+  show(dt) { // görüntülenen konum ve yön: ölçüm titremesi süzülür, gerçek hareket izlenir
+    const d = this.eye.distanceTo(this.pos); if (d > 0.4) this.eye.copy(this.pos); else this.eye.lerp(this.pos, 1 - Math.exp(-dt * (4 + d * 1500)));
+    const r = _v3.copy(this.dRot).sub(this.dShow).length(); this.dShow.lerp(this.dRot, 1 - Math.exp(-dt * (8 + r * 2500)));
+    this.q.premultiply(rotQ(this.dShow)); // jiroskop-görüntü zaman farkı: arena zemindeki yerinde kalır
+  },
+  track(img, dt) { this.process(img, this.q); this.show(dt); } // ölçüm sınaması için: tek kare
 };
+const _m4 = new THREE.Matrix4(), _rq = new Q(), _rv = new V3();
+function rotQ(d) { const a = d.length(); return a < 1e-9 ? _rq.identity() : _rq.setFromAxisAngle(_rv.copy(d).multiplyScalar(1 / a), a); } // dönme vektörü → dördey
 function bil(img, w, h, x, y) { // çift doğrusal örnekleme
   if (x < 0) x = 0; else if (x > w - 1.001) x = w - 1.001;
   if (y < 0) y = 0; else if (y > h - 1.001) y = h - 1.001;
