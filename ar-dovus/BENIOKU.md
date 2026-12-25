@@ -272,3 +272,7 @@ Vuruş zamanları, hasar ve kurallar değişmedi; yalnızca görüntü.
 - `Motion.rise()`: savrulma, zıplama, düşme ve kalkmada gövdenin gerçek deri noktaları ölçülür, zemine girmez.
 - Zemin takibi sürerken (AR) menü ve duraklatmada çizim saniyede 30'un altına inmez.
 - `WALK` tablosu: 21 karakterin her birine özel yürüyüş (adım sıklığı, ayak kalkışı, açıklık, ağırlık aktarma, kalça dönüşü, eğim, çömelme, parmak ucu, duruşta sekme). Yalnız görünüş; hareket hızı, menzil ve hasar ortaktır, değişmez.
+
+## Açılış
+- Karakter seçimi hazır kart resimleriyle hemen açılır; ilk iki dövüşçü arkada iner (`Opening`). Erken geçilirse yükleme ekranı bekletir. Davet linkinde dövüşçüler beklenir.
+- `breathe()`: karakter kurulumu ~8 ms'lik dilimlere bölünür, ekran kilitlenmez. Müzik dövüşçülerden sonra iner.

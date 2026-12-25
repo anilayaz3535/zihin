@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225j'; window.APP_VER = V;
+  var V = '20261225k'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -319,6 +319,7 @@ body.train .dots{visibility:hidden}
 <script type="importmap">
 {"imports":{"three":"./lib/three/build/three.module.min.js","three/addons/":"./lib/three/examples/jsm/"}}
 </script>
+<link rel="modulepreload" href="./lib/three/build/three.module.min.js"><link rel="modulepreload" href="./lib/three/build/three.core.min.js"><link rel="modulepreload" href="./lib/three/examples/jsm/loaders/GLTFLoader.js"><link rel="modulepreload" href="./lib/three/examples/jsm/utils/BufferGeometryUtils.js"><link rel="modulepreload" href="./lib/three/examples/jsm/environments/RoomEnvironment.js">
 </head>
 <body>
 <canvas id="bg"></canvas>
@@ -369,7 +370,7 @@ body.train .dots{visibility:hidden}
 <div id="board" class="ui"><div class="bT">PUAN TABLOSU</div><div class="bTeams" id="bvTeams"></div><table id="bvTab"></table><div class="bLeg">GALİBİYET 3 PUAN · BERABERLİK 1 PUAN · MAĞLUBİYET 0 PUAN</div><div class="bHot" id="bvHot"></div><button class="uiclick" id="bvReq">RÖVANŞ İSTE</button><div class="bInfo" id="bvInfo"></div></div>
 <div id="alignHint" class="ui"><span>Arenayı parmağınla sürükle</span><button class="uiclick" id="alignOk">TAMAM</button></div>
 
-<audio id="bgm" src="./muzik.m4a" loop preload="auto" playsinline></audio>
+<audio id="bgm" src="./muzik.m4a" loop preload="none" playsinline></audio>
 <div id="load"><h1><span class="a">AR</span> <span class="b">FIGHTER</span></h1><div class="pb"><i id="lbar"></i></div><p id="ltxt">Yükleniyor…</p></div>
 <script>/* eski tarayıcı denetimi: oyun modül haritası (import map) ve WebGL2 ister; yoksa nedenini yaz */
 (function(){var t=document.getElementById('ltxt'),ok=window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap'),gl=false;
@@ -2340,6 +2341,11 @@ function buildProceduralFighter(theme) { // eklemli, kemikli yedek dövüşçü
 }
 
 const loader = new GLTFLoader();
+/* Uzun kurulum işlerini dilimler: ~8 ms'de bir ekrana ve dokunuşa sıra verir (karakter kurulurken oyun donmaz). Kullanım: await breathe() */
+const breathe = (() => {
+  let t = 0, q = []; const c = new MessageChannel(); c.port1.onmessage = () => { t = performance.now(); const L = q; q = []; for (const r of L) r(); };
+  return () => performance.now() - t < 8 ? undefined : new Promise(r => { q.push(r); if (q.length === 1) c.port2.postMessage(0); });
+})();
 async function loadFighter(url, theme, onProg) {
   const info = { url, source: '', bones: 0, skinned: 0, skeletons: 0, glbClips: [], log: [], warn: '' };
   let gltf = null, model;
@@ -2398,7 +2404,7 @@ async function loadFighter(url, theme, onProg) {
   if (info.bones && Object.keys(rigInfo.roles).length >= 4) {
     sway.updateMatrixWorld(true);
     rig = new BoneRig(rigInfo.bones, rigInfo.roles, sway, CURL[+(/fighter(\d+)\.glb/.exec(url) || [])[1]]);
-    for (const n of CLIP_NAMES) { clips[n] = rig.buildClip(n, SPEC[n]); tags[n] = 'PROSEDÜREL'; }
+    for (const n of CLIP_NAMES) { await breathe(); clips[n] = rig.buildClip(n, SPEC[n]); tags[n] = 'PROSEDÜREL'; }
   } else {
     if (info.bones) info.warn = 'Kemikler var ama insan iskeleti olarak eşleşmedi; gövde hareketi kullanılıyor.';
     for (const n of CLIP_NAMES) { clips[n] = buildRigidClip(n, SPEC[n], pivot, pivotH); tags[n] = 'PROSEDÜREL·GÖVDE'; }
@@ -5905,8 +5911,8 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
 (function setupMenu() {
   const on = (id, fn) => $(id).addEventListener('click', e => { SFX.unlock(); SFX.tick('atk'); fn(e); });
   on('bAI', () => Menu.show('mAI')); on('aBack', () => Menu.show('mMain'));
-  on('aGo', async () => { Net.close(); Net.colo = false; game.player = 0; await useSlots(Save.data.char); beginPlay('ai'); });
-  on('bTrain', async () => { Net.close(); Net.colo = false; game.player = 0; await useSlots(Save.data.char); beginPlay('train'); });
+  on('aGo', async () => { Net.close(); Net.colo = false; game.player = 0; await Opening.hold(useSlots(Save.data.char), Save.data.char); beginPlay('ai'); });
+  on('bTrain', async () => { Net.close(); Net.colo = false; game.player = 0; await Opening.hold(useSlots(Save.data.char), Save.data.char); beginPlay('train'); });
   on('bFriend', () => { Net.close(); Party.teardown(); Menu.mode(false, true); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; Menu.joinRow(); });
   on('bOnline', () => { Net.close(); Net.colo = false; Menu.show('mRank'); });
   on('rFind', () => Rank.find());
@@ -5924,6 +5930,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
     Menu.mustPick = false; if (Menu.pick != null) { Menu.pick = null; Net.close(); } if (Menu.chMode === 'swap') { game.placed = false; AR.active = false; } Menu.chMode = null; Menu.show('mMain'); });
   on('cGo', async () => {
     if (Menu.mustPick && !Menu.picked) { Menu.toast('Önce karakterini seç'); return; }
+    if (!Opening.ok) await Opening.wait();
     if (Menu.chMode === 'jpick') { Menu.pendingGo = true; $('cGo').textContent = 'ODAYA BAĞLANILIYOR…'; Menu.toast('Odaya bağlanılıyor…'); return; } // bağlanınca kendiliğinden girer
     if (Menu.chMode === 'hpick' || Menu.chMode === 'gpick') {
       const host = Menu.chMode === 'hpick'; Menu.chMode = null; Menu.mustPick = false;
@@ -5935,7 +5942,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
     Menu.mustPick = false;
     if (Menu.pick == null && Menu.chMode) { // açılış seçimi ya da maç içinden karakter değişimi
       const m = Menu.chMode, from = Menu.swapFrom; Menu.chMode = Menu.swapFrom = null;
-      if (m === 'swap' && (from === 'ai' || from === 'train')) { Net.colo = false; game.player = 0; await useSlots(Save.data.char); beginPlay(from); return; } // yeni maç: zemin yeniden seçilir
+      if (m === 'swap' && (from === 'ai' || from === 'train')) { Net.colo = false; game.player = 0; await Opening.hold(useSlots(Save.data.char), Save.data.char); beginPlay(from); return; } // yeni maç: zemin yeniden seçilir
       if (m === 'swap' && from === 'bot') { Menu.show('mRank'); return; }
       if (m === 'swap') { game.placed = false; AR.active = false; }
       Menu.show('mMain'); return;
@@ -6600,23 +6607,24 @@ function trimTex() {
 }
 function showFighter(f, on) { if (!f) return; f.root.visible = on; f.trail.mesh.visible = on; f.glows.forEach(g => g.visible = on); }
 // Karakterler gerektiğinde yüklenir (açılışta yalnız dövüşecek ikisi): telefon belleği ve açılış hızı için
-const charLoads = [];
+const charLoads = [], charProg = []; // charProg: inen payı (0-1)
 function ensureChar(i, onProg) {
   if (!CHARS[i]) i = 0;
-  if (!charLoads[i]) charLoads[i] = makeFighter(i, onProg).then(f => game.roster[i] = f);
+  if (!charLoads[i]) charLoads[i] = makeFighter(i, p => { charProg[i] = p; if (onProg) onProg(p); }).then(f => game.roster[i] = f);
   return charLoads[i];
 }
 function makeFighter(i, onProg) { // yeni bir dövüşçü örneği (aynı karakterin ikinci kopyası da buradan)
-  return loadFighter(CHARS[i].file, THEMES[CHARS[i].slot], onProg || (() => {})).then(d => {
+  return loadFighter(CHARS[i].file, THEMES[CHARS[i].slot], onProg || (() => {})).then(async d => {
     const c = CHARS[i];
     if (c.shield) try { equipShield(d, SHIELDS[c.shield]); } catch (e) { dlog(c.name + ': kalkan takılamadı: ' + e.message); }
     if (c.swords) try { equipKatanas(d, SWORDS[c.swords]); } catch (e) { dlog(c.name + ': kılıç takılamadı: ' + e.message); }
     if (c.atk) d.atkMap = c.atk;
-    for (const s of ['counter', 'hold_punch', 'hold_kick', ...NEW_SLOTS]) { const n = clipOf((c.atk && c.atk[s]) || s); if (!d.clips[n] && SPEC[n]) d.clips[n] = d.rig ? d.rig.buildClip(n, SPEC[n]) : buildRigidClip(n, SPEC[n], d.pivot, d.pivotH); }
-    for (const s of OLD_SLOTS) { const n = clipOf((c.atk && c.atk[s]) || s); if (!d.clips[n] && SPEC[n]) d.clips[n] = d.rig ? d.rig.buildClip(n, SPEC[n]) : buildRigidClip(n, SPEC[n], d.pivot, d.pivotH); }
+    for (const s of ['counter', 'hold_punch', 'hold_kick', ...NEW_SLOTS]) { const n = clipOf((c.atk && c.atk[s]) || s); if (d.clips[n] || !SPEC[n]) continue; await breathe(); d.clips[n] = d.rig ? d.rig.buildClip(n, SPEC[n]) : buildRigidClip(n, SPEC[n], d.pivot, d.pivotH); }
+    for (const s of OLD_SLOTS) { const n = clipOf((c.atk && c.atk[s]) || s); if (d.clips[n] || !SPEC[n]) continue; await breathe(); d.clips[n] = d.rig ? d.rig.buildClip(n, SPEC[n]) : buildRigidClip(n, SPEC[n], d.pivot, d.pivotH); }
     d.pow = POW[c.name] || 1; // denge: hasar çarpanı
-    if (c.clips) { d.clipMap = c.clips; for (const k in c.clips) { const n = c.clips[k]; if (!d.clips[n] && SPEC[n]) d.clips[n] = d.rig ? d.rig.buildClip(n, SPEC[n]) : buildRigidClip(n, SPEC[n], d.pivot, d.pivotH); } }
+    if (c.clips) { d.clipMap = c.clips; for (const k in c.clips) { const n = c.clips[k]; if (d.clips[n] || !SPEC[n]) continue; await breathe(); d.clips[n] = d.rig ? d.rig.buildClip(n, SPEC[n]) : buildRigidClip(n, SPEC[n], d.pivot, d.pivotH); } }
     if (c.beam) d.beam = true;
+    await breathe();
     const f = new Fighter(c.slot, c.name, d, THEMES[c.slot]);
     f.root.visible = false; f.trail.mesh.visible = false; f.glows.forEach(g => g.visible = false);
     f.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (m[k]) { m[k].anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); renderer.initTexture(m[k]); } });
@@ -6642,6 +6650,16 @@ function useSlots(a, b = rivalOf(a)) {
 }
 const useSlot = (slot, c) => slot ? useSlots(slotCh[0], c) : useSlots(c, slotCh[1]);
 let lastT = performance.now(), fpsAcc = 0, fpsN = 0, ringTime = 0;
+const Opening = { // açılış: yükleme ekranı ve "dövüşçüler hazır" bekleyişi
+  ready: null, done: null, ok: false, t: 0,
+  show(on) { const el = $('load'); clearTimeout(this.t); if (on) { el.style.display = ''; el.style.opacity = 1; return; } this.t = setTimeout(() => { el.style.opacity = 0; this.t = setTimeout(() => el.style.display = 'none', 500); }, 250); },
+  async hold(job, i) { // maça basıldı ama karakter hâlâ iniyor: ilerleme çubuklu bekleme (düğme tepkisiz kalmaz, ikinci dokunuş sayılmaz)
+    let iv = 0; const go = setTimeout(() => { $('ltxt').textContent = 'Karakter yükleniyor…'; this.show(true); iv = setInterval(() => $('lbar').style.width = Math.round((charProg[i] || 0) * 100) + '%', 100); }, 120);
+    try { return await job; } finally { clearTimeout(go); if (iv) { clearInterval(iv); this.show(false); } }
+  },
+  async wait() { if (this.ok) return; this.show(true); await this.ready; this.show(false); }
+};
+Opening.ready = new Promise(r => Opening.done = () => { Opening.ok = true; r(); });
 async function boot() {
   await Native.restore();
   if (!CHARS[Save.data.char]) Save.data.char = 0; // kayıttaki karakter listede yoksa
@@ -6654,20 +6672,25 @@ async function boot() {
   const upd = () => lb.style.width = Math.round(prog.reduce((a, b) => a + b, 0) / prog.length * 100) + '%';
   $('ltxt').textContent = 'Dövüşçüler yükleniyor…';
   game.roster = CHARS.map(() => null);
-  await Promise.all(need.map((c, k) => ensureChar(c, p => { prog[k] = p; upd(); })));
-  game.fighters = []; await useSlots(Save.data.char);
-  lb.style.width = '100%';
-  await camReady;
-  setTimeout(() => { $('load').style.opacity = 0; setTimeout(() => $('load').style.display = 'none', 500); }, 250);
+  const inv = new URLSearchParams(location.search).get('oda');
+  Menu.thumbs = CHARS.map((c, i) => `./kartlar/k${i + 1}.png?v=2`); // kart görselleri hazır resim (açılışta model çizilmez)
+  const load = (async () => {
+    await Promise.all(need.map((c, k) => ensureChar(c, p => { prog[k] = p; upd(); })));
+    game.fighters = []; const a = need[0]; await useSlots(a);
+    lb.style.width = '100%';
+  })();
+  load.catch(() => {}); // hata aşağıdaki await load'da ele alınır
+  // karakter seçimi hazır resimlerle hemen açılır; dövüşçüler arkada iner. Erken geçilirse yükleme ekranı bekletir (cGo → Opening.wait)
+  applySettings(); // ses ayarı ilk dokunuştan önce geçerli olsun
+  if (!inv) { Menu.chMode = 'intro'; Menu.show('mChar'); await camReady; Opening.show(false); }
+  await load; await camReady; Opening.show(false);
   Floor.init(); AR.init(); Compass.init(); Walk.init();
   game.player = 0;
-  Menu.thumbs = CHARS.map((c, i) => `./kartlar/k${i + 1}.png?v=2`); // kart görselleri hazır resim (açılışta model çizilmez)
-  applySettings();
+  $('bgm').preload = 'auto'; // müzik dövüşçülerle aynı anda inip onları yavaşlatmasın
   // açılış: ana menü (davet linkiyle geldiysen doğrudan odaya bağlanır)
   game.state = 'menu'; world.visible = false;
-  const inv = new URLSearchParams(location.search).get('oda');
   if (inv) { Menu.mode(false, true); $('jInput').value = inv.toUpperCase(); Menu.show('mJoin'); } // davet linki: önce oda kodu (KATIL), sonra karakter seçimi
-  else { Menu.chMode = 'intro'; Menu.show('mChar'); } // açılış: önce karakter seç, sonra menü
+  Opening.done(); // açılış: önce karakter seç, sonra menü
   requestAnimationFrame(loop);
   console.log('AR_FIGHTER_READY ' + APP_VERSION + (NATIVE ? ' native' : ' web')); // uygulama duman testi bu satırı bekler
   Native.mark('ready', APP_VERSION + ' kamera:' + (camStream ? 'var' : 'yok'));
@@ -6998,7 +7021,7 @@ $('mVer').textContent = 'sürüm ' + (window.APP_VER || '-');
 window.__app = { Menu, Train, Native, Save, Net, LOG, Party, Board, Floor, NoCam }; window.__ar = AR; window.__input = Input; window.__dbg = { CLIP_NAMES, CHARS, ensureChar, useSlot, IK_OFF, SPEC, ATK, moveList, clipOf, OLD_SLOTS, NEW_SLOTS }; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE, K }; window.__preview = previewClip; window.__makeThumbs = async () => { for (let i = 0; i < CHARS.length; i++) await ensureChar(i); game.roster.forEach(f => f.root.visible = true); const t = game.roster.map(makeThumb); game.roster.forEach(f => f.root.visible = game.fighters.includes(f)); return t; };
 Native.init();
 boot().catch(e => {
-  console.error(e); $('ltxt').textContent = 'Yüklenemedi: ' + e.message;
+  console.error(e); Opening.show(true); $('ltxt').textContent = 'Yüklenemedi: ' + e.message;
   const b = document.createElement('button'); b.className = 'mb'; b.textContent = 'TEKRAR DENE'; b.style.cssText = 'margin-top:18px;max-width:240px';
   b.onclick = () => location.reload(); $('load').appendChild(b);
 });
