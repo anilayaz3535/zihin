@@ -10,11 +10,12 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225u'; window.APP_VER = V;
+  var V = '20261225v'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j || !j.v || j.v === V) return;
+      if (window.__app && (__app.Net.role || __app.Menu.cur !== 'mMain' && __app.Menu.cur !== 'mChar')) return; // odadayken / maçtayken yenileme yok
       var k = 'verReload:' + j.v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) { return; } // aynı sürüm için tek deneme: sonsuz yenileme olmaz
       var u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u.toString());
     }).catch(function () {});
@@ -149,6 +150,7 @@ body.scanning #scan{display:flex}
 #scan.force #forceBtn{display:block;font-size:calc(var(--u)*3.2);padding:calc(var(--u)*1.4) calc(var(--u)*4.5);background:transparent;color:#ffd3c4;border:1px solid rgba(255,160,130,.6);box-shadow:none}
 #scan #noCamBtn{display:block;font-size:calc(var(--u)*3.4);padding:calc(var(--u)*1.6) calc(var(--u)*5);background:rgba(10,18,30,.72);color:#cfeeff;border:1px solid rgba(140,215,255,.55);box-shadow:none}
 body.repick #scan #noCamBtn{display:none}
+body.inmenu #camNote{visibility:hidden}
 #camNote #camNoCam{display:block;margin:calc(var(--u)*1.5) auto 0;background:rgba(10,18,30,.72);color:#cfeeff;border:1px solid rgba(140,215,255,.55)}
 body.nocam #rePlace,body.nocam #cam,body.nocam #lost,body.nocam #camNote{display:none!important}
 #scan.can #placeBtn{display:block;background:#2fd36f;color:#00210d;box-shadow:0 0 calc(var(--u)*3) rgba(40,220,110,.8)}
@@ -1418,15 +1420,13 @@ const SfxBank = {
   },
   build(ctx) { // dokunuştan sonra arkada, dilim dilim (oyunu durdurmaz)
     return this.job ||= (async () => {
-      const cek = async (f, T) => { // tek wav'ı parçalarına ayırır
-        let raw = null; try { const q = await fetch(f + '?v=' + window.APP_VER); if (q.ok) raw = new DataView(await q.arrayBuffer()); } catch (e) {}
-        if (raw && raw.byteLength > 44) for (const k in T) { await breathe(); this.b[k] = T[k].map(([p, n]) => { const B = ctx.createBuffer(1, n, 44100), d = B.getChannelData(0); for (let i = 0; i < n; i++) d[i] = raw.getInt16(44 + (p + i) * 2, true) / 32768; return B; }); }
-      };
-      await cek('./sesler.wav', this.TAB);
+      const al = async f => { try { const q = await fetch(f + '?v=' + window.APP_VER); if (q.ok) { const d = new DataView(await q.arrayBuffer()); if (d.byteLength > 44) return d; } } catch (e) {} return null; };
+      const kes = (raw, L) => L.map(([p, n]) => { const B = ctx.createBuffer(1, n, 44100), d = B.getChannelData(0); for (let i = 0; i < n; i++) d[i] = raw.getInt16(44 + (p + i) * 2, true) / 32768; return B; });
+      { const raw = await al('./sesler.wav'); if (raw) for (const k in this.TAB) { await breathe(); this.b[k] = kes(raw, this.TAB[k]); } }
       this.real = !!this.b.fist0;
       for (const k in this.LIST) { if (this.b[k]) continue; const L = []; for (let v = 0; v < this.LIST[k]; v++) { await breathe(); const d = this.make(k, v), B = ctx.createBuffer(1, d.length, this.sr); B.getChannelData(0).set(d); L.push(B); } this.b[k] = L; }
       this.ok = true;
-      await cek('./sesler-insan.wav', this.VTAB); // dövüşçü sesleri en son: darbe seslerini bekletmez; gelmezse yalnız onlar susar
+      { const raw = await al('./sesler-insan.wav'); if (raw) this.lazy = k => this.VTAB[k] && (this.b[k] = kes(raw, this.VTAB[k])); } // dövüşçü sesleri en son iner; yalnız çalınan küme açılır (bellek)
     })().catch(() => {});
   }
 };
@@ -1476,7 +1476,7 @@ const SFX = {
   // dövüşçünün kendi sesi: aynı kişi yeni ses çıkarınca öncekini keser (insan aynı anda iki ses çıkaramaz)
   vo: {},
   voice(idx, kind, t0 = 0, rate = 1, helm = 0) {
-    if (!this.ok() || !SET.voice) return; const L = SfxBank.b[kind]; if (!L) return; let i = Math.floor(Math.random() * L.length); if (i === SfxBank.last[kind]) i = (i + 1) % L.length; SfxBank.last[kind] = i;
+    if (!this.ok() || !SET.voice) return; const L = SfxBank.b[kind] || (SfxBank.lazy && SfxBank.lazy(kind)); if (!L) return; let i = Math.floor(Math.random() * L.length); if (i === SfxBank.last[kind]) i = (i + 1) % L.length; SfxBank.last[kind] = i;
     const c = this.ctx, t = c.currentTime, o = this.vo[idx]; if (o) { o.g.gain.setTargetAtTime(0, t, 0.012); try { o.s.stop(t + 0.08); } catch (e) {} }
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; s.playbackRate.value = rate * (0.94 + Math.random() * 0.07); g.gain.value = { ef0: 0.2, ef1: 0.34, ac0: 0.38, ac1: 0.5, sp: 0.44 }[kind.slice(2)] || 0.6;
     if (helm) { g.gain.value *= 0.6; const lp = c.createBiquadFilter(), pk = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2100; lp.Q.value = 0.5; pk.type = 'peaking'; pk.frequency.value = 620; pk.Q.value = 1.6; pk.gain.value = 6; s.connect(pk); pk.connect(lp); lp.connect(g); } else s.connect(g); // miğfer: tizi kesik, kutu tınılı
@@ -4542,16 +4542,28 @@ const Input = {
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(ev, padEnd);
   pad.addEventListener('pointerleave', e => { if (!pad.hasPointerCapture || !pad.hasPointerCapture(e.pointerId)) padEnd(e); });
 
+  const KB = {};
   document.querySelectorAll('.btn').forEach(b => {
     const k = b.dataset.k;
     const HOLD = k === 'def' || k === 'jmp' || k === 'dck'; // basılı tutulan tuşlar
     const down = e => { e.preventDefault(); SFX.unlock(); try { b.setPointerCapture(e.pointerId); } catch (_) {} Input.btnPtr.set(e.pointerId, k); b.classList.add('down'); if (SET.vib && game.state === 'fight') { if (!Native.haptic(8) && !navigator.vibrate) Haptic.tick(); } if (HOLD) Input.held[k] = true; else { Input.presses[k]++; if (k !== 'sp') Input.holdT[k] = performance.now(); } };
     const up = e => { if (Input.btnPtr.get(e.pointerId) !== k) return; Input.btnPtr.delete(e.pointerId); if (![...Input.btnPtr.values()].includes(k)) { b.classList.remove('down'); if (HOLD) Input.held[k] = false; else if (k !== 'sp') Input.holdT[k] = 0; } };
-    b.addEventListener('pointerdown', down);
+    b.addEventListener('pointerdown', down); if (k) KB[k] = { down, up };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
     b.addEventListener('pointerleave', e => { if (!b.hasPointerCapture || !b.hasPointerCapture(e.pointerId)) up(e); });
     b.addEventListener('contextmenu', e => e.preventDefault());
   });
+  // bilgisayar klavyesi: ekrandaki kol ve tuşların aynısı (WASD / oklar · J yumruk · K tekme · L özel · boşluk zıpla · Shift eğil)
+  const DIR = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }, KEY = { KeyJ: 'atk', KeyK: 'cmb', KeyL: 'sp', Space: 'jmp', ShiftLeft: 'dck', ShiftRight: 'dck' }, dn = new Set();
+  const keyPad = () => { const h = d => [...dn].some(c => DIR[c] === d) ? 1 : 0, x = h('r') - h('l'), y = h('d') - h('u'), n = Math.hypot(x, y); if (n) Input.padPtr.set('kb', { kx: x / n, ky: y / n }); else Input.padPtr.delete('kb'); padUpdate(); };
+  const fake = c => ({ pointerId: 'kb' + c, preventDefault() {} });
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || ['menu', 'scan', 'loading'].includes(game.state)) return;
+    if (!DIR[e.code] && !KEY[e.code]) return; e.preventDefault(); if (e.repeat || dn.has(e.code)) return; dn.add(e.code);
+    if (DIR[e.code]) { SFX.unlock(); keyPad(); } else if (KB[KEY[e.code]]) KB[KEY[e.code]].down(fake(e.code));
+  });
+  addEventListener('keyup', e => { if (!dn.delete(e.code)) return; if (DIR[e.code]) keyPad(); else if (KB[KEY[e.code]]) KB[KEY[e.code]].up(fake(e.code)); });
+  addEventListener('blur', () => dn.clear());
   // iOS jestlerini engelle
   // tarama sırasında dokunuş engellenmez: iOS izin penceresi gerçek dokunuş ister
   document.addEventListener('touchstart', e => { if (!e.target.closest('.uiclick') && !document.body.classList.contains('scanning')) e.preventDefault(); }, { passive: false });
@@ -5157,7 +5169,9 @@ function previewClip(i, name) {
    Odayı kuran telefon dövüşü yönetir (otorite); katılan telefon tuşlarını yollar,
    durum + efektleri alır. Herkes arenayı KENDİ zemininde görür.
    ===================================================================== */
-const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] };
+const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' },
+  { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }] }; // röle: iki telefon birbirini doğrudan göremezse (bazı 4G/iş yeri ağları) PeerJS'in açık rölesi
+const NET_WAIT = 90000; // kopan / uygulamadan çıkan oyuncu bu kadar beklenir (ms)
 const NET_FX = { out: [], depth: 0 };
 function netSer(a) {
   if (a && a.isVector3) return { v: [a.x, a.y, a.z] };
@@ -5179,9 +5193,55 @@ function mirror(obj, key, names) { // efekt/ses çağrıları ev sahibinde kayde
     };
   }
 }
+/* Oyuncunun (2 kişilik odada kuranın da) sayfası maçın ortasında yenilenirse (telefon belleği dolunca, görüntü bağlamı kaybolunca, yanlışlıkla) aynı maça geri döner */
+const Sess = {
+  KEY: 'arMac', back: false,
+  live() {
+    if (this.back) return true; if (Net.bc || ['menu', 'scan'].includes(game.state)) return false;
+    return Net.role === 'guest' ? !!Net.cfg : Net.role === 'host' && !Party.on && Net.peerReady && Net.connected && !!Net.guestGid && game.state !== 'wait';
+  },
+  save() {
+    if (!this.live() || this.back && Net.role === 'host') return;
+    const o = { at: Date.now(), role: Net.role, code: Net.code, ch: Save.data.char, nc: NoCam.on, names: PNames, me: game.player };
+    if (Net.role === 'host') Object.assign(o, { cfg: { colo: !!Net.colo, fr: !!Menu.friend }, gid: Net.guestGid, slots: slotCh.slice(), w: game.wins.slice(), rn: game.round, t: game.time, st: game.state, hp: game.fighters.map(f => f.hp), en: game.fighters.map(f => f.energy) });
+    else Object.assign(o, { gid: Net.gid, cfg: Net.cfg, L: Party.built ? Party.lineup : null });
+    try { sessionStorage.setItem(this.KEY, JSON.stringify(o)); } catch (e) {}
+  },
+  clear() { this.back = false; this.wait = 0; this.host = null; try { sessionStorage.removeItem(this.KEY); } catch (e) {} },
+  read() { try { const o = JSON.parse(sessionStorage.getItem(this.KEY)); return o && o.cfg && Date.now() - o.at < 60000 && CHARS[o.ch] ? o : null; } catch (e) { return null; } },
+  async resumeHost(o) { // odayı kuranın sayfası yenilendi: aynı oda koduyla açılır, raunt kaldığı canla sürer
+    Menu.toast('Maça geri dönülüyor…'); Menu.mode(o.cfg.colo, o.cfg.fr); Party.setN(2); Save.data.char = o.ch; game.player = o.me;
+    try { await Promise.all([Net.host(o.code, o), useSlots(o.slots[0], o.slots[1])]); }
+    catch (e) { Net.close(); Menu.toast('Maça dönülemedi'); Menu.show('mMain'); return; }
+    if (Net.role !== 'host' || Net.code !== o.code) return;
+    Net.connected = Net.peerReady = true; Net.seen = performance.now() - 4000; PNames = o.names || []; this.back = true; this.host = o; // rakip bağlanana kadar maç bekler
+    beginPlay('host'); if (o.nc) NoCam.start();
+  },
+  host: null, hostStart() { // zemin hazır: kayıtlı skor ve canla sürdür
+    const o = this.host; if (!o) return; this.host = null; this.back = false;
+    if (o.st === 'matchEnd') { game.newMatch(); return; }
+    game.wins = o.w; game.round = o.rn; game.startRound(false);
+    if (o.st === 'fight' || o.st === 'intro') { if (o.t > 0) game.time = o.t; game.fighters.forEach((f, i) => { f.hp = clamp(o.hp[i], 1, 100); f.energy = o.en[i]; }); }
+  },
+  async resume(o) { if (o.role === 'host') return this.resumeHost(o); // açılışta: kaldığı odaya aynı kimlikle bağlan, zemini seçtir, maça dön
+    Menu.toast('Maça geri dönülüyor…'); this.back = true;
+    Net.role = 'guest'; Net.code = o.code; Net.gid = o.gid; Net.cfg = o.cfg; Net.connected = true; Net.hostSeen = performance.now();
+    const c = o.cfg; Menu.mode(c.colo, c.fr != null ? !!c.fr : c.colo); Save.data.char = o.ch;
+    try {
+      const link = Net.loadPeer().then(() => { if (Net.role === 'guest' && Net.gid === o.gid) Net.reconnect(); });
+      if (o.L) { Party.setN(c.n); Party.me = game.player = c.idx; await Party.begin(o.L); game.player = c.idx; }
+      else { Party.setN(2); game.player = 1 - c.hostChar; await useSlots(...(c.hostChar ? [o.ch, c.hc] : [c.hc, o.ch])); PNames = o.names || []; }
+      await link;
+    } catch (e) { if (Net.gid === o.gid) { Net.close(); Menu.toast('Maça dönülemedi'); Menu.show('mMain'); } return; }
+    if (Net.role !== 'guest' || Net.gid !== o.gid) return;
+    this.wait = 1; beginPlay('guest'); this.tell(); this.back = true;
+    if (o.nc) NoCam.start(); // kamerasız oynuyordu: zemin sormadan devam
+  },
+  wait: 0, tell() { if (this.wait) Net.send({ t: 'rp', on: game.state === 'scan' ? 1 : 0 }); if (game.state !== 'scan') this.wait = 0; } // zemin seçilene kadar maç bekler
+};
 const Net = {
   role: null, colo: false, anc: null, code: '', conn: null, peer: null, bc: null, connected: false, peerReady: false,
-  snap: null, snapNew: false, rin: null, guests: [], gid: '', used: { atk: 0, cmb: 0, sp: 0, dn: 0, ha: 0, hc: 0 }, cnt: { atk: 0, cmb: 0, sp: 0, dn: 0, ha: 0, hc: 0 }, sendT: 0, onStatus: null, proj: [],
+  snap: null, buf: [], lat: [], rt: null, off: 0, delay: 60, starve: 0, fxq: [], sn: 0, iq: 0, rin: null, guests: [], gid: '', used: { atk: 0, cmb: 0, sp: 0, dn: 0, ha: 0, hc: 0 }, cnt: { atk: 0, cmb: 0, sp: 0, dn: 0, ha: 0, hc: 0 }, sendT: 0, onStatus: null, proj: [],
   newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 5; i++) c += A[Math.floor(Math.random() * A.length)]; return c; },
   link() { return (NATIVE ? WEB_URL : location.origin + location.pathname) + '?oda=' + this.code + (this.colo ? '&yan=1' : Menu.friend ? '&ark=1' : ''); },
   local() { return new URLSearchParams(location.search).has('yerel'); },
@@ -5190,25 +5250,48 @@ const Net = {
     await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = './lib/peerjs.min.js'; sc.onload = res; sc.onerror = () => rej(new Error('Bağlantı kütüphanesi yüklenemedi')); document.head.appendChild(sc); });
   },
   status(s, info) { if (this.onStatus) this.onStatus(s, info); },
-  async host(code) {
-    this.close(false); this.role = 'host'; this.code = code || this.newCode();
+  /* HIZLI ŞERİT: durum kareleri ve tuşlar sırasız/tekrarsız ikinci bir veri kanalından gider. Sıralı kanalda tek kayıp paket
+     arkasındaki bütün kareleri bekletir (ekran donar); burada kaybolan kare atlanır, bir sonraki zaten yoldadır.
+     Olaylar (ses, yazı, oda) sıralı kanalda kalır. Karşı taraf bu kanalı açmadıysa eski yol kullanılır. */
+  fastLane(c, rec) {
+    const cur = () => (rec ? rec.conn : this.conn) === c;
+    const go = () => {
+      const pc = c.peerConnection; if (!pc || c.fl) return;
+      try {
+        const d = c.fl = pc.createDataChannel('hizli', { negotiated: true, id: 100, ordered: false, maxPacketLifeTime: 90 });
+        d.onmessage = e => { if (!cur()) return; c.flOk = true; let o = null; try { o = JSON.parse(e.data); } catch (_) { return; } if (o.t !== 'fp') this.recv(o, rec); };
+        let n = 0; const ping = () => { if (!cur() || d.readyState === 'closed' || n++ > 40) return; this.fastSend(c, '{"t":"fp"}', true); setTimeout(ping, n < 12 ? 150 : 1000); }; ping(); // "ben hazırım": karşı taraf bunu alınca hızlı kanala geçer
+      } catch (e) { c.fl = null; }
+    };
+    if (c.open) go(); else c.on('open', go);
+  },
+  fastSend(c, str, force) { const d = c && c.fl; if (!d || d.readyState !== 'open' || !(c.flOk || force)) return false; if (d.bufferedAmount > 900) return true; /* ağ tıkandı: bayat kare sıraya girmez, tazesi az sonra */ try { d.send(str); return true; } catch (e) { return false; } },
+  async host(code, back) {
+    this.close(false); this.role = 'host'; this.code = code || this.newCode(); if (back) this.guestGid = back.gid; const until = performance.now() + 60000;
     if (this.local()) { this.bc = new BroadcastChannel('ardovus-' + this.code); this.bc.onmessage = e => this.recv(e.data); this.status('wait'); return; }
     this.status('opening');
     await this.loadPeer();
     await new Promise((res, rej) => {
       const peer = this.peer = new Peer('ardovus-' + this.code.toLowerCase(), { config: ICE, debug: 0 });
-      peer.on('open', () => { this.status(this.connected ? 'connected' : 'wait'); res(); });
+      let opened = false; const mine0 = m => !!m.gid && m.gid === this.guestGid;
+      peer.on('open', () => { opened = true; this.status(this.connected ? 'connected' : 'wait'); res(); });
       peer.on('disconnected', () => { const re = () => { if (this.peer === peer && !peer.destroyed && peer.disconnected) { try { peer.reconnect(); } catch (e) {} setTimeout(re, 3000); } }; setTimeout(re, 500); }); // sinyal bağlantısı hep geri gelsin: kopan oyuncu yeniden bağlanabilsin
       peer.on('connection', c => {
         const m = c.metadata || {};
+        if (back && !mine0(m)) { c.close(); return; }
         if (Party.on) { if (m.resume) this.resumeGuest(c, m.gid); else this.addGuest(c, m.gid || c.peer); return; }
         const cur = this.conn, mine = !!m.gid && m.gid === this.guestGid;
-        if (cur && m.resume && mine) { this.swapConn(c); return; } // 2 kişi: kopan rakip geri geldi
+        if ((cur || back) && m.resume && mine) { this.swapConn(c); return; } // 2 kişi: kopan rakip geri geldi
         // yarım kalmış (hiç açılmamış) deneme odayı doldurmasın: aynı konuk yeniden deniyorsa ya da eski deneme bayatladıysa yenisi geçer
         if (cur && !(mine && !this.peerReady || !this.connected && !cur.open && performance.now() - this.connT > 6000)) { c.close(); return; }
         this.guestGid = m.gid || ''; this.connT = performance.now(); this.attach(c); if (cur) try { cur.close(); } catch (e) {}
       });
       peer.on('error', e => {
+        if (opened && !peer.destroyed) return; // oda kurulmuştu: geçici sunucu hatası maçı bitirmez, 'disconnected' yeniden dener
+        if (back && performance.now() < until && this.peer === peer) { // eski sayfanın oda kaydı sunucudan henüz düşmedi: aynı kodla yeniden dene
+          try { peer.destroy(); } catch (x) {}
+          setTimeout(() => { if (this.peer === peer) this.host(code, back).then(res, rej); }, 1500); return;
+        }
         if (e.type === 'unavailable-id') { peer.destroy(); this.code = this.newCode(); this.host().then(res, rej); }
         else if (e.type !== 'webrtc') { this.status('error', e.type || e.message); rej(e); } // 'webrtc': bir konuğun denemesi bozuldu, oda açık kalır
       });
@@ -5245,40 +5328,40 @@ const Net = {
   attach(c) {
     this.conn = c; let ok = false;
     c.on('open', () => { ok = true; this.seen = this.hostSeen = performance.now(); if (this.role === 'host') this.hostConnected(); });
-    c.on('data', d => this.recv(d));
-    const end = () => { // kopma: maç bitmez, yeniden bağlanma denenir (45 sn)
+    c.on('data', d => this.recv(d)); this.fastLane(c);
+    const end = () => { // kopma: maç bitmez, yeniden bağlanma denenir (90 sn)
       if (this.conn !== c) return;
       if (this.role === 'guest') { if (ok && this.connected) this.reconnect(); else if (ok) this.lost(); return; } // açılmamış deneme kopması bağlantıyı bitirmez (yeniden denenir)
-      if (this.connected) { this.drop = this.drop || performance.now(); return; } // ev sahibi: rakibi 45 sn bekler
+      if (this.connected) { this.drop = this.drop || performance.now(); return; } // ev sahibi: rakibi 90 sn bekler
       this.lost();
     };
     c.on('close', end);
     c.on('error', end);
   },
   swapConn(c) { // 2 kişi, ev sahibi: kopan rakibin yeni bağlantısı
-    const old = this.conn; this.conn = c; try { old && old.close(); } catch (e) {}
-    c.on('open', () => { this.drop = 0; this.seen = performance.now(); this.send({ t: 'resumed' }); });
-    c.on('data', d => this.recv(d));
+    const go = () => { const old = this.conn; this.conn = c; if (old && old !== c) try { old.close(); } catch (e) {} this.drop = this.away = 0; this.rp = false; this.seen = performance.now(); this.send({ t: 'resumed' }); }; // eskisi ancak yenisi gerçekten açılınca bırakılır
+    if (c.open) go(); else c.on('open', go);
+    c.on('data', d => this.recv(d)); this.fastLane(c);
     const end = () => { if (this.conn === c && this.connected) this.drop = this.drop || performance.now(); };
     c.on('close', end); c.on('error', end);
   },
   resumeGuest(c, gid) { // 3-4 kişi, ev sahibi: kopan konuk aynı yerine döner
     const rec = gid && this.guests.find(g => g.gid === gid);
     if (!rec) { c.on('open', () => { try { c.send({ t: 'full' }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 500); }); return; }
-    const old = rec.conn; rec.conn = c; try { old && old !== c && old.close(); } catch (e) {}
-    c.on('open', () => { rec.drop = 0; rec.seen = performance.now(); this.sendTo(rec, { t: 'resumed' }); if (!Party.built) { this.sendTo(rec, { t: 'pcfg', n: Party.n, idx: rec.idx, colo: this.colo, fr: Menu.friend, resume: 1 }); Party.lobby(); } });
-    c.on('data', d => this.recv(d, rec));
+    const wake = f => { if (c.open) f(); else c.on('open', f); };
+    wake(() => { const old = rec.conn; rec.conn = c; if (old && old !== c) try { old.close(); } catch (e) {} rec.drop = rec.away = 0; rec.rp = false; rec.seen = performance.now(); this.sendTo(rec, { t: 'resumed' }); if (!Party.built) { this.sendTo(rec, { t: 'pcfg', n: Party.n, idx: rec.idx, colo: this.colo, fr: Menu.friend, resume: 1 }); Party.lobby(); } });
+    c.on('data', d => this.recv(d, rec)); this.fastLane(c, rec);
     const end = () => { if (rec.conn === c) rec.drop = rec.drop || performance.now(); };
     c.on('close', end); c.on('error', end);
   },
-  reconnect() { // konuk: bağlantı koptu → aynı odaya 45 sn boyunca tekrar bağlanmayı dene
+  reconnect() { // konuk: bağlantı koptu → aynı odaya 90 sn boyunca tekrar bağlanmayı dene
     if (this.bc || this.rc || this.role !== 'guest') return;
     const t0 = performance.now(), code = this.code; this.rc = { t0 };
     try { this.conn && this.conn.close(); } catch (e) {}
-    if (game.state !== 'menu') game.announce('BAĞLANTI KOPTU', 'Yeniden bağlanılıyor…', 0); else this.status('joining');
+    if (game.state !== 'menu' && game.state !== 'scan') game.announce('BAĞLANTI KOPTU', 'Yeniden bağlanılıyor…', 0); else this.status('joining');
     const tryOnce = async () => {
       if (!this.rc || this.rc.t0 !== t0 || this.role !== 'guest') return;
-      if (performance.now() - t0 > 45000) { this.rc = null; this.lost(); return; }
+      if (performance.now() - t0 > NET_WAIT) { this.rc = null; this.lost(); return; }
       try {
         let pr = this.peer;
         if (!pr || pr.destroyed) { pr = this.peer = new Peer(undefined, { config: ICE, debug: 0 }); pr.on('error', () => {}); }
@@ -5286,34 +5369,36 @@ const Net = {
         const dial = () => {
           if (!this.rc || this.rc.t0 !== t0) return;
           const c = pr.connect('ardovus-' + code.toLowerCase(), { reliable: true, serialization: 'json', metadata: { gid: this.gid, resume: 1 } });
-          this.conn = c; let ok = false;
+          if (!c) return; const prev = this.conn; this.conn = c; let ok = false; if (prev && prev !== c) try { prev.close(); } catch (e) {}
           c.on('open', () => { ok = true; this.hostSeen = performance.now(); });
-          c.on('data', d => this.recv(d));
+          c.on('data', d => this.recv(d)); this.fastLane(c);
           const end = () => { if (this.conn !== c) return; if (this.rc) return; if (ok) this.reconnect(); };
           c.on('close', end); c.on('error', end);
         };
         if (pr.open) dial(); else pr.once('open', dial);
       } catch (e) {}
-      setTimeout(() => { if (this.rc && this.rc.t0 === t0 && !(this.conn && this.conn.open)) tryOnce(); }, 3000);
+      setTimeout(() => { if (this.rc && this.rc.t0 === t0) tryOnce(); }, performance.now() - t0 < 4000 ? 4000 : 7000); // yavaş ağda kurulum birkaç saniye sürer: deneme erken kesilmez
     };
     tryOnce();
   },
   resumed() { // konuk: yeniden bağlandı (ev sahibinden yeni bağlantıyla ilk mesaj)
-    if (!this.rc) return; this.rc = null; this.hostSeen = performance.now();
+    if (!this.rc) return; this.rc = null; this.hostSeen = performance.now(); if (Sess.wait) Sess.tell(); if (game.state === 'scan') return;
     if (game.state !== 'menu') game.announce('BAĞLANDI', 'Maç devam ediyor', 1.2); else this.status('connected');
   },
   beat() { // her saniye: nabız + kopma denetimi (oyun döngüsünden bağımsız; ekran kararsa da çalışır)
     const now = performance.now(), gap = now - (this.lastBeat || now); this.lastBeat = now;
     if (!this.role || !this.connected) return;
+    Sess.save(); if (Sess.wait && this.role === 'guest') Sess.tell();
     if (gap > 5000) { this.seen = this.hostSeen = now; for (const g of this.guests) g.seen = now; } // uygulama arka plandaydı: kimseyi atma
     if (this.role === 'guest') {
+      this.flushFx(now);
       if (!this.rc) this.send({ t: 'hb' });
-      if (!this.bc && !this.rc && now - (this.hostSeen || now) > 8000) this.reconnect(); // ev sahibinden 8 sn ses yok
+      if (!this.bc && !this.rc && now - (this.hostSeen || now) > 5000) this.reconnect(); // ev sahibinden 5 sn ses yok
       return;
     }
     this.send({ t: 'hb' });
-    if (Party.on) { for (const g of this.guests.slice()) if (now - (g.seen || (g.seen = now)) > 45000) this.guestLeft(g); } // 45 sn geri gelmedi: odadan çıktı say
-    else if (now - (this.seen || (this.seen = now)) > 45000) this.lost();
+    if (Party.on) { for (const g of this.guests.slice()) if (now - (g.seen || (g.seen = now)) > (g.away ? 30000 : NET_WAIT)) this.guestLeft(g); } // 90 sn geri gelmedi: odadan çıktı say
+    else if (now - (this.seen || (this.seen = now)) > (this.away ? 30000 : NET_WAIT)) this.lost();
   },
   waiting() { // ev sahibi: bağlantısı kopuk / sessiz oyuncular (maç bekletilir)
     const now = performance.now(), T = 3500;
@@ -5344,7 +5429,7 @@ const Net = {
   },
   // 3-4 kişilik oda: ev sahibi her konuğa bir oyuncu sırası verir (1..n-1)
   addGuest(c, gid) {
-    const hook = rec => { c.on('data', d => this.recv(d, rec)); const end = () => { if (rec.conn === c) rec.drop = rec.drop || performance.now(); }; c.on('close', end); c.on('error', end); };
+    const hook = rec => { c.on('data', d => this.recv(d, rec)); this.fastLane(c, rec); const end = () => { if (rec.conn === c) rec.drop = rec.drop || performance.now(); }; c.on('close', end); c.on('error', end); };
     const go = () => {
       const dup = gid && !Party.built && !Party.starting && this.guests.find(g => g.gid === gid);
       if (dup && c) { // aynı konuk yeniden denedi: aynı sıraya oturur (odada iki kez görünmez)
@@ -5355,7 +5440,7 @@ const Net = {
       const rec = { conn: c, gid, idx: free, ch: null, team: null, ready: false, rin: null, used: { atk: 0, cmb: 0, sp: 0, dn: 0, ha: 0, hc: 0 } };
       if (free == null || Party.built || Party.starting) { this.sendTo(rec, { t: 'full' }); if (c) setTimeout(() => { try { c.close(); } catch (e) {} }, 500); return; }
       this.guests.push(rec); this.connected = true;
-      if (c) hook(rec); // kopma: 45 sn yeniden bağlanması beklenir
+      if (c) hook(rec); // kopma: 90 sn yeniden bağlanması beklenir
       this.sendTo(rec, { t: 'pcfg', n: Party.n, idx: free, colo: this.colo, fr: Menu.friend });
       if (this.colo && game.placed) Anchor.share();
       SFX.gong(0.3); Party.lobby();
@@ -5369,15 +5454,16 @@ const Net = {
     if (Party.built) Party.leave(rec.idx); else Party.lobby();
   },
   partyRecv(o, rec) { // ev sahibi: konuktan gelen
-    rec.seen = performance.now(); rec.drop = 0;
+    rec.seen = performance.now(); rec.drop = 0; if (o.t !== 'away') rec.away = 0;
     switch (o.t) {
+      case 'away': rec.away = 1; break;
       case 'pick': {
         if (Party.teams() && (o.team !== 0 && o.team !== 1 || Party.teamCount(o.team, rec.idx) >= 2)) { this.sendTo(rec, { t: 'teamfull' }); Party.lobby(); break; }
         rec.ch = CHARS[o.ch] ? o.ch : 0; rec.team = Party.teams() ? o.team : null; rec.nm = cleanName(o.nm);
         this.sendTo(rec, { t: 'pok' }); Party.lobby(); break;
       }
       case 'ready': rec.ready = true; if (this.colo && game.placed) Anchor.share(); Party.lobby(); break;
-      case 'i': rec.rin = o; break;
+      case 'i': if (this.newer(o, rec.rin)) rec.rin = o; break;
       case 'rp': rec.rp = !!o.on; break;
       case 'bye': this.guestLeft(rec); break;
       case 'rq': Board.ask(rec.idx); break;
@@ -5385,7 +5471,7 @@ const Net = {
   },
   recv(o, rec) {
     if (!o || (this.bc && o.from === this.role)) return;
-    if (this.role === 'guest') { this.hostSeen = performance.now(); if (this.rc && o.t !== 'full' && this.conn && this.conn.open) this.resumed(); } else if (!Party.on) { this.seen = performance.now(); this.drop = 0; }
+    if (this.role === 'guest') { this.hostSeen = performance.now(); if (this.rc && o.t !== 'full' && this.conn && this.conn.open) this.resumed(); } else if (!Party.on) { this.seen = performance.now(); this.drop = 0; if (o.t !== 'away') this.away = 0; }
     if (this.role === 'guest' && o.to && o.to !== this.gid) return; // başka konuğa giden
     if (this.role === 'host' && Party.on) {
       if (o.t === 'hello') { if (this.bc && !this.guests.some(g => g.gid === o.gid)) this.addGuest(null, o.gid); return; }
@@ -5393,23 +5479,24 @@ const Net = {
     }
     switch (o.t) {
       case 'pcfg': if (this.role === 'guest' && o.resume) { this.resumed(); break; }
-      if (this.role === 'guest') { const was = this.connected; this.connected = true; Party.setN(o.n); Party.me = game.player = o.idx; Party.team = null; Menu.mode(!!o.colo, o.fr != null ? !!o.fr : !!o.colo); this.status('connected'); SFX.gong(0.3); if (game.state === 'menu' && !was) Menu.partyPick(); } break;
+      if (this.role === 'guest') { this.cfg = { n: o.n, idx: o.idx, colo: !!o.colo, fr: o.fr }; const was = this.connected; this.connected = true; Party.setN(o.n); Party.me = game.player = o.idx; Party.team = null; Menu.mode(!!o.colo, o.fr != null ? !!o.fr : !!o.colo); this.status('connected'); SFX.gong(0.3); if (game.state === 'menu' && !was) Menu.partyPick(); } break;
       case 'lobby': if (this.role === 'guest') { Party.list = o.l; Party.preload(o.l); Menu.lobby(); } break;
       case 'pok': if (this.role === 'guest' && Party.on && game.state === 'menu') beginPlay('guest'); break;
       case 'teamfull': if (this.role === 'guest') { Menu.toast('Bu takım dolu, diğer takımı seç'); Menu.teamFor = 'guest'; Menu.show('mTeam'); } break;
       case 'pstart': if (this.role === 'guest') Party.begin(o.l); break;
       case 'full': if (this.rc) { this.rc = null; this.lost(); break; } this.close(false); this.status('error', 'Oda dolu ya da maç başladı'); break;
       case 'hello': if (this.role === 'host' && !this.connected) this.hostConnected(); break;
-      case 'cfg': if (this.role === 'guest') { const was = this.connected; this.connected = true; Party.setN(2); game.player = 1 - o.hostChar; PNames = []; PNames[o.hostChar] = cleanName(o.hn); PNames[game.player] = myName(); useSlots(o.hc); /* konuğun karakteri seçince yüklenir */ Menu.mode(!!o.colo, o.fr != null ? !!o.fr : !!o.colo); this.status('connected'); SFX.gong(0.3); if (game.state === 'menu' && !was) Menu.choose(game.player); } break;
+      case 'cfg': if (this.role === 'guest') { this.cfg = { hostChar: o.hostChar, hc: o.hc, hn: o.hn, colo: !!o.colo, fr: o.fr }; const was = this.connected; this.connected = true; Party.setN(2); game.player = 1 - o.hostChar; PNames = []; PNames[o.hostChar] = cleanName(o.hn); PNames[game.player] = myName(); useSlots(o.hc); /* konuğun karakteri seçince yüklenir */ Menu.mode(!!o.colo, o.fr != null ? !!o.fr : !!o.colo); this.status('connected'); SFX.gong(0.3); if (game.state === 'menu' && !was) Menu.choose(game.player); } break;
       case 'ready': if (this.role === 'host') { if (!Party.on) PNames[1 - game.player] = cleanName(o.nm); (o.ch != null ? useSlot(1 - game.player, o.ch) : Promise.resolve()).then(() => { this.peerReady = true; if (this.colo && game.placed) Anchor.share(); this.tryStart(); }); } break;
       case 'anc': if (this.role === 'guest') { this.anc = o; if (game.placed && AR.active) Anchor.fromHost(o); } break;
-      case 's': if (this.role === 'guest') { this.snap = o; this.snapNew = true; } break;
-      case 'fx': if (this.role === 'guest') for (const [k, a] of o.l) { const fn = NET_TARGETS[k]; if (fn) try { fn(...a.map(netDe)); } catch (e) {} } break;
-      case 'i': if (this.role === 'host') this.rin = o; break;
+      case 's': if (this.role === 'guest') this.pushSnap(o); break;
+      case 'fx': if (this.role === 'guest') { if (o.h == null || this.rt == null || game.state === 'menu' || game.state === 'scan') this.playFx(o.l); else this.fxq.push({ h: o.h, at: performance.now(), l: o.l }); } break;
+      case 'i': if (this.role === 'host' && this.newer(o, this.rin)) this.rin = o; break;
       case 'again': case 'rq': if (this.role === 'host') Board.ask(1 - game.player); break;
       case 'board': if (this.role === 'guest') Board.recv(o); break;
       case 'resumed': if (this.role === 'guest') this.resumed(); break;
       case 'rp': if (this.role === 'host') this.rp = !!o.on; break;
+      case 'away': this.away = 1; if (this.role === 'guest') { const c = this.conn; setTimeout(() => { if (this.conn === c) this.reconnect(); }, 300); } break; // konuğun sayfası yenileniyor olabilir: 30 sn beklenir
       case 'bye': this.lost(); break;
       case 'ff': { // rakip maçı bırakıp karakter değiştirdi → kazandın
         if (matchLive()) { Save.data.stats.onlineWin++; Save.store(); }
@@ -5417,7 +5504,7 @@ const Net = {
     }
   },
   tryStart() {
-    if (this.role === 'host' && this.peerReady && game.placed && game.state === 'wait') { showFighter(game.fighters[1 - game.player], true); game.newMatch(); this.send({ t: 'start' }); }
+    if (this.role === 'host' && this.peerReady && game.placed && game.state === 'wait') { showFighter(game.fighters[1 - game.player], true); if (Sess.host) Sess.hostStart(); else game.newMatch(); this.send({ t: 'start' }); }
   },
   lost() {
     if (!this.role) return;
@@ -5431,7 +5518,7 @@ const Net = {
     try { this.conn && this.conn.close(); } catch (e) {}
     try { this.peer && this.peer.destroy(); } catch (e) {}
     try { this.bc && this.bc.close(); } catch (e) {}
-    this.rc = null; this.drop = 0; this.guestGid = ''; this.rp = false; this.conn = this.peer = this.bc = null; this.guests = []; this.role = null; this.anc = null; this.connected = false; this.peerReady = false; this.snap = null; this.rin = null;
+    Sess.clear(); this.away = 0; this.cfg = null; this.rc = null; this.drop = 0; this.guestGid = ''; this.rp = false; this.conn = this.peer = this.bc = null; this.guests = []; this.role = null; this.anc = null; this.connected = false; this.peerReady = false; this.snap = null; this.rin = null; this.buf = []; this.lat = []; this.rt = null; this.delay = 60; this.starve = 0; this.fxq = []; this.iq = 0;
     this.used = { atk: 0, cmb: 0, sp: 0, dn: 0, ha: 0, hc: 0 }; this.cnt = { atk: 0, cmb: 0, sp: 0, dn: 0, ha: 0, hc: 0 }; NET_FX.out = [];
     for (const s of this.proj) world.remove(s); this.proj = [];
   },
@@ -5447,19 +5534,19 @@ const Net = {
   },
   hostTick(rdt) {
     if (this.role !== 'host' || !this.connected) return;
-    if (NET_FX.out.length) { this.send({ t: 'fx', l: NET_FX.out }); NET_FX.out = []; }
-    this.sendT -= rdt; if (this.sendT > 0) return; this.sendT = 1 / 30;
+    if (NET_FX.out.length) { this.send({ t: 'fx', h: this.clock(), l: NET_FX.out }); NET_FX.out = []; }
+    this.sendT -= rdt; if (this.sendT > 0.004) return; this.sendT = Math.max(0, this.sendT + 1 / 30); // düzenli 30 kare
     const r3 = v => Math.round(v * 1000) / 1000;
-    this.sendSnap({ t: 's', g: [game.state, r3(game.time), game.round, game.wins[0], game.wins[1], game.hitStop > 0 ? 1 : 0],
+    this.sendSnap({ t: 's', n: ++this.sn, h: this.clock(), g: [game.state, r3(game.time), game.round, game.wins[0], game.wins[1], game.hitStop > 0 ? 1 : 0],
       f: game.fighters.map(f => [r3(f.pos.x), r3(f.pos.y), r3(f.y), r3(f.yaw), f.state, f.curName, f.cur ? r3(f.cur.time) : 0, f.hp, Math.round(f.energy), r3(f.sway.rotation.y), f.state === 'attack' ? f.atkName : '', r3(f.t), f.crouching ? 1 : 0, f.chargeFx > 0 ? 1 : 0].concat(Party.built ? [f.left ? 0 : 1] : [])),
       sc: Party.built ? Party.score : undefined,
       p: game.projectiles.filter(p => p.alive).map(p => [r3(p.pos.x), r3(p.pos.y), r3(p.pos.z), p.owner.idx, p.beam ? 1 : 0]) });
   },
   sendSnap(o) { // durum karesi: kanalı tıkalı konuğa yeni kare beklemesin diye atlanır (gecikme birikmez)
     const busy = c => c && c.dataChannel && c.dataChannel.bufferedAmount > 48000;
-    if (this.bc) this.send(o);
-    else if (this.role === 'host' && this.guests.length) { for (const g of this.guests) if (g.conn && g.conn.open && !busy(g.conn)) try { g.conn.send(o); } catch (e) {} }
-    else if (!busy(this.conn)) this.send(o);
+    if (this.bc) { this.send(o); return; }
+    const str = JSON.stringify(o), to = c => { if (!c || !c.open || this.fastSend(c, str) || busy(c)) return; try { c.send(o); } catch (e) {} };
+    if (this.guests.length) for (const g of this.guests) to(g.conn); else to(this.conn);
   },
   // konuk: tuşları yolla
   sendInput(inp) {
@@ -5467,39 +5554,74 @@ const Net = {
     if (inp.dash) { this.cnt.dn++; this.lastDash = [r4(inp.dash.x), r4(inp.dash.y)]; }
     const now = performance.now(), fresh = inp.atk || inp.cmb || inp.sp || inp.dash || inp.ha || inp.hc;
     if (!fresh && now - (this.inT || 0) < 33) return; // saniyede ~30 yeter (zayıf ağda kuyruk birikmesin)
-    const dc = this.conn && this.conn.dataChannel; if (!this.bc && (this.rc || (dc && dc.bufferedAmount > 32000))) return;
-    this.inT = now;
-    this.send({ t: 'i', mv: inp.mv ? [r4(inp.mv.x), r4(inp.mv.y)] : null, mag: r4(inp.mag || 0), up: inp.up, down: inp.down, def: inp.def, bk: inp.back ? 1 : 0, atk: this.cnt.atk, cmb: this.cnt.cmb, sp: this.cnt.sp, dn: this.cnt.dn, ha: this.cnt.ha, hc: this.cnt.hc, dash: this.lastDash || [0, 0] });
+    if (this.rc) return;
+    const o = { t: 'i', q: ++this.iq, mv: inp.mv ? [r4(inp.mv.x), r4(inp.mv.y)] : null, mag: r4(inp.mag || 0), up: inp.up, down: inp.down, def: inp.def, bk: inp.back ? 1 : 0, atk: this.cnt.atk, cmb: this.cnt.cmb, sp: this.cnt.sp, dn: this.cnt.dn, ha: this.cnt.ha, hc: this.cnt.hc, dash: this.lastDash || [0, 0] };
+    if (!this.bc && this.fastSend(this.conn, JSON.stringify(o))) { this.inT = now; return; } // sayaçlar birikimli: kaybolan basış bir sonraki pakette yine gider
+    const dc = this.conn && this.conn.dataChannel; if (!this.bc && dc && dc.bufferedAmount > 32000) return;
+    this.inT = now; this.send(o);
   },
-  // konuk: gelen durumu uygula (yumuşatarak)
+  clock() { return Math.round(performance.now() * 10) / 10; },
+  newer(o, old) { return !(o.q && old && old.q && o.q < old.q && old.q - o.q < 600); }, // sırası bozulmuş eski tuş paketi sayılmaz
+  playFx(l, late) { for (const [k, a] of l) { const fn = NET_TARGETS[k]; if (!fn || (late && /^[APS]\./.test(k) && !/gong|ko$/.test(k))) continue; try { fn(...a.map(netDe)); } catch (e) {} } }, // late: geç kalmış darbe sesi/kıvılcımı topluca patlamasın, yazılar kaybolmasın
+  flushFx(now) { while (this.fxq.length && (this.rt == null || this.fxq[0].h <= this.rt || now - this.fxq[0].at > 900)) { const q = this.fxq.shift(); this.playFx(q.l, this.rt != null && this.rt - q.h > 450); } },
+  // konuk: gelen kare zaman sırasıyla tampona girer; ağın dalgalanması ölçülür, tampon payı ona göre ayarlanır
+  pushSnap(o) {
+    const now = performance.now(), B = this.buf;
+    if (o.h == null) o.h = now;
+    const last = B[B.length - 1]; if (last && last.h - o.h > 1500) { B.length = 0; this.lat.length = 0; this.rt = null; } // ev sahibinin saati baştan başladı
+    let i = B.length; while (i && B[i - 1].h > o.h) i--;
+    if ((i && B[i - 1].h === o.h) || (this.rt != null && !i && B.length)) return; // aynı kare ya da çoktan geçilmiş
+    B.splice(i, 0, o); if (B.length > 90) B.shift();
+    this.snap = B[B.length - 1];
+    const L = this.lat; L.push([now, now - o.h]); while (L.length > 150 || (L.length > 20 && now - L[0][0] > 6000)) L.shift();
+    if (L.length < 4 || L.length % 5 === 0 || L.length >= 149 && (this.latN = ((this.latN || 0) + 1) % 10) === 0) {
+      const v = L.map(x => x[1]).sort((a, b) => a - b); this.off = v[0]; this.want = clamp(v[Math.floor((v.length - 1) * 0.95)] - v[0] + 42, 50, 240);
+    }
+  },
+  // konuk: tampondaki iki kare arasını çizer. Kare gecikirse hareket kendi hızıyla sürer, gelince yumuşakça yerine oturur
   applySnapshot(rdt) {
-    const S = this.snap; if (!S || (Party.on && !Party.built)) return false;
-    const fresh = this.snapNew; this.snapNew = false;
+    const B = this.buf, now = performance.now(); if (!B.length || (Party.on && !Party.built)) { this.flushFx(now); return false; }
+    const el = Math.min(250, now - (this.apT || now)); this.apT = now;
+    this.delay += clamp((this.want || 60) - this.delay, -el * 0.02, el * 0.12); // pay hızlı büyür, yavaş küçülür
+    const ideal = now - this.off - this.delay;
+    if (this.rt == null || Math.abs(ideal - this.rt) > 600) this.rt = ideal; else { this.rt += el; this.rt += clamp(ideal - this.rt, -el * 0.12, el * 0.12); }
+    let i = B.length - 1; while (i > 0 && B[i].h > this.rt) i--;
+    const S = B[i], N = B[i + 1] || null, O = B[i - 1] || null; if (i > 1) B.splice(0, i - 1);
+    const u = N ? clamp((this.rt - S.h) / Math.max(1, N.h - S.h), 0, 1) : 0, ex = Math.max(0, this.rt - S.h) / 1000; // ex: karenin üstünden geçen süre (sn)
+    if (!N && ex > 0.06) this.starve = 0.3; else this.starve = Math.max(0, this.starve - rdt);
+    this.flushFx(now);
     game.state = S.g[0]; game.time = S.g[1]; game.round = S.g[2]; game.wins = [S.g[3], S.g[4]]; if (S.sc) Party.score = S.sc;
     game.showEnd(game.state === 'matchEnd');
     if ((game.state === 'intro' || game.state === 'fight') && Board.last && Board.last.open) Board.render({ open: false }); // rövanş başladı
     const hs = S.g[5]; // ev sahibindeki kısacık vuruş duraklaması
-    const k = Math.min(1, rdt * 16);
+    const k = this.starve > 0 ? Math.min(1, rdt * 14) : 1, turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
     game.fighters.forEach((f, i) => {
-      const d = S.f[i]; if (!d) return;
-      const far = Math.hypot(d[0] - f.pos.x, d[1] - f.pos.y) > 1.2 * K;
-      f.pos.x = far ? d[0] : lerp(f.pos.x, d[0], k); f.pos.y = far ? d[1] : lerp(f.pos.y, d[1], k);
-      f.y = far ? d[2] : lerp(f.y, d[2], k);
-      let dy = d[3] - f.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); f.yaw += dy * k; f.root.rotation.y = f.yaw;
-      f.state = d[4]; f.hp = d[7]; f.energy = d[8]; f.sway.rotation.y = d[9]; f.crouching = !!d[12]; f.chargeFx = d[13] ? 0.05 : 0;
+      const d = S.f[i]; if (!d) return; const n = N && N.f[i], o = O && S.h - O.h < 250 && O.f[i];
+      let x = d[0], z = d[1], y = d[2], w = d[3], sw = d[9];
+      if (n && Math.hypot(n[0] - d[0], n[1] - d[1]) < 1.2 * K) { x = lerp(d[0], n[0], u); z = lerp(d[1], n[1], u); y = lerp(d[2], n[2], u); w = d[3] + turn(d[3], n[3]) * u; sw = d[9] + turn(d[9], n[9]) * u; }
+      else if (!n && o && o[4] === d[4] && !hs && game.state === 'fight') { // yeni kare gecikti: kısa süre aynı yönde sürer
+        const q = Math.min(ex, 0.12) / Math.max(0.016, (S.h - O.h) / 1000), vx = d[0] - o[0], vz = d[1] - o[1]; if (Math.hypot(vx, vz) < 0.5 * K) { x += vx * q; z += vz * q; y = Math.max(0, y + clamp(d[2] - o[2], -0.3, 0.3) * q); }
+      }
+      const far = Math.hypot(x - f.pos.x, z - f.pos.y) > 1.2 * K, m = far ? 1 : k;
+      f.pos.x = lerp(f.pos.x, x, m); f.pos.y = lerp(f.pos.y, z, m); f.y = lerp(f.y, y, m);
+      f.yaw += turn(f.yaw, w) * m; f.root.rotation.y = f.yaw;
+      f.state = d[4]; f.hp = d[7]; f.energy = d[8]; f.sway.rotation.y = sw; f.crouching = !!d[12]; f.chargeFx = d[13] ? 0.05 : 0;
       if (d[10] !== (f.atk ? f.atkName : '')) {
         f.atkName = d[10]; f.atk = ATK[d[10]] || null; f.done = new Set();
         if (f.atk) { const clip = f.atk.clip || d[10]; f.atkDur = f.clipDur(clip); f.procDur = SPEC[clip].dur; }
       }
-      f.t = d[11];
+      f.t = n && n[4] === d[4] && n[11] >= d[11] ? lerp(d[11], n[11], u) : d[11] + (hs ? 0 : Math.min(ex, 0.3));
       if (d[14] != null && f.root.visible !== !!d[14]) showFighter(f, !!d[14]); // odadan ayrılan oyuncu
       if (d[5] && d[5] !== f.curName) f.play(d[5], 0.08);
       const a = f.cur;
-      if (a) {
-        const frozen = d[4] === 'thrown' || hs;
-        if (fresh && (Math.abs(a.time - d[6]) > 0.08 || frozen)) a.time = d[6];
-        if (fresh) { const o = f.netClip; if (o && o[0] === d[5] && d[11] > o[2] + 1e-3 && d[6] > o[1]) f.netRate = (d[6] - o[1]) / (d[11] - o[2]); else if (!o || o[0] !== d[5]) f.netRate = d[11] > 0.03 ? d[6] / d[11] : 1.6; f.netClip = [d[5], d[6], d[11]]; } // havada savrulma uçuş süresine göre hızlanır
-        a.timeScale = frozen ? 0 : f.state === 'launch' && /^air_/.test(d[5] || '') ? clamp(f.netRate || 1, 0.5, 8.5) : (f.state === 'attack' && f.atk && f.atk.rate) || 1; // hızlandırılmış hareket konukta da aynı hızda
+      if (a) { // hareketin zamanı iki kareden okunur: vuruş duraklaması, hızlı ve ağır çekim konukta da aynen görünür
+        const du = a.getClip().duration, still = hs || d[4] === 'thrown';
+        if (n && n[5] === d[5] && n[6] >= d[6]) a.time = lerp(d[6], n[6], u);
+        else {
+          const rate = still ? 0 : o && o[5] === d[5] && d[6] > o[6] ? clamp((d[6] - o[6]) / Math.max(0.008, (S.h - O.h) / 1000), 0, 8.5) : (f.state === 'attack' && f.atk && f.atk.rate) || 1;
+          const t = d[6] + rate * Math.min(ex, 0.6); a.time = a.loop === THREE.LoopRepeat ? t % du : Math.min(t, du);
+        }
+        a.timeScale = 0;
       }
       f.clampArena(); f.restorePose(); f.mixer.update(hs ? 0 : rdt);
     });
@@ -5641,7 +5763,17 @@ const Board = {
 };
 function setArenaR(r) { ARENA_R = r; const k = r / ARENA_R0; for (const m of [...arenaVis, textRing]) m.scale.setScalar(k); frameCamera(); }
 function localAnn(...a) { NET_FX.depth++; try { game.announce(...a); } finally { NET_FX.depth--; } } // yalnız bu telefonda
-addEventListener('pagehide', e => { if (Net.role && !e.persisted) Net.close(); }); setInterval(() => Net.beat(), 1000); // sayfa / uygulama kapanınca odadakilere haber ver
+/* Maçta ekran kendi kendine kararmasın: uykuya geçen telefon bağlantıyı koparır */
+const Awake = {
+  l: null, busy: false,
+  tick() {
+    const want = !document.hidden && !['menu', 'loading'].includes(game.state) && !game.paused;
+    if (want && !this.l && !this.busy && navigator.wakeLock) { this.busy = true; navigator.wakeLock.request('screen').then(l => { this.l = l; l.addEventListener('release', () => { if (this.l === l) this.l = null; }); }).catch(() => {}).finally(() => { this.busy = false; }); }
+    else if (!want && this.l) { const l = this.l; this.l = null; l.release().catch(() => {}); }
+  }
+};
+setInterval(() => Awake.tick(), 3000);
+addEventListener('pagehide', e => { if (!Net.role || e.persisted) return; if (Net.connected && Sess.live()) { Sess.save(); Net.send({ t: 'away' }); } else Net.close(); }); setInterval(() => Net.beat(), 1000); // sayfa / uygulama kapanınca odadakilere haber ver
 const Party = {
   n: 2, on: false, me: 0, team: null, hostCh: 0, list: [], pool: new Map(), built: false, starting: false, saved: null, lineup: null, score: [],
   setN(n) { this.n = n; this.on = n > 2; if (!this.built) setArenaR(ARENA_RS[n] || ARENA_R0); },
@@ -6094,7 +6226,9 @@ function beginPlay(mode) {
   if (!game.placed) { game.state = 'scan'; world.visible = false; document.body.classList.add('scanning'); Floor.found = false; Floor.okTime = 0; Floor.srT = 0; Floor.bad = ''; Floor.badT = 0; Floor.pts = -1; Floor.far = false; $('scan').classList.remove('bad', 'force'); return; }
   world.visible = true; afterPlaced();
 }
+let warmed = null;
 function afterPlaced() {
+  if (!warmed) { warmed = makeBeam(); world.remove(warmed); try { renderer.compile(warmed, camera, scene); } catch (e) {} } // ilk ışın efekti maçta takılma yapmasın
   if (Net.colo && game.mode === 'host' && Net.connected) Anchor.share();
   if (Net.colo && game.mode === 'guest' && Net.anc && AR.active) Anchor.fromHost(Net.anc);
   if (Party.on && game.mode === 'host') { game.state = 'wait'; for (const f of game.fighters) showFighter(f, false); Party.lobby(); Party.tryStart(); }
@@ -6928,6 +7062,7 @@ async function boot() {
   // açılış: ana menü (davet linkiyle geldiysen doğrudan odaya bağlanır)
   game.state = 'menu'; world.visible = false;
   Opening.done(); // açılış: önce karakter seç, sonra menü
+  { const o = Sess.read(); if (o) Sess.resume(o); }
   requestAnimationFrame(loop);
   console.log('AR_FIGHTER_READY ' + APP_VERSION + (NATIVE ? ' native' : ' web')); // uygulama duman testi bu satırı bekler
   Native.mark('ready', APP_VERSION + ' kamera:' + (camStream ? 'var' : 'yok'));
@@ -7027,6 +7162,8 @@ const DynRes = {
     if (game.state !== 'fight' || dt <= 0) return; this.acc += dt; this.n++;
     if (this.acc < 1.5) return; const fps = this.n / this.acc; this.acc = 0; this.n = 0;
     this.bad = fps < 45 ? this.bad + 1 : 0; this.good = fps > 56 ? this.good + 1 : 0;
+    if (fps < 30) this.bad++; // belirgin kasma: iki kat hızlı tepki
+    if (this.bad >= 4 && this.pr <= this.min && this.min > 1) this.min = Math.max(1, this.min - 0.25); // zayıf telefon: kasmak yerine bir basamak daha iner
     if (this.bad >= 3 && this.pr > this.min) { this.bad = 0; this.cap = this.pr - 0.25; this.set(Math.max(this.min, this.cap)); } // kastığı çözünürlüğe geri dönmez
   }
 };
