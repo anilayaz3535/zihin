@@ -1,10 +1,13 @@
 # Darbe seslerini gerçek kayıtlardan karıştırır → ../sesler.wav + ekrana başlangıç/uzunluk tablosu.
-# Kaynak: Kenney "Impact Sounds" ve "RPG Audio" (CC0 1.0, www.kenney.nl). Kullanım: python3 sesler_uret.py KAYIT_KLASORU
+# Kaynaklar (hepsi CC0 1.0): Kenney "Impact Sounds", "RPG Audio", "Interface Sounds" (www.kenney.nl);
+#   OpenGameArt "100 CC0 SFX" (ground_slam), "100 CC0 SFX 2" (thunder, whoosh-1/4), "Swishes Sound Pack" (whoosh-2/5); Freesound 198337 (firework-3).
+#   Kullanım: python3 sesler_uret.py KAYIT_KLASORU
 import sys, os, glob, json, subprocess, wave
 import numpy as np
+OK = {'ground_slam-1', 'ground_slam-2', 'ground_slam-3', 'ground_slam-4', 'ground_slam-5', 'thunder-1', 'whoosh-1', 'whoosh-2', 'whoosh-4', 'whoosh-5', 'firework-3'}
 SR = 44100; OUT = 32000; src = {}
 for f in glob.glob(sys.argv[1] + '/**/*.mp3', recursive=True):
-    if '/impact-sounds/' in f or '/rpg-audio/' in f: src[os.path.splitext(os.path.basename(f))[0]] = f
+    if any(d in f for d in ('/impact-sounds/', '/rpg-audio/', '/interface-sounds/')) or os.path.basename(f)[:-4] in OK: src[os.path.splitext(os.path.basename(f))[0]] = f
 def load(n, rate=1.0, _c={}):
     k = (n, round(rate, 3))
     if k not in _c:
@@ -16,11 +19,13 @@ def eq(x, lo=0, hi=0):  # yumuşak kesim (1. derece benzeri, sıfır faz)
     if lo: g *= 1 / np.sqrt(1 + (lo / np.maximum(q, 1)) ** 4)
     if hi: g *= 1 / np.sqrt(1 + (q / hi) ** 4)
     return np.fft.irfft(F * g, len(x))
-def mix(dur, *layers):
+def mix(dur, *layers, drive=1.6, fade=.06, rise=0):
     N = int(SR * dur); o = np.zeros(N)
     for n, g, r, *a in layers:
-        a = a[0] if a else {}; x = eq(load(n, r), a.get('lo', 0), a.get('hi', 0)); i = int(a.get('at', 0) * SR); L = min(len(x), N - i, int(a.get('len', 9) * SR)); y = x[:L].copy(); t = min(L, int(.03 * SR)); y[L - t:] *= np.linspace(1, 0, t); o[i:i + L] += y * g
-    o = eq(o, 70); p = abs(o).max(); o = np.tanh(o / p * 1.6) / np.tanh(1.6); f = int(SR * .06); o[-f:] *= np.linspace(1, 0, f) ** 2; return o / abs(o).max()
+        a = a[0] if a else {}; x = eq(load(n, r), a.get('lo', 0), a.get('hi', 0)); x = x / abs(x).max() if a else x; x = x[:int(a['len'] * SR)][::-1].copy() if a.get('rev') else x; i = int(a.get('at', 0) * SR); L = min(len(x), N - i, int(a.get('len', 9) * SR)); y = x[:L].copy(); t = min(L, int(.03 * SR)); y[L - t:] *= np.linspace(1, 0, t); o[i:i + L] += y * g
+    o = eq(o, 70); p = abs(o).max(); o = np.tanh(o / p * drive) / np.tanh(drive); f = int(SR * fade)
+    if rise: o *= np.minimum(1, np.arange(N) / (rise * SR)) ** 1.5
+    o[-f:] *= np.linspace(1, 0, f) ** 2; return o / abs(o).max()
 M = lambda i: f'impactPunch_medium_{i%5:03d}'; H = lambda i: f'impactPunch_heavy_{i%5:03d}'; B = lambda i: f'bookPlace{i%3+1}'; C = lambda i: f'cloth{i%4+1}'; F = lambda i: f'footstep_carpet_{(i%2)*3 if i%3 else 1:03d}'
 PM = lambda i: f'impactPlate_medium_{i%5:03d}'; MM = lambda i: f'impactMetal_medium_{i%5:03d}'; SH = lambda i: f'impactSoft_heavy_{i%5:03d}'; HL = lambda i: ('handleSmallLeather', 'handleSmallLeather2')[i % 2]; K = lambda i: ('knifeSlice', 'knifeSlice2')[i % 2]
 R = {
@@ -38,6 +43,21 @@ R = {
  'step': [mix(.16, (F(i), .9, .92 + .07 * i), (HL(i), .12, 1)) for i in range(4)],
  'grab': [mix(.34, (HL(i), .8, .95), (C(i + 1), .7, 1.05), (F(i), .4, 1)) for i in range(3)],
 }
+SW = lambda i: ('whoosh-2', 'whoosh-5')[i % 2]; AIR = lambda i: ('whoosh-1', 'whoosh-4')[i % 2]; GS = lambda i: f'ground_slam-{(3, 4, 1)[i % 3]}'; BL = lambda i: f'impactBell_heavy_{i:03d}'
+R.update({
+ # sallama: gerçek savurma kaydı + kumaş + hafif hava
+ 'swing': [mix(.2, (SW(i), 1, 1.35 + .12 * i), (C(i), .3, 1.5, dict(len=.14, lo=250)), (AIR(i), .1, 1, dict(len=.13, hi=5000)), drive=1.1, rise=.02) for i in range(5)],
+ 'swingH': [mix(.28, (SW(i), 1, .95 + .1 * i), (C(i + 1), .4, 1.15, dict(len=.2, lo=180)), (AIR(i), .13, .8, dict(len=.2, hi=4200)), drive=1.1, rise=.03) for i in range(4)],
+ 'swish': [mix(.26, (SW(i), .8, 1.7 + .1 * i), (K(i), .45, 1.2 + .1 * (i // 2), dict(len=.2)), (AIR(i), .3, 1.25, dict(len=.18)), drive=1.1, rise=.025) for i in range(4)],
+ # patlama: zemin çarpması + ağır darbe + havai fişek gövdesi + uzaklaşan gök gürültüsü
+ 'blast': [mix(1.35, (GS(i), .9, .8), (H(i), .8, .62), ('firework-3', .55, .85, dict(len=.5)), ('impactPlate_heavy_002', .18, .7, dict(lo=200)), ('thunder-1', .5, .95 + .1 * i, dict(at=.05, lo=110)), drive=2, fade=.6) for i in range(2)],
+ # yüklenme: ters çevrilmiş rüzgâr, kumaş ve gök gürültüsü (enerji içe çekilir gibi yükselir)
+ 'charge': [mix(.56, (AIR(i), .5, .8 + .15 * i, dict(rev=1, len=.55, hi=6000)), ('thunder-1', .8, 1.3, dict(rev=1, len=.55, lo=160)), (SW(i), .5, .7, dict(at=.4)), drive=1.3, fade=.03, rise=.35) for i in range(2)],
+ # gong: ağır çan kaydı üç hızda üst üste (alçak gövde + parıltı)
+ 'gong': [mix(2.5, (BL(1), 1, .62), (BL(0), .6, .5), (BL(1), .35, 1.02), (BL(0), .2, 1.31), ('impactSoft_heavy_000', .25, .8), drive=1.1, fade=1.3)],
+ 'cue': [mix(.5, (BL(0), 1, 2.1), (BL(1), .4, 3.35), drive=1, fade=.3)],
+ 'tap': [mix(.07, (f'impactGeneric_light_{i:03d}', 1, 1.5), drive=1, fade=.03) for i in range(3)],
+})
 out = [np.zeros(320)]; pos = 320; tab = {}
 for k, L in R.items():
     tab[k] = []
