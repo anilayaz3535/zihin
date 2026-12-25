@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225p'; window.APP_VER = V;
+  var V = '20261225r'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -1375,7 +1375,7 @@ document.addEventListener('visibilitychange', () => { const el = Music.el(); if 
    Dosya inmezse sesler cihazda hesaplanır. Art arda aynı çeşit çalınmaz. */
 const SfxBank = {
   sr: 44100, b: {}, last: {}, ok: false, job: null, real: false,
-  TAB: {fist0:[[441,8820],[9481,8820],[18521,8820],[27561,8820],[36601,8820]],fist1:[[45641,13230],[59091,13230],[72541,13230],[85991,13230],[99441,13230]],fist2:[[112891,18522],[131633,18522],[150375,18522],[169117,18522],[187859,18522]],kick0:[[206601,10584],[217405,10584],[228209,10584],[239013,10584],[249817,10584]],kick1:[[260621,14994],[275835,14994],[291049,14994],[306263,14994],[321477,14994]],kick2:[[336691,20286],[357197,20286],[377703,20286],[398209,20286],[418715,20286]],blade:[[439221,14112],[453553,14112],[467885,14112],[482217,14112]],metal:[[496549,17640],[514409,17640],[532269,17640],[550129,17640],[567989,17640]],guard:[[585849,10584],[596653,10584],[607457,10584],[618261,10584],[629065,10584]],clang:[[639869,17640],[657729,17640],[675589,17640],[693449,17640],[711309,17640]],body:[[729169,22050],[751439,22050],[773709,22050]],step:[[795979,7938],[804137,7938],[812295,7938],[820453,7938],[828611,7938]],grab:[[836769,14994],[851983,14994],[867197,14994]],swing:[[882411,9702],[892333,9702],[902255,9702],[912177,9702],[922099,9702]],swingH:[[932021,12348],[944589,12348],[957157,12348],[969725,12348],[982293,12348]],swish:[[994861,10584],[1005665,10584],[1016469,10584],[1027273,10584]],blast:[[1038077,70560],[1108857,70560]],charge:[[1179637,24696],[1204553,24696]],gong:[[1229469,62622]],cue:[[1292311,26460]],tap:[[1318991,3087],[1322298,3087],[1325605,3087]],m1ef0:[[1328912,7109],[1336241,8984],[1345445,6717],[1352382,10400],[1363002,8986]],m1ef1:[[1372208,16014],[1388442,15143],[1403805,24419],[1428444,19576],[1448240,12402],[1460862,15976]],m1ac0:[[1477058,12253],[1489531,13552],[1503303,5275],[1508798,5168]],m1ac1:[[1514186,13358],[1527764,16225],[1544209,17069],[1561498,14793],[1576511,25277]],m1ko:[[1602008,85189],[1687417,48187]]},
+  TAB: {fist0:[[441,8820],[9481,8820],[18521,8820],[27561,8820],[36601,8820]],fist1:[[45641,13230],[59091,13230],[72541,13230],[85991,13230],[99441,13230]],fist2:[[112891,18522],[131633,18522],[150375,18522],[169117,18522],[187859,18522]],kick0:[[206601,10584],[217405,10584],[228209,10584],[239013,10584],[249817,10584]],kick1:[[260621,14994],[275835,14994],[291049,14994],[306263,14994],[321477,14994]],kick2:[[336691,20286],[357197,20286],[377703,20286],[398209,20286],[418715,20286]],blade:[[439221,14112],[453553,14112],[467885,14112],[482217,14112]],metal:[[496549,17640],[514409,17640],[532269,17640],[550129,17640],[567989,17640]],guard:[[585849,10584],[596653,10584],[607457,10584],[618261,10584],[629065,10584]],clang:[[639869,17640],[657729,17640],[675589,17640],[693449,17640],[711309,17640]],body:[[729169,22050],[751439,22050],[773709,22050]],step:[[795979,7938],[804137,7938],[812295,7938],[820453,7938],[828611,7938]],grab:[[836769,14994],[851983,14994],[867197,14994]],swing:[[882411,9702],[892333,9702],[902255,9702],[912177,9702],[922099,9702]],swingH:[[932021,12348],[944589,12348],[957157,12348],[969725,12348],[982293,12348]],swish:[[994861,10584],[1005665,10584],[1016469,10584],[1027273,10584]],blast:[[1038077,70560],[1108857,70560]],charge:[[1179637,24696],[1204553,24696]],gong:[[1229469,62622]],cue:[[1292311,26460]],tap:[[1318991,3087],[1322298,3087],[1325605,3087]],m1ef0:[[1328912,13045],[1342177,10937],[1353334,9469],[1363023,4977]],m1ef1:[[1368220,15679],[1384119,13599],[1397938,9469],[1407627,12109],[1419956,13487]],m1ac0:[[1433663,10937],[1444820,13045],[1458085,13045]],m1ac1:[[1471350,22747],[1494317,18779],[1513316,21473],[1535009,17111]],m1ko:[[1552340,49207],[1601767,45679]]},
   LIST: { fist0: 4, fist1: 4, fist2: 3, kick0: 3, kick1: 4, kick2: 3, blade: 3, metal: 3, guard: 4, clang: 3, swing: 4, swingH: 3, swish: 3, body: 3, step: 3, grab: 2 },
   make(kind, v) { // saf ton ve kayan perde YOK (elektronik davul gibi duyulur): her şey gürültüyle uyarılan, çabuk sönen gövde titreşimleri
     const sr = this.sr, rnd = (() => { let a = (kind.length * 7919 + kind.charCodeAt(0) * 131 + kind.charCodeAt(kind.length - 1) * 977 + v * 104729) >>> 0; return () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296); })();
@@ -1438,6 +1438,11 @@ const SFX = {
       lim.curve = cv; const half = c.createGain(); half.gain.value = 0.5; this.master.connect(comp); comp.connect(half); half.connect(lim); lim.connect(c.destination);
       const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      // oda: birkaç erken yansıma + 0,3 sn'de sönen, tizi giderek azalan kısık kuyruk; dövüş sesleri kupkuru değil, aynı mekânda duyulur
+      const rn = Math.floor(c.sampleRate * 0.32), ir = c.createBuffer(1, rn, c.sampleRate), q = ir.getChannelData(0); let lp = 0;
+      for (let i = Math.floor(c.sampleRate * 0.012); i < rn; i++) { const u = i / rn; lp += (0.55 - 0.47 * u) * (Math.random() * 2 - 1 - lp); q[i] = lp * Math.pow(1 - u, 3.2) * 0.5; }
+      for (const [t, g] of [[7, 0.9], [11, -0.7], [17, 0.6], [23, 0.5], [31, -0.4], [41, 0.3]]) q[Math.floor(c.sampleRate * t / 1000)] += g;
+      const cv2 = c.createConvolver(), hp = c.createBiquadFilter(), wet = c.createGain(); cv2.buffer = ir; hp.type = 'highpass'; hp.frequency.value = 220; wet.gain.value = 0.95; cv2.connect(hp); hp.connect(wet); wet.connect(this.master); this.room = cv2;
       this.nb = b; SfxBank.build(c);
       const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0);
     }
@@ -1461,14 +1466,14 @@ const SFX = {
   },
   play(kind, gain, rate = 1, t0 = 0) { // hazır darbe sesi: her seferinde başka çeşit, hafif farklı perde
     const L = SfxBank.b[kind]; if (!L) return false; let i = Math.floor(Math.random() * L.length); if (i === SfxBank.last[kind]) i = (i + 1) % L.length; SfxBank.last[kind] = i;
-    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; s.playbackRate.value = rate * (0.95 + Math.random() * 0.1); g.gain.value = gain; s.connect(g); g.connect(this.master); s.start(c.currentTime + t0); return true;
+    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; s.playbackRate.value = rate * (0.95 + Math.random() * 0.1); g.gain.value = gain; s.connect(g); g.connect(this.master); if (this.room && SfxBank.real && kind !== 'tap' && kind !== 'cue') g.connect(this.room); s.start(c.currentTime + t0); return true;
   },
   // dövüşçünün kendi sesi: aynı kişi yeni ses çıkarınca öncekini keser (insan aynı anda iki ses çıkaramaz)
   vo: {},
   voice(idx, kind, t0 = 0) {
     if (!this.ok() || !SET.voice) return; const L = SfxBank.b[kind]; if (!L) return; let i = Math.floor(Math.random() * L.length); if (i === SfxBank.last[kind]) i = (i + 1) % L.length; SfxBank.last[kind] = i;
     const c = this.ctx, t = c.currentTime, o = this.vo[idx]; if (o) { o.g.gain.setTargetAtTime(0, t, 0.012); try { o.s.stop(t + 0.08); } catch (e) {} }
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; s.playbackRate.value = 0.97 + Math.random() * 0.06; g.gain.value = { ef0: 0.3, ef1: 0.42, ac0: 0.42, ac1: 0.55 }[kind.slice(2)] || 0.7; s.connect(g); g.connect(this.master); s.start(t + t0); this.vo[idx] = { s, g };
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; s.playbackRate.value = 0.94 + Math.random() * 0.07; g.gain.value = { ef0: 0.2, ef1: 0.34, ac0: 0.38, ac1: 0.5 }[kind.slice(2)] || 0.6; s.connect(g); g.connect(this.master); if (this.room) g.connect(this.room); s.start(t + t0); this.vo[idx] = { s, g };
   },
   // boşa sallama: zincir ilerledikçe hava sesi tizleşir
   whoosh(h = 0, n = 0, bl = 0) { if (!this.ok()) return; const up = 1 + Math.min(n, 3) * 0.12; if (SfxBank.ok) { this.play(bl ? 'swish' : h ? 'swingH' : 'swing', SfxBank.real ? (bl ? 0.16 : 0.13 + h * 0.07) : bl ? 0.085 : 0.06 + h * 0.035, SfxBank.real ? 1 + (up - 1) * 0.5 : up); return; } this.noise(0.16 + h * 0.1, 380 * up, (2400 + h * 1600) * up, 1.1, 0.28 + h * 0.18); },

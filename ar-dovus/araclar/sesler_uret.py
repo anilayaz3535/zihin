@@ -54,13 +54,18 @@ R = {
  'cue': [clip(.6, (hit('gong_02'), 1), fade=.3)],
  'tap': [clip(.07, (hit(f'impactGeneric_light_{i:03d}'), 1), fade=.03) for i in range(3)],
 }
-# dövüşçü sesi m1: hepsi aynı kişiden (ef0 kısa nefes · ef1 ağır zorlanma · ac0 kısa inleme · ac1 ağır darbe · ko yıkılma)
+# dövüşçü sesi m1 (boksör): bağırış yok. Homurtular aynı kişiden (attack*, hurt5-9); nefesler sessiz hava olduğundan başka kayıttan gelebilir
+# ef0 yumrukta kısa nefes · ef1 ağır yumrukta nefes + alçak homurtu · ac0 havası kesilme · ac1 ağır darbe · ko yıkılma ve boşalan nefes
+def seg(n, th=.1, top=9):  # sessizlikleri atılmış kesit
+    x = load(n); a = np.sqrt(np.convolve(x ** 2, np.ones(441) / 441, 'same')); k = np.where(a > th * a.max())[0]; i = max(0, k[0] - 220); j = min(len(x), k[-1] + 1300, i + int(top * SR)); y = x[i:j].copy(); f = min(len(y), 1300); y[-f:] *= np.linspace(1, 0, f) ** 2; return y / abs(y).max()
+def at(x, t): return np.concatenate([np.zeros(int(t * SR)), x])
+def man(*L, loud=.24): return clip(max(len(x) for x, g in L) / SR + .01, *L, fade=.03, loud=loud)
 R.update({
- 'm1ef0': [vo(n) for n in ('attack0', 'attack2', 'attack4', 'attack8', 'attack1')],
- 'm1ef1': [vo(n) for n in ('attack3', 'attack5', 'attack6', 'attackbig2', 'attackbig3', 'attackbig4')],
- 'm1ac0': [vo(n) for n in ('hurt3', 'hurt6', 'hurt7', 'hurt8')],
- 'm1ac1': [vo(n) for n in ('hurt0', 'hurt1', 'hurt2', 'hurt4', 'hurt5')],
- 'm1ko': [vo(n) for n in ('death0', 'death1')],
+ 'm1ef0': [man((seg(n), 1)) for n in ('breath', 'breath_02', 'hurt_01_0', 'hurt8')],
+ 'm1ef1': [man((seg(n), 1), (seg(b), g)) for n, b, g in (('attackbig4', 'breath', .3), ('attack5', 'hurt_05', .5), ('attack1', 'hurt_01_0', .6), ('attackbig3', 'breath_02', .4), ('hurt_05', 'hurt7', .6))],
+ 'm1ac0': [man((seg(n), 1), (seg(b), g)) for n, b, g in (('hurt7', 'breath_02', .5), ('hurt8', 'breath', .4), ('hurt5', 'breath', .3))],
+ 'm1ac1': [man((seg(n), 1), (at(seg(b), t), g)) for n, b, t, g in (('hurt9', 'breath', .22, .35), ('hurt5', 'hurt_05', .12, .55), ('attackbig1', 'hurt_05', .1, .5), ('attack5', 'breath_02', .14, .5))],
+ 'm1ko': [man((seg(n), 1), (at(seg('hurt_05'), t), .6), (at(seg('breath'), t + .42), .3)) for n, t in (('attackbig0', .4), ('hurt9', .32))],
 })
 out = [np.zeros(441)]; pos = 441; tab = {}
 for k, L in R.items():
