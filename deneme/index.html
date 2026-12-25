@@ -12,7 +12,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225t'; window.APP_VER = V;
+  var V = '20261225u'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -4546,7 +4546,7 @@ const Input = {
   document.querySelectorAll('.btn').forEach(b => {
     const k = b.dataset.k;
     const HOLD = k === 'def' || k === 'jmp' || k === 'dck'; // basılı tutulan tuşlar
-    const down = e => { e.preventDefault(); SFX.unlock(); try { b.setPointerCapture(e.pointerId); } catch (_) {} Input.btnPtr.set(e.pointerId, k); b.classList.add('down'); SFX.tick(k === 'jmp' || k === 'dck' ? 'def' : k); if (SET.vib && game.state === 'fight') { if (!Native.haptic(8) && !navigator.vibrate) Haptic.tick(); } if (HOLD) Input.held[k] = true; else { Input.presses[k]++; if (k !== 'sp') Input.holdT[k] = performance.now(); } };
+    const down = e => { e.preventDefault(); SFX.unlock(); try { b.setPointerCapture(e.pointerId); } catch (_) {} Input.btnPtr.set(e.pointerId, k); b.classList.add('down'); if (SET.vib && game.state === 'fight') { if (!Native.haptic(8) && !navigator.vibrate) Haptic.tick(); } if (HOLD) Input.held[k] = true; else { Input.presses[k]++; if (k !== 'sp') Input.holdT[k] = performance.now(); } };
     const up = e => { if (Input.btnPtr.get(e.pointerId) !== k) return; Input.btnPtr.delete(e.pointerId); if (![...Input.btnPtr.values()].includes(k)) { b.classList.remove('down'); if (HOLD) Input.held[k] = false; else if (k !== 'sp') Input.holdT[k] = 0; } };
     b.addEventListener('pointerdown', down);
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
