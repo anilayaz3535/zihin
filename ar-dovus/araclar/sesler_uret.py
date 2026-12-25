@@ -29,6 +29,8 @@ def clip(dur, *L, fade=.08, inn=0, loud=.26):
 T = lambda i: hit(f'wet_towel_on_body-{i:02d}'); Z = lambda i: hit(f'wet_towel_on_floor-{i:02d}'); H = lambda i: hit(f'hit{i:02d}', th=.5)
 S = lambda i: cut(f'swosh-{i:02d}', 0, .3); AK = lambda a: hit('Axe Katana Blade on Blade', a - .06, a + .5); AN = lambda a: hit('Axe Norse Sword Blade on Blade', a - .06, a + .45); I = lambda i: hit(f'impact.{i}'); MT = lambda i: hit(f'metal_{i:02d}')
 F = lambda i: hit(f'footstep_carpet_{i:03d}'); C = lambda i: hit(f'cloth{i}'); K = lambda i: hit(('knifeSlice', 'knifeSlice2')[i % 2])
+def vo(n):  # insan sesi: baştaki ve sondaki sessizlik atılır, gerisi olduğu gibi
+    x = load(n); a = abs(x); k = np.where(a > .06 * a.max())[0]; i = max(0, k[0] - 200); j = min(len(x), k[-1] + 1800); return clip((j - i) / SR, (x[i:j], 1 / a.max()), fade=.05, loud=.24)
 R = {
  'fist0': [clip(.2, (T(i), 1)) for i in (29, 13, 37, 33, 19)],
  'fist1': [clip(.3, (H(h), .8), (T(t), .75), loud=.3) for h, t in ((12, 27), (17, 32), (13, 1), (18, 26), (16, 35))],
@@ -52,6 +54,14 @@ R = {
  'cue': [clip(.6, (hit('gong_02'), 1), fade=.3)],
  'tap': [clip(.07, (hit(f'impactGeneric_light_{i:03d}'), 1), fade=.03) for i in range(3)],
 }
+# dövüşçü sesi m1: hepsi aynı kişiden (ef0 kısa nefes · ef1 ağır zorlanma · ac0 kısa inleme · ac1 ağır darbe · ko yıkılma)
+R.update({
+ 'm1ef0': [vo(n) for n in ('attack0', 'attack2', 'attack4', 'attack8', 'attack1')],
+ 'm1ef1': [vo(n) for n in ('attack3', 'attack5', 'attack6', 'attackbig2', 'attackbig3', 'attackbig4')],
+ 'm1ac0': [vo(n) for n in ('hurt3', 'hurt6', 'hurt7', 'hurt8')],
+ 'm1ac1': [vo(n) for n in ('hurt0', 'hurt1', 'hurt2', 'hurt4', 'hurt5')],
+ 'm1ko': [vo(n) for n in ('death0', 'death1')],
+})
 out = [np.zeros(441)]; pos = 441; tab = {}
 for k, L in R.items():
     tab[k] = []
