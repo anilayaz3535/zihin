@@ -180,6 +180,10 @@ Bilgisayar rakip de bunları seviyesine göre kullanır.
 - Bilgisayar tekrarlanan hamleyi okur ve seri komboyu son vuruşa kadar savunur (seviyeye göre). Testte en zor seviyeye karşı bu taktiğin galibiyeti %80'den %9'a indi.
 - Yerdeki rakibe vuran dövüşçü göğsünün yanına geçer, gövdesinin içine girmez; yerdeki vuruşun menzili 1,9 K.
 
+## Karakter sesleri daha kısık (20261227d)
+
+- Dövüşçü sesleri (nefes, inleme, bağırış, nakavt) yaklaşık %40 yüksekliğe indi. Seslerin kendisi, sıklığı ve darbe sesleri aynı (`SFX.voice`).
+
 ## Karakter özellikleri, ilk 7 karakter (20261227c)
 
 - `TRAIT`: her zaman açık, küçük etkili tarz farkı. ⚙ → HAREKETLER ekranında yazar.
