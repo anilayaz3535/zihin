@@ -180,6 +180,16 @@ Bilgisayar rakip de bunları seviyesine göre kullanır.
 - Bilgisayar tekrarlanan hamleyi okur ve seri komboyu son vuruşa kadar savunur (seviyeye göre). Testte en zor seviyeye karşı bu taktiğin galibiyeti %80'den %9'a indi.
 - Yerdeki rakibe vuran dövüşçü göğsünün yanına geçer, gövdesinin içine girmez; yerdeki vuruşun menzili 1,9 K.
 
+## Daha çok gerçek hareket (20261226b)
+
+En çok kullanılan yumruk ve tekmeler artık gerçek insan kaydından gelir: 332 yeni hareket klibi, 21 karakterin tamamında (karaktere göre 4 ile 35 arası). Düz, kroşe, aparkat, gövde yumruğu, overhand; ön, yan, savurma, alçak ve baldır tekmeleri ile bunlardan kurulan kombolar.
+
+- Vuruşun değme anı, süresi, menzili ve hasarı aynı kaldı; yalnız görünüş değişti.
+- Kayıtlar tekniğe göre ayrıldı; aynı teknik farklı karakterlerde farklı kayıtlardan gelir. Kılıçlı, kalkanlı ve asalı karakterler tekmede kendi gardını korur.
+- Atışlar, dirsek, diz, kafa, kılıç ve kapoeyra dönüşleri için bu arşivde temiz kayıt yok; onlar eski hâliyle durur.
+- Kareler yalnız karakter yüklenirken açılır; açılış uzamadı, bellek kullanımı düştü.
+- Kaynak: Carnegie Mellon University hareket arşivi, ticari kullanım serbest (aşağıdaki kaynak satırı geçerlidir).
+
 ## Ayak, diz ve bilek düzeltmesi (20261226a)
 - Tekme atan bacak artık kendi ekseninde yarım tur dönmez (`legTo` diz yönü); kıvrık bileğin ve geriye kırılmış görünen dizin nedeni buydu.
 - Bilek insan sınırında kalır (`ankles`): basan ayakta topuk kalkar ya da topuğa basılır, havadaki ayak düzelir. Savurma tekmeleri (`SAVURMA`) ayağın üstüyle vurur.
