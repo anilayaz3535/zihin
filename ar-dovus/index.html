@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261226d'; window.APP_VER = V;
+  var V = '20261226e'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -409,7 +409,7 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
     <button class="mb ghost uiclick" id="bChar">KARAKTER SEÇ</button>
     <button class="mb uiclick" id="bAI">YAPAY ZEKAYA KARŞI</button>
     <button class="mb green uiclick" id="bFriend">ARKADAŞINLA OYNA</button>
-    <button class="mb blue uiclick" id="bOnline">LİG MAÇI</button>
+    <button class="mb blue uiclick" id="bOnline">ONLINE</button>
     <div class="orow"><button class="mb uiclick" id="bCup">TURNUVA</button><button class="mb blue uiclick" id="bKar">KARİYER</button></div>
     <div class="orow"><button class="mb ghost uiclick" id="bSet">AYARLAR</button><button class="mb ghost uiclick" id="bSave">KAYDET</button></div>
     <div class="mstat" id="mStat"></div>
@@ -431,12 +431,12 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
     <p class="mnote">Seçtiğin karakteri sen yönetirsin; diğeri rakibin olur.</p>
   </div>
   <div class="scr" id="mRank">
-    <h2 style="text-align:center">LİG MAÇI</h2>
+    <h2 style="text-align:center">ONLINE</h2>
     <p class="mnote">Bilgisayar rakiplere karşı sıralama ligi: her rakip kendi tarzı ve gücüyle dövüşür, kazandıkça puanın ve sıran yükselir. Gerçek bir oyuncuyla dövüşmek için <b>ARKADAŞINLA OYNA</b>.</p>
     <input id="rName" class="uiclick" maxlength="12" placeholder="OYUNCU ADIN" autocomplete="off" autocapitalize="characters">
     <div class="mstat" id="rMe"></div>
-    <button class="mb blue uiclick" id="rFind">LİG MAÇINA BAŞLA</button>
-    <div id="rSearch"><div class="spin"></div><div class="mstat" id="rTxt">Lig rakibin hazırlanıyor…</div></div>
+    <button class="mb blue uiclick" id="rFind">ONLINE MAÇA BAŞLA</button>
+    <div id="rSearch"><div class="spin"></div><div class="mstat" id="rTxt">Rakibin hazırlanıyor…</div></div>
     <button class="mb ghost uiclick" id="rBoard">PUAN TABLOSU</button>
     <button class="mb ghost uiclick" id="rBack">GERİ</button>
   </div>
@@ -6252,7 +6252,7 @@ const Menu = {
     if (id === 'mFine') this.fine();
     if (id === 'mChar') { const inv = this.pick != null, m = inv ? null : this.chMode; // m: 'intro' (açılış) | 'swap' (maç içinden değiştir)
       $('cGo').style.display = inv || m ? '' : 'none'; $('cInvite').style.display = inv || m === 'swap' ? '' : 'none'; $('cBack').textContent = inv ? 'VAZGEÇ' : m === 'swap' ? 'ANA MENÜ' : 'GERİ'; $('cBack').style.display = m === 'intro' ? 'none' : '';
-      $('cGo').textContent = inv ? 'SEÇ VE ZEMİNE GEÇ' : m === 'intro' || m === 'chain' ? 'SEÇ VE DEVAM ET' : m === 'swap' ? (this.swapFrom === 'ai' ? 'SEÇ VE YENİ MAÇA BAŞLA' : this.swapFrom === 'bot' ? 'SEÇ VE LİG MAÇINA BAŞLA' : this.swapFrom === 'train' ? 'SEÇ VE ANTRENMANA BAŞLA' : 'SEÇ VE DEVAM ET') : '';
+      $('cGo').textContent = inv ? 'SEÇ VE ZEMİNE GEÇ' : m === 'intro' || m === 'chain' ? 'SEÇ VE DEVAM ET' : m === 'swap' ? (this.swapFrom === 'ai' ? 'SEÇ VE YENİ MAÇA BAŞLA' : this.swapFrom === 'bot' ? 'SEÇ VE ONLINE MAÇA BAŞLA' : this.swapFrom === 'train' ? 'SEÇ VE ANTRENMANA BAŞLA' : 'SEÇ VE DEVAM ET') : '';
       if (inv) $('cInvite').textContent = 'Arkadaşının odasına bağlandın. Önce karakterini seç, sonra zeminini seçip dövüşe başla.';
       else if (m === 'swap') $('cInvite').textContent = this.swapFrom === 'train' ? 'Antrenman için yeni karakterini seç.' : 'Maçı bıraktın, mağlubiyet sayıldı. Yeni karakterini seç.';
       this.renderChars(); }
@@ -6312,7 +6312,7 @@ const Menu = {
   toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(this._t); this._t = setTimeout(() => el.style.opacity = 0, 1600); },
   stats() {
     const s = Save.data.stats, c = CHARS[Save.data.char];
-    $('mStat').innerHTML = `Karakterin: <b>${c ? c.name : ''}</b><br>Yapay zekaya karşı: ${s.win} galibiyet · ${s.loss} mağlubiyet<br>Arkadaşlarla: ${s.onlineWin} galibiyet · ${s.onlineLoss} mağlubiyet<br>Lig puanı: ${Save.data.rank.pts} · ${Rank.place()}. sıra`;
+    $('mStat').innerHTML = `Karakterin: <b>${c ? c.name : ''}</b><br>Yapay zekaya karşı: ${s.win} galibiyet · ${s.loss} mağlubiyet<br>Arkadaşlarla: ${s.onlineWin} galibiyet · ${s.onlineLoss} mağlubiyet<br>Online puanı: ${Save.data.rank.pts} · ${Rank.place()}. sıra`;
   },
   renderChars() {
     const box = $('mChars'); box.innerHTML = '';
@@ -6403,7 +6403,7 @@ const Rank = {
   find() {
     if (this.timer) return;
     const R = this.R(); R.name = $('rName').value.trim().toUpperCase().slice(0, 12); Save.store();
-    $('rFind').style.display = 'none'; $('rSearch').style.display = 'flex'; $('rSearch').querySelector('.spin').style.display = ''; $('rTxt').textContent = 'Lig rakibin hazırlanıyor…';
+    $('rFind').style.display = 'none'; $('rSearch').style.display = 'flex'; $('rSearch').querySelector('.spin').style.display = ''; $('rTxt').textContent = 'Rakibin hazırlanıyor…';
     // rakip: puanı sana yakın botlardan biri; karakteri rastgele (seninkinden başka)
     const near = this.bots().sort((a, b) => Math.abs(a.pts - R.pts) - Math.abs(b.pts - R.pts)).slice(0, 6), bot = near[Math.floor(Math.random() * near.length)];
     const pool = CHARS.map((c, i) => i).filter(i => i !== Save.data.char), ch = pool[Math.floor(Math.random() * pool.length)];
@@ -6412,7 +6412,7 @@ const Rank = {
     const load = ensureChar(ch); // arama sürerken rakibin modeli yüklenir
     this.timer = setTimeout(async () => {
       $('rSearch').querySelector('.spin').style.display = 'none';
-      $('rTxt').innerHTML = `LİG RAKİBİN (bilgisayar)<br><b></b><br>${CHARS[ch].name} · ${bot.pts} puan`; $('rTxt').querySelector('b').textContent = bot.name;
+      $('rTxt').innerHTML = `RAKİBİN (bilgisayar)<br><b></b><br>${CHARS[ch].name} · ${bot.pts} puan`; $('rTxt').querySelector('b').textContent = bot.name;
       SFX.gong(0.3); await load;
       this.timer = setTimeout(async () => {
         this.timer = 0; if (Menu.cur !== 'mRank') return;

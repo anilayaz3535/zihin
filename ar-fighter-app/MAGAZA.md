@@ -73,7 +73,7 @@ Mac gerekmez; derleme GitHub'ın Mac sunucusunda yapılır.
   • Her dövüşçünün kendi imza hareketi ve kombosu
   • YUMRUK, TEKME, SAVUNMA ve ÖZEL tuşlarıyla kolay kontrol, derin oynanış: zincir vuruşlar, aparkatla havaya kaldırma, kontra, mükemmel savunma, savunma kırma
   • Yapay zekaya karşı oyna: her rakip kendi tarzında dövüşür
-  • Lig maçı: bilgisayar rakiplere karşı puan topla, sıralamada yüksel
+  • Online bölümü: bilgisayar rakiplere karşı puan topla, sıralamada yüksel
   • Arkadaşınla oyna: aynı odada aynı arenada ya da uzaktan, oda koduyla
   • Reklam yok, hesap yok, veri toplanmaz
 
@@ -161,7 +161,7 @@ Yerel derleme: Node 24, Java 21 ve Android Studio (Android) / Xcode 26 (iOS, yal
 ## 9. Mağaza uyumluluğu için oyunda yapılanlar
 
 - three.js ve PeerJS oyunun içine gömüldü (`ar-dovus/lib/`): uygulama internetsiz açılır, dışarıdan kod indirilmez (Apple 2.5.2).
-- "ONLINE OYNA" bilgisayar rakiplere karşıydı ama gerçek oyuncu gibi görünüyordu: **LİG MAÇI** olarak dürüstçe etiketlendi (Apple 2.3.1, Google yanıltıcı davranış politikası).
+- "ONLINE OYNA" bilgisayar rakiplere karşıydı ama gerçek oyuncu gibi görünüyordu: **LİG MAÇI** olarak dürüstçe etiketlendi (Apple 2.3.1, Google yanıltıcı davranış politikası). 20261226e: düğmenin adı istek üzerine **ONLINE** oldu; ekranda ve rakip kartında "bilgisayar" yazısı duruyor. Mağazaya göndermeden önce bu ad yeniden değerlendirilmeli.
 - Gizlilik politikası sayfası (`ar-dovus/gizlilik.html`), Ayarlar'da **GİZLİLİK** ve **VERİLERİ SİL** düğmeleri, sürüm numarası.
 - İzin açıklamaları: kamera ve hareket sensörü (iOS), kamera zorunlu değil (Android, kamerasız cihazlarda da kurulabilir).
 - Yalnız dikey ekran, tam ekran, durum çubuğu gizli, dövüş sırasında ekran kararmaz.
