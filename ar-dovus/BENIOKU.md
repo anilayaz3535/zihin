@@ -180,13 +180,14 @@ Bilgisayar rakip de bunları seviyesine göre kullanır.
 - Bilgisayar tekrarlanan hamleyi okur ve seri komboyu son vuruşa kadar savunur (seviyeye göre). Testte en zor seviyeye karşı bu taktiğin galibiyeti %80'den %9'a indi.
 - Yerdeki rakibe vuran dövüşçü göğsünün yanına geçer, gövdesinin içine girmez; yerdeki vuruşun menzili 1,9 K.
 
-## Karakter özellikleri, ilk 7 karakter (20261227b)
+## Karakter özellikleri, ilk 7 karakter (20261227c)
 
 - `TRAIT`: her zaman açık, küçük etkili tarz farkı. ⚙ → HAREKETLER ekranında yazar.
   Boksör geri çekilince ilk yumruğu sert · Sumo hafif vuruşta geri itilmez, yavaştır · Aikido karşı saldırısına rakibin gücünü ekler · Kapoeyra başı aşağıdayken yüksek vuruştan kaçar · Ninja hızlı atılır, biraz fazla hasar alır · Gladyatör yürürken kalkanı hafif vuruşu karşılar · Büyücü uzaktayken enerjisi yarıya kadar dolar.
 - İmza hareketler (`signatures`): Dempsey roll daha uzun sıyrılır; tachiai ve kalkan hücumunu hafif vuruş durduramaz (`armor`); au yükseğe kaldırır; gölge kesiği rakibin arkasına geçer (`behind`). Boksör, Sumo, Aikido, Kapoeyra, Ninja ve Büyücü'nün kendilerine uymayan bazı hareketleri değişti.
+- 20261227c: özellikler gerçek tuşlarla (kol sonuna kadar itili = koşu) denenip düzeltildi. Boksör geri yürüyünce de kurulur ve ilk yumruğu öne adım atar; Gladyatör koşarken ve ağır vuruşta da karşılar; Aikido savunduktan sonraki YUMRUK her zaman yetişen karşılamadır; Kapoeyra eğilen tekmelerin tamamında yüksek vuruştan kaçar (`ESQUIVA`); Büyücü 2 m'den uzakta dolar ve parlar; Ninja düşük kare hızında da doğru yöne keser; tachiai daha uzağa yetişir.
 - Online: Ninja arkaya geçince konuk ekranında ayakları da onunla gelir.
-- Denge: 7 karakter, orta ve zor seviyede ~3000 hızlandırılmış maç; raunt kazanma oranları iki seviyenin ortalamasında %47-54 arası.
+- Denge: hızlandırılmış maçla ölçüldü; raunt kazanma oranları iki seviyenin ortalamasında yaklaşık %47-54.
 
 ## ONLINE adı (20261226e)
 
