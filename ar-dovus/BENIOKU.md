@@ -180,6 +180,12 @@ Bilgisayar rakip de bunları seviyesine göre kullanır.
 - Bilgisayar tekrarlanan hamleyi okur ve seri komboyu son vuruşa kadar savunur (seviyeye göre). Testte en zor seviyeye karşı bu taktiğin galibiyeti %80'den %9'a indi.
 - Yerdeki rakibe vuran dövüşçü göğsünün yanına geçer, gövdesinin içine girmez; yerdeki vuruşun menzili 1,9 K.
 
+## Ayak, diz ve bilek düzeltmesi (20261226a)
+- Tekme atan bacak artık kendi ekseninde yarım tur dönmez (`legTo` diz yönü); kıvrık bileğin ve geriye kırılmış görünen dizin nedeni buydu.
+- Bilek insan sınırında kalır (`ankles`): basan ayakta topuk kalkar ya da topuğa basılır, havadaki ayak düzelir. Savurma tekmeleri (`SAVURMA`) ayağın üstüyle vurur.
+- Süpürme ve çelme rakibin ayağına uzanır; tekme havadayken basan ayak yerinde kalır.
+- Yere çöken diz ve yere vuran el zemine girmez (`kneel`).
+
 ## ZEMİN DEĞİŞTİR
 
 Dövüş ekranının alt ortasında (eski enerji göstergesinin yeri) **ZEMİN DEĞİŞTİR** düğmesi var. Yanlış zemin seçildiyse oyundan çıkmadan zemin yeniden seçilir: nişan al → BURAYA KUR. Maç sıfırlanmaz, süre ve canlar kaldığı yerden sürer. Seçerken üstteki **VAZGEÇ** ile eski yere dönülür. Bilgisayara karşı oynarken bu sırada maç durur; arkadaşla oyunda maç herkes için bekler ve ekranda "ZEMİN SEÇİLİYOR · AD" yazar, bitince "DEVAM!".
