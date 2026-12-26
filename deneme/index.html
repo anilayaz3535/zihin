@@ -12,7 +12,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261226d'; window.APP_VER = V;
+  var V = '20261227a'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -410,7 +410,7 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
     <button class="mb ghost uiclick" id="bChar">KARAKTER SEÇ</button>
     <button class="mb uiclick" id="bAI">YAPAY ZEKAYA KARŞI</button>
     <button class="mb green uiclick" id="bFriend">ARKADAŞINLA OYNA</button>
-    <button class="mb blue uiclick" id="bOnline">LİG MAÇI</button>
+    <button class="mb blue uiclick" id="bOnline">ONLINE</button>
     <div class="orow"><button class="mb uiclick" id="bCup">TURNUVA</button><button class="mb blue uiclick" id="bKar">KARİYER</button></div>
     <div class="orow"><button class="mb ghost uiclick" id="bSet">AYARLAR</button><button class="mb ghost uiclick" id="bSave">KAYDET</button></div>
     <div class="mstat" id="mStat"></div>
@@ -432,12 +432,12 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
     <p class="mnote">Seçtiğin karakteri sen yönetirsin; diğeri rakibin olur.</p>
   </div>
   <div class="scr" id="mRank">
-    <h2 style="text-align:center">LİG MAÇI</h2>
+    <h2 style="text-align:center">ONLINE</h2>
     <p class="mnote">Bilgisayar rakiplere karşı sıralama ligi: her rakip kendi tarzı ve gücüyle dövüşür, kazandıkça puanın ve sıran yükselir. Gerçek bir oyuncuyla dövüşmek için <b>ARKADAŞINLA OYNA</b>.</p>
     <input id="rName" class="uiclick" maxlength="12" placeholder="OYUNCU ADIN" autocomplete="off" autocapitalize="characters">
     <div class="mstat" id="rMe"></div>
-    <button class="mb blue uiclick" id="rFind">LİG MAÇINA BAŞLA</button>
-    <div id="rSearch"><div class="spin"></div><div class="mstat" id="rTxt">Lig rakibin hazırlanıyor…</div></div>
+    <button class="mb blue uiclick" id="rFind">ONLINE MAÇA BAŞLA</button>
+    <div id="rSearch"><div class="spin"></div><div class="mstat" id="rTxt">Rakibin hazırlanıyor…</div></div>
     <button class="mb ghost uiclick" id="rBoard">PUAN TABLOSU</button>
     <button class="mb ghost uiclick" id="rBack">GERİ</button>
   </div>
@@ -524,6 +524,7 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
   <div class="scr" id="mMoves">
     <h2 style="text-align:center">HAREKETLER</h2>
     <p class="mnote" id="mvWho"></p>
+    <p class="mnote" id="mvTr"></p>
     <div id="mvList"></div>
     <button class="mb ghost uiclick" id="mvBack">GERİ</button>
   </div>
@@ -3828,6 +3829,45 @@ function holdMove(id, [tr, type, ...seq]) {
   ATK[id] = { clip: id, w, lunge, freeLeg, swing: swing.length ? swing[swing.length - 1] : undefined, hold: true };
 }
 for (const [tag, [map, y, t]] of Object.entries(HOLDS)) { map.hold_punch = `s_${tag}_hold_punch`; map.hold_kick = `s_${tag}_hold_kick`; holdMove(map.hold_punch, y); holdMove(map.hold_kick, t); }
+/* İMZA HAREKETLER ve karaktere uymayanların yerine gelenler (aynı klipler, yeni değerler) */
+(function signatures() {
+  const one = (id, base, x, name, shout, o = {}) => { const d = ATK[base], w0 = d.w[d.w.length - 1]; ATK[id] = Object.assign({}, d, { clip: d.clip || base, chain: false, chainFrom: 0, cancelAt: 0, combo: false, hold: 0, w: [Object.assign({}, w0, { heavy: 2, hs: .1 }, x)], special: true, shout }, o); MOVE_TR[id] = name; return id; };
+  const all = (id, base, k, name, shout) => { const d = ATK[base]; ATK[id] = Object.assign({}, d, { clip: d.clip || base, chain: false, combo: false, hold: 0, w: d.w.map(w => Object.assign({}, w, { dmg: Math.round(w.dmg * k), lvl: w.lvl === 'air' ? 'mid' : w.lvl })), special: true, shout }); const l = ATK[id].w; l[l.length - 1] = Object.assign({}, l[l.length - 1], { heavy: 2, launch: Math.max(3.2, l[l.length - 1].launch || 0) }); MOVE_TR[id] = name; return id; };
+  const grab = (id, base, x, name) => { ATK[id] = Object.assign({}, ATK[base], { clip: ATK[base].clip || base }, x); MOVE_TR[id] = name; return id; };
+  // BOKSÖR: özel vuruşların hepsi yumruk
+  ATK.dempsey_x = Object.assign({}, ATK.dempsey, { invuln: [.05, .38] }); MOVE_TR.dempsey_x = 'Dempsey roll'; BOX_ATK.special_move = 'dempsey_x';
+  BOX_ATK.sp_f = one('box_over', 'overhand', { dmg: 21, launch: 2.6, push: 1.6 }, 'Yıkıcı overhand', 'YIKICI OVERHAND!', { rate: .72, lunge: [.02, .2, .6 * K] });
+  BOX_ATK.sp_b = one('box_liver', 'body_hook', { dmg: 20, launch: 2.2, push: .7 }, 'Karaciğer vuruşu', 'KARACİĞER!', { rate: .72, lunge: [.02, .16, .45 * K] });
+  BOX_ATK.sp_d = one('box_rise', 'm_uppercut', { dmg: 18, launch: 5.2, push: .5 }, 'Havaya kaldıran aparkat', 'APARKAT!', { rate: .72, lunge: [.02, .16, .45 * K] });
+  BOX_ATK.back_throw = grab('box_fling', 'uwatenage', { dmg: 17, slamText: 'SAVURDU!' }, 'Savurup atma');
+  // SUMO: hücum sırasında hafif vuruş durduramaz, rakibi arena kenarına sürer
+  ATK.tachiai_x = Object.assign({}, ATK.tachiai, { armor: [.08, .62], w: ATK.tachiai.w.map(w => Object.assign({}, w, { push: 2.6 })) }); MOVE_TR.tachiai_x = 'Tachiai'; SUMO_ATK.special_move = 'tachiai_x';
+  SUMO_ATK.sp_f = one('sumo_butsu', 'butsukari', { dmg: 21, launch: 2.4, push: 2.2 }, 'Göğüsle ezme', 'EZİP GEÇTİ!', { rate: .75, lunge: [.02, .2, .7 * K] });
+  SUMO_ATK.sp_d = grab('sumo_uwate', 'uwatenage', { dmg: 22, reach: 1.35, special: true, slamText: 'BÜYÜK UWATENAGE!' }, 'Büyük uwatenage');
+  // AİKİDO: yumruk ve çakma yerine itiş ve savurma
+  AIK_ATK.sp_f = all('aik_push', 's_aik_hold_punch', 0.95, 'Büyük kokyu itişi', 'KOKYU!');
+  AIK_ATK.sp_d = grab('aik_uwate', 'uwatenage', { dmg: 15, reach: 1.4, special: true, slamText: 'BÜYÜK UWATENAGE!' }, 'Büyük uwatenage');
+  // KAPOEYRA: takla yükseğe kaldırır
+  ATK.au_x = Object.assign({}, ATK.au, { w: ATK.au.w.map(w => Object.assign({}, w, { launch: 4.8 })) }); MOVE_TR.au_x = MOVE_TR.au || 'Au'; CAP_ATK.special_move = 'au_x';
+  CAP_ATK.sp_f = all('cap_fly', 's_cap_hold_kick', 1.1, 'Uçan armada', 'ARMADA!');
+  // NİNJA: rakibin arkasına geçip keser
+  ATK.kage_x = Object.assign({}, ATK.kage_giri, { behind: .36 }); MOVE_TR.kage_x = 'Gölge kesiği'; NJ_ATK.special_move = 'kage_x';
+  NJ_ATK.sp_d = all('nj_makas', 's_nj_hold_punch', 1.35, 'Fırtına makası', 'FIRTINA MAKASI!');
+  // GLADYATÖR: kalkan hücumunu hafif vuruş durduramaz
+  ATK.shield_x = Object.assign({}, ATK.shield_charge, { armor: [.04, .6] }); MOVE_TR.shield_x = 'Kalkan hücumu'; GLAD_ATK.special_move = 'shield_x';
+  // BÜYÜCÜ: kaldırıp çakma ve suplex yerine savurma
+  WIZ_ATK.throw = grab('wiz_throw', 'kote_gaeshi', { dmg: 16, slamText: 'SAVURDU!' }, 'Bilekten savurma'); WIZ_ATK.back_throw = grab('wiz_fling', 'uwatenage', { dmg: 18, slamText: 'SAVURDU!' }, 'Savurup atma');
+})();
+/* KARAKTER ÖZELLİĞİ: her zaman açık, küçük etkili tarz farkı (sonuçları maç ölçümüyle dengelenir: POW) */
+const TRAIT = {
+  'BOKSÖR': { slip: 1.25, txt: 'Geri çekilince ya da vuruştan kaçınca ilk yumruğu %25 sert vurur.' },
+  'SUMO': { heavy: 1, speed: 0.86, txt: 'Hafif vuruşlar onu geri itmez, ama yavaş yürür.' },
+  'AİKİDO': { aiki: 0.45, txt: 'Savunduktan sonraki karşı saldırısına rakibin kendi gücü eklenir.' },
+  'KAPOEYRA': { esquiva: 0.72, txt: 'Tekme atarken başı yere yaklaşınca yüksek vuruşlar boşa gider.' },
+  'NİNJA': { dash: 1.25, frail: 1.06, txt: 'Atılması çok hızlıdır, ama biraz daha fazla hasar alır.' },
+  'GLADYATÖR': { shield: 1, txt: 'İleri yürürken kalkanı hafif vuruşları karşılar (eğilerek vurulursa karşılamaz).' },
+  'BÜYÜCÜ': { focus: 6, txt: 'Rakipten uzaktayken enerjisi yarıya kadar kendiliğinden dolar.' }
+};
 function moveList(map) { // karakterin 52 hareketi: [{ bölüm, yuva, tuş, ad }]
   const rows = [];
   for (const [sec, ...items] of SLOT_TR) for (const [slot, how] of items) { let n = (map && map[slot]) || slot; if (!MOVE_TR[n] && !ATK[n].mirror) n = n.replace(/_b$/, ''); rows.push({ sec, slot, how, n, base: ATK[n].mirror || n }); }
@@ -4112,7 +4152,7 @@ const VOICE = {
 class Fighter {
   constructor(idx, name, data, theme) {
     Object.assign(this, data);
-    this.idx = idx; this.name = name; this.theme = theme; this.color = new THREE.Color(theme.fx);
+    this.idx = idx; this.name = name; this.trait = TRAIT[name] || {}; this.theme = theme; this.color = new THREE.Color(theme.fx);
     this.mixer = new THREE.AnimationMixer(this.pivot);
     this.actions = {}; this.preferGLB = true;
     for (const n of Object.keys(this.clips)) {
@@ -4150,7 +4190,7 @@ class Fighter {
     this.blockHold = 0; this.blockRecoil = 0; this.kdT = 0; this.preview = null; this.atkId = 0; this.hitFlash = 0;
     this.juggle = 0; this.hitCount = 0; this.dashT = 0; this.dashDir = new THREE.Vector2(); this.grabbed = null; this.thrower = null; this.whiffT = 0; this.punishEnd = 0; this.grabT = -9;
     this.lungeDone = 0; this.gHit = false; this.riseT = -9; this.kchainIdx = 0; this.counterHit = false; this.bounced = false; this.moveDir = new THREE.Vector2();
-    this.guard = 100; this.blockedT = -9; this.blockStart = -9; this.guardT0 = 0; this.landedId = -1; this.counterReady = 0; // savunma dayanıklılığı, açık önleme sayaçları
+    this.guard = 100; this.blockedT = -9; this.blockStart = -9; this.guardT0 = 0; this.landedId = -1; this.counterReady = 0; this.slipT = -9; this.absorb = 0; this.tMul = 1; this.tAdd = 0; this.tTxt = ''; // savunma dayanıklılığı, açık önleme sayaçları
     this.yaw = x < 0 ? Math.PI / 2 : -Math.PI / 2; this.root.rotation.y = this.yaw;
     this.play('combat_idle', 0.05);
     if (this.motion) this.motion.feet.L.follow = this.motion.feet.R.follow = 0.3;
@@ -4177,6 +4217,9 @@ class Fighter {
     const sm = this.atkMap || (this.katana ? SWORD_ATK : null); if (sm && sm[name]) name = sm[name]; // karaktere özel hamleler
     if (game.mode === 'train') Train.did(this, slot);
     const def = ATK[name]; const clip = def.clip || name;
+    const T = this.trait, c0 = game.clock; this.tMul = 1; this.tAdd = 0; this.tTxt = ''; this.passed = false; // karakter özelliği: bu saldırıya eklenen güç
+    if (T.slip && def.w[0] && def.w[0].limb.startsWith('ha') && (slot === 'back_punch' || slot === 'bdash_punch' || c0 - this.slipT < 0.8)) { this.tMul = T.slip; this.tTxt = 'KAÇ VUR!'; this.slipT = -9; }
+    if (T.aiki && slot.startsWith('counter') && c0 - this.blockedT < 1) { this.tAdd = Math.min(5, Math.round(this.absorb * T.aiki)); this.tTxt = 'AİKİ!'; }
     this.lungeX = back && def.w[0] ? [0, def.w[0].a + 0.05, 0.75 * K] : null; // geri atılmadan yumruk: geri dönüp vurur
     this.holdQ = null; this.lastBtn = null; this.state = 'attack'; this.atkName = name; this.atk = def; this.t = 0; this.done = new Set(); this.atkId++; this.lungeDone = 0; this.gDone = false;
     if (def.crouch) { this.sweepN = game.clock - (this.sweepT ?? -9) < 2.2 ? (this.sweepN || 0) + 1 : 1; this.sweepT = game.clock; } // arka arkaya süpürme
@@ -4271,6 +4314,7 @@ class Fighter {
     if (this.preview) { this.preview.t -= dt; if (this.preview.t <= 0) { this.preview = null; this.toNeutral(); } this.faceAndMove(dt, opp, dir, null); return; }
     this.t += dt; if (this.chainT > 0) this.chainT -= dt; if (this.inv > 0) this.inv -= dt;
     if (this.state !== 'block' && !(this.state === 'crouch' && this.blocking)) this.guard = Math.min(100, (this.guard ?? 100) + dt * 22); // savunma dayanıklılığı savunmadayken dolmaz
+    if (this.trait.focus && game.state === 'fight' && this.energy < 50 && dist > 2.4 * K && this.hp > 0) this.energy = Math.min(50, this.energy + this.trait.focus * dt); // büyücü: uzaktayken odaklanır
     const st = this.state; let mv = null;
     const canAct = game.state === 'fight';
     const pressed = inp.atk || inp.cmb || inp.sp;
@@ -4326,6 +4370,7 @@ class Fighter {
       } else {
         if (this.atk === ATK.special_move && !this.projDone && this.t >= this.atkDur * ATK.special_move.projectileAt) { this.projDone = true; game.fireProjectile(this, opp); }
         if (this.atk && this.atk.invuln && fr >= this.atk.invuln[0] && fr <= this.atk.invuln[1]) this.inv = Math.max(this.inv, 0.05); // au: takla sırasında vurulmaz
+        if (this.atk && this.atk.behind && !this.passed && fr >= this.atk.behind) this.passBehind(opp);
         if (this.atk && this.atk.crouch) this.crouching = true;
         if (this.atk && this.atk.ground && !this.gDone && fr >= this.atk.ground) { this.gDone = true; if (opp.state === 'knockdown' && !opp.gHit && this.dist(opp) < 1.5 * K) game.groundHit(this, opp, this.atk.gdmg); } // yerdeki rakibe vuruş
         if (this.atk && this.atk.grab) this.updateThrow(fr, opp);
@@ -4359,13 +4404,23 @@ class Fighter {
     this.faceAndMove(dt, opp, dir, mv, inp.mag || 0);
     if (this.hitFlash > 0) this.hitFlash -= dt;
   }
+  passBehind(opp) { // ninja: rakibin arkasına geçer (arena dışına çıkacaksa ya da rakip uzaksa yerinde keser)
+    this.passed = true; if (this.dist(opp) > 1.7 * K || ['knockdown', 'launch', 'getup', 'ko'].includes(opp.state)) return;
+    const d = this.dirTo(opp), l = Math.hypot(d.x, d.z) || 1, nx = opp.pos.x + d.x / l * 0.85 * K, nz = opp.pos.y + d.z / l * 0.85 * K; if (Math.hypot(nx, nz) > ARENA_R - 0.35 * K) return;
+    const puff = () => { const p = this.chest(); particles.burst(p, new THREE.Color(0.45, 0.4, 0.6), 22, 2.4, 0.14, 0.4); shocks.spawn(this.worldFeet(), this.color, 1.6, 0.3, true); };
+    puff(); this.pos.set(nx, nz); this.yaw = Math.atan2(opp.pos.x - nx, opp.pos.y - nz); this.root.rotation.y = this.yaw; this.lungeDone = 1e3; this.vel.set(0, 0);
+    if (this.motion) this.motion.feet.L.follow = this.motion.feet.R.follow = 0.3; puff(); SFX.dash();
+  }
+  headLow() { // baş gerçekten aşağıda mı (kapoeyra: eğilen tekmeler)
+    const b = this.roles && this.roles.head; if (!b) return false; b.getWorldPosition(_v3); return world.worldToLocal(_v3).y - ARENA_TOP < FH * this.trait.esquiva;
+  }
   startDash(dv, dirOpp) {
     const fw = dv.x * dirOpp.x + dv.y * dirOpp.z;
     this.state = 'dash'; this.t = 0;
     this.dashKind = fw > 0.5 ? 'f' : fw < -0.5 ? 'b' : 's';
     this.dashT = this.dashKind === 's' ? 0.3 : this.dashKind === 'b' ? 0.32 : 0.28;
     this.dashDir.set(dv.x, dv.y).normalize();
-    const sp = (this.dashKind === 'f' ? 4.2 : this.dashKind === 'b' ? 3.6 : 3.4) * K;
+    const sp = (this.dashKind === 'f' ? 4.2 : this.dashKind === 'b' ? 3.6 : 3.4) * K * (this.trait.dash || 1); if (this.dashKind === 'b') this.slipT = game.clock;
     this.vel.set(this.dashDir.x * sp, this.dashDir.y * sp);
     this.play(this.dashKind === 'b' ? 'walk_backward' : this.dashKind === 'f' ? 'walk_forward' : 'combat_idle', 0.06, 1.8);
     SFX.dash();
@@ -4503,7 +4558,7 @@ class Fighter {
     if (mv) {
       const l = Math.hypot(mv.x, mv.y) || 1, nx = mv.x / l, nz = mv.y / l;
       const fw = nx * dir.x + nz * dir.z, lat = nx * -dir.z + nz * dir.x;
-      const spF = fw > 0 ? 1.9 * K : 1.55 * K, spL = 1.7 * K, m = Math.min(1.5, mag); // mag > 1: koşu
+      const S = this.trait.speed || 1, spF = (fw > 0 ? 1.9 : 1.55) * K * S, spL = 1.7 * K * S, m = Math.min(1.5, mag); // mag > 1: koşu
       this.pos.x += dir.x * fw * spF * m * dt; this.pos.y += dir.z * fw * spF * m * dt;
       const r = this.dist(opp);
       if (r > 0.2 && Math.abs(lat) > 0.05) { // rakip etrafında dönme
@@ -4674,7 +4729,7 @@ class Fighter {
       return;
     }
     if (this.grabbed) { const v = this.grabbed; this.grabbed = null; v.releaseThrow(); }
-    const hp0 = this.hp; this.hp = Math.max(Train.min(), this.hp - w.dmg * (from.pow || 1) * aiBoost(from)); // pow: karakter denge çarpanı
+    const hp0 = this.hp; this.hp = Math.max(Train.min(), this.hp - w.dmg * (from.pow || 1) * aiBoost(from) * (this.trait.frail || 1)); // pow: karakter denge çarpanı
     if (hp0 > 0) this.cry(this.hp <= 0 ? 'ko' : w.heavy || w.launch || w.knock ? 'ac1' : 'ac0', 0.03);
     this.hitFlash = 0.15;
     const side = w.limb && w.limb.endsWith('L') ? 1 : -1;
@@ -4693,8 +4748,9 @@ class Fighter {
       if (this.air) { this.air = false; this.jumpDelay = 0; }
       this.launchUp(vy, dir.x, dir.z, kb, w); this.juggle = 0;
     } else {
-      this.state = 'hit'; this.t = 0; this.stun = w.stun; this.crouching = false; this.blocking = false;
-      this.vel.set(dir.x * kp, dir.z * kp);
+      const tank = this.trait.heavy && !w.heavy; // sumo: hafif vuruş geri itmez
+      this.state = 'hit'; this.t = 0; this.stun = w.stun * (tank ? 0.85 : 1); this.crouching = false; this.blocking = false;
+      if (tank) this.vel.set(0, 0); else this.vel.set(dir.x * kp, dir.z * kp);
       const kick = w.limb && (w.limb[0] === 'f' && w.limb[1] === 't' || w.limb[0] === 's'), sd = side > 0 ? 'l' : 'r';
       const hc = w.lvl === 'low' ? 'hit_low' : w.lvl === 'mid' ? (kick && w.limb[0] === 'f' && (w.cone || 45) >= 55 ? 'hit_side_' + sd : 'hit_body') : (w.heavy || kick || this.curName === 'hit_reaction') ? 'hit_head_' + sd : 'hit_reaction';
       const again = this.curName === hc; this.play(hc, 0.04); if (again && this.cur) this.cur.time = 0.04; // aynı tepki üst üste: duruşa sıçramadan yeniden savrulur
@@ -5088,7 +5144,7 @@ const game = {
     if (att.atk && att.atk.w.length > 2 && !att.isSpecial && att.comboRep > 1) w = Object.assign({}, w, { dmg: w.dmg * Math.max(0.4, 1 - 0.3 * (att.comboRep - 1)) }); // aynı komboyu arka arkaya tekrar: her seferinde daha az vurur
     if (def.inv > 0 || ['knockdown', 'getup', 'ko', 'thrown'].includes(def.state)) return false;
     if (def.state === 'dash' && def.dashKind === 's' && def.t < 0.26 && (w.cone || 45) <= 60) { // YANA KAÇIŞ: düz vuruş boşa gider (döner / geniş vuruş yine yakalar)
-      if (def.evadedId !== att.atkId) { def.evadedId = att.atkId; this.comboText(def, 'KAÇTI!', 2); }
+      if (def.evadedId !== att.atkId) { def.evadedId = att.atkId; def.slipT = this.clock; this.comboText(def, 'KAÇTI!', 2); }
       return false;
     }
     const juggling = def.state === 'launch';
@@ -5101,6 +5157,7 @@ const game = {
     const defAir = def.air && def.y > 0.25 * K;
     if (w.lvl === 'low' && (defAir || (juggling && def.y > 0.35 * K))) return false;
     if (w.lvl === 'high' && def.crouching && !defAir && !juggling && !(this.clock - (def.sweepEnd ?? -9) < 0.35)) return false; // süpürmeden hemen sonra yüksek vuruşa açık
+    if (def.trait.esquiva && w.lvl === 'high' && def.state === 'attack' && !defAir && !att.isSpecial && def.headLow()) { if (def.evadedId !== att.atkId) { def.evadedId = att.atkId; this.comboText(def, 'KAÇTI!', 2); } return false; } // kapoeyra: baş aşağıdayken üst vuruş boşa
     // vuruş noktası
     const contact = att.tipWorld(w.limb, new V3());
     const c = def.chest(); contact.lerp(c, 0.35);
@@ -5109,8 +5166,11 @@ const game = {
     const guardBroken = (def.state === 'block' && lowAtk) || (def.state === 'crouch' && airAtk) || !!att.isSpecial; const wasGuarding = def.blocking; // ayakta savunmayı eğilip vuran, eğik savunmayı zıplayıp vuran kırar
     let canBlock = !juggling && def.blocking && !defAir && !guardBroken && (def.state === 'block' || def.state === 'crouch');
     let worn = false;
+    if (def.state === 'attack' && def.atk && def.atk.armor && !heavy && !att.isSpecial) { const q = def.t / def.atkDur * def.procDur; // hücum zırhı: hafif vuruş durduramaz, yarım hasar verir
+      if (q >= def.atk.armor[0] && q <= def.atk.armor[1]) { def.hp = Math.max(Math.min(def.hp, 1), def.hp - w.dmg * 0.5 * (att.pow || 1) * aiBoost(att)); def.hitFlash = 0.15; att.landedId = att.atkId; particles.burst(contact, FXC.hot, 14, 3.5, 0.08, 0.3); SFX.block(1, hitMat(att, def, w, true)); return true; } }
+    if (def.trait.shield && def.state === 'walkF' && !heavy && !att.isSpecial && !lowAtk && w.lvl !== 'low' && !defAir && (def.input ? def.input.mag <= 1.05 : true)) { def.state = 'block'; def.blocking = canBlock = true; def.guardT0 = 0; def.play('block', 0.04); } // gladyatör: yürürken kalkan karşılar
     if (canBlock) { def.guard = (def.guard ?? 100) - (w.dmg * 2.2 + heavy * 6); if (def.guard <= 0) { canBlock = false; worn = true; def.guard = 45; } } // sürekli savunma aşınır: tükenince savunma kırılır
-    if (canBlock) { def.blockedT = this.clock;
+    if (canBlock) { def.blockedT = this.clock; def.absorb = w.dmg;
       def.takeHit(w, att, true, contact);
       if (heavy >= 1 && CHIP > 0) def.hp = Math.max(Math.min(def.hp, 1), def.hp - w.dmg * (att.pow || 1) * aiBoost(att) * CHIP); // ağır vuruş savunulunca küçük çizik hasarı (son canı almaz)
       const perfect = def.state === 'block' && def.guardT0 > 0 && this.clock - def.guardT0 < 0.2; // vuruştan hemen önce savunma: mükemmel savunma
@@ -5137,7 +5197,7 @@ const game = {
     // ardışık darbe sınırı: aynı seride her yeni hamlede sersemleme ve hasar azalır, 6. hamlede rakip yere düşer (sonsuz kilit yok)
     if (def.lastHurtAtk !== att.atkId || def.lastHurtBy !== att) { def.hurtN = this.clock - (def.hurtT ?? -9) < 1.0 ? (def.hurtN || 0) + 1 : 1; def.lastHurtAtk = att.atkId; def.lastHurtBy = att; }
     def.hurtT = this.clock; const chainN = def.hurtN || 1;
-    let dmg = w.dmg * (punish ? 1.45 : counter ? 1.3 : 1) * (juggling ? Math.pow(0.75, def.juggle + 1) : 1) * Math.max(0.55, 1 - 0.07 * (chainN - 1));
+    let dmg = (w.dmg * att.tMul + (wi === 0 ? att.tAdd : 0)) * (punish ? 1.45 : counter ? 1.3 : 1) * (juggling ? Math.pow(0.75, def.juggle + 1) : 1) * Math.max(0.55, 1 - 0.07 * (chainN - 1));
     dmg = Math.max(1, Math.round(dmg));
     const wasHurt = def.state === 'hit' || juggling;
     const stunK = Math.max(0.35, 1 - 0.13 * (chainN - 1)), breakOut = chainN >= 6 && !juggling && !w.launch;
@@ -5148,6 +5208,7 @@ const game = {
     att.landedId = att.atkId;
     if ((guardBroken || worn) && wasGuarding) { this.comboText(att, 'SAVUNMA KIRILDI!', 4); }
     else if (punish) { this.comboText(att, 'CEZA!', 4); }
+    else if (att.tTxt) this.comboText(att, att.tTxt, 3);
     else if (counter) this.comboText(att, 'KONTRA!', 3);
     else if (att.hitCount >= 2) this.comboText(att, att.hitCount + ' VURUŞ', att.hitCount, att.comboDmg + ' HASAR');
     if (att.hitCount >= 2) SFX.combo(att.hitCount);
@@ -5179,7 +5240,7 @@ const game = {
     Haptic.buzz(25);
   },
   groundHit(att, v, dmg) { // yerdeki rakibe yumruk (MMA)
-    v.hp = Math.max(Train.min(), v.hp - dmg * (att.pow || 1) * aiBoost(att)); v.hitFlash = 0.2; v.kdT = Math.max(v.kdT, 0.55); v.cry(v.hp <= 0 ? 'ko' : 'ac0', 0.03);
+    v.hp = Math.max(Train.min(), v.hp - dmg * (att.pow || 1) * aiBoost(att) * (v.trait.frail || 1)); v.hitFlash = 0.2; v.kdT = Math.max(v.kdT, 0.55); v.cry(v.hp <= 0 ? 'ko' : 'ac0', 0.03);
     v.gHit = true; v.motion.hit(0, -1, 6);
     att.energy = Math.min(100, att.energy + 4);
     const c = v.chest(); particles.burst(c, new THREE.Color(1, 0.75, 0.4).lerp(att.color, 0.4), 12, 2.5, 0.08, 0.35); shocks.flash(c, att.color, 0.8, 0.12);
@@ -5189,8 +5250,8 @@ const game = {
     if (v.hp <= 0) this.onKO(v, att);
   },
   throwSlam(att, v) { // kapma: kaldırıp yere çakma
-    const T = (att.atk && att.atk.grab) ? att.atk : ATK.throw, dmg = T.dmg;
-    v.hp = Math.max(Train.min(), v.hp - dmg * (att.pow || 1) * aiBoost(att)); v.hitFlash = 0.2; v.cry(v.hp <= 0 ? 'ko' : 'ac1', 0.05);
+    const T = (att.atk && att.atk.grab) ? att.atk : ATK.throw, dmg = T.dmg + (att.tAdd || 0);
+    v.hp = Math.max(Train.min(), v.hp - dmg * (att.pow || 1) * aiBoost(att) * (v.trait.frail || 1)); v.hitFlash = 0.2; v.cry(v.hp <= 0 ? 'ko' : 'ac1', 0.05);
     v.state = 'knockdown'; v.y = 0; v.vy = 0; v.kdT = 1.05; v.bounced = true; v.thrower = null; v.juggle = 0;
     v.play('knockdown', 0.05); v.act('knockdown').time = 0.4 / SPEC.knockdown.dur * v.clipDur('knockdown');
     v.motion.hit(0, -1, 10);
@@ -5201,7 +5262,7 @@ const game = {
     particles.burst(v.chest(), hot, 24, 4, 0.1, 0.4);
     SFX.hit(2, false, 'y'); this.hitStop = Math.max(this.hitStop, 0.04);
     Haptic.buzz(40, att.idx, v.idx);
-    att.hitCount = 1; this.comboText(att, T.slamText || 'YERE ÇAKTI!');
+    att.hitCount = 1; this.comboText(att, att.tTxt || T.slamText || 'YERE ÇAKTI!');
     if (v.hp <= 0) this.onKO(v, att);
   },
   fireProjectile(owner, target) {
@@ -6253,7 +6314,7 @@ const Menu = {
     if (id === 'mFine') this.fine();
     if (id === 'mChar') { const inv = this.pick != null, m = inv ? null : this.chMode; // m: 'intro' (açılış) | 'swap' (maç içinden değiştir)
       $('cGo').style.display = inv || m ? '' : 'none'; $('cInvite').style.display = inv || m === 'swap' ? '' : 'none'; $('cBack').textContent = inv ? 'VAZGEÇ' : m === 'swap' ? 'ANA MENÜ' : 'GERİ'; $('cBack').style.display = m === 'intro' ? 'none' : '';
-      $('cGo').textContent = inv ? 'SEÇ VE ZEMİNE GEÇ' : m === 'intro' || m === 'chain' ? 'SEÇ VE DEVAM ET' : m === 'swap' ? (this.swapFrom === 'ai' ? 'SEÇ VE YENİ MAÇA BAŞLA' : this.swapFrom === 'bot' ? 'SEÇ VE LİG MAÇINA BAŞLA' : this.swapFrom === 'train' ? 'SEÇ VE ANTRENMANA BAŞLA' : 'SEÇ VE DEVAM ET') : '';
+      $('cGo').textContent = inv ? 'SEÇ VE ZEMİNE GEÇ' : m === 'intro' || m === 'chain' ? 'SEÇ VE DEVAM ET' : m === 'swap' ? (this.swapFrom === 'ai' ? 'SEÇ VE YENİ MAÇA BAŞLA' : this.swapFrom === 'bot' ? 'SEÇ VE ONLINE MAÇA BAŞLA' : this.swapFrom === 'train' ? 'SEÇ VE ANTRENMANA BAŞLA' : 'SEÇ VE DEVAM ET') : '';
       if (inv) $('cInvite').textContent = 'Arkadaşının odasına bağlandın. Önce karakterini seç, sonra zeminini seçip dövüşe başla.';
       else if (m === 'swap') $('cInvite').textContent = this.swapFrom === 'train' ? 'Antrenman için yeni karakterini seç.' : 'Maçı bıraktın, mağlubiyet sayıldı. Yeni karakterini seç.';
       this.renderChars(); }
@@ -6313,7 +6374,7 @@ const Menu = {
   toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(this._t); this._t = setTimeout(() => el.style.opacity = 0, 1600); },
   stats() {
     const s = Save.data.stats, c = CHARS[Save.data.char];
-    $('mStat').innerHTML = `Karakterin: <b>${c ? c.name : ''}</b><br>Yapay zekaya karşı: ${s.win} galibiyet · ${s.loss} mağlubiyet<br>Arkadaşlarla: ${s.onlineWin} galibiyet · ${s.onlineLoss} mağlubiyet<br>Lig puanı: ${Save.data.rank.pts} · ${Rank.place()}. sıra`;
+    $('mStat').innerHTML = `Karakterin: <b>${c ? c.name : ''}</b><br>Yapay zekaya karşı: ${s.win} galibiyet · ${s.loss} mağlubiyet<br>Arkadaşlarla: ${s.onlineWin} galibiyet · ${s.onlineLoss} mağlubiyet<br>Online puanı: ${Save.data.rank.pts} · ${Rank.place()}. sıra`;
   },
   renderChars() {
     const box = $('mChars'); box.innerHTML = '';
@@ -6404,7 +6465,7 @@ const Rank = {
   find() {
     if (this.timer) return;
     const R = this.R(); R.name = $('rName').value.trim().toUpperCase().slice(0, 12); Save.store();
-    $('rFind').style.display = 'none'; $('rSearch').style.display = 'flex'; $('rSearch').querySelector('.spin').style.display = ''; $('rTxt').textContent = 'Lig rakibin hazırlanıyor…';
+    $('rFind').style.display = 'none'; $('rSearch').style.display = 'flex'; $('rSearch').querySelector('.spin').style.display = ''; $('rTxt').textContent = 'Rakibin hazırlanıyor…';
     // rakip: puanı sana yakın botlardan biri; karakteri rastgele (seninkinden başka)
     const near = this.bots().sort((a, b) => Math.abs(a.pts - R.pts) - Math.abs(b.pts - R.pts)).slice(0, 6), bot = near[Math.floor(Math.random() * near.length)];
     const pool = CHARS.map((c, i) => i).filter(i => i !== Save.data.char), ch = pool[Math.floor(Math.random() * pool.length)];
@@ -6413,7 +6474,7 @@ const Rank = {
     const load = ensureChar(ch); // arama sürerken rakibin modeli yüklenir
     this.timer = setTimeout(async () => {
       $('rSearch').querySelector('.spin').style.display = 'none';
-      $('rTxt').innerHTML = `LİG RAKİBİN (bilgisayar)<br><b></b><br>${CHARS[ch].name} · ${bot.pts} puan`; $('rTxt').querySelector('b').textContent = bot.name;
+      $('rTxt').innerHTML = `RAKİBİN (bilgisayar)<br><b></b><br>${CHARS[ch].name} · ${bot.pts} puan`; $('rTxt').querySelector('b').textContent = bot.name;
       SFX.gong(0.3); await load;
       this.timer = setTimeout(async () => {
         this.timer = 0; if (Menu.cur !== 'mRank') return;
@@ -6738,7 +6799,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('pMoves', () => {
     const f = game.fighters[game.player] || game.fighters[0], rows = moveList(f.atkMap), tr = game.mode === 'train'; let sec = '', h = '';
     for (const r of rows) { if (r.sec !== sec) h += `<h3>${sec = r.sec}</h3>`; h += `<div data-s="${r.slot}"${tr && Train.done(r.slot) ? ' class="ok"' : ''}><b>${tr && Train.done(r.slot) ? '✓ ' : ''}${r.name}</b><span>${r.how}</span></div>`; }
-    $('mvWho').textContent = `${f.name} · ${tr ? Train.count() + ' / ' + rows.length + ' tamam' : rows.length + ' hareket'} · Y = YUMRUK, T = TEKME` + (tr ? ' · Çalışmak istediğin harekete dokun' : ''); $('mvList').classList.toggle('pick', tr); $('mvList').innerHTML = h; Menu.show('mMoves'); $('mvList').scrollTop = 0;
+    $('mvWho').textContent = `${f.name} · ${tr ? Train.count() + ' / ' + rows.length + ' tamam' : rows.length + ' hareket'} · Y = YUMRUK, T = TEKME` + (tr ? ' · Çalışmak istediğin harekete dokun' : ''); $('mvTr').textContent = f.trait.txt ? 'ÖZELLİĞİ: ' + f.trait.txt : ''; $('mvTr').style.display = f.trait.txt ? '' : 'none'; $('mvList').classList.toggle('pick', tr); $('mvList').innerHTML = h; Menu.show('mMoves'); $('mvList').scrollTop = 0;
   });
   $('mvList').addEventListener('click', e => { const d = e.target.closest('[data-s]'); if (!d || game.mode !== 'train') return; SFX.tick('atk'); Train.pick(d.dataset.s); game.paused = false; Menu.hide(); });
   for (const b of $('pTrainSeg').children) b.addEventListener('click', () => { SFX.tick('def'); Train.set(b.dataset.d); });
@@ -6815,7 +6876,7 @@ const GLAD_B = BUFF(GLAD_ATK, 'b', { light_punch: { dmg: 0.92 }, heavy_punch: { 
 const KR_B = BUFF(KR_ATK, 'b', { light_punch: { dmg: 0.93 }, heavy_punch: { dmg: 0.93 }, uppercut: { dmg: 0.93 } }); // KARATE
 const WIZ_B = BUFF(WIZ_ATK, 'b', { light_punch: { dmg: 1.08 }, heavy_punch: { dmg: 1.08 }, light_kick: { dmg: 1.08 }, heavy_kick: { dmg: 1.08 }, combo_attack: { dmg: 1.1 } }); // BÜYÜCÜ
 // DENGE ÇARPANI: karakterin verdiği bütün hasar (bilgisayar-bilgisayar maç testleriyle ayarlandı)
-const POW = { 'IRON SOLDIER': 1.093, 'RED': 1.089, 'NİNJA': 0.883, 'SAMURAY': 0.861, 'GLADYATÖR': 0.891, 'BÜYÜCÜ': 1.011, 'ŞÖVALYE': 0.989, 'MUAY THAI': 0.996, 'KAPOEYRA': 1.286, 'KUNG FU': 1.059, 'AİKİDO': 1.458, 'MMA': 1.024, 'KARATE': 0.983, 'GİNGA': 1.03, 'NAK MUAY': 1.033, 'BOKSÖR': 0.936, 'SUMO': 1.031, 'GÜREŞÇİ': 1.107, 'MMA 2': 1.062, 'AMERİKAN GÜREŞÇİ': 1.041, 'KICKBOKSÖR': 0.98 };
+const POW = { 'IRON SOLDIER': 1.093, 'RED': 1.089, 'NİNJA': 1.03, 'SAMURAY': 0.861, 'GLADYATÖR': 0.915, 'BÜYÜCÜ': 1.04, 'ŞÖVALYE': 0.989, 'MUAY THAI': 0.996, 'KAPOEYRA': 1.26, 'KUNG FU': 1.059, 'AİKİDO': 1.47, 'MMA': 1.024, 'KARATE': 0.983, 'GİNGA': 1.03, 'NAK MUAY': 1.033, 'BOKSÖR': 0.936, 'SUMO': 0.96, 'GÜREŞÇİ': 1.107, 'MMA 2': 1.062, 'AMERİKAN GÜREŞÇİ': 1.041, 'KICKBOKSÖR': 0.98 };
 /* VURUŞA GÖVDEYİ KATMA: her yumrukta omuz ve gövde hedefe döner (kolun yönü değişmez), ağır vuruştan önce ters yöne
    kurulur, tekmede vuran bacak tarafındaki kol denge için aşağı savrulur. Süre, menzil ve vuruş anı aynı kalır. */
 (function bodyDrive() {
