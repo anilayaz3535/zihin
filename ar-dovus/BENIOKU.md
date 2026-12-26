@@ -180,6 +180,14 @@ Bilgisayar rakip de bunları seviyesine göre kullanır.
 - Bilgisayar tekrarlanan hamleyi okur ve seri komboyu son vuruşa kadar savunur (seviyeye göre). Testte en zor seviyeye karşı bu taktiğin galibiyeti %80'den %9'a indi.
 - Yerdeki rakibe vuran dövüşçü göğsünün yanına geçer, gövdesinin içine girmez; yerdeki vuruşun menzili 1,9 K.
 
+## Cila sürümü (20261226c)
+
+- **Yapay zekâ:** seviye ayarları tek tabloda (`AI_P`). Sürekli savunan oyuncuyu kapma, süpürme ve özel vuruşla açar; özel vuruşu okuyup kaçar ya da hazırlığında bozar; savunulan seriyi keser; zıplayanı karşılar; arkası kapanınca yana çıkar; son saniyelerde cana göre bastırır ya da korunur. Hasar çarpanları değişmedi.
+- **Efekt:** mükemmel savunma altın, kırılan savunma buz mavisi, kontra ve ceza kırmızı halka; ağır darbede darbe yönünde kıvılcım; K.O. için ayrı patlama. Ekran sarsıntısı ve ek donma bilerek yok.
+- **Ses:** savunma kırılması ile kazanma ve kaybetme ayrı duyulur.
+- **Menü:** yan tutulan telefonda iki sütun; düğmeler en az 38-42 piksel.
+- **Sağlamlık:** kısa vuruş pencereleri düşük kare hızında atlanmaz; süreyle biten maçta "K.O.!" yerine "SÜRE DOLDU" yazar; halka ve parlamalar yeniden kullanılır.
+
 ## Daha çok gerçek hareket (20261226b)
 
 En çok kullanılan yumruk ve tekmeler artık gerçek insan kaydından gelir: 332 yeni hareket klibi, 21 karakterin tamamında (karaktere göre 4 ile 35 arası). Düz, kroşe, aparkat, gövde yumruğu, overhand; ön, yan, savurma, alçak ve baldır tekmeleri ile bunlardan kurulan kombolar.
