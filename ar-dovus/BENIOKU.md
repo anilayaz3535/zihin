@@ -175,6 +175,11 @@ Karaktere özel hareketlerden sonra `POW` yeniden ayarlandı: 840 maçta raunt k
 
 Bilgisayar rakip de bunları seviyesine göre kullanır.
 
+## Aynı komboya basıp durma açığı kapatıldı (20261225z)
+- Aynı seri komboyu 4,5 saniye içinde tekrarlayan oyuncunun hasarı her seferinde düşer (%70, %40).
+- Bilgisayar tekrarlanan hamleyi okur ve seri komboyu son vuruşa kadar savunur (seviyeye göre). Testte en zor seviyeye karşı bu taktiğin galibiyeti %80'den %9'a indi.
+- Yerdeki rakibe vuran dövüşçü göğsünün yanına geçer, gövdesinin içine girmez; yerdeki vuruşun menzili 1,9 K.
+
 ## ZEMİN DEĞİŞTİR
 
 Dövüş ekranının alt ortasında (eski enerji göstergesinin yeri) **ZEMİN DEĞİŞTİR** düğmesi var. Yanlış zemin seçildiyse oyundan çıkmadan zemin yeniden seçilir: nişan al → BURAYA KUR. Maç sıfırlanmaz, süre ve canlar kaldığı yerden sürer. Seçerken üstteki **VAZGEÇ** ile eski yere dönülür. Bilgisayara karşı oynarken bu sırada maç durur; arkadaşla oyunda maç herkes için bekler ve ekranda "ZEMİN SEÇİLİYOR · AD" yazar, bitince "DEVAM!".

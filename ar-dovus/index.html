@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225y'; window.APP_VER = V;
+  var V = '20261225z'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -1413,35 +1413,35 @@ class Shock { // kamera yüzlü halka + zemin halkası
 }
 const shocks = new Shock();
 
-class Trail { // yumruk/tekme enerji izi
+class Trail { // yumruk/tekme enerji izi: ara noktalar eğriyle doldurulur, kenarlar yumuşak söner
   constructor(color) {
-    this.N = 18; this.pts = [];
-    this.posA = new Float32Array(this.N * 2 * 3); this.alA = new Float32Array(this.N * 2);
+    this.S = 4; this.M = 14; this.N = (this.M - 1) * this.S + 1; this.pts = []; this.live = false;
+    this.posA = new Float32Array(this.N * 2 * 3); this.alA = new Float32Array(this.N * 2 * 2);
     const g = new THREE.BufferGeometry(); const idx = [];
     for (let i = 0; i < this.N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setIndex(idx);
     g.setAttribute('position', new THREE.BufferAttribute(this.posA, 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('alpha', new THREE.BufferAttribute(this.alA, 1).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('al', new THREE.BufferAttribute(this.alA, 2).setUsage(THREE.DynamicDrawUsage)); // x: sönme, y: uçtan dibe 0..1
     const m = new THREE.ShaderMaterial({
       uniforms: { uC: { value: new THREE.Color(color) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...ADD,
-      vertexShader: `attribute float alpha; varying float vA; void main(){ vA=alpha; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-      fragmentShader: `uniform vec3 uC; varying float vA; void main(){ gl_FragColor=vec4(uC*(0.8+vA*1.6)+vec3(vA*vA*0.6),vA); }`
+      vertexShader: `attribute vec2 al; varying vec2 vA; void main(){ vA=al; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+      fragmentShader: `uniform vec3 uC; varying vec2 vA; void main(){ float a=vA.x*smoothstep(0.0,0.1,vA.y)*pow(1.0-vA.y,1.7); gl_FragColor=vec4(uC*(0.8+a*1.6)+vec3(a*a*0.6),a); }`
     });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 9; world.add(this.mesh);
   }
   update(dt, active, tip, base) {
     for (const p of this.pts) p.age += dt;
-    if (active && tip) this.pts.unshift({ a: tip.clone(), b: base.clone(), age: 0 });
-    while (this.pts.length > this.N || (this.pts.length && this.pts[this.pts.length - 1].age > 0.2)) this.pts.pop();
-    const n = this.pts.length;
-    for (let i = 0; i < this.N; i++) {
-      const p = this.pts[Math.min(i, n - 1)];
-      if (!p) { this.alA[i * 2] = this.alA[i * 2 + 1] = 0; continue; }
-      const al = i < n ? clamp(1 - p.age / 0.2, 0, 1) * (1 - i / this.N) : 0;
-      this.posA.set([p.a.x, p.a.y, p.a.z], i * 6); this.posA.set([p.b.x, p.b.y, p.b.z], i * 6 + 3);
-      this.alA[i * 2] = al; this.alA[i * 2 + 1] = al * 0.15;
+    if (active && tip) { const q = this.pts[0]; if (q && q.a.distanceTo(tip) > 1.1 * K) this.pts.length = 0; this.pts.unshift({ a: tip.clone(), b: base.clone(), age: 0 }); } // başka uzva geçince iz birleşmez
+    while (this.pts.length > this.M || (this.pts.length && this.pts[this.pts.length - 1].age > 0.2)) this.pts.pop();
+    const n = this.pts.length, P = this.pts; this.mesh.geometry.setDrawRange(0, n > 1 ? (n - 1) * this.S * 6 : 0);
+    if (n < 2) return;
+    for (let i = 0, v = 0; i < n; i++) for (let j = 0; j < (i < n - 1 ? this.S : 1); j++, v++) {
+      const t = j / this.S, p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[Math.min(n - 1, i + 1)], p3 = P[Math.min(n - 1, i + 2)];
+      const c = (a, b, d, e) => 0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t);
+      for (let k = 0; k < 2; k++) { const q = k ? 'b' : 'a', o = v * 6 + k * 3; this.posA[o] = c(p0[q].x, p1[q].x, p2[q].x, p3[q].x); this.posA[o + 1] = c(p0[q].y, p1[q].y, p2[q].y, p3[q].y); this.posA[o + 2] = c(p0[q].z, p1[q].z, p2[q].z, p3[q].z); }
+      const al = clamp(1 - (p1.age + (p2.age - p1.age) * t) / 0.2, 0, 1) * (1 - (i + t) / (n - 1 || 1) * 0.6); this.alA[v * 4] = this.alA[v * 4 + 2] = al; this.alA[v * 4 + 1] = 0; this.alA[v * 4 + 3] = 1;
     }
-    this.mesh.geometry.attributes.position.needsUpdate = true; this.mesh.geometry.attributes.alpha.needsUpdate = true;
+    this.mesh.geometry.attributes.position.needsUpdate = true; this.mesh.geometry.attributes.al.needsUpdate = true;
   }
 }
 
@@ -4063,6 +4063,7 @@ class Fighter {
     this.lungeX = back && def.w[0] ? [0, def.w[0].a + 0.05, 0.75 * K] : null; // geri atılmadan yumruk: geri dönüp vurur
     this.holdQ = null; this.lastBtn = null; this.state = 'attack'; this.atkName = name; this.atk = def; this.t = 0; this.done = new Set(); this.atkId++; this.lungeDone = 0; this.gDone = false;
     if (def.crouch) { this.sweepN = game.clock - (this.sweepT ?? -9) < 2.2 ? (this.sweepN || 0) + 1 : 1; this.sweepT = game.clock; } // arka arkaya süpürme
+    if (def.w.length > 2 && !this.isSpecial) { this.comboRep = game.clock - (this.comboT ?? -9) < 4.5 ? (this.comboRep || 0) + 1 : 1; this.comboT = game.clock; } // seri kombo ezberi
     const rate = (def.rate || 1) * (def.crouch && this.sweepN > 1 ? 0.72 : 1); // denge ayarı (arka arkaya süpürme yavaş): hareketin hızı (1 = normal)
     this.atkDur = this.clipDur(clip) / rate; this.procDur = SPEC[clip].dur; this.projDone = false; this.grabbed = null;
     this.play(clip, def.chainFrom ? 0.03 : 0.06, rate);
@@ -4126,7 +4127,7 @@ class Fighter {
     if (k === 'both') { this.crouching = false; go(down ? 'combo_d' : dir === 'f' ? 'combo_f' : dir === 'b' ? 'combo_b' : 'combo_attack'); this.lastBtn = null; return true; }
     const P = k === 'atk'; if (!P && k !== 'cmb') return false;
     if (st === 'getup') { this.inv = Math.max(0.3, Math.min(this.inv, 0.3)); return solo(P ? 'getup_punch' : 'getup_kick', null); } // yerden kalkarken
-    if (opp.state === 'knockdown' && !opp.gHit && opp.kdT > 0.35 && opp.y < 0.05 && d < 1.5 * K && !down) return solo(P ? 'ground_punch' : 'ground_kick', null); // yerdeki rakibe
+    if (opp.state === 'knockdown' && !opp.gHit && opp.kdT > 0.35 && opp.y < 0.05 && d < 1.9 * K && !down) return solo(P ? 'ground_punch' : 'ground_kick', null); // yerdeki rakibe
     const parry = def && !down && game.clock - (this.blockedT ?? -9) < 0.7; // savunduktan hemen sonra: karşı saldırı
     if (parry && P) { this.startAttack('counter'); this.chainIdx = 1; this.kchainIdx = 0; this.chainT = 0.5; // SAVUNMA + YUMRUK: anında karşı saldırı
       if (this.counterReady && game.clock - this.counterReady < 0.6 && this.atk.w[0]) { // mükemmel savunmadan sonra hazırlık kısalır
@@ -4396,7 +4397,12 @@ class Fighter {
     }
     if (this.air && this.jumpV) { this.pos.x += this.jumpV.x * dt; this.pos.y += this.jumpV.y * dt; }
     // saldırı atılımı (kök hareketi)
-    if (st === 'attack' && this.atk && (this.lungeX || this.atk.lunge)) {
+    if (st === 'attack' && this.atk && this.atk.ground && opp.state === 'knockdown' && lying(opp)) { // yerdeki rakibe: göğsünün yanına geçip oradan vurur
+      const u = smooth(clamp(this.t / this.atkDur * this.procDur / this.atk.ground, 0, 1)), k = u >= 1 ? 1 : (u - this.lungeDone) / Math.max(1e-3, 1 - this.lungeDone); this.lungeDone = u;
+      const bx = _lB.x - _lA.x, bz = _lB.z - _lA.z, L = Math.hypot(bx, bz) || 1, cx = _lA.x + bx * 0.66, cz = _lA.z + bz * 0.66;
+      const sd = (this.pos.x - cx) * -bz + (this.pos.y - cz) * bx >= 0 ? 1 : -1, tx = cx - bz / L * sd * 0.55 * K, tz = cz + bx / L * sd * 0.55 * K;
+      if (k > 0 && this.t / this.atkDur * this.procDur <= this.atk.ground + 0.02) { this.pos.x += (tx - this.pos.x) * k; this.pos.y += (tz - this.pos.y) * k; const y = Math.atan2(cx - this.pos.x, cz - this.pos.y) - this.yaw; this.yaw += Math.atan2(Math.sin(y), Math.cos(y)) * Math.max(k, 0.15); this.root.rotation.y = this.yaw; }
+    } else if (st === 'attack' && this.atk && (this.lungeX || this.atk.lunge)) {
       const [a0, a1, ds] = this.lungeX || this.atk.lunge, fr = this.t / this.atkDur * this.procDur;
       const u = clamp((fr - a0) / Math.max(1e-3, a1 - a0), 0, 1), want = smooth(u) * ds, step = want - this.lungeDone;
       const d0 = this.dist(opp);
@@ -4732,7 +4738,7 @@ const AI_STYLE = {
 };
 class AI {
   constructor() { this.enabled = true; this.reset(); }
-  reset() { this.think = 0.6; this.intent = 'idle'; this.blockT = 0; this.crouchT = 0; this.plan = []; this.seenAtk = -1; this.react = -1; this.reaction = null; this.seenProj = null; this.circle = Math.random() < 0.5 ? 1 : -1; this.intentT = 0; this.punished = -1; this.countered = -1; }
+  reset() { this.think = 0.6; this.intent = 'idle'; this.blockT = 0; this.crouchT = 0; this.plan = []; this.seenAtk = -1; this.react = -1; this.reaction = null; this.seenProj = null; this.circle = Math.random() < 0.5 ? 1 : -1; this.intentT = 0; this.punished = -1; this.countered = -1; this.seen = []; this.readT = 0; }
   update(dt, me, op) {
     const inp = { mv: null, mag: 0, up: false, down: false, def: false, atk: false, cmb: false, sp: false, dash: null };
     if (!this.enabled || game.state !== 'fight') return inp;
@@ -4760,8 +4766,13 @@ class AI {
     if (op.state === 'attack' && op.atkId !== this.seenAtk && op.atk) {
       const L = aiLevel(); this.seenAtk = op.atkId; this.react = rand(0.13, 0.27) + [0.1, 0, -0.1][L] - rb * 0.06;
       const w0 = op.atk.w[0], lvl = w0 ? w0.lvl : 'mid', heavy = op.atk.w.some(w => w.heavy);
+      const hk = op.atk.crouch ? 'c' : op.atk.w.length > 2 ? 'combo' : op.atkName; this.seen.push(hk); if (this.seen.length > 4) this.seen.shift();
+      const rep = this.seen.filter(x => x === hk).length, read = rep >= 2 && !op.isSpecial && !op.atk.grab && Math.random() < [0.1, 0.5, 0.6][L] * (rep - 1) * 0.6; // aynı hamleyi tekrarlayan oyuncu okunur
+      const cover = op.atk.w.length > 2 ? Math.max(0, (op.atk.w[op.atk.w.length - 1].b / op.procDur) * op.atkDur - op.t - this.react) : 0; this.cover = [0.3, 0.9, 1][L] > Math.random() ? cover : 0; // seri kombo: savunma son vuruşa kadar tutulur
+      if (read) this.react *= 0.6;
       const r = Math.random();
-      if (op.atk && op.atk.grab) this.reaction = r < 0.25 ? 'backdash' : null;
+      if (read) this.reaction = lvl === 'low' || op.atk.crouch ? 'lowblock' : 'block';
+      else if (op.atk && op.atk.grab) this.reaction = r < 0.25 ? 'backdash' : null;
       else if (op.isSpecial) this.reaction = r < [0.3, 0.5, 0.7][L] ? (Math.random() < 0.5 ? 'backdash' : 'sidestep') : null; // ÖZEL vuruş savunulamaz: kaç
       else if (op.atk.crouch) this.reaction = r < [0.35, 0.55, 0.75][L] ? 'lowblock' : r < 0.85 ? 'backdash' : null; // süpürmeye alçak savunma
       else if (r < (heavy ? 0.42 : 0.32) * [0.55, 1, 1.45][L] * st.guard * (1 + rb)) this.reaction = lvl === 'low' ? 'lowblock' : 'block';
@@ -4774,12 +4785,14 @@ class AI {
       this.react -= dt;
       if (this.react <= 0 && (this.react = -1, op.state === 'attack' && d < 2.1 * K && (me.neutral || me.state === 'crouch'))) {
         const R = this.reaction;
-        if (R === 'block' || R === 'lowblock') { this.blockT = rand(0.35, 0.6); this.lowBlock = R === 'lowblock'; }
+        if (R === 'block' || R === 'lowblock') { this.blockT = Math.max(rand(0.35, 0.6), (this.cover || 0) + 0.06); this.lowBlock = R === 'lowblock'; }
         else if (R === 'duck') this.crouchT = 0.45;
         else if (R === 'sidestep') { inp.dash = perp.clone().multiplyScalar(this.circle); this.circle *= Math.random() < 0.3 ? -1 : 1; if (Math.random() < 0.35 && d < 1.4 * K) this.plan = [{ t: 0.16, k: Math.random() < 0.5 ? 'atk' : 'cmb' }]; return inp; }
         else if (R === 'backdash') { inp.dash = dir.clone().multiplyScalar(-1); return inp; }
       }
     }
+    // aynı komboyu üst üste basan oyuncuya: yaklaşınca önceden savunur
+    this.readT -= dt; if (this.readT <= 0) { this.readT = 0.3; if (me.neutral && op.neutral && d < 1.5 * K && this.seen.length > 2 && this.seen.slice(-3).every(x => x === 'combo') && Math.random() < [0.1, 0.6, 0.7][aiLevel()]) { this.blockT = rand(0.3, 0.5); this.lowBlock = false; } }
     // enerji topu
     const pr = game.projectiles.find(p => p.owner === op && p.alive);
     if (pr && pr !== this.seenProj) { this.seenProj = pr; const r = Math.random(); if (r < 0.65) this.plan.push({ t: 0.15, k: 'dash', v: perp.clone().multiplyScalar(this.circle) }); else if (r < 0.8) this.jumpReq = true; }
@@ -4800,7 +4813,7 @@ class AI {
     }
     this.think -= dt; this.intentT -= dt;
     if (this.think <= 0 && (me.neutral || me.state === 'crouch')) {
-      this.think = rand(0.22, 0.5) * [1.5, 1, 0.7][aiLevel()] / st.agg * (1 - rb * 0.4);
+      this.think = rand(0.22, 0.5) * [1.7, 1, 0.7][aiLevel()] / st.agg * (1 - rb * 0.4);
       const r = Math.random();
       const melee = me.atkMap && me.atkMap.special_move; // yakın dövüş özel hareketi (uçan diz, au)
       if (me.energy >= 50 && (melee ? d > 0.9 * K && d < 1.6 * K : d > 1.6 * K && d < 3.4 * K) && r < (st.zone ? 0.4 : 0.2)) { this.plan.push(this.pickSp(me, melee, d)); this.intent = 'idle'; }
@@ -4916,6 +4929,7 @@ const game = {
   tryHit(att, def, w, wi = 0) {
     if (this.state !== 'fight' && this.state !== 'ko') return false;
     if (att.atk && att.atk.crouch && att.sweepN > 1) w = Object.assign({}, w, { dmg: w.dmg * 0.55, launch: 0, stun: (w.stun || 0.3) * 0.6 }); // eğilip sürekli tekme: yere sermez, az vurur
+    if (att.atk && att.atk.w.length > 2 && !att.isSpecial && att.comboRep > 1) w = Object.assign({}, w, { dmg: w.dmg * Math.max(0.4, 1 - 0.3 * (att.comboRep - 1)) }); // aynı komboyu arka arkaya tekrar: her seferinde daha az vurur
     if (def.inv > 0 || ['knockdown', 'getup', 'ko', 'thrown'].includes(def.state)) return false;
     if (def.state === 'dash' && def.dashKind === 's' && def.t < 0.26 && (w.cone || 45) <= 60) { // YANA KAÇIŞ: düz vuruş boşa gider (döner / geniş vuruş yine yakalar)
       if (def.evadedId !== att.atkId) { def.evadedId = att.atkId; this.comboText(def, 'KAÇTI!', 2); }
@@ -6195,8 +6209,9 @@ Net.onStatus = (s, i) => Menu.online(s, i);
 /* ---------- ONLINE OYNA (şimdilik botlar): rakip bulma + puan tablosu (cihazda saklanır) ---------- */
 const BOT_NAMES = ['KaraKartal', 'Fırtına34', 'GeceKurdu', 'DemirYumruk', 'Şimşek_07', 'KobraKral', 'SessizGölge', 'AlevKız', 'BuzDağı', 'TayfunX',
   'YıldırımTR', 'KurtPençe', 'MaviEjder', 'ÇelikBilek', 'RüzgarGülü', 'KaplanGözü', 'Anka_35', 'GölgeAvcı', 'TitanTR', 'ParsBey'];
+const AI_EASY_DMG = 0.88; // KOLAY: bilgisayarın vuruşları biraz hafif
 const AI_HARD_DMG = 1.6; // en zor seviyede (ligin üst yarısı dahil) bilgisayarın vuruşları %60 güçlü
-const aiBoost = f => game.ai.enabled && f && f !== game.fighters[game.player] && aiLevel() === 2 ? AI_HARD_DMG : 1;
+const aiBoost = f => game.ai.enabled && f && f !== game.fighters[game.player] && game.mode !== 'train' ? [AI_EASY_DMG, 1, AI_HARD_DMG][aiLevel()] : 1;
 let BLOCK_LOCK = 0.2; // savunulan vuruştan sonra saldıranın bekleme süresi (sn); mükemmel savunmada iki katı
 const CHIP = 0.2; // Tekken 8 gibi: ağır vuruş savunulsa da hasarın beşte biri geçer (son canı almaz)
 const aiLevel = () => game.mode === 'bot' && Rank.cur ? Rank.cur.lvl : SET.level;
@@ -7167,7 +7182,21 @@ async function boot() {
   Native.mark('ready', APP_VERSION + ' kamera:' + (camStream ? 'var' : 'yok'));
 }
 const camBase = new V3();
+// Yerde yatan gövde (ayak → baş çizgisi): ayaktaki dövüşçü içine girmez, çevresinden dolanır
+const _lA = new V3(), _lB = new V3(), _lC = new V3();
+function lying(f) { // 0: ayak ucu, 1: baş
+  f.limbWorld('ftL', _lA); f.limbWorld('ftR', _lC); _lA.add(_lC).multiplyScalar(0.5); f.limbWorld('head', _lB);
+  return Math.hypot(_lB.x - _lA.x, _lB.z - _lA.z) > 0.8 * K;
+}
+function offBody(s, f) { // s ayakta, f yerde
+  if (!['knockdown', 'getup', 'ko'].includes(f.state) || f.y > 0.05 || s.air || s.y > 0.05 || !['idle', 'walk', 'walkB', 'walkS', 'dash', 'attack', 'block', 'crouch', 'whiff'].includes(s.state) || s.grabbed || !lying(f)) return;
+  const dx = _lB.x - _lA.x, dz = _lB.z - _lA.z, L2 = dx * dx + dz * dz, u = clamp(((s.pos.x - _lA.x) * dx + (s.pos.y - _lA.z) * dz) / L2, 0, 1);
+  let nx = s.pos.x - _lA.x - dx * u, nz = s.pos.y - _lA.z - dz * u, d = Math.hypot(nx, nz); const R = 0.4 * K; if (d >= R) return;
+  if (d < 1e-3) { nx = -dz; nz = dx; d = Math.sqrt(L2); }
+  const st = Math.min(R - d, 0.035 * K); s.pos.x += nx / (Math.hypot(nx, nz) || 1) * st; s.pos.y += nz / (Math.hypot(nx, nz) || 1) * st; // yumuşak: kare başına en çok birkaç cm
+}
 function pushApart(p1, p2) { // gövde çarpışması
+  offBody(p1, p2); offBody(p2, p1);
   const dx = p2.pos.x - p1.pos.x, dz = p2.pos.y - p1.pos.y, dd = Math.hypot(dx, dz), minD = 0.62 * K;
   const mount = (a, b) => a.atk && a.atk.pound && a.grabbed === b; // MMA yerde yumruk: üstüne çıkar, itişme yok
   if (dd < minD && !(p1.air && p2.air) && p1.state !== 'thrown' && p2.state !== 'thrown' && !mount(p1, p2) && !mount(p2, p1)) {
