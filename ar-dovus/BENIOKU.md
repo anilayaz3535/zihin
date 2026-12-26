@@ -180,6 +180,14 @@ Bilgisayar rakip de bunları seviyesine göre kullanır.
 - Bilgisayar tekrarlanan hamleyi okur ve seri komboyu son vuruşa kadar savunur (seviyeye göre). Testte en zor seviyeye karşı bu taktiğin galibiyeti %80'den %9'a indi.
 - Yerdeki rakibe vuran dövüşçü göğsünün yanına geçer, gövdesinin içine girmez; yerdeki vuruşun menzili 1,9 K.
 
+## Dörtlü tekme serisi (20261227f)
+
+- TEKME serisinde (T T T T) 1.-3. tekme rakibi ayakta sersemletir, 4. tekme yere serer (`kSeri`). 21 karakterin hepsinde geçerli.
+- Aynı hareketler tek başına (ör. GERİ + TEKME) eskisi gibi yere serer. Güreşçi'nin ilk TEKME'si (çelme) artık tek başına düşürmez; böylece T T Y ve T T T T tamamlanır.
+- 3. tekmenin hasarı serideyken %25 azaltıldı; serinin toplam hasarı eski aralıkta kalır.
+- Antrenmanda "T T T T" artık yakın mesafede çalışılır.
+- Basılı tutma: oyun bir an takılırsa kısa dokunuş artık yüklenmiş harekete dönüşmez (`holdAcc`).
+
 ## Karakter özellikleri, kalan 14 karakter (20261227e)
 
 - `TRAIT` artık 21 karakterin hepsinde var; etkisi görülünce ekranda kısa yazı çıkar (ör. KESTİ!, UZANDI!, SAĞLAM!, YAVAŞLATTI!).
