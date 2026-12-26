@@ -180,6 +180,13 @@ Bilgisayar rakip de bunları seviyesine göre kullanır.
 - Bilgisayar tekrarlanan hamleyi okur ve seri komboyu son vuruşa kadar savunur (seviyeye göre). Testte en zor seviyeye karşı bu taktiğin galibiyeti %80'den %9'a indi.
 - Yerdeki rakibe vuran dövüşçü göğsünün yanına geçer, gövdesinin içine girmez; yerdeki vuruşun menzili 1,9 K.
 
+## Turnuva ve kariyer (20261226d)
+
+- Ana menüde iki düğme: **TURNUVA** ve **KARİYER**. İkisi de bilgisayara karşıdır; arena, HUD ve dövüş tuşları aynıdır. Kod: `Chain`.
+- **Turnuva:** 8 dövüşçü, çeyrek final, yarı final, final. Kaybeden elenir, berabere biten maç tekrarlanır. Zorluk Ayarlar'daki yapay zeka seviyesinden başlar, her turda artar (`CUP_POW`). Diğer maçlar kurayla sonuçlanır.
+- **Kariyer:** her karakterin kendi kariyeri vardır; diğer 20 dövüşçü sırayla yenilir (`KAR_ORDER`), her 5 maçta bir güçlü rakip gelir (`KAR_BASE`, `KAR_BOSS`). Kaybeden aynı rakiple tekrar dener.
+- İlerleme telefonda saklanır (`cup`, `cups`, `kar`); bozuk kayıt yok sayılır. Yarıda bırakılan maç baştan oynanır.
+
 ## Cila sürümü (20261226c)
 
 - **Yapay zekâ:** seviye ayarları tek tabloda (`AI_P`). Sürekli savunan oyuncuyu kapma, süpürme ve özel vuruşla açar; özel vuruşu okuyup kaçar ya da hazırlığında bozar; savunulan seriyi keser; zıplayanı karşılar; arkası kapanınca yana çıkar; son saniyelerde cana göre bastırır ya da korunur. Hasar çarpanları değişmedi.
