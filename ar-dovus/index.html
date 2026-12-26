@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261227e'; window.APP_VER = V;
+  var V = '20261227f'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -3474,6 +3474,19 @@ for (const n of MIRROR) {
 for (const n of ['light_punch', 'heavy_punch', 'light_kick', 'heavy_kick', 'crouch_attack', 'uppercut', 'spin_kick', 'combo_attack', 'special_move', 'throw']) ATK[n].clip = ATK[n].clip || n;
 const CHAIN = ['light_punch', 'heavy_punch', 'uppercut', 'punch4']; // YUMRUK serisi
 const KCHAIN = ['light_kick', 'heavy_kick', 'spin_kick', 'kick4']; // TEKME serisi
+/* TEKME serisi: 1.-3. tekme rakibi ayakta sersemletir, 4. tekme yere serer. Aynı hareketler tek başına (GERİ + TEKME ...) eski hâliyle kalır. */
+const KSERI = new Map();
+function kSeri(name, step) {
+  const id = name + step, d = ATK[name]; if (KSERI.has(id)) return KSERI.get(id);
+  const e = Math.max(...d.w.map(w => w.b)), W = d.w.map(w => Object.assign({}, w)), l = W[W.length - 1]; let o = {};
+  if (step < 4) {
+    if (l.launch) { l.launch = 0; l.stun = 0.5; l.push = Math.min(l.push || 0.3, 0.4); }
+    l.heavy = Math.min(l.heavy || 0, 1);
+    if (step === 2) l.push = Math.min(l.push || 0.2, 0.3); // 3. tekme yetişsin
+    if (step === 3) { l.stun = 0.85; l.push = 0.3; l.dmg = Math.round(l.dmg * 0.75); o = { chain: true, cancelAt: e + 0.06 }; }
+  } else { l.heavy = 2; l.launch = Math.max(l.launch || 0, 3); l.push = Math.max(l.push || 0, 0.9); o = { chain: false, cancelAt: 0 }; }
+  const v = Object.assign({}, d, { clip: d.clip || name, w: W }, o); KSERI.set(id, v); return v;
+}
 const SWORD_ATK = { light_punch: 'slash_h', heavy_punch: 'slash_v', counter: 'counter_slash' }; // kılıçlı karakterde yumruk → kesik
 const GLAD_ATK = { light_punch: 'stab', heavy_punch: 'slash_v', counter: 'counter_slash', special_move: 'shield_charge' }; // kısa kılıç: hızlı saplama + yukarıdan kesik
 const MT_ATK = { heavy_punch: 'elbow', spin_kick: 'knee', combo_attack: 'mt_combo', special_move: 'flying_knee' }; // Muay Thai: jab → dirsek → aparkat; TEKME: tekme → yan tekme → diz; KOMBO klinç + diz + dirsek
@@ -4258,7 +4271,8 @@ class Fighter {
     this.isSpecial = name === 'special_move' || name.startsWith('sp_'); // ÖZEL vuruş: savunmayı kırar
     const sm = this.atkMap || (this.katana ? SWORD_ATK : null); if (sm && sm[name]) name = sm[name]; // karaktere özel hamleler
     if (game.mode === 'train') Train.did(this, slot);
-    const def = ATK[name]; const clip = def.clip || name;
+    const kn = this.kStep || 0; this.kStep = 0;
+    const def = kn ? kSeri(name, kn) : ATK[name]; const clip = def.clip || name;
     const T = this.trait, c0 = game.clock; this.tMul = 1; this.tAdd = 0; this.tTxt = ''; this.passed = false; // karakter özelliği: bu saldırıya eklenen güç
     if (T.slip && def.w[0] && def.w[0].limb.startsWith('ha') && !this.isSpecial && (slot === 'back_punch' || slot === 'bdash_punch' || c0 - this.slipT < 1.2)) { this.tMul = T.slip; this.tTxt = 'KAÇ VUR!'; }
     if (T.aiki && slot.startsWith('counter') && c0 - this.blockedT < 1) { this.tAdd = Math.min(5, Math.round(this.absorb * T.aiki)) - 4; this.tTxt = 'AİKİ!'; }
@@ -4276,6 +4290,7 @@ class Fighter {
       if (o && this.tTxt === 'KAÇ VUR!') { const gap = this.dist(o) - w0.range * 0.8; if (gap > 0) this.lungeX = [0, w0.a + 0.02, Math.min(gap, 0.9 * K)]; }
       if (o && this.tRng > 1 && !def.air && !this.air) { const gap = this.dist(o) - w0.range, L = def.lunge || [0, w0.a, 0]; if (gap > 0 && gap < 0.6 * K) this.lungeX = [L[0], L[1], L[2] + 0.2 * K]; } // red: uzaktaki rakibe biraz daha uzanır
       if (o && this.tTxt === 'YANDAN!') { const gap = this.dist(o) - w0.range * 0.65; if (gap > 0) this.lungeX = [0, w0.a, Math.min(gap, 0.8 * K)]; }
+      if (o && kn > 1) { const gap = this.dist(o) - w0.range * 0.82, L = def.lunge || [0, w0.a, 0]; if (gap > L[2] && gap < 0.8 * K) this.lungeX = [Math.min(L[0], 0.06), w0.a, gap]; } // tekme serisi: geri itilen rakibe adım atarak yetişir
       if (o && (T.grip || T.slam) && def.grab && !this.isSpecial) { const gap = this.dist(o) - 0.85 * K; if (gap > 0) this.lungeX = [0, def.grab[1] * 0.85, Math.min(gap, 0.75 * K)]; } // güreşçiler rakibe atılarak tutar
       if (o && this.tTxt === 'AİKİ!' && def.grab) { const gap = this.dist(o) - 0.8 * K; if (gap > 0) this.lungeX = [0, def.grab[1] * 0.8, Math.min(gap, 0.9 * K)]; } }
     this.holdQ = null; this.lastBtn = null; this.state = 'attack'; this.atkName = name; this.atk = def; this.t = 0; this.done = new Set(); this.atkId++; this.lungeDone = 0; this.gDone = false;
@@ -4362,7 +4377,7 @@ class Fighter {
     if (P ? inK && this.kchainIdx < 3 : inP && this.chainIdx < 3) return solo(P ? 'kp' + this.kchainIdx : 'pk' + this.chainIdx, null); // karışık seri: Y-T, Y-Y-T, T-Y, T-T-Y
     const inChain = P ? inP : inK;
     if (!inChain && dir !== 'n') return solo(P ? (dir === 'f' ? 'uppercut' : dir === 'b' ? 'back_punch' : 'side_punch') : (dir === 'b' ? 'spin_kick' : dir === 'f' ? 'front_kick' : 'side_kick'), k);
-    this.startAttack(this.nextChain(P ? CHAIN : KCHAIN)); this.lastBtn = inChain ? null : k; return true;
+    const nx = this.nextChain(P ? CHAIN : KCHAIN); this.kStep = P ? 0 : KCHAIN.indexOf(nx) + 1; this.startAttack(nx); this.lastBtn = inChain ? null : k; return true;
   }
   update(dt, inp, opp) {
     if (inp.back && !inp.def && opp && BackGuard.threat(this, opp)) { inp.def = true; inp.autoDef = true; } // GERİ basılı + rakip saldırıyor → gard (mükemmel savunma sayılmaz)
@@ -4937,6 +4952,7 @@ const BackGuard = {
   }
 };
 BackGuard.paint();
+const holdAcc = { atk: { t: 0, ms: 0 }, cmb: { t: 0, ms: 0 }, at: 0 }; // bir an takılan karede kısa dokunuş 'basılı tutma' sayılmasın
 const HOLD_MS = 330; // tuş bu kadar basılı kalırsa yüklenmiş hareket çıkar (normal dokunuş ~100 ms)
 function readP1(p1, p2) {
   const H = Input.held;
@@ -4951,7 +4967,8 @@ function readP1(p1, p2) {
   }
   const HT = Input.holdT, now = performance.now();
   if (HT.atk && HT.cmb) HT.atk = HT.cmb = 0; // iki tuş birden: kombo, basılı tutma sayılmaz
-  else for (const [k, h] of [['atk', 'ha'], ['cmb', 'hc']]) if (HT[k] && now - HT[k] > HOLD_MS) { inp[h] = !inp.atk && !inp.cmb; if (inp[h]) HT[k] = 0; }
+  else for (const [k, h] of [['atk', 'ha'], ['cmb', 'hc']]) { if (HT[k] !== holdAcc[k].t) holdAcc[k] = { t: HT[k], ms: 0 }; else if (HT[k]) holdAcc[k].ms += Math.min(110, now - holdAcc.at); if (HT[k] && now - HT[k] > HOLD_MS && holdAcc[k].ms > HOLD_MS * 0.8) { inp[h] = !inp.atk && !inp.cmb; if (inp[h]) HT[k] = 0; } }
+  holdAcc.at = now;
   Input.dash = null;
   if (inp.atk) Input.presses.atk--; if (inp.cmb) Input.presses.cmb--; if (inp.sp) Input.presses.sp--;
   return inp;
@@ -6656,7 +6673,7 @@ const Chain = {
   }
 };
 /* ---------- ANTRENMAN: süre ve K.O. yok, can ve enerji dolar; üstteki kutu sıradaki hareketi ve tuşunu gösterir ---------- */
-const TRAIN_TIP = { kick4: 'Uzaktan yap: 3. tekme değerse rakip düşer', throw: 'Rakibe iyice yaklaş', low_throw: 'Rakip eğiliyor, iyice yaklaş', back_throw: 'Rakip arkasını dönüyor, iyice yaklaş', ground_punch: 'Önce EĞİL + TEKME ile yere düşür', ground_kick: 'Önce EĞİL + TEKME ile yere düşür',
+const TRAIN_TIP = { kick4: 'Dört tekmeyi art arda bas, son tekme yere serer', throw: 'Rakibe iyice yaklaş', low_throw: 'Rakip eğiliyor, iyice yaklaş', back_throw: 'Rakip arkasını dönüyor, iyice yaklaş', ground_punch: 'Önce EĞİL + TEKME ile yere düşür', ground_kick: 'Önce EĞİL + TEKME ile yere düşür',
   counter: 'GERİ basılı tut, rakip vurunca karşılık ver', counter_kick: 'GERİ basılı tut, rakip vurunca karşılık ver', getup_punch: 'Rakip seni düşürecek, kalkarken bas', getup_kick: 'Rakip seni düşürecek, kalkarken bas' };
 const Train = {
   dummy: 'stand', rows: [], i: 0, show: true, okT: 0, hurt: [0, 0], w: 0, seq: 0,
@@ -6675,7 +6692,7 @@ const Train = {
   set(d) { this.dummy = d; this.pause(); },
   pause() { const on = game.mode === 'train'; $('pTrain').style.display = on ? 'flex' : 'none'; $('pRestart').textContent = on ? 'BAŞTAN BAŞLA' : 'MAÇI YENİDEN BAŞLAT'; for (const b of $('pTrainSeg').children) b.classList.toggle('on', b.dataset.d === this.dummy); },
   pick(slot) { const i = this.rows.findIndex(r => r.slot === slot); if (i < 0) return; this.i = i; this.okT = 0; this.w = 0.8; this.seq = 0; this.show = true; this.draw();
-    if (slot === 'kick4' && game.state === 'fight') game.fighters.forEach((f, k) => f.reset((k ? 1.05 : -1.05) * K)); }, // uzak mesafe ister: iki dövüşçü başlangıç yerine döner
+    },
   go(n) { if (this.rows.length) this.pick(this.rows[(this.i + n + this.rows.length) % this.rows.length].slot); },
   did(f, slot) { // oyuncu bir hareket yaptı: çalıştığı hareketse tamamlandı
     const c = this.cur(); if (!c || this.okT > 0 || c.slot !== slot || f !== game.fighters[game.player]) return;
@@ -6696,7 +6713,6 @@ const Train = {
     const s = this.okT > 0 ? '' : (this.cur() || {}).slot;
     if (s === 'low_throw') { inp.down = true; return inp; }
     if (s === 'back_throw' || s === 'throw') return inp;
-    if (s === 'kick4') { const d = me.dirTo(op), l = Math.hypot(d.x, d.z) || 1; if (l < 2.6 * K && me.neutral) { inp.mv = new THREE.Vector2(-d.x / l, -d.z / l); inp.mag = 1; } return inp; } // uzak durur: seri boşa tamamlanabilsin
     const hit = s === 'counter' || s === 'counter_kick', fell = s === 'getup_punch' || s === 'getup_kick';
     if (hit || fell) { // yaklaşır, aralıklı vurur (karşı saldırı) ya da süpürüp düşürür (yerden kalkış)
       const far = me.dist(op) > 0.95 * K; this.w -= dt;
