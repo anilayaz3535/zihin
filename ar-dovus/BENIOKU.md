@@ -185,7 +185,7 @@ Bilgisayar rakip de bunları seviyesine göre kullanır.
 - `TRAIT`: her zaman açık, küçük etkili tarz farkı. ⚙ → HAREKETLER ekranında yazar.
   Boksör geri çekilince ilk yumruğu sert · Sumo hafif vuruşta geri itilmez, yavaştır · Aikido karşı saldırısına rakibin gücünü ekler · Kapoeyra başı aşağıdayken yüksek vuruştan kaçar · Ninja hızlı atılır, biraz fazla hasar alır · Gladyatör yürürken kalkanı hafif vuruşu karşılar · Büyücü uzaktayken enerjisi yarıya kadar dolar.
 - İmza hareketler (`signatures`): Dempsey roll daha uzun sıyrılır; tachiai ve kalkan hücumunu hafif vuruş durduramaz (`armor`); au yükseğe kaldırır; gölge kesiği rakibin arkasına geçer (`behind`). Boksör, Sumo, Aikido, Kapoeyra, Ninja ve Büyücü'nün kendilerine uymayan bazı hareketleri değişti.
-- Denge: 7 karakter, orta ve zor seviyede ~1400 hızlandırılmış maç; raunt kazanma oranları iki seviyenin ortalamasında %45-54 arası.
+- Denge: 7 karakter, orta ve zor seviyede ~3000 hızlandırılmış maç; raunt kazanma oranları iki seviyenin ortalamasında %47-54 arası.
 
 ## ONLINE adı (20261226e)
 
