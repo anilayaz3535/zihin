@@ -12,7 +12,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261227f'; window.APP_VER = V;
+  var V = '20261227g'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -1268,7 +1268,7 @@ world.add(sun); world.add(sun.target);
 const pBlue = new THREE.PointLight(0x3aa8ff, 0.8, 5.5, 1.6); pBlue.position.set(-2, 1.7, 0.9); world.add(pBlue);
 const pOrange = new THREE.PointLight(0xff7a2a, 0.8, 5.5, 1.6); pOrange.position.set(2, 1.7, 0.9); world.add(pOrange);
 // kenar ışığı: kameranın karşısından gelir, karakterlerin hatlarını parlatıp arka plandan ayırır
-const rim = new THREE.DirectionalLight(0xd8ecff, 0.7); const RIM_I = rim.intensity; rim.position.set(0, 4, -5); world.add(rim); world.add(rim.target);
+const rim = new THREE.DirectionalLight(0xd8ecff, 0.7); const RIM_I = rim.intensity, RIM_C = rim.color.clone(); rim.position.set(0, 4, -5); world.add(rim); world.add(rim.target);
 // temas gölgesi: ayakların altında yumuşak koyuluk (karakter yerde "basıyor" hissi), zıplayınca küçülüp açılır
 const blobTex = (() => { const [c, g] = makeCanvas(128, 128); const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, 'rgba(0,0,0,0.85)'); r.addColorStop(0.45, 'rgba(0,0,0,0.45)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
 const BLOBS = []; // tüm ayak gölgeleri: karakter değişince eski dövüşçünün gölgesi yerde kalmasın
@@ -1461,6 +1461,106 @@ class Shock { // kamera yüzlü halka + zemin halkası; biten parça havuza dön
   }
 }
 const shocks = new Shock();
+
+/* Darbe sahnesi: patlama yıldızı, uzun kıvılcım çizgileri, toz, taş ve vuran uzuvda parlama. Hepsi tek çizimde;
+   yol ve sönme ekran kartında hesaplanır, işlemci yalnız darbe anında çalışır (pil). Aydınlık odada da görünsün diye ışık alttaki rengi kısmen örter. */
+const FXK = { spark: 0, burst: 1, dust: 2, chip: 3, aura: 4, hoop: 5 };
+const FXP = { red: [new THREE.Color(1, 0.13, 0.24), new THREE.Color(1, 0.5, 0.55)], ice: [new THREE.Color(0.2, 0.5, 1), new THREE.Color(0.62, 0.86, 1)], gold: [new THREE.Color(1, 0.5, 0.08), new THREE.Color(1, 0.84, 0.42)] };
+const _fd = new V3(), _fv = new V3(), _fp = new V3();
+class HitFx {
+  constructor(n = 480) {
+    this.n = n; this.i = 0; this.t = 0; this.end = 0;
+    const g = new THREE.InstancedBufferGeometry(); g.instanceCount = n;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    const at = (k, m) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * m), m).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
+    this.a = { aP: at('aP', 3), aV: at('aV', 3), aC: at('aC', 3), aK: at('aK', 4), aG: at('aG', 3) }; // aK: başlangıç, ömür, boy, tür · aG: yerçekimi, sürtünme, tohum
+    for (let i = 0; i < n; i++) this.a.aK.array[i * 4] = -99;
+    this.uni = { uT: { value: 0 } };
+    const m = new THREE.ShaderMaterial({
+      uniforms: this.uni, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      vertexShader: `attribute vec3 aP,aV,aC,aG; attribute vec4 aK; uniform float uT; varying vec2 vP; varying vec3 vC; varying float vU,vK,vS;
+        vec3 yol(float t){ float d=max(aG.y,.001); vec3 p=aP+aV*(1.-exp(-d*t))/d; p.y+=.5*aG.x*t*t; p.y=max(p.y,${ARENA_TOP.toFixed(3)}+.012); return p; }
+        void main(){ float t=uT-aK.x,u=t/max(aK.y,.001); vP=position.xy; vC=aC; vU=u; vK=aK.w; vS=aG.z; gl_Position=vec4(2.,2.,2.,1.); if(u<0.||u>=1.) return;
+          vec4 mv=modelViewMatrix*vec4(yol(t),1.); float sc=length(modelViewMatrix[0].xyz);
+          if(aK.w<.5){ vec4 q=modelViewMatrix*vec4(yol(max(0.,t-.05)),1.); vec3 d=mv.xyz-q.xyz; float l=length(d); d=l>1e-5?d/l:vec3(0.,1.,0.);
+            vec3 s=normalize(cross(d,mv.xyz)); float w=aK.z*sc*(1.-.6*u); mv.xyz=mix(q.xyz,mv.xyz,vP.y*.5+.5)+s*vP.x*w+d*vP.y*w; }
+          else { float r=aK.w<1.5?.72+.34*sqrt(u):aK.w<2.5?.35+.95*sqrt(u):aK.w<3.5?1.:aK.w<4.5?1.-.45*u:.55+.45*(1.-exp(-9.*u)); float a=vS*6.283+(aK.w>2.5&&aK.w<3.5?t*(vS-.5)*30.:aK.w<2.5&&aK.w>1.5?t*(vS-.5)*1.5:0.);
+            vec2 q=mat2(cos(a),sin(a),-sin(a),cos(a))*vP; if(aK.w<1.5) mv.xyz*=1.-min(.12,.45*sc/max(.1,-mv.z)); mv.xy+=q*aK.z*sc*r; }
+          gl_Position=projectionMatrix*mv; }`,
+      fragmentShader: `varying vec2 vP; varying vec3 vC; varying float vU,vK,vS;
+        float h(float n){ return fract(sin(n*91.7+vS*57.3)*43758.5); }
+        float ac(float a,float n){ float x=a*n,i=floor(x),f=fract(x); return mix(h(mod(i,n)),h(mod(i+1.,n)),f*f*(3.-2.*f)); }
+        void main(){ if(vU<0.||vU>=1.) discard; float d=length(vP); vec3 c; float al;
+          if(vK<.5){ float x=1.-abs(vP.x),y=vP.y*.5+.5; float a=smoothstep(0.,.8,x)*smoothstep(0.,.55,y)*(1.-smoothstep(.93,1.,y))*(1.-vU*vU); c=mix(vC,vec3(1.),smoothstep(.35,1.,x*y)*(1.-vU*.7)); al=a; gl_FragColor=vec4(c*a*1.15,al*.8); return; }
+          if(vK<1.5){ float a=atan(vP.y,vP.x)/6.28319+.5, n=ac(a,26.)*.62+ac(a,58.)*.38, f=1.-vU;
+            float r=(.24+.72*n*n)*(.55+.45*f), sp=smoothstep(r,r*.45,d), co=smoothstep(.42*f+.03,.10*f,d*(1.35-.5*n)), ha=pow(max(0.,1.-d),2.2);
+            float A=clamp(sp*f*1.25,0.,1.), H=ha*f*.75; c=mix(vC,vec3(1.,.93,.92),clamp(co*1.25+sp*sp*.35*f,0.,1.));
+            float k=max(A,max(co*min(1.,f*1.6),H)); gl_FragColor=vec4(mix(vC,c,clamp(max(A,co),0.,1.))*k*1.08,k*.86); return; }
+          if(vK<2.5){ float n=ac(atan(vP.y,vP.x)/6.28319+.5,9.); float a=smoothstep(1.,.15,d*(1.+.35*n))*(1.-vU)*smoothstep(0.,.08,vU)*.55; gl_FragColor=vec4(vC*a,a); return; }
+          if(vK<3.5){ vec2 q=abs(vP); if(q.x*.8+q.y>.95-.3*h(1.)) discard; float a=1.-smoothstep(.75,1.,vU); gl_FragColor=vec4(vC*(.75+.35*vP.y)*a,a); return; }
+          if(vK>4.5){ float n=ac(atan(vP.y,vP.x)/6.28319+.5,34.),q=abs(d-.85-.018*n); float a=(smoothstep(.12,0.,q)*(.1+.9*n*n)+smoothstep(.02,0.,q)*(.35+.65*n))*smoothstep(0.,.08,vU)*(1.-vU*vU); a=min(a,1.); gl_FragColor=vec4(mix(vC,vec3(1.),smoothstep(.05,0.,q)*.6)*a,a*.6); return; } // halka: güçlü hareketin başlangıcı
+          float a=pow(max(0.,1.-d),1.8)*(1.-vU); gl_FragColor=vec4(mix(vC,vec3(1.),smoothstep(.55,.05,d)*.8)*a,a*.6); }`
+    });
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 13; world.add(this.mesh);
+    this.nums = []; this.ni = 0;
+    for (let i = 0; i < 8; i++) { // darbe yerinde hasar sayısı
+      const cv = document.createElement('canvas'); cv.width = 160; cv.height = 96; const tx = new THREE.CanvasTexture(cv); tx.generateMipmaps = false; tx.minFilter = THREE.LinearFilter;
+      const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, depthTest: false })); o.renderOrder = 20; o.visible = false; world.add(o); this.nums.push({ o, cv, tx, t: 9, s: 1, x: 0 });
+    }
+  }
+  put(kind, p, v, col, size, life, grav = 0, drag = 1) {
+    const i = this.i, A = this.a; this.i = (i + 1) % this.n;
+    A.aP.setXYZ(i, p.x, p.y, p.z); A.aV.setXYZ(i, v.x, v.y, v.z); A.aC.setXYZ(i, col.r, col.g, col.b); A.aK.setXYZW(i, this.t, life, size, kind); A.aG.setXYZ(i, grav, drag, Math.random());
+    this.end = Math.max(this.end, this.t + life); for (const k in A) A[k].needsUpdate = true;
+  }
+  // lv: 0 hafif · 1 orta · 2 ağır · 3 özel/bitiriş — renk: red vuruş, ice savunma, gold güçlü
+  hit(p, dir, lv = 0, pal = 'red') {
+    const C = FXP[pal] || FXP.red, z = _fv.set(0, 0, 0), S = [0.68, 0.88, 1.12, 1.5][lv] * K;
+    this.put(FXK.burst, p, z, C[0], S, [0.32, 0.38, 0.48, 0.62][lv]);
+    if (lv > 1) this.put(FXK.burst, p, z, C[1], S * 0.62, 0.3);
+    for (let i = [24, 34, 46, 58][lv]; i--;) { // kıvılcım küresi: hızla açılır, asılı kalıp düşer
+      _fd.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(); if (i % 3 === 0) _fd.lerp(dir, 0.5).normalize();
+      this.put(FXK.spark, p, _fv.copy(_fd).multiplyScalar(rand(2.2, 5.2) * (1 + lv * 0.28) * K), C[Math.random() < 0.6 ? 0 : 1], rand(0.008, 0.016) * K * (1 + lv * 0.12), rand(0.3, 0.62) + lv * 0.07, -3.2 * K, 6);
+    }
+    if (lv > 2) for (let i = 36; i--;) { // ışın çizgileri: dört yana fırlar
+      _fd.set(rand(-1, 1), rand(-0.8, 0.8), rand(-1, 1)).normalize(); this.put(FXK.spark, _fp.copy(p).addScaledVector(_fd, 0.25 * K), _fv.copy(_fd).multiplyScalar(rand(8, 15) * K), i % 4 ? C[0] : FXP.gold[1], rand(0.012, 0.024) * K, rand(0.16, 0.34), 0, 2.4);
+    }
+    if (lv > 1) for (let i = lv > 2 ? 30 : 18; i--;) { // ışın demeti: darbe yönünde rakibin içinden geçip fışkırır, azı geriye döner
+      _fd.copy(dir).multiplyScalar(i % 4 ? 1 : -0.8); _fd.x += rand(-0.55, 0.55); _fd.y += rand(-0.5, 0.5); _fd.z += rand(-0.55, 0.55); _fd.normalize();
+      this.put(FXK.spark, p, _fv.copy(_fd).multiplyScalar(rand(5, 13) * K), i % 3 ? C[1] : C[0], rand(0.01, 0.02) * K, rand(0.2, 0.42), 0, 4);
+    }
+    if (lv) { game.pulse = Math.max(game.pulse, Math.min(1, 0.35 * lv)); if (lv > 1 && pal === 'red') game.heat = Math.max(game.heat || 0, lv > 2 ? 1 : 0.6); }
+  }
+  power(p) { // güçlü hareket başlarken: çevrede ışık halkası, şimşek çizgileri, ayak dibinde toz
+    const G = FXP.gold; this.put(FXK.hoop, p, _fv.set(0, 0, 0), G[0], 1.02 * K, 0.55); this.put(FXK.aura, p, _fv, G[1], 1.1 * K, 0.22);
+    for (let i = 26; i--;) { _fd.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(); this.put(FXK.spark, _fp.copy(p).addScaledVector(_fd, rand(0.1, 0.5) * K), _fv.copy(_fd).multiplyScalar(rand(4, 11) * K), i % 2 ? G[1] : FX_WHITE, rand(0.007, 0.014) * K, rand(0.16, 0.34), 0, 3); }
+    for (let i = 5; i--;) { const a = rand(0, 6.283); this.put(FXK.dust, _fp.set(p.x, ARENA_TOP + 0.1 * K, p.z), _fv.set(Math.cos(a), 0.15, Math.sin(a)).multiplyScalar(rand(0.8, 1.6) * K), FX_DUST, rand(0.25, 0.4) * K, rand(0.4, 0.7), 0, 3); }
+  }
+  shatter(p, dir) { // savunma kırıldı: beyaz parçalar dağılır
+    for (let i = 22; i--;) { _fd.set(rand(-1, 1), rand(-0.6, 1), rand(-1, 1)).normalize().addScaledVector(dir, 0.5); this.put(FXK.chip, _fp.copy(p).addScaledVector(_fd, rand(0, 0.18) * K), _fv.copy(_fd).multiplyScalar(rand(0.8, 3) * K), i % 3 ? FX_WHITE : FXP.ice[1], rand(0.025, 0.075) * K, rand(0.45, 0.8), -5 * K, 2); }
+  }
+  slam(p, w = 1) { // yere çarpma: yana yayılan toz ve sıçrayan taşlar
+    for (let i = 11; i--;) { const a = rand(0, 6.283); this.put(FXK.dust, _fp.set(p.x, p.y + 0.1 * K, p.z), _fv.set(Math.cos(a) * rand(0.6, 1.7) * w, rand(0.15, 0.6), Math.sin(a) * rand(0.6, 1.7) * w).multiplyScalar(K), FX_DUST, rand(0.36, 0.62) * K * w, rand(0.6, 1.05), 0, 2.6); }
+    for (let i = Math.round(16 * w); i--;) { const a = rand(0, 6.283), r = rand(0.7, 2.2); this.put(FXK.chip, _fp.set(p.x, p.y, p.z), _fv.set(Math.cos(a) * r, rand(1.6, 3.6) * w, Math.sin(a) * r).multiplyScalar(K), FX_CHIP, rand(0.016, 0.042) * K, rand(0.55, 0.9), -10 * K, 0.6); }
+  }
+  aura(p, col, s = 1) { // güçlü vuruştan önce vuran uzuv parlar
+    this.put(FXK.aura, p, _fv.set(0, 0, 0), col, 0.36 * K * s, 0.14);
+    _fd.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize().multiplyScalar(rand(0.25, 0.5) * K); this.put(FXK.spark, _fp.copy(p).add(_fd), _fv.copy(_fd).multiplyScalar(-4), col, 0.009 * K, 0.22, 0, 1);
+  }
+  num(p, val, lv = 0) {
+    const n = this.nums[this.ni]; this.ni = (this.ni + 1) % this.nums.length; const c = n.cv.getContext('2d'), t = String(val);
+    c.clearRect(0, 0, 160, 96); c.font = 'italic 900 62px "Inter Display",Inter,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.lineWidth = 9; c.strokeStyle = 'rgba(28,8,14,.92)'; c.strokeText(t, 76, 50); c.fillStyle = lv > 1 ? '#ffe08a' : '#fff'; c.fillText(t, 76, 50);
+    n.tx.needsUpdate = true; n.t = 0; n.s = [0.2, 0.22, 0.27, 0.33][lv] * K; n.o.position.copy(p); n.o.position.y += 0.12 * K; n.o.visible = true;
+  }
+  update(dt, rdt) {
+    this.t += dt; if (this.t > 600 && this.t > this.end) { this.t = 0; this.end = 0; const A = this.a.aK; for (let i = 0; i < this.n; i++) A.array[i * 4] = -99; A.needsUpdate = true; } // sayaç büyüyüp titreme yapmasın
+    this.uni.uT.value = this.t; this.mesh.visible = this.t <= this.end;
+    for (const n of this.nums) if (n.o.visible) { n.t += rdt; const u = n.t / 0.85; if (u >= 1) { n.o.visible = false; continue; } const k = n.s * (1 + 0.7 * Math.max(0, 1 - n.t / 0.1)); n.o.scale.set(k * 1.667, k, 1); n.o.position.y += rdt * 0.32 * K * (1 - u); n.o.material.opacity = u < 0.6 ? 1 : (1 - u) / 0.4; }
+  }
+}
+const FX_WHITE = new THREE.Color(1, 1, 1), FX_DUST = new THREE.Color(0.72, 0.68, 0.62), FX_CHIP = new THREE.Color(0.3, 0.27, 0.25);
+const fx = new HitFx();
 
 class Trail { // yumruk/tekme enerji izi: ara noktalar eğriyle doldurulur, kenarlar yumuşak söner
   constructor(color) {
@@ -4243,7 +4343,7 @@ class Fighter {
     this.pos = new THREE.Vector2(x, 0); this.y = 0; this.vy = 0; this.vel = new THREE.Vector2();
     this.hp = 100; this.state = 'idle'; this.t = 0; this.atk = null; this.atkName = ''; this.chainIdx = 0; this.chainT = 0; this.buf = null;
     this.blocking = false; this.crouching = false; this.air = false; this.stun = 0; this.inv = 0; this.airAtk = false; this.swayV = 0; this.swayA = 0;
-    this.blockHold = 0; this.blockRecoil = 0; this.kdT = 0; this.preview = null; this.atkId = 0; this.hitFlash = 0;
+    this.blockHold = 0; this.blockRecoil = 0; this.kdT = 0; this.preview = null; this.hang = 1; this.atkId = 0; this.hitFlash = 0;
     this.juggle = 0; this.hitCount = 0; this.dashT = 0; this.dashDir = new THREE.Vector2(); this.grabbed = null; this.thrower = null; this.whiffT = 0; this.punishEnd = 0; this.grabT = -9;
     this.lungeDone = 0; this.gHit = false; this.riseT = -9; this.kchainIdx = 0; this.counterHit = false; this.bounced = false; this.moveDir = new THREE.Vector2();
     this.guard = 100; this.blockedT = -9; this.blockStart = -9; this.guardT0 = 0; this.landedId = -1; this.counterReady = 0; this.slowT = 0; this.punchT = this.actT = this.sideT = this.streakT = this.whiffAt = this.atkEndT = -9; this.tRate = this.tRng = 1; this.slipT = -9; this.absorb = 0; this.tMul = 1; this.tAdd = 0; this.tTxt = ''; // savunma dayanıklılığı, açık önleme sayaçları
@@ -4305,7 +4405,7 @@ class Fighter {
     const heavy = def.w.some(w => w.heavy);
     SFX.whoosh(heavy ? 1 : 0, this.chainIdx, def.w.some(w => w.sword) ? 1 : 0);
     this.cry(heavy || !def.w.length || def.special ? 'ef1' : 'ef0', def.w[0] ? Math.max(0, def.w[0].a * this.atkDur / this.procDur - 0.05) : 0.12); // nefes tam değme anında verilir
-    if (name === 'special_move' || def.special) { SFX.charge(); this.chargeFx = 0.5; } else if (def.hold) this.chargeFx = 0.3; // yüklenirken parlar
+    if (name === 'special_move' || def.special) { SFX.charge(); this.chargeFx = 0.5; fx.power(this.chest()); } else if (def.hold) this.chargeFx = 0.3; // yüklenirken parlar
     if (def.combo) game.comboText(this, 'KOMBO');
     if (def.shout) game.comboText(this, def.shout); // karate: kiai bağırışı
   }
@@ -4582,24 +4682,25 @@ class Fighter {
   }
   releaseThrow() { // atan vurulursa kurban düşer
     const by = this.thrower; this.thrower = null; if (by) by.grabbed = null;
-    this.state = 'launch'; this.vy = 1.0 * K; this.bounced = true; this.play('launch', 0.1); this.juggle = 9;
+    this.state = 'launch'; this.hang = 1; this.vy = 1.0 * K; this.bounced = true; this.play('launch', 0.1); this.juggle = 9;
   }
   // ---- havaya kalkma / yere düşme / sekme ----
   airPlay(kind, fade) { // havada savrulma klibi: tam yere değdiği anda bitecek hızda oynar
-    const g = 13 * K, T = (this.vy + Math.sqrt(this.vy * this.vy + 2 * g * Math.max(0, this.y))) / g;
+    const g = 13 * K * this.hang, T = (this.vy + Math.sqrt(this.vy * this.vy + 2 * g * Math.max(0, this.y))) / g;
     this.play(kind, fade, 1 / Math.max(0.12, T)); this.cur.time = 0;
   }
   launchUp(vy, dirX, dirZ, kb, w) {
+    const v0 = vy; vy = Math.max(vy, Math.min(vy * 1.25, 4.6 * K)); this.hang = clamp(vy * vy / (31 * K * K), 0.68, 1); // darbe alan yükselir ve havada süzülür; tepe noktası sınırlı
     this.state = 'launch'; this.t = 0; this.gHit = false; this.inv = 0; this.air = false; this.jumpDelay = 0; this.crouching = false; this.blocking = false;
     this.vy = vy; this.y = Math.max(this.y, 0.02); this.vel.set(dirX * kb, dirZ * kb); this.bounced = false;
     if (w && this.clipMap && this.clipMap.air_up) {
       const l = w.limb || '', sd = l.endsWith('L') ? 'l' : 'r', kick = /^(ft|sh)/.test(l), wide = kick || (w.cone || 45) >= 60;
-      this.airPlay(w.lvl === 'low' ? 'air_low' : vy >= 3.9 * K ? (wide ? 'air_spin_' + sd : 'air_up') : wide || w.lvl === 'high' ? 'air_side_' + sd : 'air_fold', 0.05);
-    } else this.play(vy >= 3.9 * K ? 'launch_tw' : 'launch', 0.05);
+      this.airPlay(w.lvl === 'low' ? 'air_low' : v0 >= 3.9 * K ? (wide ? 'air_spin_' + sd : 'air_up') : wide || w.lvl === 'high' ? 'air_side_' + sd : 'air_fold', 0.05);
+    } else this.play(v0 >= 3.9 * K ? 'launch_tw' : 'launch', 0.05);
     this.buf = null; this.atk = null; // güçlü savrulmada kendi ekseninde döner
   }
   updateAirborne(dt) {
-    const g = 13 * K;
+    const g = 13 * K * (this.state === 'launch' ? this.hang : 1);
     if (this.state === 'launch' || this.y > 0 || this.vy > 0) {
       this.vy -= g * dt; this.y += this.vy * dt;
       if (this.y <= 0) {
@@ -4787,7 +4888,8 @@ class Fighter {
     });
     if (this.chargeFx > 0) {
       this.chargeFx -= dt;
-      const p = this.limbWorld('haR', new V3());
+      const lk = this.state === 'attack' && this.atk && this.atk.w[0] && this.atk.w[0].limb || 'haR', p = this.limbWorld(lk, new V3());
+      this.auraT = (this.auraT || 0) - dt; if (this.auraT <= 0 && dt > 0) { this.auraT = 0.03; fx.aura(p, fxColor(this)); }
       for (let k = 0; k < 2; k++) particles.spawn(p.clone().add(new V3(rand(-.5, .5), rand(-.5, .5), rand(-.5, .5))), new V3(rand(-.3, .3), rand(-.3, .3), rand(-.3, .3)).multiplyScalar(-2), this.color, 0.07, 0.25, 0);
     }
   }
@@ -4804,7 +4906,7 @@ class Fighter {
       return;
     }
     if (this.grabbed) { const v = this.grabbed; this.grabbed = null; v.releaseThrow(); }
-    const hp0 = this.hp; this.hp = Math.max(Train.min(), this.hp - w.dmg * (from.pow || 1) * aiBoost(from) * (this.trait.frail || 1)); // pow: karakter denge çarpanı
+    const hp0 = this.hp, hurt = this.lastDmg = w.dmg * (from.pow || 1) * aiBoost(from) * (this.trait.frail || 1); this.hp = Math.max(Train.min(), this.hp - hurt); // pow: karakter denge çarpanı
     if (hp0 > 0) this.cry(this.hp <= 0 ? 'ko' : w.heavy || w.launch || w.knock ? 'ac1' : 'ac0', 0.03);
     this.hitFlash = 0.15;
     const side = w.limb && w.limb.endsWith('L') ? 1 : -1;
@@ -4813,13 +4915,13 @@ class Fighter {
     this.buf = null; this.atk = null; this.chargeFx = 0; this.airAtk = false;
     const kp = (w.push || 0.2) * 5;
     if (this.state === 'launch') { // havada takla (juggle)
-      this.juggle++; this.vy = Math.max(this.vy, (w.launch ? 3.6 : 2.6) * K * Math.pow(0.85, this.juggle)); this.vel.set(dir.x * 1.6, dir.z * 1.6);
+      this.juggle++; this.hang = Math.max(this.hang, 0.85); this.vy = Math.max(this.vy, (w.launch ? 3.6 : 2.6) * K * Math.pow(0.85, this.juggle)); this.vel.set(dir.x * 1.6, dir.z * 1.6);
       if (this.clipMap && this.clipMap.air_up) this.airPlay('air_jug_' + (side > 0 ? 'l' : 'r'), 0.06);
       else { this.play('launch', 0.04); this.act('launch').time = 0.12; }
       return;
     }
     if (w.launch || this.hp <= 0 || w.knock || this.air) {
-      const vy = (w.launch || 2.2) * K, kb = 1.8 + kp * 0.7;
+      const end = this.hp <= 0, vy = Math.max(w.launch || 2.2, end ? 3.2 : 0) * K, kb = 1.35 + kp * 0.5; // bitiren vuruş en az bu kadar yükseltir
       if (this.air) { this.air = false; this.jumpDelay = 0; }
       this.launchUp(vy, dir.x, dir.z, kb, w); this.juggle = 0;
     } else {
@@ -5183,7 +5285,7 @@ function hitMat(att, def, w, blk) { // darbenin malzemesi → ses
 const FXC = { gold: new THREE.Color(1, 0.82, 0.3), ice: new THREE.Color(0.45, 0.8, 1), red: new THREE.Color(1, 0.28, 0.16), hot: new THREE.Color(1, 0.7, 0.32), white: new THREE.Color(1, 1, 0.95) };
 const game = {
   state: 'loading', round: 1, time: ROUND_TIME, wins: [0, 0], fighters: [], ai: new AI(), projectiles: [],
-  hitStop: 0, slowmo: 0, pulse: 0, timers: [],
+  hitStop: 0, slowmo: 0, slowT: 0, pulse: 0, timers: [],
   after(sec, fn) { this.timers.push({ t: sec, fn }); },
   clock: 0,
   comboText(f, txt = 'KOMBO', n = 0, sub = '') { // kombo sayacı: vuruş arttıkça büyür ve ısınır
@@ -5193,6 +5295,7 @@ const game = {
     c.style.opacity = 1; clearTimeout(this._ct); this._ct = setTimeout(() => c.style.opacity = 0, 900 + Math.min(n, 6) * 60);
   },
   player: 0, paused: false, placed: false,
+  slow(s) { this.slowmo = this.slowT = Math.max(this.slowmo, s); }, // güçlü darbede kısa ağır çekim
   screenFlash() { const fl = $('flash'); fl.style.transition = 'none'; fl.style.opacity = 0.75; requestAnimationFrame(() => { fl.style.transition = 'opacity .35s'; fl.style.opacity = 0; }); },
   annSmall(txt, red) { $('annSmall').textContent = txt; $('annSmall').className = 'small on' + (red ? ' red' : ''); },
   announce(big, small = '', dur = 1.2, red = false) {
@@ -5225,7 +5328,7 @@ const game = {
       return false;
     }
     const juggling = def.state === 'launch';
-    if (juggling && (def.juggle >= 4 || def.y > 1.15 * K)) return false;
+    if (juggling && (def.juggle >= 4 || def.y > 1.4 * K)) return false;
     const d = att.dist(def);
     if (d > w.range * (att.tRng || 1) + (att.katana && att.katana[w.limb] && !w.sword ? 0.15 * K : 0)) return false; // kılıç yumruktan uzun
     // isabet açısı: saldırı yönü kilitlidir → yana adım atan rakip doğrusal vuruştan kaçar
@@ -5260,9 +5363,7 @@ const game = {
       att.vel.add(back);
       def.energy = Math.min(100, def.energy + 6); att.energy = Math.min(100, att.energy + 3);
       const cold = new THREE.Color(0.55, 0.85, 1);
-      particles.burst(contact, cold, 18 + heavy * 8, 3.4, 0.07, 0.3);
-      particles.burst(contact, new THREE.Color(0.9, 0.97, 1), 6, 2, 0.12, 0.15);
-      shocks.spawn(contact, cold, 0.9 + heavy * 0.3, 0.2); shocks.flash(contact, cold, 0.65, 0.12);
+      fx.hit(contact, back.lengthSq() ? new V3(back.x, 0.2, back.y).normalize() : new V3(0, 1, 0), heavy ? 1 : 0, 'ice'); shocks.spawn(contact, cold, 0.9 + heavy * 0.3, 0.2);
       SFX.block(heavy, hitMat(att, def, w, true)); if (heavy) this.hitStop = Math.max(this.hitStop, 0.016);
       Haptic.buzz(10, def.idx, att.idx);
       return true;
@@ -5285,7 +5386,7 @@ const game = {
     if (breakOut) def.hurtN = 0;
     def.takeHit(Object.assign({}, w, { dmg, stun: (w.stun || 0) * stunK, launch: w.launch || (breakOut ? 2.2 : 0) || (counter && heavy > 1 ? 3.2 : 0) }), att, false, contact);
     att.hitCount = wasHurt && att.lastHitT > this.clock - 1.2 ? att.hitCount + 1 : 1; att.lastHitT = this.clock;
-    att.comboDmg = att.hitCount > 1 ? (att.comboDmg || 0) + dmg : dmg;
+    { const d2 = Math.max(1, Math.round(def.lastDmg)); att.comboDmg = att.hitCount > 1 ? (att.comboDmg || 0) + d2 : d2; } // yazılan toplam, darbe yerinde çıkan sayılarla aynı
     att.landedId = att.atkId;
     if ((guardBroken || worn) && wasGuarding) { this.comboText(att, 'SAVUNMA KIRILDI!', 4); }
     else if (tx && tk > 1) this.comboText(att, tx, 4);
@@ -5300,17 +5401,16 @@ const game = {
     if (att.trait.streak && streakN >= 2) { att.energy = Math.min(100, att.energy + att.trait.streak); att.chargeFx = Math.max(att.chargeFx || 0, 0.25); }
     if (att.hitCount >= 2) SFX.combo(att.hitCount);
     att.energy = Math.min(100, att.energy + (heavy ? 12 : 8)); def.energy = Math.min(100, def.energy + 4);
-    const hot = new THREE.Color(1, 0.62, 0.2).lerp(att.color, 0.35);
-    particles.burst(contact, hot, 20 + heavy * 12, 4 + heavy * 1.5, 0.09 + heavy * 0.015, 0.5);
-    particles.burst(contact, new THREE.Color(1, 1, 0.9), 8 + heavy * 4, 2.2, 0.16, 0.18);
-    shocks.spawn(contact, hot, 1.1 + heavy * 0.4, 0.22 + heavy * 0.05); shocks.flash(contact, hot, 0.8 + heavy * 0.3, 0.14);
+    const wt = heavy > 1 || (counter && heavy) ? 2 : heavy ? 1 : 0, last = !att.atk || att.atk.w.length - 1 <= wi, end = def.hp <= 0, big = end || (att.isSpecial && last && heavy);
+    const lv = big ? 3 : Math.max(wt, w.launch || breakOut ? 1 : 0); // efekt gücü
+    fx.hit(contact, att.dirTo(def).clone().normalize(), lv); fx.num(contact, Math.max(1, Math.round(def.lastDmg)), lv);
+    if (wt > 1 || big) shocks.spawn(contact, FXC.red, 2 + lv * 0.4, 0.4);
+    if (big && !end && !Party.built) this.slow(0.55);
     if (heavy) shocks.spawn(def.worldFeet(), att.color, 1.1 + heavy * 0.5, 0.35, true);
     // vuruş ağırlığı (0 hafif · 1 orta · 2 ağır): ses, titreşim ve duraklama hep bu kademeden
     const hd = att.dirTo(def).clone().normalize(); hd.y = 0.25; // kıvılcımın bir kısmı darbe yönünde saçılır
-    if (heavy) particles.burst(contact, FXC.hot, 10 + heavy * 6, 6.5, 0.07, 0.32, hd, 0.3);
-    if ((guardBroken || worn) && wasGuarding) { particles.burst(contact, FXC.ice, 30, 5.5, 0.1, 0.55); shocks.spawn(contact, FXC.ice, 2.1, 0.36, false, true); shocks.flash(contact, FXC.ice, 1, 0.16); SFX.crack(); } // savunma kırıldı: buz mavisi parçalanma
+    if ((guardBroken || worn) && wasGuarding) { fx.shatter(contact, att.dirTo(def).clone().normalize()); shocks.spawn(contact, FXC.ice, 2.1, 0.36, false, true); SFX.crack(); } // savunma kırıldı: buz mavisi parçalanma
     else if (punish || counter) { shocks.spawn(contact, FXC.red, 1.9, 0.3, false, true); particles.burst(contact, FXC.red, 14, 5, 0.09, 0.4, hd, 0.5); } // kontra / ceza: kırmızı halka
-    const wt = heavy > 1 || (counter && heavy) ? 2 : heavy ? 1 : 0, last = !att.atk || att.atk.w.length - 1 <= wi;
     SFX.hit(wt, counter, hitMat(att, def, w));
     // görüntü takılmasın: hafif vuruş hiç durmaz, orta 1 kare, yalnız ağır bitiriş kısacık duraklar; ekran sarsılmaz, yakınlaşmaz
     if (wt) this.hitStop = Math.max(this.hitStop, wt > 1 && last ? 0.045 : 0.016);
@@ -5322,8 +5422,7 @@ const game = {
     SFX.fall();
     const p = f.worldFeet();
     shocks.spawn(p, f.color, 1.6 + impact / K * 0.15, 0.45, true);
-    particles.burst(p, new THREE.Color(0.8, 0.72, 0.6), 14 + Math.round(impact / K * 2), 2, 0.08, 0.5);
-   
+    fx.slam(p, clamp(impact / K / 3.4, 0.6, 1.3));
     Haptic.buzz(25);
   },
   groundHit(att, v, dmg) { // yerdeki rakibe yumruk (MMA)
@@ -5331,7 +5430,7 @@ const game = {
     v.hp = Math.max(Train.min(), v.hp - dmg * (att.pow || 1) * aiBoost(att) * (v.trait.frail || 1)); v.hitFlash = 0.2; v.kdT = Math.max(v.kdT, 0.55); v.cry(v.hp <= 0 ? 'ko' : 'ac0', 0.03);
     v.gHit = true; v.motion.hit(0, -1, 6);
     att.energy = Math.min(100, att.energy + 4);
-    const c = v.chest(); particles.burst(c, new THREE.Color(1, 0.75, 0.4).lerp(att.color, 0.4), 12, 2.5, 0.08, 0.35); shocks.flash(c, att.color, 0.8, 0.12);
+    const c = v.chest(); fx.hit(c, new V3(0, 1, 0), 1); fx.num(c, Math.max(1, Math.round(dmg * (att.pow || 1) * aiBoost(att) * (v.trait.frail || 1))), 0);
     SFX.hit(1); this.hitStop = Math.max(this.hitStop, 0.016);
     Haptic.buzz(18, att.idx, v.idx);
     att.hitCount = (att.hitCount || 0) + 1;
@@ -5346,8 +5445,8 @@ const game = {
     att.energy = Math.min(100, att.energy + 14); v.energy = Math.min(100, v.energy + 6);
     const p = v.worldFeet(), hot = new THREE.Color(1, 0.7, 0.3).lerp(att.color, 0.4);
     shocks.spawn(p, att.color, 3, 0.5, true); shocks.flash(v.chest(), hot, 1.5, 0.2);
-    particles.burst(p, new THREE.Color(0.85, 0.75, 0.6), 30, 3, 0.1, 0.6);
-    particles.burst(v.chest(), hot, 24, 4, 0.1, 0.4);
+    const lvS = v.hp <= 0 || att.isSpecial ? 3 : 2; fx.slam(p, 1.3); fx.hit(v.chest(), new V3(0, 1, 0), lvS); fx.num(v.chest(), Math.max(1, Math.round(dmg * (att.pow || 1) * aiBoost(att) * (v.trait.frail || 1))), lvS);
+    if (att.isSpecial && v.hp > 0 && !Party.built) this.slow(0.55);
     SFX.hit(2, false, 'y'); this.hitStop = Math.max(this.hitStop, 0.04);
     Haptic.buzz(40, att.idx, v.idx);
     att.hitCount = 1; this.comboText(att, att.tTxt || T.slamText || 'YERE ÇAKTI!', 0, att.trait.slam ? 'DAHA SERT' : '');
@@ -5385,7 +5484,7 @@ const game = {
         if (blocked) {
           t.takeHit(w, pr.owner, true, pr.pos); SFX.block(); // savunmada enerji topu / ışın can götürmez
         } else {
-          t.takeHit(w, pr.owner, false, pr.pos); pr.owner.energy = Math.min(100, pr.owner.energy + 6); t.energy = Math.min(100, t.energy + 4);
+          t.takeHit(w, pr.owner, false, pr.pos); fx.hit(pr.pos, pr.dir, 3); fx.num(pr.pos, Math.max(1, Math.round(t.lastDmg)), 3); if (t.hp > 0 && !Party.built) this.slow(0.55); pr.owner.energy = Math.min(100, pr.owner.energy + 6); t.energy = Math.min(100, t.energy + 4);
           this.hitStop = Math.max(this.hitStop, 0.04); Haptic.buzz(35, t.idx, pr.owner.idx);
           if (t.hp <= 0) this.onKO(t, pr.owner);
         }
@@ -5406,8 +5505,8 @@ const game = {
     if (Party.built) return Party.onKO(loser, winner);
     if (this.mode === 'train') return; // antrenmanda K.O. yok
     if (this.state === 'ko' || this.state === 'roundEnd' || this.state === 'matchEnd') return;
-    this.state = 'ko'; this.byTime = false; this.slowmo = 0.45; SFX.ko(); Haptic.buzz(80, loser.idx, winner.idx); // K.O.: kısa ağır çekim
-    { const c = loser.worldFeet(); c.y += FH * 0.6; shocks.spawn(c, FXC.white, 2.6, 0.45, false, true); shocks.flash(c, FXC.hot, 1.6, 0.25); shocks.spawn(loser.worldFeet(), FXC.hot, 3.2, 0.6, true); particles.burst(c, FXC.hot, 46, 6, 0.11, 0.8); } // bitiren vuruş
+    this.state = 'ko'; this.byTime = false; this.slow(0.95); SFX.ko(); Haptic.buzz(80, loser.idx, winner.idx); // K.O.: kısa ağır çekim
+    { const c = loser.worldFeet(); c.y += FH * 0.6; shocks.spawn(c, FXC.red, 2.6, 0.4); shocks.spawn(loser.worldFeet(), FXC.hot, 3.2, 0.6, true); } // bitiren vuruş
     this.wins[winner.idx]++;
     this.announce('K.O.!', '', 0);
     this.after(1.8, () => {
@@ -6292,7 +6391,7 @@ const Party = {
   },
   onKO(loser, by) { // elenen yerde kalır, kalanlar dövüşmeye devam eder
     if (loser.out) return; loser.out = true;
-    SFX.ko(); game.slowmo = Math.max(game.slowmo, 0.3); Haptic.buzz(80, loser.idx, by.idx);
+    SFX.ko(); game.slow(0.4); Haptic.buzz(80, loser.idx, by.idx);
     const sides = new Set(game.fighters.filter(f => this.alive(f)).map(f => this.side(f)));
     if (sides.size <= 1) this.end(sides.size ? [...sides][0] : null);
     else game.annSmall(pn(loser) + ' ELENDİ', this.teams() ? loser.team === 1 : loser.idx === 1);
@@ -6748,7 +6847,7 @@ function beginPlay(mode) {
 }
 let warmed = null;
 function afterPlaced() {
-  if (!warmed) { warmed = makeBeam(); world.remove(warmed); try { renderer.compile(warmed, camera, scene); } catch (e) {} } // ilk ışın efekti maçta takılma yapmasın
+  if (!warmed) { warmed = makeBeam(); world.remove(warmed); try { renderer.compile(warmed, camera, scene); fx.mesh.visible = true; renderer.compile(fx.mesh, camera, scene); } catch (e) {} } // ilk ışın efekti maçta takılma yapmasın
   if (Net.colo && game.mode === 'host' && Net.connected) Anchor.share();
   if (Net.colo && game.mode === 'guest' && Net.anc && AR.active) Anchor.fromHost(Net.anc);
   if (Party.on && game.mode === 'host') { game.state = 'wait'; for (const f of game.fighters) showFighter(f, false); if (Sess.host && Party.built) Sess.hostStart(); else { Party.lobby(); Party.tryStart(); } }
@@ -6919,9 +7018,9 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   for (const [id, key, u] of [['fRot', 'rot', '°'], ['fFwd', 'fwd', ' cm'], ['fSide', 'side', ' cm']])
     $(id).addEventListener('input', () => { Anchor[key] = +$(id).value; $(id + 'V').textContent = $(id).value + u; Anchor.apply(); });
 })();
-mirror(particles, 'P', ['burst']); mirror(shocks, 'S', ['spawn', 'flash']);
+mirror(particles, 'P', ['burst']); mirror(shocks, 'S', ['spawn', 'flash']); mirror(fx, 'P', ['hit', 'slam', 'num', 'power', 'shatter']);
 mirror(SFX, 'A', ['whoosh', 'hit', 'block', 'combo', 'dash', 'grab', 'charge', 'blast', 'gong', 'ko', 'cue', 'jump', 'land', 'fall', 'voice', 'crack']);
-mirror(game, 'G', ['comboText', 'announce', 'annSmall', 'screenFlash']); mirror(Haptic, 'H', ['buzz']);
+mirror(game, 'G', ['comboText', 'announce', 'annSmall', 'screenFlash', 'slow']); mirror(Haptic, 'H', ['buzz']);
 
 /* =====================================================================
    16) BAŞLAT + ANA DÖNGÜ
@@ -7632,7 +7731,7 @@ function loop(now) {
   // hit-stop: yalnız iki dövüşçü ve darbe efekti donar; arena ve kamera akmaya devam eder
   let scale = 1, fxScale = 1;
   if (game.hitStop > 0) { game.hitStop -= rdt; scale = 0; fxScale = 0.12; }
-  else if (game.slowmo > 0) { game.slowmo -= rdt; scale = 0.32; fxScale = 0.32; }
+  else if (game.slowmo > 0) { game.slowmo -= rdt; scale = fxScale = lerp(1, 0.28, smooth(clamp(game.slowmo / Math.max(0.2, game.slowT * 0.55), 0, 1))); } // normal hıza yumuşak döner
   const dt = rdt * scale, fxdt = rdt * fxScale;
   const [p1, p2] = game.fighters;
   if (game.state === 'menu') { if (AR.active) { AR.update(now); camera.quaternion.copy(AR.q); camera.position.copy(AR.eye); } renderer.render(scene, camera); return; }
@@ -7658,7 +7757,7 @@ function loop(now) {
     const inp = readP1(me, game.fighters[1 - game.player]); if (aligning) for (const k in inp) inp[k] = false;
     Net.sendInput(inp);
     Net.applySnapshot(rdt);
-    particles.update(fxdt); shocks.update(fxdt);
+    particles.update(fxdt); shocks.update(fxdt); fx.update(fxdt, rdt);
     renderFrame(rdt); return;
   }
   if (game.paused || game.hold) { renderer.render(scene, camera); return; }
@@ -7671,7 +7770,7 @@ function loop(now) {
   game.clock += dt; game.update(dt, rdt);
   if (Party.built) { // 3-4 kişilik oda: herkes en yakın rakibine döner
     Party.step(dt); game.updateProjectiles(dt);
-    particles.update(fxdt); shocks.update(fxdt);
+    particles.update(fxdt); shocks.update(fxdt); fx.update(fxdt, rdt);
     renderFrame(rdt); Net.hostTick(rdt); return;
   }
   const me = game.player, A = game.fighters[me], B = game.fighters[1 - me];
@@ -7688,7 +7787,7 @@ function loop(now) {
   p1.postAnim(dt, p2); p2.postAnim(dt, p1);
  
   game.updateProjectiles(dt);
-  particles.update(fxdt); shocks.update(fxdt);
+  particles.update(fxdt); shocks.update(fxdt); fx.update(fxdt, rdt);
   renderFrame(rdt);
   Net.hostTick(rdt);
 }
@@ -7729,6 +7828,7 @@ function renderFrame(rdt) {
   const wa = Party.built ? game.fighters[game.player] : p1, wb = Party.built ? Party.target(wa) || p2 : p2; // kalabalık odada: sen + rakibin
   ringUniforms.uWarn.value.set(ang(wa), wa.edge || 0, ang(wb), wb.edge || 0);
   game.pulse = Math.max(0, game.pulse - rdt * 3); rim.intensity = RIM_I + game.pulse * 0.8;
+  game.heat = Math.max(0, (game.heat || 0) - rdt * 1.6); rim.color.copy(RIM_C).lerp(FXP.red[0], game.heat * 0.85); rim.intensity += game.heat * 2.2; // ağır darbede dövüşçülerin kenarı kırmızı parlar
   textRing.rotation.z += rdt * 0.03;
   // ışıklar dövüşçüleri takip etsin
   pBlue.position.set(wa.pos.x - 0.8, 1.8, wa.pos.y + 0.9); pOrange.position.set(wb.pos.x + 0.8, 1.8, wb.pos.y + 0.9);
