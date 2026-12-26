@@ -187,7 +187,7 @@ En çok kullanılan yumruk ve tekmeler artık gerçek insan kaydından gelir: 33
 - Vuruşun değme anı, süresi, menzili ve hasarı aynı kaldı; yalnız görünüş değişti.
 - Kayıtlar tekniğe göre ayrıldı; aynı teknik farklı karakterlerde farklı kayıtlardan gelir. Kılıçlı, kalkanlı ve asalı karakterler tekmede kendi gardını korur.
 - Atışlar, dirsek, diz, kafa, kılıç ve kapoeyra dönüşleri için bu arşivde temiz kayıt yok; onlar eski hâliyle durur.
-- Kareler yalnız karakter yüklenirken açılır; açılış uzamadı, bellek kullanımı düştü.
+- Kareler yalnız karakter yüklenirken açılır; açılış süresi ve açılış belleği aynı kaldı, yüklenen her karakter yaklaşık 2 MB fazla bellek kullanır. Sayfa yaklaşık 0,65 MB büyüdü.
 - Kaynak: Carnegie Mellon University hareket arşivi, ticari kullanım serbest (aşağıdaki kaynak satırı geçerlidir).
 
 ## Ayak, diz ve bilek düzeltmesi (20261226a)
