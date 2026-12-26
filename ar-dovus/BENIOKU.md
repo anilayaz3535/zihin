@@ -180,6 +180,14 @@ Bilgisayar rakip de bunları seviyesine göre kullanır.
 - Bilgisayar tekrarlanan hamleyi okur ve seri komboyu son vuruşa kadar savunur (seviyeye göre). Testte en zor seviyeye karşı bu taktiğin galibiyeti %80'den %9'a indi.
 - Yerdeki rakibe vuran dövüşçü göğsünün yanına geçer, gövdesinin içine girmez; yerdeki vuruşun menzili 1,9 K.
 
+## Karakter özellikleri, kalan 14 karakter (20261227e)
+
+- `TRAIT` artık 21 karakterin hepsinde var; etkisi görülünce ekranda kısa yazı çıkar (ör. KESTİ!, UZANDI!, SAĞLAM!, YAVAŞLATTI!).
+- Kickboksör yumruktan tekmeye hızlı geçer · Muay Thai dirsek ve dizle savunmayı ezer · Nak Muay alçak tekmeyle yavaşlatır · Karate bekleyip sert vurur · Red tekmesi uzanır · Kung Fu zincir yumrukta hızlanır · Ginga uzun yana kaçar · MMA yerde sert vurur · MMA 2 üst üste vurdukça enerji toplar · Güreşçi'nin tutuşundan zor kurtulunur · Amerikan Güreşçi sert atar · Iron Soldier hamleyi keser · Samuray ıskayı cezalandırır · Şövalye'nin savunması geç kırılır.
+- 14 imza hareket ÖZEL tuşunda (yön kolu boşta). Hepsi 1-2,2 m arasından yetişir.
+- Nak Muay'ın ilk TEKME'si baldıra; Amerikan Güreşçi'de dropkick serinin 4. vuruşu oldu (eskiden 3. idi, 4. hiç çıkmıyordu).
+- Denge: hızlandırılmış maçlarla ölçüldü, 21 karakterin raunt kazanma oranı %46-57; son küçük ayar bundan sonra yapıldı.
+
 ## Karakter sesleri daha kısık (20261227d)
 
 - Dövüşçü sesleri (nefes, inleme, bağırış, nakavt) yaklaşık %40 yüksekliğe indi. Seslerin kendisi, sıklığı ve darbe sesleri aynı (`SFX.voice`).
