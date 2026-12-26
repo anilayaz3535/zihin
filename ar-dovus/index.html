@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261227j'; window.APP_VER = V;
+  var V = '20261227k'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -5335,6 +5335,7 @@ const game = {
     if (dur > 0) this._an = setTimeout(() => { B.className = 'big hide'; S.className = 'small'; }, dur * 1000);
   },
   startRound(first = false) {
+    if (first) this.lastDone = false;
     if (Party.built) return Party.startRound(first);
     if (this.mode === 'train') return Train.start();
     const [a, b] = this.fighters;
@@ -5601,6 +5602,18 @@ const game = {
     if (this.state === 'fight' && this.mode !== 'train') {
       this.time -= dt;
       if (this.time <= 0) { this.time = 0; this.timeUp(); }
+      else this.lastBlow();
+    }
+  },
+  lastDone: false,
+  lastBlow() { // SON VURUŞ ANI: ikisinin de canı azken maçı bitirebilecek ağır vuruş gelirken zaman yavaşlar (maçta en çok bir kez, yalnız görüntü hızı)
+    if (this.lastDone || Party.built || this.slowmo > 0) return; const [a, b] = this.fighters; if (Math.max(a.hp, b.hp) > 35 || Math.min(a.hp, b.hp) <= 0) return;
+    for (const [f, d] of [[a, b], [b, a]]) {
+      if (f.state !== 'attack' || !f.atk || !f.atk.w || (this.wins[f.idx] < WINS_NEEDED - 1 && this.round < 5) || d.inv > 0 || ['knockdown', 'getup', 'thrown', 'launch', 'ko'].includes(d.state)) continue;
+      const k = f.atkDur / f.procDur, fr = f.t / k, D = f.dist(d), v = f.dirTo(d), o = f.facing(), l = Math.hypot(v.x, v.z) || 1; if ((o.x * v.x + o.y * v.z) / l < 0.6) continue;
+      const w = f.atk.w.find((w, i) => w.heavy && !f.done.has(i) && (w.a - fr) * k > 0 && (w.a - fr) * k < 0.14);
+      if (!w || D > w.range * 1.15 || w.dmg * (f.pow || 1) * aiBoost(f) * (d.trait.frail || 1) < d.hp) continue;
+      this.lastDone = true; this.slow(0.8); return;
     }
   }
 };
