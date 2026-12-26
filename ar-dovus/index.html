@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261227k'; window.APP_VER = V;
+  var V = '20261227l'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -5480,7 +5480,7 @@ const game = {
     return true;
   },
   clashWith(att, def, w, d) { // iki ağır vuruş aynı anda birbirine denk geldi mi: rakibin o anki vuruş penceresi
-    if (this.state !== 'fight' || !w.heavy || def.state !== 'attack' || !def.atk || att.isSpecial || def.isSpecial || att.atk.crouch || def.atk.crouch || att.air || def.air || def.landedId === def.atkId) return null;
+    if (this.state !== 'fight' || !w.heavy || def.state !== 'attack' || !def.atk || !att.atk || att.grabbed || def.grabbed || def.atk.grab || att.atk.grab || att.isSpecial || def.isSpecial || att.atk.crouch || def.atk.crouch || att.air || def.air || def.landedId === def.atkId) return null;
     const fr = def.t / def.atkDur * def.procDur, f = def.facing(), dv = def.dirTo(att), l = Math.hypot(dv.x, dv.z) || 1;
     if ((f.x * dv.x + f.y * dv.z) / l < 0.5) return null;
     return def.atk.w.find((v, j) => v.heavy && !def.done.has(j) && fr > v.a - 0.07 && fr < v.b + 0.03 && d < v.range * 1.1) || null;
@@ -5827,6 +5827,7 @@ const Replay = {
   rec(dt) { // her karenin sonunda
     if (!this.ok()) return; const st = game.state;
     if (st === 'intro' && game.round === 1 && (this.seen || this.best || this.pend)) this.reset(); // yeni maç
+    if (st === 'intro' && this.buf.length) { if (this.pend) this.cut(); this.buf = []; this.ev = []; } // raunt arası: önceki rauntla karışmasın
     if ((st !== 'fight' && st !== 'ko') || dt <= 0) return;
     this.t += dt; if (this.t - this.last < 0.019) return; this.last = this.t;
     const o = this.free.pop() || { a: [] }; o.t = this.t; o.st = game.fighters.map(f => f.state);
