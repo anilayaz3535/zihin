@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261225z'; window.APP_VER = V;
+  var V = '20261226a'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -1752,7 +1752,7 @@ const FK_AIR = P(GUARD, { hips: [0, -10, 0], hp: [0, 0.02, 0], spine: [-12, -6, 
   uaL: [-50, 0, 45], faL: [-70, 0, 0], uaR: [-30, 0, -55], faR: [-80, 0, 0], rz: 0.05 });
 // Süpürme (alçak dönen bacak)
 const SW_A = P(CROUCH, { hips: [5, -15, 0], hp: [0, -0.24, 0], thL: [-75, 0, 25], shL: [60, 0, 0] });
-const SW_HIT = P(CROUCH, { hips: [0, 50, 0], hp: [0, -0.26, 0], spine: [10, 20, 0], head: [-15, -20, 0], thL: [-70, 0, 55], shL: [5, 0, 0], ftL: [20, 0, 0], thR: [-70, 0, -8], shR: [140, 0, 0], ftR: [-60, 0, 0],
+const SW_HIT = P(CROUCH, { hips: [0, -42, 0], hp: [0, -0.26, 0], spine: [10, 14, 0], head: [-15, 26, 0], thL: [-70, 0, 55], shL: [5, 0, 0], ftL: [20, 0, 0], thR: [-70, 0, -8], shR: [140, 0, 0], ftR: [-60, 0, 0],
   uaL: [-30, 0, 60], faL: [-60, 0, 0], uaR: [-50, 0, -30], faR: [-60, 0, 0], rz: 0.04 });
 // Kapma → kaldırma → yere çarpma (atan)
 const TH_GRAB = P(GUARD, { hips: [0, 0, 0], spine: [12, 0, 0], chest: [6, 0, 0], head: [-5, 0, 0], uaL: [-80, 0, -22], faL: [-60, 0, 0], uaR: [-80, 0, 22], faR: [-60, 0, 0],
@@ -1925,7 +1925,7 @@ const SM_STOMP = P(SM_LOW, { hp: [0, -0.17, 0], uaL: [-40, 0, 10], faL: [-30, 0,
 const SM_LT = P(SM_LOW, { uaR: [-80, 0, 6], faR: [-5, 0, 0], haR: [-70, 0, 0], hips: [16, 18, 0], rz: 0.06 });
 // ---- MMA 2: kalf tekmesi, bacak süpürme, dirsek, uçan diz, ground and pound ----
 const CK_CH = P(GUARD, { hips: [0, -35, 0], spine: [6, -10, 0], thR: [-40, 0, -25], shR: [60, 0, 0], ftR: [-20, 0, 0] });
-const CK_HIT = P(GUARD, { hips: [0, 34, 0], hp: [0, -0.04, 0], spine: [6, 10, 0], chest: [4, 6, 0], head: [-6, -40, 0], thR: [-52, 0, -26], shR: [12, 0, 0], ftR: [10, 0, 0], uaR: [-35, 0, 30], faR: [-120, 0, 0], rz: 0.06 });
+const CK_HIT = P(GUARD, { hips: [0, 34, 0], hp: [0, -0.04, 0], spine: [6, 10, 0], chest: [4, 6, 0], head: [-6, -40, 0], thR: [-52, 0, -26], shR: [12, 0, 0], ftR: [32, 0, 0], uaR: [-35, 0, 30], faR: [-120, 0, 0], rz: 0.06 });
 // ---- GÜREŞÇİ: alçak güreş duruşu, el ense, omuz, kafa kol, çelme, dalış (bacağa dalma), suplex ----
 const GR_G = P(GUARD, { hips: [18, -10, 0], hp: [0, -0.12, 0], spine: [24, -4, 0], chest: [8, -4, 0], head: [-30, 10, 0],
   uaL: [-70, 0, -18], faL: [-55, 0, 0], haL: [-30, 0, 0], uaR: [-62, 0, 18], faR: [-60, 0, 0], haR: [-30, 0, 0],
@@ -1956,7 +1956,7 @@ const GR_OH = P(GR_G, { hp: [0, -0.12, 0.07], hips: [20, 32, 0], spine: [26, 24,
 const GR_KW = P(HOOK_WIND, { chest: [6, -12, 0], hp: [0, -0.1, 0], hips: [16, -40, 0], spine: [20, -10, 0], head: [-24, 45, 0], thL: [-50, 0, 14], shL: [70, 0, 0], thR: [5, 0, -16], shR: [50, 0, 0] });
 const GR_KH = P(HOOK_HIT, { chest: [6, 15, 0], uaL: [0, -32, 85], hp: [0, -0.1, 0.03], hips: [16, 18, 0], spine: [20, 12, 0], head: [-24, -30, 0], faL: [-70, 0, 0], thL: [-50, 0, 14], shL: [70, 0, 0], thR: [5, 0, -16], shR: [50, 0, 0] });
 const GR_CW = P(GR_G, { hips: [10, -30, 0], hp: [0, -0.1, 0], thL: [-40, 0, 40], shL: [30, 0, 0], ftL: [0, 0, 0] });
-const GR_CH = P(GR_G, { hips: [10, 35, 0], hp: [0, -0.1, 0], spine: [20, 15, 0], head: [-28, -20, 0], thL: [-35, 0, -30], shL: [10, 0, 0], ftL: [25, 0, 0], thR: [10, 0, -16], shR: [40, 0, 0], rz: 0.06 });
+const GR_CH = P(GR_G, { hips: [10, 35, 0], hp: [0, -0.1, 0], spine: [20, 15, 0], head: [-28, -20, 0], thL: [-62, 0, -26], shL: [12, 0, 0], ftL: [25, 0, 0], thR: [10, 0, -16], shR: [40, 0, 0], rz: 0.06 });
 const GR_LIFT = P(TH_LIFT, { hips: [-15, 0, 0], spine: [-35, 0, 0], hp: [0, -0.02, 0] });
 const GR_BRIDGE = P(TH_LIFT, { hips: [-40, 0, 0], hp: [0, -0.2, -0.05], spine: [-50, 0, 0], chest: [-20, 0, 0], head: [-40, 0, 0], uaL: [-170, 0, -12], faL: [-30, 0, 0], uaR: [-170, 0, 12], faR: [-30, 0, 0],
   thL: [-10, 0, 8], shL: [90, 0, 0], ftL: [-20, 0, 0], thR: [-10, 0, -8], shR: [90, 0, 0], ftR: [-20, 0, 0] });
@@ -2163,7 +2163,7 @@ const SPEC = {
   cap_combo: { dur: 1.55, keys: [[0, GG_M], [0.12, ML_A], [0.24, ML_MID], [0.34, ML_END], [0.44, ML_END], [0.56, GG_M], [0.72, CMP_A], [0.86, P(CMP_A, { hips: [0, 165, 0] })], [0.96, CMP_HIT], [1.08, CMP_HIT], [1.28, CMP_REC], [1.55, P(GUARD, { hips: [0, 340, 0] })]] },
   light_kick: { dur: 0.46, keys: [[0, GUARD], [0.1, LK_CH], [0.18, LK_EXT], [0.26, LK_EXT], [0.36, LK_CH], [0.46, GUARD]] },
   heavy_kick: { dur: 0.74, keys: [[0, GUARD], [0.2, HK_CH], [0.34, HK_HIT], [0.46, HK_HIT], [0.58, HK_CH], [0.74, GUARD]] },
-  crouch_attack: { dur: 0.62, keys: [[0, CROUCH], [0.12, SW_A], [0.22, SW_HIT], [0.34, P(SW_HIT, { hips: [0, 72, 0] })], [0.62, CROUCH]] },
+  crouch_attack: { dur: 0.62, keys: [[0, CROUCH], [0.12, SW_A], [0.22, SW_HIT], [0.34, P(SW_HIT, { hips: [0, -66, 0], head: [-15, 44, 0] })], [0.62, CROUCH]] },
   combo_attack: { dur: 1.45, keys: [[0, GUARD], [0.07, LP_EXT], [0.15, GUARD], [0.24, HP_WIND], [0.32, HP_HIT], [0.4, HP_HIT], [0.5, HOOK_WIND], [0.6, HOOK_HIT], [0.68, HOOK_HIT], [0.82, HK_CH], [0.96, HK_HIT], [1.1, HK_HIT], [1.24, HK_CH], [1.45, GUARD]] },
   special_move: { dur: 1.2, keys: [[0, GUARD], [0.32, SP_CH], [0.42, SP_CH], [0.52, SP_PUSH], [0.85, SP_PUSH], [1.2, GUARD]] },
   block: { dur: 0.5, keys: [[0, GUARD], [0.1, BLK], [0.2, BLK_RC], [0.5, BLK]] },
@@ -2262,7 +2262,7 @@ Object.assign(SPEC, {
   air_double: { dur: 0.5, keys: [[0, JPREP], [0.08, AD_1], [0.2, AD_1], [0.28, AD_2], [0.5, AD_2]] },
   rush_combo: { dur: 1.0, keys: [[0, GUARD], [0.07, LP_EXT], [0.15, GUARD], [0.22, HP_WIND], [0.3, HP_HIT], [0.38, HP_HIT], [0.5, CLINCH], [0.62, KN_HIT], [0.72, KN_HIT], [1.0, GUARD]] },
   back_combo: { dur: 1.14, keys: [[0, GUARD], [0.08, BJ_HIT], [0.16, BJ_HIT], [0.26, GUARD], [0.36, SPK_A], [0.46, SPK_B], [0.54, SPK_HIT], [0.66, SPK_HIT], [0.84, SPK_REC], [1.14, YAW(GUARD, 360)]] },
-  low_combo: { dur: 1.3, keys: [[0, CROUCH], [0.07, CJ_HIT], [0.15, CJ_HIT], [0.24, CROUCH], [0.34, SW_A], [0.44, SW_HIT], [0.56, P(SW_HIT, { hips: [0, 72, 0] })], [0.7, CROUCH], [0.82, MIR(UP_DIP)], [0.92, MIR(UP_HIT)], [1.02, MIR(UP_HIT)], [1.3, GUARD]] },
+  low_combo: { dur: 1.3, keys: [[0, CROUCH], [0.07, CJ_HIT], [0.15, CJ_HIT], [0.24, CROUCH], [0.34, SW_A], [0.44, SW_HIT], [0.56, P(SW_HIT, { hips: [0, -66, 0], head: [-15, 44, 0] })], [0.7, CROUCH], [0.82, MIR(UP_DIP)], [0.92, MIR(UP_HIT)], [1.02, MIR(UP_HIT)], [1.3, GUARD]] },
   // kılıç
   sw_low: { dur: 0.46, keys: [[0, CROUCH], [0.08, SW_LO_W], [0.18, SW_LO_HIT], [0.26, SW_LO_HIT], [0.46, CROUCH]] },
   sw_rise: { dur: 0.62, keys: [[0, CROUCH], [0.1, SW_RI_W], [0.22, SW_RI_HIT], [0.32, SW_RI_HIT], [0.62, GUARD]] },
@@ -2708,6 +2708,7 @@ const PAIR_THROW = {}; // eşli atışlar: atan klibi → { vic: atılanın klib
 const IK_OFF = new Set(['jump', 'launch', 'knockdown', 'getup', 'thrown', 'ko', 'preview']);
 const GROUND = new Set(['idle', 'block', 'crouch', 'walkF', 'walkB', 'walkS', 'dash', 'hit', 'attack', 'win']); // iki ayağı zemine bağlı haller
 const IK_ON = new Set(['hit', 'idle', 'block', 'crouch', 'walkF', 'walkB', 'walkS', 'dash']);
+const SAVURMA = /^(m_)?(heavy_kick|mawashi_geri|calf_kick|dollyo|martelo|kb_head|kb_combo|kb_special)(_b)?$/; // ayak üstüyle vurulan tekmeler
 class Motion {
   constructor(f) {
     this.f = f; const R = this.R = f.roles;
@@ -2716,7 +2717,7 @@ class Motion {
     this.feet = {};
     for (const sd of ['L', 'R']) this.feet[sd] = { plant: new V3(), from: new V3(), to: new V3(), swing: -1, dur: 0.17, lift: 0, follow: 1, anim: new V3(), off: new V3(), air: false, y0: 0 };
     this.flex = new THREE.Vector2(); this.flexV = new THREE.Vector2();
-    this.bob = rand(0, 6); this.lastPos = new V3(); this.vel = new V3(); this.vs = new V3(); this.stance = {}; this.sole = {};
+    this.bob = rand(0, 6); this.lastPos = new V3(); this.vel = new V3(); this.vs = new V3(); this.stance = {}; this.sole = {}; this.ankB = {};
     this.headFwd = new V3(0, 0, 1); this.W = WALK0; this.tw = this.twV = 0; this.twH = 1;
   }
   calibrate() { // dövüş duruşundaki ayak yerleri (kök uzayında) + kafanın "ileri" ekseni
@@ -2727,6 +2728,7 @@ class Motion {
       for (const sd of ['L', 'R']) this.stance[sd] = this.toLocal(this.R['ft' + sd].getWorldPosition(new V3())).sub(rpL).applyAxisAngle(UP, -f.yaw);
     }
     if (this.on) for (const sd of ['L', 'R']) this.sole[sd] = this.soleOf(this.R['ft' + sd]);
+    if (this.on) for (const sd of ['L', 'R']) this.ankB[sd] = this.ankleBind(sd);
     if (this.on) { // diz menteşe ekseni (bekleme duruşundan, diz kemiğinin kendi uzayında)
       this.hinge = {};
       const fwd = new V3(0, 0, 1).applyQuaternion(f.root.getWorldQuaternion(new Q()));
@@ -2892,7 +2894,7 @@ class Motion {
       }
     } else {
       this.gait = null;
-      const hot = st === 'attack' || st === 'hit', th = (st === 'dash' ? 0.035 : hot ? 0.085 : walking ? 0.05 : 0.07) * FH, far = (st === 'dash' ? 0.1 : hot ? 0.21 : 0.4) * FH;
+      const hot = st === 'attack' || st === 'hit', yer = st === 'attack' && f.atk && (f.atk.ground || f.atk.pound), th = (st === 'dash' ? 0.035 : hot ? 0.085 : walking ? 0.05 : 0.07) * FH, far = (st === 'dash' ? 0.1 : yer ? 0.1 : hot ? 0.21 : 0.4) * FH; // yerdeki rakibe çökerken iki ayak birlikte küçük bir adımla yetişir
       const D = {}; for (const sd of both) D[sd] = Math.hypot(want[sd].x - F[sd].plant.x, want[sd].z - F[sd].plant.z) + (st === 'dash' ? ((this.stance[sd].clone().applyQuaternion(yawQ)).dot(dir)) * 0.2 : 0);
       for (const sd of D.L > D.R ? ['L', 'R'] : ['R', 'L']) {
         const ft = F[sd], o = F[sd === 'L' ? 'R' : 'L']; if (ft.follow > 0) continue;
@@ -2900,14 +2902,18 @@ class Motion {
         if (st === 'attack' || st === 'win') { // klip ayağı bilerek kaldırıyorsa (tekme, diz) ayak klibi izler
           let lo = Infinity; const M = R['ft' + sd].matrixWorld; for (const p of this.sole[sd] || []) lo = Math.min(lo, _v2.copy(p).applyMatrix4(M).y);
           const gap = (lo - this.toWorld(_v2.set(0, ARENA_TOP, 0)).y) / world.getWorldScale(_v3).x / FH;
-          if (!ft.air && gap > 0.07) { ft.air = true; ft.at = 0; ft.swing = -1; ft.off.subVectors(ft.plant, ft.anim); }
-          else if (ft.air && gap < 0.04) ft.air = false;
+          const low = st === 'attack' && f.atk && f.atk.w.some(w => w.lvl === 'low' && w.limb === 'ft' + sd && f.t / f.atkDur * f.procDur > w.a - 0.12 && f.t / f.atkDur * f.procDur < w.b + 0.04); // çelme, süpürme: vuran ayak yere yakın olsa da yere bağlı değildir
+          if (!ft.air && (gap > 0.07 || low && o.swing < 0)) { ft.air = true; ft.at = 0; ft.swing = -1; ft.off.subVectors(ft.plant, ft.anim); }
+          else if (ft.air && gap < 0.04 && !low) ft.air = false;
         } else ft.air = false;
-        if (ft.air) { ft.at += dt; ft.off.multiplyScalar(Math.exp(-dt * 22 * Math.min(1, ft.at / 0.07))); // yerden kalkarken yumuşak hızlanır
-          ft.plant.copy(ft.anim).add(ft.off); continue; }
+        if (ft.air) { ft.at += dt; const vur = st === 'attack' && f.atk && f.atk.w.some(w => w.limb === 'ft' + sd && f.t / f.atkDur * f.procDur > w.a - 0.04 && f.t / f.atkDur * f.procDur < w.b); ft.off.multiplyScalar(Math.exp(-dt * (vur ? 55 : 22 * Math.min(1, ft.at / 0.07)))); // yerden kalkarken yumuşak hızlanır
+          ft.plant.copy(ft.anim).add(ft.off);
+          const hp = this.toLocal(R['th' + sd].getWorldPosition(new V3())), pd = ft.plant.distanceTo(hp), mn = ft.anim.distanceTo(hp) * 0.9; // gövde dönerken ayak kalçanın altında kalıp bacak katlanmasın
+          if (pd < mn && pd > 1e-4) ft.plant.sub(hp).multiplyScalar(mn / pd).add(hp);
+          continue; }
         const d = Math.hypot(want[sd].x - ft.plant.x, want[sd].z - ft.plant.z);
-        if (ft.swing < 0 && d > th && (o.swing < 0 && !o.air || d > (o.air ? 0.16 * FH : far))) {
-          ft.swing = 0; ft.y0 = 0; ft.from.copy(ft.plant); ft.dur = st === 'attack' ? 0.12 : st === 'hit' ? 0.13 : st === 'dash' ? 0.15 : 0.16; ft.lift = clamp(d / FH * 0.3, 0.022, 0.05) * FH;
+        if (ft.swing < 0 && d > th && (o.swing < 0 && !o.air || d > (o.air ? 0.45 * FH : far))) {
+          ft.swing = 0; ft.y0 = 0; ft.from.copy(ft.plant); ft.dur = yer ? 0.08 : st === 'attack' ? 0.12 : st === 'hit' ? 0.13 : st === 'dash' ? 0.15 : 0.16; ft.lift = clamp(d / FH * 0.3, 0.022, 0.05) * FH;
         }
         if (ft.swing >= 0) {
           ft.swing += dt; const u = clamp(ft.swing / ft.dur, 0, 1), e = ez(u); ft.to.copy(want[sd]);
@@ -2929,9 +2935,10 @@ class Motion {
       if (R.spine && W.roll) rotateBoneWorld(R.spine, new Q().setFromAxisAngle(_v2.set(0, 0, 1).applyQuaternion(f.root.getWorldQuaternion(_qd)), -Math.cos(ph - SFm) * sx * W.roll * DEG * w)); // gövde basan ayağın üstüne yatar
       R.hips.updateMatrixWorld(true);
     }
-    for (const sd of both) { const ft = F[sd]; if (ft.follow > 0) continue; this.legTo(sd, this.toWorld(ft.plant.clone())); }
+    for (const sd of both) { const ft = F[sd]; if (ft.follow > 0) continue; this.legTo(sd, this.toWorld(ft.plant.clone()), ft.air ? smooth(ft.gw || 0) * 0.98 : 1); }
   }
-  legTo(sd, tgt) { // bacağı bileği hedefe (dünya konumu) gelecek şekilde büker; ayak kendi dünya yönünü korur
+  legTo(sd, tgt, w = 1) { // w: 2 yerde yatarken · 1 basan bacak · 0 havadaki bacak (dizin o anki yönü aynen korunur, bacak kendi ekseninde dönmez)
+    // bacağı bileği hedefe (dünya konumu) gelecek şekilde büker; ayak kendi dünya yönünü korur
     const R = this.R, kneeHint = new V3(0, 0, 1).applyQuaternion(this.f.root.getWorldQuaternion(new Q()));
     // diz yönü: klipteki diz yönü (yeterince bükülüyse ve önde ise), yoksa ayak ucu / gövde önü
     const a = R['th' + sd].getWorldPosition(new V3()), kn = R['sh' + sd].getWorldPosition(new V3()), an = R['ft' + sd].getWorldPosition(new V3());
@@ -2939,7 +2946,11 @@ class Motion {
     const toe = R['ft' + sd].children.find(o => o.isBone);
     const fdir = toe ? toe.getWorldPosition(new V3()).sub(an).setY(0) : new V3();
     const fw = fdir.lengthSq() > 1e-8 ? fdir.normalize().lerp(kneeHint, 0.35).normalize() : kneeHint;
-    const pole = bend.length() > 0.08 * a.distanceTo(kn) && bend.dot(fw) > 0 ? bend : fw;
+    let pole = bend.length() > 0.08 * a.distanceTo(kn) && bend.dot(fw) > 0 ? bend : fw;
+    if (this.hinge && w < 2) { // diz kapağının baktığı yön; basan bacakta arkaya dönmüşse yumuşakça öne çevrilir (bir kareden ötekine atlamaz)
+      pole = an.clone().sub(kn).normalize().cross(_v1.copy(this.hinge[sd]).applyQuaternion(R['sh' + sd].getWorldQuaternion(_qd))).normalize();
+      pole.lerp(fw, w * smooth(clamp((0.3 - pole.dot(fw)) / 0.7, 0, 1)));
+    }
     if (this.hinge) ikLeg(R['th' + sd], R['sh' + sd], R['ft' + sd], tgt, this.hinge[sd], pole);
     else ikTwoBone(R['th' + sd], R['sh' + sd], R['ft' + sd], tgt, 1, kneeHint, true);
   }
@@ -2947,6 +2958,7 @@ class Motion {
      Basan ayak düzleşir, yalnız doğal topuk kalkışı kalır; bacak yetişmiyorsa kalça alçalır, taban batıyorsa diz bükülür. */
   ground(dt) {
     const f = this.f, R = this.R, st = f.state, F = this.feet; if (!this.sole.L || !this.sole.L.length || !this.sole.R.length) return;
+    const down = st === 'launch' || st === 'thrown' || st === 'knockdown' || st === 'getup' || st === 'ko'; if (down) this.ankles(dt, false, 0, 1, null); // yatarken önce bilek, sonra zemin
     this.rise(dt);
     const pr = st === 'attack' && f.atk && f.clipMap && PAIR_THROW[f.clipMap[f.atk.clip || f.atkName]], fr = st === 'attack' ? f.t / f.atkDur * f.procDur : 0;
     const on = GROUND.has(st) && f.y < 0.02 && !f.air && !(pr && fr < pr.rest), fl = this.freeLegs(), both = fl.L === fl.R, step = dt * (pr ? 6 : 10);
@@ -2973,6 +2985,7 @@ class Motion {
         } else ft.pit = 0;
         if (this.toeW > 0.01 && !swing) p = Math.max(p, this.toeW * this.W.toe * (0.6 - 0.4 * Math.sin(this.bob)) * DEG); // parmak ucunda yaylanma
         if (!swing) ft.p1 = null; else { if (ft.p1 == null) ft.p1 = ft.pf || 0; p = lerp(ft.p1, p, smooth(clamp(ft.swing / ft.dur * 1.6, 0, 1))); } // kalkış anı: ayağın o anki açısından başlar
+        if (ft.hk > 0) p = Math.max(p, ft.hk); else if (ft.hk < 0) p = Math.min(p, ft.hk); // bilek sınırı: topuk kalkar / topuğa basılır
         for (let i = 0; ; i++, p += 2.5 * DEG) { // bacak yetişmiyorsa ayak ucu yerinde kalır, topuk kalkar (gerçek dövüş duruşu); o da yetmezse kalça alçalır
           rot.identity().slerp(_q1.setFromUnitVectors(up, _v1.copy(fw).multiplyScalar(Math.sin(p)).setY(Math.cos(p))), w);
           lo = Infinity; for (const p2 of S) lo = Math.min(lo, _v1.copy(p2.w).applyQuaternion(rot).y);
@@ -2986,18 +2999,57 @@ class Motion {
           }
           this._p = p; const base = floor - lo; t.set(tx - _v1.x, on ? Math.max(base, lerp(an.y, base + clr, w)) : lerp(an.y, base + clr, w), tz - _v1.z);
           const flat = Math.min(Math.hypot(t.x - a.x, t.z - a.z), len * 0.97); need = a.y - t.y - Math.sqrt(len * len - flat * flat);
-          if (need <= 0.012 * FH * ws || p >= 38 * DEG || swing) break;
+          if (need <= 0.012 * FH * ws || p >= 38 * DEG || p < 0 || swing) break;
         }
       } else if (on) t.y = Math.max(t.y, floor - lo);
       ft.pf = this._p; drop = Math.max(drop, need * w * (swing ? 1 - smooth(clamp(ft.swing / ft.dur * 2.2, 0, 1)) : 1)); // ayak kalkarken kalça bir anda yükselmesin
-      legs.push([sd, t, rot.multiply(q0)]);
+      legs.push([sd, t, rot.multiply(q0), w]);
     }
     { const h = this.hipD || 0; this.hipD = h + clamp((clamp(drop / ws, 0, 0.14 * FH) - h) * Math.min(1, dt * 20), -0.7 * FH * dt, 0.7 * FH * dt); }
     if (this.hipD > 1e-4 && f.rig.hipsParentInv && R.hips) { R.hips.position.add(new V3(0, -this.hipD, 0).applyMatrix3(f.rig.hipsParentInv)); R.hips.updateMatrixWorld(true); }
-    for (const [sd, t, q] of legs) {
-      const foot = R['ft' + sd]; if (this.hipD > 1e-4 || t.distanceTo(foot.getWorldPosition(_v2)) > 1e-4 * ws) this.legTo(sd, t);
+    for (const [sd, t, q, w] of legs) {
+      const foot = R['ft' + sd]; t.y -= this.hipD * ws * (1 - w); // havadaki bacak kalçayla birlikte iner, yeniden bükülmez
+      if (t.distanceTo(foot.getWorldPosition(_v2)) > 1e-4 * ws) this.legTo(sd, t, w);
       foot.quaternion.copy(foot.parent.getWorldQuaternion(_qd).invert().multiply(q)); foot.updateMatrixWorld(true);
-      if (on) F[sd].last = this.toLocal(foot.getWorldPosition(F[sd].last || new V3()));
+    }
+    if (!down) this.ankles(dt, on, floor, ws, pr);
+    if (st === 'attack') { this.kn = {}; for (const sd of ['L', 'R']) this.kn[sd] = R['sh' + sd].getWorldPosition(_v1).y; }
+    if (on) for (const [sd] of legs) F[sd].last = this.toLocal(R['ft' + sd].getWorldPosition(F[sd].last || new V3()));
+  }
+  ankleBind(sd) { // bağlama pozunda baldır ve ayağın yönü (bilek açısının sıfırı)
+    let sk = null; const a = this.R['sh' + sd], b = this.R['ft' + sd];
+    this.f.root.traverse(m => { if (!sk && m.isSkinnedMesh && m.skeleton.bones.includes(a) && m.skeleton.bones.includes(b)) sk = m.skeleton; }); if (!sk) return null;
+    const q = o => new Q().setFromRotationMatrix(_m4.copy(sk.boneInverses[sk.bones.indexOf(o)]).invert().extractRotation(_m4)).invert();
+    return { sh: q(a), ft: q(b) };
+  }
+  /* BİLEK SINIRI: ayak baldıra göre insan bileğinden fazla dönemez (kıvrılmış ya da geriye katlanmış ayak olmaz).
+     Yere basan ayakta uç yerinde kalır: çok bükülen bilekte topuk kalkar, bacak öne uzanınca topuğa basılır (ground içinde, hk açısı).
+     Havadaki ayak bilekten düzelir. İkisi de kareler arasında yumuşak ilerler. */
+  ankles(dt, on, floor, ws, pr) {
+    const f = this.f, R = this.R, st = f.state, lie = st === 'launch' || st === 'thrown' || st === 'knockdown' || st === 'getup' || st === 'ko', point = { L: 0, R: 0 };
+    if (st === 'attack' && f.atk && SAVURMA.test(f.atkName)) { // savurma tekmesi ayağın üstüyle vurur: vuruş anında ayak ucu uzanır
+      const fr = f.t / f.atkDur * f.procDur;
+      for (const w of f.atk.w) if (w.limb === 'ftL' || w.limb === 'ftR') { const k = smooth(clamp(fr < w.a ? (fr - w.a + 0.12) / 0.1 : (w.b + 0.14 - fr) / 0.12, 0, 1)), sd = w.limb[2]; point[sd] = Math.max(point[sd], k); }
+    }
+    for (const sd of ['L', 'R']) {
+      const B = this.ankB[sd], foot = R['ft' + sd], shin = R['sh' + sd], ft = this.feet[sd], S = this.sole[sd]; if (!B) continue;
+      const w = on ? smooth(ft.gw || 0) : 0, M = foot.matrixWorld, an = new V3().setFromMatrixPosition(M);
+      const Rs = shin.getWorldQuaternion(new Q()).multiply(B.sh), qf = foot.getWorldQuaternion(new Q()), D = Rs.clone().invert().multiply(qf.clone().multiply(B.ft)); if (D.w < 0) D.set(-D.x, -D.y, -D.z, -D.w);
+      { // baldır ile taban arasındaki açı (0: ayakta düz duruş; eksi: parmaklar baldıra yakın)
+        const sh = _v1.set(0, -1, 0).applyQuaternion(Rs), fw = _v2.copy(S.fw).applyQuaternion(qf), d = Math.PI / 2 - Math.acos(clamp(sh.dot(fw), -1, 1)), h = ft.hk || 0;
+        const fh = _v3.copy(fw).setY(0).normalize(), e = Math.PI / 2 - Math.acos(clamp(sh.dot(fh), -1, 1)); // e: ayak dümdüz basacak olsa
+        const ex = -d - 40 * DEG, pl = d - 45 * DEG, tg = on && w < 0.05 ? clamp(e > 45 * DEG ? 45 * DEG - e : Math.max(0, -e - 40 * DEG), -55 * DEG, 68 * DEG) : w > 0 ? clamp(h > 0 || ex > 0 ? Math.max(0, h + ex) : Math.min(0, h - pl), -55 * DEG, 68 * DEG) : 0;
+        ft.hk = h + (tg - h) * (dt > 0 ? 1 - Math.exp(-dt * 32) : 0); if (Math.abs(ft.hk) < 1e-4) ft.hk = 0;
+      }
+      if (w > 0.98) { ft.rv = null; continue; }
+      const v = new V3(D.x, D.y, D.z), l = v.length(), a = 2 * Math.atan2(l, D.w); if (l < 1e-6) v.set(0, 0, 0); else v.multiplyScalar(a / l);
+      if (ft.rv && a > 2.2 && v.dot(ft.rv) < 0) v.multiplyScalar((a - 2 * Math.PI) / a); ft.rv = (ft.rv || new V3()).copy(v); // yarım tura yakınken yön bir kareden ötekine atlamasın
+      const g = w * w * 120, x = clamp(v.x, -(20 + g) * DEG, (50 + g) * DEG) + Math.max(0, 28 * DEG - v.x) * point[sd] * (1 - w), y = clamp(v.y, -(34 + g) * DEG, (34 + g) * DEG), z = clamp(v.z, -(18 + g) * DEG, (18 + g) * DEG);
+      const over = Math.abs(x - v.x) + Math.abs(y - v.y) + Math.abs(z - v.z) > 0.5 * DEG; if (!over && lie) continue;
+      let q = qf, dq = null; if (over) { v.set(x, y, z); const n = v.length(); q = Rs.multiply(n > 1e-6 ? _q1.setFromAxisAngle(v.multiplyScalar(1 / n), n) : _q1.identity()).multiply(_qd.copy(B.ft).invert()); dq = q.clone().multiply(qf.invert()); }
+      let lo = Infinity; for (const p of S) { p.w.copy(p).applyMatrix4(M).sub(an); if (dq) p.w.applyQuaternion(dq); lo = Math.min(lo, p.w.y); }
+      const sink = floor - lo - an.y; if (!lie && sink > 1e-4 * ws) { an.y += pr ? Math.min(sink, 0.12 * FH * ws) : sink; this.legTo(sd, an, w); } else if (!dq) continue;
+      foot.quaternion.copy(foot.parent.getWorldQuaternion(_qd).invert().multiply(q)); foot.updateMatrixWorld(true);
     }
   }
   gripAt(opp, g, sd) { // rakibin tutulan yeri (dünya konumu): [kemik, sonraki kemik, oran, x, y, z]
@@ -3008,6 +3060,16 @@ class Motion {
     const a = O[G[0]], b = G[1] && O[G[1]]; if (!a || (G[1] && !b)) return null;
     const p = a.getWorldPosition(new V3()); if (b) p.lerp(b.getWorldPosition(new V3()), G[2]);
     return p.add(new V3(G[3], G[4], G[5]).multiplyScalar(K).applyQuaternion(this.f.canonQ(opp, G[0])));
+  }
+  kneel(dt, floor, ws) { // diz çökerken diz, yere vururken el zemine girmez (bacağı ground kapatır, burada kalça ve kol)
+    const f = this.f, R = this.R, on = f.state === 'attack' && !f.air && f.y < 0.02, r = 0.036 * FH * ws; let k = 0;
+    if (on) for (const sd of ['L', 'R']) k = Math.max(k, (floor + r - (this.kn && this.kn[sd] !== undefined ? this.kn[sd] : Infinity)) / ws);
+    const h = this.kneeUp || 0; this.kneeUp = clamp(h + clamp(on ? k > -Infinity && k > 0 ? k : -0.25 * h : -h, -0.5 * FH * dt, 1.2 * FH * dt), 0, 0.12 * FH); this.kn = null;
+    if (this.kneeUp > 1e-4 && f.rig.hipsParentInv && R.hips) { R.hips.position.add(new V3(0, this.kneeUp, 0).applyMatrix3(f.rig.hipsParentInv)); R.hips.updateMatrixWorld(true); }
+    if (on && this.arms) for (const sd of ['L', 'R']) {
+      const H = R['ha' + sd], t = H.getWorldPosition(new V3()), c = H.children.find(o => o.isBone), y = Math.min(t.y, c ? c.getWorldPosition(_v1).y : t.y), d = floor + r - y; if (d <= 0) continue;
+      const q = H.getWorldQuaternion(new Q()); t.y += d; ikTwoBone(R['ua' + sd], R['fa' + sd], H, t, 1, UP, true); H.quaternion.copy(H.parent.getWorldQuaternion(_qd).invert().multiply(q)); H.updateMatrixWorld(true);
+    }
   }
   /* Gövdenin dış noktaları (kemik kemik): düşerken, yerde yatarken ve kalkarken zemine girmesin.
      Kemiğe göre fazla uzakta duranlar (şapka, sorguç, sırttaki kın) sayılmaz; yoksa karakter havada yatar. */
@@ -3037,13 +3099,13 @@ class Motion {
     if (air) low = deep(''); else if (lie) { low = Math.max(0, deep('B')); low = Math.max(low, Math.min(deep('H'), low + 0.015 * FH)); } // miğfer sorgucu / saç gövdeyi havada tutmasın
     this.up = Math.max(clamp(low, 0, 0.16 * FH), (this.up || 0) - dt * 0.6 * FH);
     if (this.up > 1e-4 && f.rig.hipsParentInv && R.hips) { R.hips.position.add(new V3(0, this.up, 0).applyMatrix3(f.rig.hipsParentInv)); R.hips.updateMatrixWorld(true); }
-    if (!lie) return;
+    if (!lie) { this.kneel(dt, floor, ws); return; }
     for (const g of ['L', 'R', 'l', 'r', 'B']) {
       const d = deep(g); if (d < 1e-3 * FH) continue;
       if (g === 'B') { if (f.rig.hipsParentInv && R.hips) { R.hips.position.add(new V3(0, Math.min(d, 0.08 * FH), 0).applyMatrix3(f.rig.hipsParentInv)); R.hips.updateMatrixWorld(true); } continue; } // bacak bükülünce kalça/uyluk alçaldıysa
       const sd = g.toUpperCase(), leg = g === sd; if (!leg && !this.arms) continue;
       const E = leg ? R['ft' + sd] : R['ha' + sd], t = E.getWorldPosition(new V3()); t.y += Math.min(d, 0.16 * FH) * ws;
-      const q = E.getWorldQuaternion(new Q()); if (leg) this.legTo(sd, t); else ikTwoBone(R['ua' + sd], R['fa' + sd], E, t, 1, UP, true);
+      const q = E.getWorldQuaternion(new Q()); if (leg) this.legTo(sd, t, 2); else ikTwoBone(R['ua' + sd], R['fa' + sd], E, t, 1, UP, true);
       E.quaternion.copy(E.parent.getWorldQuaternion(_qd).invert().multiply(q)); E.updateMatrixWorld(true);
     }
   }
@@ -3559,7 +3621,7 @@ const GRK = { // yerdeki rakibe: ad → [hazırlık, vuruş, serbest bacak, ad]
 };
 const YR_HIT = P(SITUP, { hips: [-45, 8, 0], spine: [20, 10, 0], thL: [-64, 0, 14], shL: [8, 0, 0], ftL: [25, 0, 0] }), YR_W = P(SITUP, { hips: [-40, -30, 0], thL: [-60, 0, 30], shL: [90, 0, 0] });
 const GUK = { // yerden kalkarken: ad → [hazırlık, vuruş, uzuv, ad]
-  on: [SITUP, GK_HIT, 'ftL', 'Yerden tekme'], tara: [YR_W, YR_HIT, 'ftL', 'Yerden tarama'], supur: [SW_A, P(SW_HIT, { hips: [0, 12, 0], thL: [-72, 0, 14] }), 'ftL', 'Kalkarken süpürme'], cel: [CROUCH, CA_HIT, 'ftL', 'Yerden çelme'], rast: [RS_A, RS_HIT, 'ftR', 'Kalkarken rasteira'], tepik: [P(SITUP, { thL: [-85, 0, 6], thR: [-85, 0, -6] }), P(SITUP, { hips: [-50, 0, 0], spine: [16, 0, 0], thL: [-76, 0, 6], shL: [8, 0, 0], ftL: [20, 0, 0], thR: [-76, 0, -6], shR: [8, 0, 0], ftR: [20, 0, 0] }), 'ftL', 'Yerden çift tepik']
+  on: [SITUP, GK_HIT, 'ftL', 'Yerden tekme'], tara: [YR_W, YR_HIT, 'ftL', 'Yerden tarama'], supur: [SW_A, P(SW_HIT, { hips: [0, 12, 0], spine: [10, 20, 0], head: [-15, -20, 0], thL: [-72, 0, 14] }), 'ftL', 'Kalkarken süpürme'], cel: [CROUCH, CA_HIT, 'ftL', 'Yerden çelme'], rast: [RS_A, RS_HIT, 'ftR', 'Kalkarken rasteira'], tepik: [P(SITUP, { thL: [-85, 0, 6], thR: [-85, 0, -6] }), P(SITUP, { hips: [-50, 0, 0], spine: [16, 0, 0], thL: [-76, 0, 6], shL: [8, 0, 0], ftL: [20, 0, 0], thR: [-76, 0, -6], shR: [8, 0, 0], ftR: [20, 0, 0] }), 'ftL', 'Yerden çift tepik']
 };
 const cap1 = s => s.charAt(0).toLocaleUpperCase('tr') + s.slice(1), reachOf = l => l[0] === 'f' && l[1] === 't' ? 1.3 : l.startsWith('sh') ? 1.06 : l === 'head' ? 1.02 : l.startsWith('fa') ? 1.08 : 1.12;
 const dstr = f => { const [dur, ...keys] = f; return { dur, keys }; };
