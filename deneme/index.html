@@ -4276,7 +4276,7 @@ class Fighter {
     { const o = this.opp, w0 = def.w[0]; // özellikli vuruş boşa gitmesin: aradaki boşluk kadar öne adım
       if (o && this.tTxt === 'KAÇ VUR!') { const gap = this.dist(o) - w0.range * 0.8; if (gap > 0) this.lungeX = [0, w0.a + 0.02, Math.min(gap, 0.9 * K)]; }
       if (o && this.tRng > 1 && !def.air && !this.air) { const gap = this.dist(o) - w0.range, L = def.lunge || [0, w0.a, 0]; if (gap > 0 && gap < 0.6 * K) this.lungeX = [L[0], L[1], L[2] + 0.2 * K]; } // red: uzaktaki rakibe biraz daha uzanır
-      if (o && this.tTxt === 'YANDAN!') { const gap = this.dist(o) - w0.range * 0.85; if (gap > 0) this.lungeX = [0, w0.a + 0.02, Math.min(gap, 0.8 * K)]; }
+      if (o && this.tTxt === 'YANDAN!') { const gap = this.dist(o) - w0.range * 0.65; if (gap > 0) this.lungeX = [0, w0.a, Math.min(gap, 0.8 * K)]; }
       if (o && (T.grip || T.slam) && def.grab && !this.isSpecial) { const gap = this.dist(o) - 0.85 * K; if (gap > 0) this.lungeX = [0, def.grab[1] * 0.85, Math.min(gap, 0.75 * K)]; } // güreşçiler rakibe atılarak tutar
       if (o && this.tTxt === 'AİKİ!' && def.grab) { const gap = this.dist(o) - 0.8 * K; if (gap > 0) this.lungeX = [0, def.grab[1] * 0.8, Math.min(gap, 0.9 * K)]; } }
     this.holdQ = null; this.lastBtn = null; this.state = 'attack'; this.atkName = name; this.atk = def; this.t = 0; this.done = new Set(); this.atkId++; this.lungeDone = 0; this.gDone = false;
