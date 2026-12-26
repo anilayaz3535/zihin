@@ -12,7 +12,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261227g'; window.APP_VER = V;
+  var V = '20261227i'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -446,7 +446,7 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
     <p class="mnote wide" id="cuNote"></p>
     <div class="wide" id="cuB"></div>
     <button class="mb uiclick" id="cuGo">TURNUVAYA BAŞLA</button>
-    <button class="mb ghost uiclick" id="cuChar">KARAKTER SEÇ</button>
+    <button class="mb red uiclick" id="cuOut">TURNUVADAN ÇIK</button>
     <button class="mb ghost uiclick" id="cuBack">GERİ</button>
   </div>
   <div class="scr" id="mKar">
@@ -519,6 +519,7 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
     <button class="mb blue uiclick" id="pPlace">ARENAYI YENİDEN YERLEŞTİR</button>
     <button class="mb blue uiclick" id="pFine">İNCE AYAR</button>
     <div class="orow"><button class="mb ghost uiclick" id="pSave">KAYDET</button><button class="mb ghost uiclick" id="pSet">AYARLAR</button></div>
+    <button class="mb ghost uiclick" id="pOut">TURNUVADAN ÇIK</button>
     <button class="mb red uiclick" id="pExit">OYUNDAN ÇIK</button>
   </div>
   <div class="scr" id="mMoves">
@@ -6502,7 +6503,7 @@ const Menu = {
     if (id === 'mFine') this.fine();
     if (id === 'mChar') { const inv = this.pick != null, m = inv ? null : this.chMode; // m: 'intro' (açılış) | 'swap' (maç içinden değiştir)
       $('cGo').style.display = inv || m ? '' : 'none'; $('cInvite').style.display = inv || m === 'swap' ? '' : 'none'; $('cBack').textContent = inv ? 'VAZGEÇ' : m === 'swap' ? 'ANA MENÜ' : 'GERİ'; $('cBack').style.display = m === 'intro' ? 'none' : '';
-      $('cGo').textContent = inv ? 'SEÇ VE ZEMİNE GEÇ' : m === 'intro' || m === 'chain' ? 'SEÇ VE DEVAM ET' : m === 'swap' ? (this.swapFrom === 'ai' ? 'SEÇ VE YENİ MAÇA BAŞLA' : this.swapFrom === 'bot' ? 'SEÇ VE ONLINE MAÇA BAŞLA' : this.swapFrom === 'train' ? 'SEÇ VE ANTRENMANA BAŞLA' : 'SEÇ VE DEVAM ET') : '';
+      $('cGo').textContent = inv ? 'SEÇ VE ZEMİNE GEÇ' : m === 'chain' && Chain.scr === 'mCup' ? 'SEÇ VE TURNUVAYA GİR' : m === 'intro' || m === 'chain' ? 'SEÇ VE DEVAM ET' : m === 'swap' ? (this.swapFrom === 'ai' ? 'SEÇ VE YENİ MAÇA BAŞLA' : this.swapFrom === 'bot' ? 'SEÇ VE ONLINE MAÇA BAŞLA' : this.swapFrom === 'train' ? 'SEÇ VE ANTRENMANA BAŞLA' : 'SEÇ VE DEVAM ET') : '';
       if (inv) $('cInvite').textContent = 'Arkadaşının odasına bağlandın. Önce karakterini seç, sonra zeminini seçip dövüşe başla.';
       else if (m === 'swap') $('cInvite').textContent = this.swapFrom === 'train' ? 'Antrenman için yeni karakterini seç.' : 'Maçı bıraktın, mağlubiyet sayıldı. Yeni karakterini seç.';
       this.renderChars(); }
@@ -6523,7 +6524,7 @@ const Menu = {
     if (id === 'mBoard') Rank.board();
     if (id === 'mCup' || id === 'mKar') Chain.render(id === 'mCup' ? 'cup' : 'kar');
     if (id === 'mChg') $('chgChar').style.display = Chain.on() ? 'none' : ''; // turnuva ve kariyerde maç ortasında karakter değişmez
-    if (id === 'mPause') { Train.pause(); $('pFine').style.display = game.placed && AR.active ? '' : 'none'; $('pRestart').style.display = Net.role === 'guest' ? 'none' : ''; $('pPlace').style.display = Net.role ? 'none' : '';
+    if (id === 'mPause') { Train.pause(); $('pFine').style.display = game.placed && AR.active ? '' : 'none'; $('pRestart').style.display = Net.role === 'guest' ? 'none' : ''; $('pPlace').style.display = Net.role ? 'none' : ''; $('pOut').style.display = game.mode === 'cup' && Chain.live() ? '' : 'none';
       if (Chain.on()) { const e = game.state === 'matchEnd'; if (e || game.mode === 'cup') $('pRestart').style.display = 'none'; if (e) $('pPlace').style.display = 'none'; } } // turnuva maçı baştan alınmaz; biten maç tekrar sayılmaz
   },
   hide() { $('menu').style.display = 'none'; if (game.state !== 'menu') document.body.classList.remove('inmenu'); },
@@ -6690,7 +6691,7 @@ const KAR_ORDER = [20, 1, 15, 12, 14, 13, 11, 10, 17, 16, 9, 8, 18, 7, 2, 19, 0,
 const CARD_HEAD = [[.54, .12], [.46, .10], [.53, .28], [.50, .13], [.54, .14], [.57, .25], [.46, .22], [.51, .10], [.43, .13], [.61, .09], [.53, .09], [.50, .13], [.52, .12], [.32, .12], [.49, .11], [.46, .10], [.50, .27], [.44, .26], [.51, .28], [.43, .27], [.50, .28]]; // kart resminde başın yeri (genişlik ve yükseklik payı)
 const KAR_N = 20, KAR_BASE = [[0, 0.8], [1, 0.85], [1, 1], [2, 1.05]], KAR_BOSS = [[1, 0.9], [2, 0.95], [2, 1.15], [2, 1.5]]; // 5'erli dört bölüm
 const Chain = {
-  cur: null, scr: 'mCup', busy: false, out: '',
+  cur: null, scr: 'mCup', back: 'mMain', busy: false, out: '',
   on() { return !!this.cur && (game.mode === 'cup' || game.mode === 'kar'); },
   C() { // kayıtlı turnuva (bozuk kayıt yok sayılır)
     const c = Save.data.cup, okI = i => Number.isInteger(i) && !!CHARS[i];
@@ -6721,8 +6722,14 @@ const Chain = {
     try { game.player = 0; await Opening.hold(useSlots(ch, op), op); } catch (e) { Menu.toast('Rakip yüklenemedi, tekrar dene'); if (game.state === 'matchEnd') game.showEnd(true); return; } finally { this.busy = false; }
     beginPlay(k);
   },
+  enter(back) { this.scr = 'mCup'; this.back = back; Menu.chMode = 'chain'; Menu.show('mChar'); }, // turnuvaya giriş: önce karakter seçilir
+  quit(b) { // turnuvadan çık: yanlışlıkla basılmasın diye iki dokunuş
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'EMİN MİSİN? TEKRAR BAS'; setTimeout(() => this.calm(b), 3000); return; }
+    this.calm(b); Save.data.cup = null; Save.store(); exitToMenu(); Menu.toast('Turnuvadan çıktın');
+  },
+  calm(b) { delete b.dataset.sure; b.textContent = 'TURNUVADAN ÇIK'; },
   go(k) { // tablodaki büyük düğme
-    if (k === 'cup' && !this.live()) { this.draw(); this.render(k); return; }
+    if (k === 'cup' && !this.live()) { this.enter('mCup'); return; }
     if (k === 'kar' && this.step() >= KAR_N) { const b = $('krGo'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'EMİN MİSİN? TEKRAR BAS'; setTimeout(() => { delete b.dataset.sure; if (Menu.cur === 'mKar') this.render('kar'); }, 3000); return; } delete b.dataset.sure; Save.data.kar[Save.data.char] = 0; Save.store(); this.render(k); return; }
     this.play(k);
   },
@@ -6761,7 +6768,7 @@ const Chain = {
       const kup = Save.data.cups ? ` Kazandığın kupa: <b>${Save.data.cups}</b>.` : '';
       $('cuNote').innerHTML = live ? `Sıradaki rakibin: <b>${CHARS[c.t[r][1]].name}</b>` : c && c.end === 2 ? `<b>${CHARS[c.ch].name}</b> ile şampiyon oldun!${kup}` : c ? `Elendin. Kupayı <b>${CHARS[c.t[3][0]].name}</b> kazandı.${kup}` : `8 dövüşçü, 3 tur, tek kupa. Kaybeden elenir, rakipler her turda güçlenir.${kup}`;
       $('cuNote').innerHTML += live ? '' : `<br>Karakterin: <b>${CHARS[Save.data.char].name}</b>`;
-      $('cuGo').textContent = live ? CUP_N[r] + ' MAÇINA ÇIK' : c ? 'YENİ TURNUVA' : 'TURNUVAYA BAŞLA'; $('cuChar').style.display = live ? 'none' : '';
+      $('cuGo').textContent = live ? CUP_N[r] + ' MAÇINA ÇIK' : c ? 'YENİ TURNUVA' : 'TURNUVAYA BAŞLA'; $('cuOut').style.display = live ? '' : 'none';
       if (live) ensureChar(c.t[r][1]).catch(() => {}); // rakip tabloya bakarken iner
       return;
     }
@@ -6898,9 +6905,10 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('bTrain', async () => { Net.close(); Net.colo = false; game.player = 0; await Opening.hold(useSlots(Save.data.char), Save.data.char); beginPlay('train'); });
   on('bFriend', () => { Net.close(); Party.teardown(); Menu.mode(false, true); Menu.show('mOnline'); $('oHostBox').style.display = 'none'; $('oGo').style.display = 'none'; $('oStatus').textContent = ''; Menu.joinRow(); });
   on('bOnline', () => { Net.close(); Net.colo = false; Menu.show('mRank'); });
-  on('bCup', () => { Net.close(); Net.colo = false; Menu.show('mCup'); }); on('bKar', () => { Net.close(); Net.colo = false; Menu.show('mKar'); });
+  on('bCup', () => { Net.close(); Net.colo = false; if (Chain.live()) Menu.show('mCup'); else Chain.enter('mMain'); }); on('bKar', () => { Net.close(); Net.colo = false; Menu.show('mKar'); });
   on('cuGo', () => Chain.go('cup')); on('krGo', () => Chain.go('kar'));
-  for (const [b, m] of [['cuChar', 'mCup'], ['krChar', 'mKar']]) on(b, () => { Chain.scr = m; Menu.chMode = 'chain'; Menu.show('mChar'); });
+  on('krChar', () => { Chain.scr = Chain.back = 'mKar'; Menu.chMode = 'chain'; Menu.show('mChar'); });
+  for (const b of ['cuOut', 'pOut']) on(b, () => Chain.quit($(b)));
   for (const b of ['cuBack', 'krBack']) on(b, () => { NoCam.stop(); game.placed = false; AR.active = false; Menu.show('mMain'); }); // arena bırakılır
   on('rFind', () => Rank.find());
   on('rBoard', () => { Rank.cancel(); Menu.show('mBoard'); });
@@ -6911,7 +6919,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('bSet', () => { Menu.back = 'mMain'; Menu.show('mSet'); });
   on('bSave', () => Menu.toast(Save.store() ? 'Kaydedildi ✓' : 'Kaydedilemedi'));
   on('cBack', async () => {
-    if (Menu.chMode === 'chain') { Menu.chMode = null; Menu.show(Chain.scr); return; }
+    if (Menu.chMode === 'chain') { Menu.chMode = null; Menu.show(Chain.back); return; }
     if (Menu.chMode === 'hpick') { Menu.chMode = null; Menu.mustPick = false; Party.setN(2); Menu.show('mOnline'); return; }
     if (Menu.chMode === 'jpick') { Menu.chMode = null; Menu.mustPick = false; Menu.pendingGo = false; joinSeq++; await Opening.wait(); Net.close(); Party.teardown(); Menu.show('mMain'); return; }
     if (Menu.chMode === 'gpick') { Menu.chMode = null; Menu.mustPick = false; Net.close(); Party.teardown(); Menu.show('mMain'); return; }
@@ -6928,7 +6936,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
       return;
     }
     Menu.mustPick = false;
-    if (Menu.chMode === 'chain') { Menu.chMode = null; Menu.show(Chain.scr); return; }
+    if (Menu.chMode === 'chain') { Menu.chMode = null; if (Chain.scr === 'mCup') Chain.draw(); Menu.show(Chain.scr); return; }
     if (Menu.pick == null && Menu.chMode) { // açılış seçimi ya da maç içinden karakter değişimi
       const m = Menu.chMode, from = Menu.swapFrom; Menu.chMode = Menu.swapFrom = null;
       if (m === 'swap' && (from === 'ai' || from === 'train')) { Net.colo = false; game.player = 0; await Opening.hold(useSlots(Save.data.char), Save.data.char); beginPlay(from); return; } // yeni maç: zemin yeniden seçilir
