@@ -12,7 +12,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261227d'; window.APP_VER = V;
+  var V = '20261227e'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -3857,6 +3857,34 @@ for (const [tag, [map, y, t]] of Object.entries(HOLDS)) { map.hold_punch = `s_${
   ATK.shield_x = Object.assign({}, ATK.shield_charge, { armor: [.04, .6] }); MOVE_TR.shield_x = 'Kalkan hücumu'; GLAD_ATK.special_move = 'shield_x';
   // BÜYÜCÜ: kaldırıp çakma ve suplex yerine savurma
   WIZ_ATK.throw = grab('wiz_throw', 'kote_gaeshi', { dmg: 16, slamText: 'SAVURDU!' }, 'Bilekten savurma'); WIZ_ATK.back_throw = grab('wiz_fling', 'uwatenage', { dmg: 18, slamText: 'SAVURDU!' }, 'Savurup atma');
+  const plus = (id, base, x, w = {}) => { const d = ATK[base]; ATK[id] = Object.assign({}, d, { clip: d.clip || base, w: d.w.map(q => Object.assign({}, q, w)) }, x); MOVE_TR[id] = MOVE_TR[base]; return id; };
+  // KICKBOKSÖR: havada tam tur dönen kafa tekmesi
+  KB_ATK.sp_b = 'kb_special'; KB_ATK.special_move = one('kb_360', 'tornado', { dmg: 21, launch: 4.6, push: 1.1 }, '360 kafa tekmesi', '360 KAFA TEKMESİ!', { rate: .92, lunge: [.05, .34, .8 * K] });
+  // MUAY THAI: sıçrayıp tepeden dirsek, klinçte dizler
+  MT_ATK.sp_f = 'flying_knee'; MT_ATK.special_move = one('mt_dirsek', 's_mt_hold_punch', { dmg: 22, lvl: 'mid', launch: 2.6, push: .8 }, 'Büyük inen dirsek', 'İNEN DİRSEK!', { lunge: [.06, .36, .8 * K] });
+  MT_ATK.sp_b = all('mt_klinc', 'mt_combo', 1.0, 'Klinç fırtınası', 'KLİNÇ!'); MT_ATK.sp_d = 'flying_elbow';
+  // NAK MUAY: baldıra ve gövdeye iki ağır tekme
+  NMG_ATK.special_move = all('nm_ikili', 's_nmg_hold_kick', 1.35, 'Ağır baldır ve gövde tekmesi', 'BALDIR VE GÖVDE!'); NMG_ATK.sp_d = 'flying_elbow'; { const k = NMG_ATK.light_kick || 'light_kick'; NMG_ATK.light_kick = NMG_ATK.side_kick; NMG_ATK.side_kick = k; } // ilk TEKME baldıra
+  ATK.nm_ikili.lunge = [.05, .3, .6 * K];
+  // KARATE
+  KR_ATK.special_move = one('kr_kime', 's_kr_hold_punch', { dmg: 22, launch: 2.8, push: 1.6, range: 1.25 * K }, 'Büyük kime gyaku zuki', 'KİME!', { lunge: [.1, .36, .9 * K] }); KR_ATK.sp_b = 'shuto';
+  KR_ATK.sp_d = one('kr_tobi', 's_kr_hold_kick', { dmg: 20, lvl: 'mid', launch: 3.4, push: 1.2 }, 'Büyük tobi mae geri', 'TOBİ GERİ!', { lunge: [.08, .38, .8 * K] });
+  // RED (taekwondo)
+  RED_ATK.sp_f = 'twimyo'; RED_ATK.special_move = one('red_kasirga', 'tornado', { dmg: 19, launch: 4.8, push: 1.2, cone: 80 }, 'Büyük kasırga tekmesi', 'KASIRGA TEKMESİ!', { rate: .95, lunge: [.05, .34, .9 * K] });
+  RED_ATK.sp_d = one('red_kanca', 's_red_hold_kick', { dmg: 20, lvl: 'mid', launch: 3.2, push: 1.2 }, 'Büyük dönen kanca tekme', 'KANCA TEKME!', { lunge: [.08, .38, .6 * K] });
+  // KUNG FU
+  KF_ATK.special_move = plus('kf_inc', 'one_inch', { lunge: [.05, .4, .8 * K] }, { push: 3 }); KF_ATK.sp_d = all('kf_pence', 's_kf_hold_punch', 1.35, 'Büyük kaplan pençesi', 'KAPLAN PENÇESİ!'); ATK.kf_pence.lunge = [.05, .3, .6 * K];
+  // GİNGA, IRON SOLDIER, SAMURAY, ŞÖVALYE: aynı imza, rakibe daha iyi yetişir
+  KPG_ATK.special_move = plus('gi_para', 'parafuso', { lunge: [.06, .4, .95 * K] }, { cone: 90 });
+  IS_ATK.special_move = plus('is_retzev', 'retzev', { lunge: [.02, .4, .85 * K] });
+  SAM_ATK.special_move = plus('sam_iai', 'iai', { lunge: [.28, .44, 1.4 * K] });
+  KN_ATK.special_move = plus('kn_tepe', 'leap_strike', { lunge: [.12, .5, 1.05 * K], armor: [.04, .5] });
+  // MMA / MMA 2 / GÜREŞÇİLER
+  MMA_ATK.special_move = plus('mma_gnp', 'gnp', { poundDmg: [2, 2, 3, 3, 6], reach: 1.45, lunge: [0, .28, .6 * K] }); MMA_ATK.sp_d = 'slam';
+  MMA2_ATK.special_move = plus('mma2_diz', 'flying_knee', { lunge: [.1, .46, 1.0 * K], shout: 'ATILAN DİZ!' }); MOVE_TR.mma2_diz = 'Atılan diz'; MMA2_ATK.sp_b = 'gnp';
+  GR_ATK.special_move = plus('gr_suplex', 'suplex', { reach: 1.45, lunge: [0, .26, .65 * K] });
+  AW_ATK.special_move = plus('aw_elbow', 'elbow_drop', { reach: 1.45, lunge: [0, .26, .65 * K] });
+  AW_ATK.spin_kick = 'naeryo'; AW_ATK.kick4 = 'dropkick'; // dropkick yere serer: serinin son vuruşu olmalı
 })();
 /* KARAKTER ÖZELLİĞİ: her zaman açık, küçük etkili tarz farkı (sonuçları maç ölçümüyle dengelenir: POW) */
 const ESQUIVA = new Set(['compasso', 'm_compasso', 'compasso_b', 'm_compasso_b', 'cap_combo', 'cap_combo_b', 'au', 'au_b', 's_cap_combo_d', 'kpg_combo', 'rasteira', 'm_rasteira', 's_cap_getup_kick', 'crouch_attack', 'crouch_attack_b', 'm_crouch_attack']); // başın yere yaklaştığı tekmeler (kareden ölçüldü)
@@ -3867,6 +3895,20 @@ const TRAIT = {
   'KAPOEYRA': { esquiva: 1, txt: 'Eğilerek attığı tekmelerde yüksek vuruşlar boşa gider.' },
   'NİNJA': { dash: 1.25, frail: 1.06, txt: 'Atılması çok hızlıdır, ama biraz daha fazla hasar alır.' },
   'GLADYATÖR': { shield: 1, txt: 'İleri yürürken kalkanı vuruşları karşılar (eğilerek vurulursa ve ÖZEL vuruşta karşılamaz).' },
+  'KICKBOKSÖR': { flow: 1.25, txt: 'Yumruktan hemen sonraki tekmesi daha hızlı ve biraz daha sert çıkar.' },
+  'MUAY THAI': { crush: 1, txt: 'Dirsek ve dizleri savunmayı çok daha çabuk kırar.' },
+  'NAK MUAY': { slow: 2, txt: 'Alçak tekmeleri rakibin yürüyüşünü 2 saniye yavaşlatır.' },
+  'KARATE': { patient: 1.25, txt: 'Bir saniye vurmadan bekleyince ilk darbesi %25 sert vurur.' },
+  'RED': { reach: 1.15, txt: 'Tekmeleri daha uzağa yetişir.' },
+  'KUNG FU': { chain: 1.22, txt: 'Yumrukları art arda gelince hızlanır.' },
+  'GİNGA': { side: 1.4, txt: 'Yana kaçışı daha uzundur, hemen ardından vuruşu daha sert olur.' },
+  'MMA': { ground: 1.35, txt: 'Yerdeki rakibe %35 daha çok hasar verir.' },
+  'MMA 2': { streak: 6, txt: 'Üst üste vurdukça enerjisi daha hızlı dolar.' },
+  'GÜREŞÇİ': { grip: 0.2, txt: 'Daha uzaktan tutar; tutuşundan kurtulmak için çok daha çabuk davranmak gerekir.' },
+  'AMERİKAN GÜREŞÇİ': { slam: 1.2, txt: 'Daha uzaktan tutar; kapma ve atışları %20 daha sert çarpar.' },
+  'IRON SOLDIER': { stop: 1.25, txt: 'Rakibin saldırısını vurarak keserse %25 sert vurur.' },
+  'SAMURAY': { whiff: 1.3, txt: 'Rakip boşa vurunca hemen vurursa %30 sert keser.' },
+  'ŞÖVALYE': { wall: 0.55, txt: 'Savunması neredeyse iki kat geç kırılır.' },
   'BÜYÜCÜ': { focus: 8, txt: 'Rakipten uzaktayken enerjisi yarıya kadar kendiliğinden dolar.' }
 };
 function moveList(map) { // karakterin 52 hareketi: [{ bölüm, yuva, tuş, ad }]
@@ -4191,7 +4233,7 @@ class Fighter {
     this.blockHold = 0; this.blockRecoil = 0; this.kdT = 0; this.preview = null; this.atkId = 0; this.hitFlash = 0;
     this.juggle = 0; this.hitCount = 0; this.dashT = 0; this.dashDir = new THREE.Vector2(); this.grabbed = null; this.thrower = null; this.whiffT = 0; this.punishEnd = 0; this.grabT = -9;
     this.lungeDone = 0; this.gHit = false; this.riseT = -9; this.kchainIdx = 0; this.counterHit = false; this.bounced = false; this.moveDir = new THREE.Vector2();
-    this.guard = 100; this.blockedT = -9; this.blockStart = -9; this.guardT0 = 0; this.landedId = -1; this.counterReady = 0; this.slipT = -9; this.absorb = 0; this.tMul = 1; this.tAdd = 0; this.tTxt = ''; // savunma dayanıklılığı, açık önleme sayaçları
+    this.guard = 100; this.blockedT = -9; this.blockStart = -9; this.guardT0 = 0; this.landedId = -1; this.counterReady = 0; this.slowT = 0; this.punchT = this.actT = this.sideT = this.streakT = this.whiffAt = this.atkEndT = -9; this.tRate = this.tRng = 1; this.slipT = -9; this.absorb = 0; this.tMul = 1; this.tAdd = 0; this.tTxt = ''; // savunma dayanıklılığı, açık önleme sayaçları
     this.yaw = x < 0 ? Math.PI / 2 : -Math.PI / 2; this.root.rotation.y = this.yaw;
     this.play('combat_idle', 0.05);
     if (this.motion) this.motion.feet.L.follow = this.motion.feet.R.follow = 0.3;
@@ -4221,14 +4263,26 @@ class Fighter {
     const T = this.trait, c0 = game.clock; this.tMul = 1; this.tAdd = 0; this.tTxt = ''; this.passed = false; // karakter özelliği: bu saldırıya eklenen güç
     if (T.slip && def.w[0] && def.w[0].limb.startsWith('ha') && !this.isSpecial && (slot === 'back_punch' || slot === 'bdash_punch' || c0 - this.slipT < 1.2)) { this.tMul = T.slip; this.tTxt = 'KAÇ VUR!'; }
     if (T.aiki && slot.startsWith('counter') && c0 - this.blockedT < 1) { this.tAdd = Math.min(5, Math.round(this.absorb * T.aiki)) - 4; this.tTxt = 'AİKİ!'; }
+    const hand = !!def.w[0] && /^(ha|fa)/.test(def.w[0].limb), leg = !!def.w[0] && /^(ft|sh)/.test(def.w[0].limb); this.tRate = 1; this.tRng = 1;
+    if (!this.isSpecial) {
+      if (T.flow && leg && c0 - (this.punchT ?? -9) < 0.8) { this.tRate = T.flow; this.tMul = 1.2; this.tTxt = 'YUMRUK TEKME!'; }
+      if (T.patient && def.w[0] && c0 - (this.actT ?? -9) > 1) { this.tMul = T.patient; this.tTxt = 'TEK VURUŞ!'; }
+      if (T.reach && leg) this.tRng = T.reach;
+      if (T.chain && hand && c0 - (this.punchT ?? -9) < 0.8) { this.tRate = T.chain; this.tTxt = 'ZİNCİR!'; }
+      if (T.side && def.w[0] && c0 - (this.sideT ?? -9) < 0.7) { this.tMul = 1.15; this.tTxt = 'YANDAN!'; }
+    }
+    if (hand) this.punchT = c0;
     this.lungeX = back && def.w[0] ? [0, def.w[0].a + 0.05, 0.75 * K] : null; // geri atılmadan yumruk: geri dönüp vurur
     { const o = this.opp, w0 = def.w[0]; // özellikli vuruş boşa gitmesin: aradaki boşluk kadar öne adım
       if (o && this.tTxt === 'KAÇ VUR!') { const gap = this.dist(o) - w0.range * 0.8; if (gap > 0) this.lungeX = [0, w0.a + 0.02, Math.min(gap, 0.9 * K)]; }
+      if (o && this.tRng > 1 && !def.air && !this.air) { const gap = this.dist(o) - w0.range, L = def.lunge || [0, w0.a, 0]; if (gap > 0 && gap < 0.6 * K) this.lungeX = [L[0], L[1], L[2] + 0.2 * K]; } // red: uzaktaki rakibe biraz daha uzanır
+      if (o && this.tTxt === 'YANDAN!') { const gap = this.dist(o) - w0.range * 0.85; if (gap > 0) this.lungeX = [0, w0.a + 0.02, Math.min(gap, 0.8 * K)]; }
+      if (o && (T.grip || T.slam) && def.grab && !this.isSpecial) { const gap = this.dist(o) - 0.85 * K; if (gap > 0) this.lungeX = [0, def.grab[1] * 0.85, Math.min(gap, 0.75 * K)]; } // güreşçiler rakibe atılarak tutar
       if (o && this.tTxt === 'AİKİ!' && def.grab) { const gap = this.dist(o) - 0.8 * K; if (gap > 0) this.lungeX = [0, def.grab[1] * 0.8, Math.min(gap, 0.9 * K)]; } }
     this.holdQ = null; this.lastBtn = null; this.state = 'attack'; this.atkName = name; this.atk = def; this.t = 0; this.done = new Set(); this.atkId++; this.lungeDone = 0; this.gDone = false;
     if (def.crouch) { this.sweepN = game.clock - (this.sweepT ?? -9) < 2.2 ? (this.sweepN || 0) + 1 : 1; this.sweepT = game.clock; } // arka arkaya süpürme
     if (def.w.length > 2 && !this.isSpecial) { this.comboRep = game.clock - (this.comboT ?? -9) < 4.5 ? (this.comboRep || 0) + 1 : 1; this.comboT = game.clock; } // seri kombo ezberi
-    const rate = (def.rate || 1) * (def.crouch && this.sweepN > 1 ? 0.72 : 1); // denge ayarı (arka arkaya süpürme yavaş): hareketin hızı (1 = normal)
+    const rate = (def.rate || 1) * this.tRate * (def.crouch && this.sweepN > 1 ? 0.72 : 1); // denge ayarı (arka arkaya süpürme yavaş): hareketin hızı (1 = normal)
     this.atkDur = this.clipDur(clip) / rate; this.procDur = SPEC[clip].dur; this.projDone = false; this.grabbed = null;
     this.play(clip, def.chainFrom ? 0.03 : 0.06, rate);
     const o = this.opp; // hafif nişan yardımı: menzildeki rakibe doğru dönüşü vuruş başında büyük ölçüde tamamla (yana adım hâlâ işe yarar)
@@ -4298,7 +4352,7 @@ class Fighter {
         const skip = this.atk.w[0].a * 0.45 / this.procDur * this.atkDur; this.t = skip; if (this.cur) this.cur.time = skip * ((this.atk && this.atk.rate) || 1); this.counterReady = 0; }
       return true; }
     if (parry && !P && d >= 0.75 * K) { this.blockedT = -9; return solo('counter_kick', null); }
-    if (!P && def && d < 1.05 * K) { // SAVUNMA + TEKME (yakın): kapma · eğik rakibe ve arkadan ayrı tutuş
+    if (!P && def && d < (this.trait.grip || this.trait.slam ? 1.4 : 1.05) * K) { // SAVUNMA + TEKME (yakın): kapma · eğik rakibe ve arkadan ayrı tutuş
       const f = opp.facing(), bx = this.pos.x - opp.pos.x, bz = this.pos.y - opp.pos.y;
       return go((f.x * bx + f.y * bz) / Math.max(d, 1e-3) < -0.3 ? 'back_throw' : opp.crouching ? 'low_throw' : 'throw'); }
     if (down) { if (game.clock - (this.sweepEnd ?? -9) < 0.35) return false; this.crouching = true; return solo(P ? 'crouch_punch' : 'crouch_attack', k); } // süpürmeler arası kısa bekleme
@@ -4316,7 +4370,7 @@ class Fighter {
     this.input = inp; this.opp = opp;
     const dir = this.dirTo(opp); const dist = dir.length(); dir.normalize();
     if (this.preview) { this.preview.t -= dt; if (this.preview.t <= 0) { this.preview = null; this.toNeutral(); } this.faceAndMove(dt, opp, dir, null); return; }
-    this.t += dt; if (this.chainT > 0) this.chainT -= dt; if (this.inv > 0) this.inv -= dt;
+    this.t += dt; if (this.recovering) this.whiffAt = game.clock; if (this.state === 'attack') { this.actT = this.atkEndT = game.clock; if (this.trait.flow || this.trait.chain) { if (this.atk && this.atk.w[0] && /^(ha|fa)/.test(this.atk.w[0].limb)) this.punchT = game.clock; } } if (this.state === 'dash' && this.dashKind === 's') this.sideT = game.clock; if (this.chainT > 0) this.chainT -= dt; if (this.inv > 0) this.inv -= dt;
     if (this.state !== 'block' && !(this.state === 'crouch' && this.blocking)) this.guard = Math.min(100, (this.guard ?? 100) + dt * 22); // savunma dayanıklılığı savunmadayken dolmaz
     if (this.trait.focus && game.state === 'fight' && this.energy < 50 && dist > 1.6 * K && this.neutral) { this.energy = Math.min(50, this.energy + this.trait.focus * dt); this.chargeFx = Math.max(this.chargeFx || 0, 0.05); } // büyücü: uzaktayken odaklanır
     const st = this.state; let mv = null;
@@ -4324,7 +4378,7 @@ class Fighter {
     const pressed = inp.atk || inp.cmb || inp.sp;
     if (inp.ha || inp.hc) this.holdQ = { slot: inp.ha ? 'hold_punch' : 'hold_kick', t: game.clock }; // tuş bırakılmadı: yüklenmiş hareket ilk uygun anda çıkar
     if (this.holdQ) { if (game.clock - this.holdQ.t > 0.7 || !canAct || pressed || ['hit', 'launch', 'knockdown', 'getup', 'thrown', 'ko', 'jump'].includes(st)) this.holdQ = null; else if (this.takeHold()) return; }
-    if (st === 'thrown') { if (canAct && inp.atk && this.thrower && !this.slammed && game.clock - this.grabT < 0.4) this.breakThrow(); } // KAPMADAN KURTUL: kapılır kapılmaz YUMRUK
+    if (st === 'thrown') { if (canAct && inp.atk && this.thrower && !this.slammed && game.clock - this.grabT < 0.4) { if (game.clock - this.grabT < (this.thrower.trait.grip || 0.4)) this.breakThrow(); else if (this.thrower.gripId !== this.thrower.atkId) { this.thrower.gripId = this.thrower.atkId; game.comboText(this.thrower, 'SIKI TUTUŞ!', 3); } } } // KAPMADAN KURTUL: kapılır kapılmaz YUMRUK
     else if (st === 'ko' || st === 'win' || st === 'intro') { /* kilitli */ }
     else if (this.neutral) {
       this.blocking = false; this.crouching = false;
@@ -4426,7 +4480,7 @@ class Fighter {
     this.dashKind = fw > 0.5 ? 'f' : fw < -0.5 ? 'b' : 's';
     this.dashT = this.dashKind === 's' ? 0.3 : this.dashKind === 'b' ? 0.32 : 0.28;
     this.dashDir.set(dv.x, dv.y).normalize();
-    const sp = (this.dashKind === 'f' ? 4.2 : this.dashKind === 'b' ? 3.6 : 3.4) * K * (this.trait.dash || 1); if (this.dashKind === 'b') this.slipT = game.clock;
+    const sp = (this.dashKind === 'f' ? 4.2 : this.dashKind === 'b' ? 3.6 : 3.4) * K * (this.trait.dash || 1) * (this.dashKind === 's' ? this.trait.side || 1 : 1) * (this.slowT > game.clock ? 0.75 : 1); if (this.dashKind === 'b') this.slipT = game.clock;
     this.vel.set(this.dashDir.x * sp, this.dashDir.y * sp);
     this.play(this.dashKind === 'b' ? 'walk_backward' : this.dashKind === 'f' ? 'walk_forward' : 'combat_idle', 0.06, 1.8);
     SFX.dash();
@@ -4564,7 +4618,7 @@ class Fighter {
     if (mv) {
       const l = Math.hypot(mv.x, mv.y) || 1, nx = mv.x / l, nz = mv.y / l;
       const fw = nx * dir.x + nz * dir.z, lat = nx * -dir.z + nz * dir.x;
-      const S = this.trait.speed || 1, spF = (fw > 0 ? 1.9 : 1.55) * K * S, spL = 1.7 * K * S, m = Math.min(1.5, mag); // mag > 1: koşu
+      const S = (this.trait.speed || 1) * (this.slowT > game.clock ? 0.6 : 1), spF = (fw > 0 ? 1.9 : 1.55) * K * S, spL = 1.7 * K * S, m = Math.min(1.5, mag); // mag > 1: koşu
       this.pos.x += dir.x * fw * spF * m * dt; this.pos.y += dir.z * fw * spF * m * dt;
       const r = this.dist(opp);
       if (r > 0.2 && Math.abs(lat) > 0.05) { // rakip etrafında dönme
@@ -5156,7 +5210,7 @@ const game = {
     const juggling = def.state === 'launch';
     if (juggling && (def.juggle >= 4 || def.y > 1.15 * K)) return false;
     const d = att.dist(def);
-    if (d > w.range + (att.katana && att.katana[w.limb] && !w.sword ? 0.15 * K : 0)) return false; // kılıç yumruktan uzun
+    if (d > w.range * (att.tRng || 1) + (att.katana && att.katana[w.limb] && !w.sword ? 0.15 * K : 0)) return false; // kılıç yumruktan uzun
     // isabet açısı: saldırı yönü kilitlidir → yana adım atan rakip doğrusal vuruştan kaçar
     const f = att.facing(), dv = att.dirTo(def), dl = Math.hypot(dv.x, dv.z) || 1;
     if (Math.acos(clamp((f.x * dv.x + f.y * dv.z) / dl, -1, 1)) > (w.cone || 45) * DEG) return false;
@@ -5175,7 +5229,7 @@ const game = {
     if (def.state === 'attack' && def.atk && def.atk.armor && !heavy && !att.isSpecial) { const q = def.t / def.atkDur * def.procDur; // hücum zırhı: hafif vuruş durduramaz, yarım hasar verir
       if (q >= def.atk.armor[0] && q <= def.atk.armor[1]) { def.hp = Math.max(Math.min(def.hp, 1), def.hp - w.dmg * 0.5 * (att.pow || 1) * aiBoost(att)); def.hitFlash = 0.15; att.landedId = att.atkId; particles.burst(contact, FXC.hot, 14, 3.5, 0.08, 0.3); SFX.block(1, hitMat(att, def, w, true)); return true; } }
     if (def.trait.shield && def.state === 'walkF' && !att.isSpecial && !lowAtk && w.lvl !== 'low' && !defAir) { this.comboText(def, 'KALKAN!', 2); def.guard = (def.guard ?? 100) - heavy * 8; def.state = 'block'; def.blocking = canBlock = true; def.guardT0 = 0; def.play('block', 0.04); } // gladyatör: yürürken kalkan karşılar
-    if (canBlock) { def.guard = (def.guard ?? 100) - (w.dmg * 2.2 + heavy * 6); if (def.guard <= 0) { canBlock = false; worn = true; def.guard = 45; } } // sürekli savunma aşınır: tükenince savunma kırılır
+    if (canBlock) { const crush = att.trait.crush && /^(fa|sh)/.test(w.limb); def.guard = (def.guard ?? 100) - (w.dmg * 2.2 + heavy * 6) * (crush ? 2.6 : 1) * (def.trait.wall || 1); if (crush && def.guard > 0) this.comboText(att, 'SAVUNMAYI EZDİ!', 2); else if (def.trait.wall && heavy) this.comboText(def, 'SAĞLAM!', 2); if (def.guard <= 0) { canBlock = false; worn = true; def.guard = 45; } } // sürekli savunma aşınır: tükenince savunma kırılır
     if (canBlock) { def.blockedT = this.clock; def.absorb = w.dmg;
       def.takeHit(w, att, true, contact);
       if (heavy >= 1 && CHIP > 0) def.hp = Math.max(Math.min(def.hp, 1), def.hp - w.dmg * (att.pow || 1) * aiBoost(att) * CHIP); // ağır vuruş savunulunca küçük çizik hasarı (son canı almaz)
@@ -5203,7 +5257,11 @@ const game = {
     // ardışık darbe sınırı: aynı seride her yeni hamlede sersemleme ve hasar azalır, 6. hamlede rakip yere düşer (sonsuz kilit yok)
     if (def.lastHurtAtk !== att.atkId || def.lastHurtBy !== att) { def.hurtN = this.clock - (def.hurtT ?? -9) < 1.0 ? (def.hurtN || 0) + 1 : 1; def.lastHurtAtk = att.atkId; def.lastHurtBy = att; }
     def.hurtT = this.clock; const chainN = def.hurtN || 1;
-    let dmg = (w.dmg * att.tMul + (wi === 0 ? att.tAdd : 0)) * (punish ? 1.45 : counter ? 1.3 : 1) * (juggling ? Math.pow(0.75, def.juggle + 1) : 1) * Math.max(0.55, 1 - 0.07 * (chainN - 1));
+    const streakN = att.streakN = this.clock - (att.streakT ?? -9) < 1.5 ? (att.streakN || 0) + 1 : 1; att.streakT = this.clock;
+    let tx = att.tTxt, tk = 1; // özellik: seriyi kesme / ıskayı cezalandırma
+    if (att.trait.stop && !juggling && (dfr >= 0 || this.clock - (def.atkEndT ?? -9) < 0.2)) { tk = att.trait.stop; tx = 'KESTİ!'; }
+    if (att.trait.whiff && !juggling && (def.recovering || punish || this.clock - (def.whiffAt ?? -9) < 0.45)) { tk = att.trait.whiff; tx = 'ISKAYI KESTİ!'; }
+    let dmg = (w.dmg * tk * att.tMul + (wi === 0 ? att.tAdd : 0)) * (punish ? 1.45 : counter ? 1.3 : 1) * (juggling ? Math.pow(0.75, def.juggle + 1) : 1) * Math.max(0.55, 1 - 0.07 * (chainN - 1));
     dmg = Math.max(1, Math.round(dmg));
     const wasHurt = def.state === 'hit' || juggling;
     const stunK = Math.max(0.35, 1 - 0.13 * (chainN - 1)), breakOut = chainN >= 6 && !juggling && !w.launch;
@@ -5213,10 +5271,16 @@ const game = {
     att.comboDmg = att.hitCount > 1 ? (att.comboDmg || 0) + dmg : dmg;
     att.landedId = att.atkId;
     if ((guardBroken || worn) && wasGuarding) { this.comboText(att, 'SAVUNMA KIRILDI!', 4); }
+    else if (tx && tk > 1) this.comboText(att, tx, 4);
     else if (punish) { this.comboText(att, 'CEZA!', 4); }
-    else if (att.tTxt) this.comboText(att, att.tTxt, 3);
+    else if (tx) this.comboText(att, tx, 3);
+    else if (att.trait.slow && w.lvl === 'low' && def.hp > 0) this.comboText(att, 'YAVAŞLATTI!', 3);
+    else if (att.tRng > 1 && d > w.range) this.comboText(att, 'UZANDI!', 3);
+    else if (att.trait.streak && streakN >= 2) this.comboText(att, streakN + ' VURUŞ', streakN, '+ ENERJİ');
     else if (counter) this.comboText(att, 'KONTRA!', 3);
     else if (att.hitCount >= 2) this.comboText(att, att.hitCount + ' VURUŞ', att.hitCount, att.comboDmg + ' HASAR');
+    if (att.trait.slow && w.lvl === 'low') def.slowT = this.clock + att.trait.slow;
+    if (att.trait.streak && streakN >= 2) { att.energy = Math.min(100, att.energy + att.trait.streak); att.chargeFx = Math.max(att.chargeFx || 0, 0.25); }
     if (att.hitCount >= 2) SFX.combo(att.hitCount);
     att.energy = Math.min(100, att.energy + (heavy ? 12 : 8)); def.energy = Math.min(100, def.energy + 4);
     const hot = new THREE.Color(1, 0.62, 0.2).lerp(att.color, 0.35);
@@ -5246,6 +5310,7 @@ const game = {
     Haptic.buzz(25);
   },
   groundHit(att, v, dmg) { // yerdeki rakibe yumruk (MMA)
+    if (att.trait.ground) { dmg *= att.trait.ground; this.comboText(att, 'YERDE EZDİ!', 3); }
     v.hp = Math.max(Train.min(), v.hp - dmg * (att.pow || 1) * aiBoost(att) * (v.trait.frail || 1)); v.hitFlash = 0.2; v.kdT = Math.max(v.kdT, 0.55); v.cry(v.hp <= 0 ? 'ko' : 'ac0', 0.03);
     v.gHit = true; v.motion.hit(0, -1, 6);
     att.energy = Math.min(100, att.energy + 4);
@@ -5256,7 +5321,7 @@ const game = {
     if (v.hp <= 0) this.onKO(v, att);
   },
   throwSlam(att, v) { // kapma: kaldırıp yere çakma
-    const T = (att.atk && att.atk.grab) ? att.atk : ATK.throw, dmg = T.dmg + (att.tAdd || 0);
+    const T = (att.atk && att.atk.grab) ? att.atk : ATK.throw, dmg = (T.dmg + (att.tAdd || 0)) * (att.trait.slam || 1);
     v.hp = Math.max(Train.min(), v.hp - dmg * (att.pow || 1) * aiBoost(att) * (v.trait.frail || 1)); v.hitFlash = 0.2; v.cry(v.hp <= 0 ? 'ko' : 'ac1', 0.05);
     v.state = 'knockdown'; v.y = 0; v.vy = 0; v.kdT = 1.05; v.bounced = true; v.thrower = null; v.juggle = 0;
     v.play('knockdown', 0.05); v.act('knockdown').time = 0.4 / SPEC.knockdown.dur * v.clipDur('knockdown');
@@ -5268,7 +5333,7 @@ const game = {
     particles.burst(v.chest(), hot, 24, 4, 0.1, 0.4);
     SFX.hit(2, false, 'y'); this.hitStop = Math.max(this.hitStop, 0.04);
     Haptic.buzz(40, att.idx, v.idx);
-    att.hitCount = 1; this.comboText(att, att.tTxt || T.slamText || 'YERE ÇAKTI!');
+    att.hitCount = 1; this.comboText(att, att.tTxt || T.slamText || 'YERE ÇAKTI!', 0, att.trait.slam ? 'DAHA SERT' : '');
     if (v.hp <= 0) this.onKO(v, att);
   },
   fireProjectile(owner, target) {
@@ -6883,7 +6948,7 @@ const GLAD_B = BUFF(GLAD_ATK, 'b', { light_punch: { dmg: 0.92 }, heavy_punch: { 
 const KR_B = BUFF(KR_ATK, 'b', { light_punch: { dmg: 0.93 }, heavy_punch: { dmg: 0.93 }, uppercut: { dmg: 0.93 } }); // KARATE
 const WIZ_B = BUFF(WIZ_ATK, 'b', { light_punch: { dmg: 1.08 }, heavy_punch: { dmg: 1.08 }, light_kick: { dmg: 1.08 }, heavy_kick: { dmg: 1.08 }, combo_attack: { dmg: 1.1 } }); // BÜYÜCÜ
 // DENGE ÇARPANI: karakterin verdiği bütün hasar (bilgisayar-bilgisayar maç testleriyle ayarlandı)
-const POW = { 'IRON SOLDIER': 1.093, 'RED': 1.089, 'NİNJA': 1.0, 'SAMURAY': 0.861, 'GLADYATÖR': 0.915, 'BÜYÜCÜ': 1.04, 'ŞÖVALYE': 0.989, 'MUAY THAI': 0.996, 'KAPOEYRA': 1.21, 'KUNG FU': 1.059, 'AİKİDO': 1.08, 'MMA': 1.024, 'KARATE': 0.983, 'GİNGA': 1.03, 'NAK MUAY': 1.033, 'BOKSÖR': 0.92, 'SUMO': 0.96, 'GÜREŞÇİ': 1.107, 'MMA 2': 1.062, 'AMERİKAN GÜREŞÇİ': 1.041, 'KICKBOKSÖR': 0.98 };
+const POW = { 'IRON SOLDIER': 0.96, 'RED': 1.089, 'NİNJA': 1.0, 'SAMURAY': 0.985, 'GLADYATÖR': 0.915, 'BÜYÜCÜ': 1.04, 'ŞÖVALYE': 1.01, 'MUAY THAI': 1.14, 'KAPOEYRA': 1.21, 'KUNG FU': 1.05, 'AİKİDO': 1.08, 'MMA': 0.985, 'KARATE': 1.09, 'GİNGA': 1.05, 'NAK MUAY': 1.075, 'BOKSÖR': 0.92, 'SUMO': 0.96, 'GÜREŞÇİ': 0.945, 'MMA 2': 1.062, 'AMERİKAN GÜREŞÇİ': 1.02, 'KICKBOKSÖR': 0.91 };
 /* VURUŞA GÖVDEYİ KATMA: her yumrukta omuz ve gövde hedefe döner (kolun yönü değişmez), ağır vuruştan önce ters yöne
    kurulur, tekmede vuran bacak tarafındaki kol denge için aşağı savrulur. Süre, menzil ve vuruş anı aynı kalır. */
 (function bodyDrive() {
