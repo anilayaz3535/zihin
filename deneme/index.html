@@ -12,7 +12,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261227c'; window.APP_VER = V;
+  var V = '20261227d'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -1619,7 +1619,7 @@ const SFX = {
   voice(idx, kind, t0 = 0, rate = 1, helm = 0) {
     if (!this.ok() || !SET.voice) return; const L = SfxBank.b[kind] || (SfxBank.lazy && SfxBank.lazy(kind)); if (!L) return; let i = Math.floor(Math.random() * L.length); if (i === SfxBank.last[kind]) i = (i + 1) % L.length; SfxBank.last[kind] = i;
     const c = this.ctx, t = c.currentTime, o = this.vo[idx]; if (o) { o.g.gain.setTargetAtTime(0, t, 0.012); try { o.s.stop(t + 0.08); } catch (e) {} }
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; s.playbackRate.value = rate * (0.94 + Math.random() * 0.07); g.gain.value = { ef0: 0.2, ef1: 0.34, ac0: 0.38, ac1: 0.5, sp: 0.44 }[kind.slice(2)] || 0.6;
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; s.playbackRate.value = rate * (0.94 + Math.random() * 0.07); g.gain.value = { ef0: 0.09, ef1: 0.14, ac0: 0.16, ac1: 0.2, sp: 0.18 }[kind.slice(2)] || 0.24; // darbe seslerinin altında kalır
     if (helm) { g.gain.value *= 0.6; const lp = c.createBiquadFilter(), pk = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2100; lp.Q.value = 0.5; pk.type = 'peaking'; pk.frequency.value = 620; pk.Q.value = 1.6; pk.gain.value = 6; s.connect(pk); pk.connect(lp); lp.connect(g); } else s.connect(g); // miğfer: tizi kesik, kutu tınılı
     g.connect(this.master); if (this.room) g.connect(this.room); s.start(t + t0); this.vo[idx] = { s, g };
   },
