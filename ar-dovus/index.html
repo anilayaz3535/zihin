@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261228c'; window.APP_VER = V;
+  var V = '20261228d'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -4778,6 +4778,10 @@ class Fighter {
     this.kdT -= dt;
     if (this.kdT <= 0) { this.gHit = false; if (this.hp > 0) { this.state = 'getup'; this.t = 0; this.inv = 1.0; this.play('get_up', 0.12); this.juggle = 0; } else { this.state = 'ko'; } }
   }
+  orbit(opp, ang) { // rakibin çevresinde yay (mesafe korunur)
+    const ox = this.pos.x - opp.pos.x, oz = this.pos.y - opp.pos.y, c = Math.cos(ang), s = Math.sin(ang);
+    this.pos.x = opp.pos.x + ox * c + oz * s; this.pos.y = opp.pos.y - ox * s + oz * c;
+  }
   faceAndMove(dt, opp, dir, mv, mag) {
     const st = this.state;
     // otomatik yüzleşme (yere düşmüşken / atılırken dönmez; saldırıda yavaş döner → yana adım işe yarar)
@@ -4788,8 +4792,14 @@ class Fighter {
       const rate = pin ? (pf < 1.02 ? 0 : 7) : st === 'attack' ? (this.atk && this.t / this.atkDur * this.procDur < (this.atk.w[0] ? this.atk.w[0].a : 0.1) ? 9 : 2.2) : st === 'hit' ? 4 : 13;
       this.yaw += d * Math.min(1, dt * rate);
     }
+    else if (st === 'getup' && this.t > 0.3 * this.clipDur('get_up')) { const d = Math.atan2(dir.x, dir.z) - this.yaw; this.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 7); } // ters düştüyse doğrulurken rakibe döner
     this.root.rotation.y = this.yaw;
     if (st === 'thrown') return;
+    const al = game.state === 'fight' && !Party.built && ['idle', 'walkF', 'walkB', 'walkS'].includes(st) ? SideOn.dir(this, opp) : 0;
+    if (al) { // arka arkaya dizildiler (biri sırtını izleyene döndü): rakibin çevresinde yan adımla yan yana gelirler
+      const own = mv && Math.abs((mv.x * -dir.z + mv.y * dir.x) / (Math.hypot(mv.x, mv.y) || 1)) > 0.5; // oyuncu kendisi yana yürüyorsa karışılmaz
+      if (!own || game.ai.enabled && this.idx !== game.player) this.orbit(opp, al * SideOn.rate * dt);
+    }
     // yürüme: ileri/geri düz, yan bileşen rakibin etrafında yay çizer (mesafe korunur)
     if (mv) {
       const l = Math.hypot(mv.x, mv.y) || 1, nx = mv.x / l, nz = mv.y / l;
@@ -4798,8 +4808,7 @@ class Fighter {
       this.pos.x += dir.x * fw * spF * m * dt; this.pos.y += dir.z * fw * spF * m * dt;
       const r = this.dist(opp);
       if (r > 0.2 && Math.abs(lat) > 0.05) { // rakip etrafında dönme
-        const ang = lat * spL * m * dt / r, ox = this.pos.x - opp.pos.x, oz = this.pos.y - opp.pos.y, c = Math.cos(ang), s = Math.sin(ang);
-        this.pos.x = opp.pos.x + ox * c + oz * s; this.pos.y = opp.pos.y - ox * s + oz * c;
+        this.orbit(opp, (al && game.ai.enabled && this.idx !== game.player ? al * Math.abs(lat) : lat) * spL * m * dt / r);
       }
       this.moveDir.set(nx, nz);
     }
@@ -4957,6 +4966,7 @@ class Fighter {
     const dir = from.dirTo(this).normalize();
     // gövde darbe yönünde esner (karakter uzayında)
     const c = Math.cos(-this.yaw), s = Math.sin(-this.yaw), lx = dir.x * c + dir.z * s, lz = -dir.x * s + dir.z * c;
+    { const g = Party.built || game.state !== 'fight' ? 0 : SideOn.dir(this, from); if (g) { const a = g * 40 * DEG, x = dir.x, z = dir.z; dir.x = x * Math.cos(a) + z * Math.sin(a); dir.z = -x * Math.sin(a) + z * Math.cos(a); } } // arka arkaya dizildilerse savrulma yan yana duruşa doğru
     if (blocked) {
       const kb = 1.3 + (w.heavy || 0) * 0.9;
       this.vel.set(dir.x * kb, dir.z * kb);
@@ -5121,6 +5131,16 @@ const BackGuard = {
   }
 };
 BackGuard.paint();
+const SideOn = { // dövüşçüler ekranda yan yana dursun: kamera oyuncunun elinde olduğu için kamera değil dövüşçüler döner
+  rate: 1, on: 0, sg: 0, at: -1, // rate: dövüşçü başına dönüş hızı (radyan/sn, sakin yan adım)
+  dir(f, o) {
+    if (this.at !== game.clock) { this.at = game.clock; // karede bir kez hesaplanır
+      const a = game.fighters[game.player], b = game.fighters[1 - game.player], r = Net.role ? { x: 1, y: 0 } : screenToArena(1, 0); // arkadaşla oyunda iki kamera var: arena kurulurkenki yan görünüş esas alınır
+      const vx = a.pos.x - b.pos.x, vz = a.pos.y - b.pos.y; let d = Math.atan2(r.y, r.x) - Math.atan2(vz, vx); d = Math.atan2(Math.sin(d), Math.cos(d)); if (d > Math.PI / 2) d -= Math.PI; else if (d < -Math.PI / 2) d += Math.PI; // en yakın yan duruş
+      const e = Math.abs(d); if (Math.hypot(vx, vz) > 3 * K || e < 15 * DEG) this.on = 0; else if (e > 40 * DEG && !this.on) { this.on = 1; this.sg = -Math.sign(d) || 1; } else if (e < 75 * DEG) this.sg = -Math.sign(d); }
+    return this.on ? this.sg : 0;
+  }
+};
 const holdAcc = { atk: { t: 0, ms: 0 }, cmb: { t: 0, ms: 0 }, at: 0 }; // bir an takılan karede kısa dokunuş 'basılı tutma' sayılmasın
 const HOLD_MS = 330; // tuş bu kadar basılı kalırsa yüklenmiş hareket çıkar (normal dokunuş ~100 ms)
 function readP1(p1, p2) {
@@ -7276,7 +7296,7 @@ const GLAD_B = BUFF(GLAD_ATK, 'b', { light_punch: { dmg: 0.92 }, heavy_punch: { 
 const KR_B = BUFF(KR_ATK, 'b', { light_punch: { dmg: 0.93 }, heavy_punch: { dmg: 0.93 }, uppercut: { dmg: 0.93 } }); // KARATE
 const WIZ_B = BUFF(WIZ_ATK, 'b', { light_punch: { dmg: 1.08 }, heavy_punch: { dmg: 1.08 }, light_kick: { dmg: 1.08 }, heavy_kick: { dmg: 1.08 }, combo_attack: { dmg: 1.1 } }); // BÜYÜCÜ
 // DENGE ÇARPANI: karakterin verdiği bütün hasar (bilgisayar-bilgisayar maç testleriyle ayarlandı)
-const POW = { 'IRON SOLDIER': 0.96, 'RED': 1.089, 'NİNJA': 1.0, 'SAMURAY': 0.985, 'GLADYATÖR': 0.915, 'BÜYÜCÜ': 1.04, 'ŞÖVALYE': 1.01, 'MUAY THAI': 1.14, 'KAPOEYRA': 1.185, 'KUNG FU': 1.05, 'AİKİDO': 1.08, 'MMA': 1.07, 'KARATE': 1.09, 'GİNGA': 1.05, 'NAK MUAY': 1.03, 'BOKSÖR': 1.0, 'SUMO': 0.96, 'GÜREŞÇİ': 0.945, 'MMA 2': 1.062, 'AMERİKAN GÜREŞÇİ': 1.02, 'KICKBOKSÖR': 0.91 };
+const POW = { 'IRON SOLDIER': 0.96, 'RED': 1.05, 'NİNJA': 1.0, 'SAMURAY': 0.985, 'GLADYATÖR': 0.915, 'BÜYÜCÜ': 1.04, 'ŞÖVALYE': 1.01, 'MUAY THAI': 1.14, 'KAPOEYRA': 1.15, 'KUNG FU': 1.05, 'AİKİDO': 1.08, 'MMA': 1.03, 'KARATE': 1.09, 'GİNGA': 1.05, 'NAK MUAY': 1.03, 'BOKSÖR': 1.0, 'SUMO': 1.04, 'GÜREŞÇİ': 0.945, 'MMA 2': 1.062, 'AMERİKAN GÜREŞÇİ': 1.09, 'KICKBOKSÖR': 0.91 };
 /* VURUŞA GÖVDEYİ KATMA: her yumrukta omuz ve gövde hedefe döner (kolun yönü değişmez), ağır vuruştan önce ters yöne
    kurulur, tekmede vuran bacak tarafındaki kol denge için aşağı savrulur. Süre, menzil ve vuruş anı aynı kalır. */
 (function bodyDrive() {
