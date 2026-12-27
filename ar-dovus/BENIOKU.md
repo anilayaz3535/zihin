@@ -120,7 +120,7 @@ Görünüşü korunacak iskeletsiz Tripo modeline, iskeletli bir GLB'nin iskelet
 - **Pil:** menü 4, duraklatma 10 kare/sn çizilir; 120 Hz ekranda oyun 60 karede kalır; telefon kıpırdamıyorken kamera görüntüsü saniyede ~10 kez işlenir; gölge haritası dövüşçülerin çevresine sıkıştırılmıştır (`fitShadow`). Çözünürlük maç ortasında yükselmez (`DynRes`).
 
 ## Müzik
-- `muzik.m4a`: oyun müziği (gönderilen videonun sesi, ~3 dk). İlk dokunuşta başlar, döngüde çalar; sağ üstteki ses tuşu kapatınca müzik de susar.
+- `muzik.m4a`: oyun müziği "Final Guard Break" (gönderilen videonun sesi, ~2 dk 53 sn; sondaki sönme ve sessizlik kesildi, yeniden sıkıştırılmadı). İlk dokunuşta başlar, döngüde çalar; sağ üstteki ses tuşu kapatınca müzik de susar.
 
 ## Karakter iskelet kontrolü
 Her karede iskelet önce saf klip pozuna döndürülür, sonra ayak sabitleme (IK), kafa takibi ve gövde esnemesi uygulanır; böylece düzeltmeler üst üste binip bacak/ayak/kafa burkulmaz. Diz yalnız kendi menteşe ekseninde öne bükülür. Ayak sabitleme yalnız duruş, savunma, çömelme ve yürüyüşte çalışır; saldırı/darbe kliplerinde ayakları klip yönetir. Kafa rakibe en fazla 40° döner, rakip arkada kalınca (dönen tekmeler) zorla çevrilmez.
