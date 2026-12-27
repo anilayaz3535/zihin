@@ -12,7 +12,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261227k'; window.APP_VER = V;
+  var V = '20261228c'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -108,11 +108,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#140e0a;touch-action
 .b-atk{--hi:#ff8f80;--mid:#e0231d;--lo:#7a0a08;--rim:#ff8a76;--gl:rgba(255,50,40,.8);right:calc(var(--sar) + var(--u)*11);bottom:calc(var(--sab) + var(--u)*40);width:calc(var(--u)*17);height:calc(var(--u)*17)}
 .b-cmb{--hi:#ffe27a;--mid:#f2a012;--lo:#9c5200;--rim:#ffd45a;--gl:rgba(255,190,40,.85);right:calc(var(--sar) + var(--u)*27);bottom:calc(var(--sab) + var(--u)*29);width:calc(var(--u)*16);height:calc(var(--u)*16)}
 .b-sp{--hi:#d79bff;--mid:#8a2ee0;--lo:#3d0b78;--rim:#d4a2ff;--gl:rgba(170,80,255,.8);right:calc(var(--sar) + var(--u)*11);bottom:calc(var(--sab) + var(--u)*20);width:calc(var(--u)*16);height:calc(var(--u)*16)}
-.b-jmp,.b-dck{z-index:7;width:calc(var(--u)*21);height:calc(var(--u)*9);border-radius:99px!important;flex-direction:row!important;gap:calc(var(--u)*1.2)!important;transform:translate(-50%,50%)} /* alt ortada üst üste: ZIPLA üstte, EĞİL altta */
-.b-jmp.down,.b-dck.down{transform:translate(-50%,50%) scale(.9)}
-.b-jmp{--hi:#9dffd0;--mid:#16b873;--lo:#06582f;--rim:#7dffb0;--gl:rgba(40,220,120,.7);left:calc(var(--sal) + var(--u)*50);bottom:calc(var(--sab) + var(--u)*20)}
-.b-jmp .ic,.b-dck .ic{width:calc(var(--u)*5.6);height:calc(var(--u)*5.6);margin:0}.b-jmp b,.b-dck b{font-size:calc(var(--u)*3.6)!important}
-.b-dck{--hi:#c9d4e4;--mid:#5f6f86;--lo:#232c3a;--rim:#d5e0ef;--gl:rgba(170,195,230,.55);left:calc(var(--sal) + var(--u)*50);bottom:calc(var(--sab) + var(--u)*9)}
+.b-jmp,.b-dck{display:none!important} /* ZIPLA ve EĞİL: yukarı / aşağı oka iki kez bas (klavyede boşluk ve shift) */
+#pad .x2{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:900;font-style:normal;font-size:max(9px,calc(var(--u)*2.3));color:#fff;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.8);pointer-events:none}#pad .a-u .x2{bottom:104%}#pad .a-d .x2{top:104%}
 .b-sp.off{filter:saturate(.35) brightness(.55);box-shadow:inset 0 calc(var(--u)*-1.4) calc(var(--u)*2) rgba(0,0,0,.45)}
 .b-sp:before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;box-shadow:0 0 calc(var(--u)*5) rgba(200,120,255,1),0 0 calc(var(--u)*9) rgba(170,80,255,.7)}
 .b-sp.ready:before{will-change:opacity;animation:spready 1s ease-in-out infinite}
@@ -188,6 +185,7 @@ body.scanning #hud,body.scanning #pad,body.scanning .btn,body.scanning #tools{vi
 #end{position:fixed;left:50%;top:58%;transform:translate(-50%,-50%);z-index:9;display:none;text-align:center}
 #end #newOpp{display:none;margin:calc(var(--u)*3) auto 0;font-size:calc(var(--u)*4);padding:calc(var(--u)*2.2) calc(var(--u)*6);border-color:#8fd0ff;background:linear-gradient(180deg,#3a9bff,#1450b8)}
 #end.bot #newOpp{display:block}
+#why{position:absolute;left:50%;bottom:calc(100% + var(--u)*2.5);transform:translateX(-50%);width:min(86vw,440px);padding:calc(var(--u)*1.8) calc(var(--u)*3);border-radius:calc(var(--u)*2.5);background:rgba(8,13,22,.85);color:#fff;font-weight:700;font-size:clamp(13px,calc(var(--u)*3.7),19px);line-height:1.3}#why:empty{display:none}@media (orientation:landscape){#why{width:max-content;max-width:80vw;padding:3px 12px;bottom:calc(100% + var(--u)*1.5)}}
 #end #rplBtn{display:none;margin:calc(var(--u)*3) auto 0;font-size:calc(var(--u)*3.6);padding:calc(var(--u)*2) calc(var(--u)*5);border-color:#c9d4e4;background:linear-gradient(180deg,#4c5a70,#1f2836)}
 #rpl{display:none;position:fixed;z-index:8;left:0;right:0;top:calc(var(--sat) + var(--u)*8);text-align:center;pointer-events:none;color:#fff}
 #rpl b{display:block;font-weight:900;font-style:italic;font-size:calc(var(--u)*6.4);letter-spacing:calc(var(--u)*0.2);color:#ffd86a;text-shadow:0 calc(var(--u)*0.4) calc(var(--u)*1.2) rgba(0,0,0,.8)}
@@ -385,7 +383,7 @@ body.train .dots{visibility:hidden}
   <button class="tb uiclick" id="swap" aria-label="Zemin veya karakter değiştir"><span>ZEMİN<br>VEYA<br>KARAKTER<br>DEĞİŞTİR</span></button>
 </div>
 
-<div id="pad" class="ui"><i class="ar a-u"><svg class="arr" viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg><b class="bk"><svg viewBox="0 0 24 24"><path d="M12 1.8l8.2 3.1v6.2c0 5.3-3.5 9.5-8.2 11.2C7.3 20.6 3.8 16.4 3.8 11.1V4.9z"/></svg><span>SAVUNMA /<br>GERİ</span></b></i><i class="ar a-d"><svg class="arr" viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg><b class="bk"><svg viewBox="0 0 24 24"><path d="M12 1.8l8.2 3.1v6.2c0 5.3-3.5 9.5-8.2 11.2C7.3 20.6 3.8 16.4 3.8 11.1V4.9z"/></svg><span>SAVUNMA /<br>GERİ</span></b></i><i class="ar a-l"><svg class="arr" viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg><b class="bk"><svg viewBox="0 0 24 24"><path d="M12 1.8l8.2 3.1v6.2c0 5.3-3.5 9.5-8.2 11.2C7.3 20.6 3.8 16.4 3.8 11.1V4.9z"/></svg><span>SAVUNMA /<br>GERİ</span></b></i><i class="ar a-r"><svg class="arr" viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg><b class="bk"><svg viewBox="0 0 24 24"><path d="M12 1.8l8.2 3.1v6.2c0 5.3-3.5 9.5-8.2 11.2C7.3 20.6 3.8 16.4 3.8 11.1V4.9z"/></svg><span>SAVUNMA /<br>GERİ</span></b></i></div>
+<div id="pad" class="ui"><i class="ar a-u"><b class="x2">2× ZIPLA</b><svg class="arr" viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg><b class="bk"><svg viewBox="0 0 24 24"><path d="M12 1.8l8.2 3.1v6.2c0 5.3-3.5 9.5-8.2 11.2C7.3 20.6 3.8 16.4 3.8 11.1V4.9z"/></svg><span>SAVUNMA /<br>GERİ</span></b></i><i class="ar a-d"><b class="x2">2× EĞİL</b><svg class="arr" viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg><b class="bk"><svg viewBox="0 0 24 24"><path d="M12 1.8l8.2 3.1v6.2c0 5.3-3.5 9.5-8.2 11.2C7.3 20.6 3.8 16.4 3.8 11.1V4.9z"/></svg><span>SAVUNMA /<br>GERİ</span></b></i><i class="ar a-l"><svg class="arr" viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg><b class="bk"><svg viewBox="0 0 24 24"><path d="M12 1.8l8.2 3.1v6.2c0 5.3-3.5 9.5-8.2 11.2C7.3 20.6 3.8 16.4 3.8 11.1V4.9z"/></svg><span>SAVUNMA /<br>GERİ</span></b></i><i class="ar a-r"><svg class="arr" viewBox="0 0 24 24"><path d="M5 15l7-8 7 8z"/></svg><b class="bk"><svg viewBox="0 0 24 24"><path d="M12 1.8l8.2 3.1v6.2c0 5.3-3.5 9.5-8.2 11.2C7.3 20.6 3.8 16.4 3.8 11.1V4.9z"/></svg><span>SAVUNMA /<br>GERİ</span></b></i></div>
 <div class="btn b-atk" data-k="atk"><svg viewBox="0 0 24 24" class="ic"><path d="M6.5 9.2c0-1 .8-1.7 1.7-1.7s1.7.8 1.7 1.7V8c0-1 .8-1.7 1.7-1.7s1.7.8 1.7 1.7v.3c0-1 .8-1.6 1.7-1.6s1.7.8 1.7 1.7v.6c.2-.8.9-1.3 1.7-1.2.9.1 1.5.9 1.5 1.8v4.6c0 3.4-2.6 6.1-6 6.1h-1.8c-2.6 0-4.6-1.6-5.4-3.8L4 13.2c-.4-1 .1-2.1 1.1-2.5.6-.2 1-.2 1.4 0z"/><path d="M8.2 13.4h4.6" class="ln"/><path d="M1.5 9.5h2.6M1 13h2.2M1.8 16.4h2.4" class="ln"/></svg><b>YUMRUK</b></div>
 <div class="btn b-cmb" data-k="cmb"><svg viewBox="0 0 24 24" class="ic"><path d="M9 2.5h5.5l-.6 8.2 6.2 3.4c1.3.7 2 1.9 2 3.3V19H8.6L7.8 17.5 6.5 19H4l1-3.8z"/><path d="M9.5 6h4M9.3 9h4" class="ln dk"/><path d="M1 8l3 1.2M.8 11.6 3.6 12M1.5 15.2l2.2-.4" class="ln"/></svg><b>TEKME</b></div>
 <div class="btn b-sp off" data-k="sp"><svg viewBox="0 0 24 24" class="ic"><path d="M12 .8l1.8 8 6.6-4.9-4.4 7 8 1.1-8 1.4 4.5 6.8-6.7-4.7-1.8 7.7-1.6-7.8-6.9 4.8 4.6-6.9L.8 12l7.9-1.2-4.4-6.9 6.8 4.9z"/><circle cx="12" cy="12" r="3.2" class="ct"/></svg><b>ÖZEL</b></div>
@@ -395,7 +393,7 @@ body.train .dots{visibility:hidden}
 <div id="ann" class="ui"><div class="big" id="annBig">RAUNT 1</div><br><div class="small" id="annSmall"></div></div>
 <div id="combo">KOMBO</div>
 <div id="trn"><button class="uiclick" id="trPrev" aria-label="Önceki hareket">◀</button><div class="tx"><small id="trN"></small><b id="trName"></b><span id="trHow"></span></div><button class="uiclick" id="trNext" aria-label="Sonraki hareket">▶</button><button class="uiclick" id="trX" aria-label="Kapat">✕</button></div>
-<div id="end" class="ui"><button class="uiclick" id="again">TEKRAR OYNA</button><button class="uiclick" id="newOpp">FARKLI RAKİP ARA</button><button class="uiclick" id="rplBtn">EN GÜZEL ANI İZLE</button></div>
+<div id="end" class="ui"><p id="why"></p><button class="uiclick" id="again">TEKRAR OYNA</button><button class="uiclick" id="newOpp">FARKLI RAKİP ARA</button><button class="uiclick" id="rplBtn">EN GÜZEL ANI İZLE</button></div>
 <div id="rpl"><b>MAÇIN EN GÜZEL ANI</b><span>Geçmek için dokun</span></div>
 <div id="tags"></div>
 <div id="board" class="ui"><div class="bT">PUAN TABLOSU</div><div class="bTeams" id="bvTeams"></div><table id="bvTab"></table><div class="bLeg">GALİBİYET 3 PUAN · BERABERLİK 1 PUAN · MAĞLUBİYET 0 PUAN</div><div class="bHot" id="bvHot"></div><button class="uiclick" id="bvReq">RÖVANŞ İSTE</button><div class="bInfo" id="bvInfo"></div></div>
@@ -3745,9 +3743,9 @@ const SLOT_TR = [ // [bölüm, [yuva, nasıl yapılır]...] · Y = YUMRUK, T = T
   ['BASILI TUT', ['hold_punch', 'Y BASILI TUT'], ['hold_kick', 'T BASILI TUT']],
   ['YÖN + TUŞ', ['back_punch', 'GERİ + Y'], ['side_punch', 'YAN + Y'], ['front_kick', 'İLERİ + T'], ['side_kick', 'YAN + T']],
   ['İKİSİ BİRDEN', ['combo_attack', 'Y + T'], ['combo_f', 'İLERİ + Y + T'], ['combo_b', 'GERİ + Y + T'], ['combo_d', 'EĞİL + Y + T']],
-  ['EĞİL', ['crouch_punch', 'EĞİL + Y'], ['crouch_attack', 'EĞİL + T'], ['rise_punch', 'EĞİL bırakınca Y'], ['rise_kick', 'EĞİL bırakınca T']],
-  ['ZIPLA', ['air_punch', 'ZIPLA + Y'], ['air_kick', 'ZIPLA + T'], ['air_punch_f', 'İLERİ ZIPLA + Y'], ['air_kick_f', 'İLERİ ZIPLA + T'], ['air_combo', 'ZIPLA + Y + T']],
-  ['ATILMA (yöne çift dokun) VE KOŞU', ['dash_punch', 'İLERİ ATIL + Y'], ['dash_kick', 'İLERİ ATIL + T'], ['bdash_punch', 'GERİ ATIL + Y'], ['bdash_kick', 'GERİ ATIL + T'], ['ss_punch', 'YANA ADIM + Y'], ['ss_kick', 'YANA ADIM + T'], ['run_punch', 'KOŞARKEN Y'], ['run_kick', 'KOŞARKEN T']],
+  ['EĞİL (aşağı oka iki kez bas, basılı tut)', ['crouch_punch', 'EĞİL + Y'], ['crouch_attack', 'EĞİL + T'], ['rise_punch', 'EĞİL bırakınca Y'], ['rise_kick', 'EĞİL bırakınca T']],
+  ['ZIPLA (yukarı oka iki kez bas)', ['air_punch', 'ZIPLA + Y'], ['air_kick', 'ZIPLA + T'], ['air_punch_f', 'İLERİ ZIPLA + Y'], ['air_kick_f', 'İLERİ ZIPLA + T'], ['air_combo', 'ZIPLA + Y + T']],
+  ['ATILMA (sağa / sola iki kez), YANA ADIM (çapraz iki kez) VE KOŞU', ['dash_punch', 'İLERİ ATIL + Y'], ['dash_kick', 'İLERİ ATIL + T'], ['bdash_punch', 'GERİ ATIL + Y'], ['bdash_kick', 'GERİ ATIL + T'], ['ss_punch', 'YANA ADIM + Y'], ['ss_kick', 'YANA ADIM + T'], ['run_punch', 'KOŞARKEN Y'], ['run_kick', 'KOŞARKEN T']],
   ['TUTUŞ VE KARŞI SALDIRI', ['throw', 'yakında GERİ + T'], ['low_throw', 'eğik rakibe GERİ + T'], ['back_throw', 'rakibin arkasından GERİ + T'], ['counter', 'savunduktan sonra GERİ + Y'], ['counter_kick', 'savunduktan sonra GERİ + T']],
   ['YERDE', ['ground_punch', 'yerdeki rakibe Y'], ['ground_kick', 'yerdeki rakibe T'], ['getup_punch', 'yerden kalkarken Y'], ['getup_kick', 'yerden kalkarken T']],
   ['ÖZEL (yarım enerji)', ['special_move', 'ÖZEL'], ['sp_f', 'İLERİ + ÖZEL'], ['sp_b', 'GERİ + ÖZEL'], ['sp_d', 'EĞİL + ÖZEL']]
@@ -4405,7 +4403,7 @@ class Fighter {
     this.blockHold = 0; this.blockRecoil = 0; this.kdT = 0; this.preview = null; this.hang = 1; this.atkId = 0; this.hitFlash = 0;
     this.juggle = 0; this.hitCount = 0; this.dashT = 0; this.dashDir = new THREE.Vector2(); this.grabbed = null; this.thrower = null; this.whiffT = 0; this.punishEnd = 0; this.grabT = -9;
     this.lungeDone = 0; this.gHit = false; this.riseT = -9; this.kchainIdx = 0; this.counterHit = false; this.bounced = false; this.moveDir = new THREE.Vector2();
-    this.guard = 100; this.blockedT = -9; this.blockStart = -9; this.guardT0 = 0; this.landedId = this.clashId = this.evadedId = this.nearId = -1; this.counterReady = 0; this.slowT = 0; this.punchT = this.actT = this.sideT = this.streakT = this.whiffAt = this.atkEndT = -9; this.tRate = this.tRng = 1; this.slipT = -9; this.absorb = 0; this.tMul = 1; this.tAdd = 0; this.tTxt = ''; // savunma dayanıklılığı, açık önleme sayaçları
+    this.guard = 100; this.blockedT = -9; this.blockStart = -9; this.guardT0 = 0; this.blkAt = -9; this.blkId = this.panicId = -1; this.landedId = this.clashId = this.evadedId = this.nearId = -1; this.counterReady = 0; this.slowT = 0; this.punchT = this.actT = this.sideT = this.streakT = this.whiffAt = this.atkEndT = -9; this.tRate = this.tRng = 1; this.slipT = -9; this.absorb = 0; this.tMul = 1; this.tAdd = 0; this.tTxt = ''; // savunma dayanıklılığı, açık önleme sayaçları
     this.yaw = x < 0 ? Math.PI / 2 : -Math.PI / 2; this.root.rotation.y = this.yaw;
     this.play('combat_idle', 0.05);
     if (this.motion) this.motion.feet.L.follow = this.motion.feet.R.follow = 0.3;
@@ -4541,6 +4539,8 @@ class Fighter {
   }
   update(dt, inp, opp) {
     if (inp.back && !inp.def && opp && BackGuard.threat(this, opp)) { inp.def = true; inp.autoDef = true; } // GERİ basılı + rakip saldırıyor → gard (mükemmel savunma sayılmaz)
+    if ((inp.atk || inp.cmb) && !inp.back && !inp.def && this.blockLock > game.clock && this.blkId !== this.panicId && game.clock - this.blkAt > SKILL.see && game.mode !== 'train') { // savunuldu ama basmayı sürdürüyor: açık verir (durup GERİ'ye basan güvende)
+      this.panicId = this.blkId; this.punishEnd = this.blockLock = Math.max(this.blockLock, game.clock + SKILL.lock); this.buf = null; }
     this.input = inp; this.opp = opp;
     const dir = this.dirTo(opp); const dist = dir.length(); dir.normalize();
     if (this.preview) { this.preview.t -= dt; if (this.preview.t <= 0) { this.preview = null; this.toNeutral(); } this.faceAndMove(dt, opp, dir, null); return; }
@@ -4621,6 +4621,8 @@ class Fighter {
     }
     // zıplama fiziği
     if (this.state === 'jump' || this.air || (this.state === 'attack' && this.airAtk)) {
+      if (this.state === 'jump' && !this.air && canAct && (inp.atk || inp.cmb)) this.jBuf = { atk: inp.atk, cmb: inp.cmb, t: game.clock }; // ayak yerden kesilmeden basılan vuruş kaybolmaz
+      else if (this.jBuf && this.air) { if (game.clock - this.jBuf.t < 0.35 && !inp.atk && !inp.cmb) inp = Object.assign({}, inp, { atk: this.jBuf.atk, cmb: this.jBuf.cmb }); this.jBuf = null; }
       if (this.state === 'jump' && canAct && (inp.atk || inp.cmb) && !this.airAtk && this.air) {
         this.airAtk = true; const jf = this.jumpV && this.jumpV.x * dir.x + this.jumpV.y * dir.z > 0.6 * K; // ileri zıplarken ayrı hareket
         this.startAttack(inp.atk && inp.cmb ? 'air_combo' : inp.atk ? (jf ? 'air_punch_f' : 'air_punch') : jf ? 'air_kick_f' : 'air_kick'); this.lastBtn = inp.atk && inp.cmb ? null : inp.atk ? 'atk' : 'cmb'; }
@@ -4661,7 +4663,7 @@ class Fighter {
     particles.burst(this.worldFeet(), new THREE.Color(0.8, 0.75, 0.65), 6, 1.2, 0.06, 0.3);
   }
   doJump(inp) {
-    this.state = 'jump'; this.t = 0; this.airAtk = false; this.play('jump', 0.06);
+    this.state = 'jump'; this.t = 0; this.airAtk = false; this.jBuf = null; this.play('jump', 0.06);
     this.jumpDelay = 0.2 * this.clipDur('jump') / SPEC.jump.dur;
     const m = inp.mv && inp.mag > 0.2 ? inp.mv : null;
     this.jumpV = m ? new THREE.Vector2(m.x, m.y).multiplyScalar(2.0 * K * Math.min(1, inp.mag * 1.6)) : new THREE.Vector2();
@@ -4998,7 +5000,7 @@ class Fighter {
    10) GİRDİ — analog D-Pad (kameraya göre 360° hareket) + butonlar
    Yön kolu: her yön (yukarı/aşağı dahil) = ekranda o yöne yürü (karakterler hep birbirine döner;
               rakibe doğru = ileri, ters = geri, yana = rakibin etrafında yay çizerek dön)
-              ZIPLA / EĞİL tuşları yön kolunun altında · aynı yöne çift dokun = atılma (dash / yana adım)
+              yukarı oka iki kez = ZIPLA · aşağı oka iki kez = EĞİL (basılı tuttukça) · sağa / sola iki kez = atılma · çapraz iki kez = yana adım
    YUMRUK: art arda jab → gövde → aparkat · ileri+YUMRUK aparkat
    TEKME: art arda ön tekme → yan tekme → döner tekme · geri+TEKME döner tekme
    YUMRUK+TEKME birlikte = KOMBO · EĞİL+vuruş süpürme · havada vuruş uçan tekme
@@ -5010,26 +5012,32 @@ class Fighter {
 const Input = {
   held: { left: false, right: false, up: false, down: false, def: false, jmp: false, dck: false, kx: 0, ky: 0, mag: 0 },
   presses: { atk: 0, cmb: 0, sp: 0 }, holdT: { atk: 0, cmb: 0 }, padPtr: new Map(), padOrg: new Map(), btnPtr: new Map(), dash: null,
-  tap: { lastOn: -1, lastAng: 0, wasOff: true, c: -1, mode: null }
+  tap: { lastOn: -1, lastAng: 0, wasOff: true, c: -1, mode: null, at: 0, jmpT: 0, dckT: 0, side: -9e9, sx: 0, jx: 0 }
 };
 (function setupInput() {
   const pad = $('pad'), arw = { u: pad.querySelector('.a-u'), d: pad.querySelector('.a-d'), l: pad.querySelector('.a-l'), r: pad.querySelector('.a-r') };
-  function padUpdate() {
+  function padUpdate(ev) {
     let kx = 0, ky = 0, any = false;
     for (const v of Input.padPtr.values()) { kx = v.kx; ky = v.ky; any = true; }
     const len = Math.hypot(kx, ky), dz = 0.08;
     const ang = Math.atan2(kx, -ky); // 0 = yukarı
     const on = any && len > dz;
     // yön kolu her yöne yalnız yürütür/koşturur; zıplama ve eğilme alttaki ayrı tuşlarda
-    const T = Input.tap, now = performance.now();
+    const T = Input.tap, now = performance.now(), et = ev && ev.timeStamp > 0 && ev.timeStamp <= now + 5 ? ev.timeStamp : now; // çift basış, dokunuşun kendi zamanıyla ölçülür (yavaş telefonda da tutsun)
     const u = false, d = false;
+    if (T.mode === 'dck' && (!on || ky < 0.05)) { T.mode = null; Input.held.dck = false; T.dckT = Math.max(now, T.at + 350); } // parmak kalktı ya da yukarı çıktı: doğrulur (çabuk çift basışta kısa süre eğik kalır)
+    if (T.mode === 'jmp' && !on) T.mode = null;
+    if (on && Math.abs(kx) > len * 0.8) { T.side = now; T.sx = Math.sign(kx); } // son yürünen yan: zıplama o yöne gider
     const mag = on ? clamp((len - dz) / (0.25 - dz), 0, 1) + (len > 0.75 ? 0.5 : 0) : 0; // hassas: topu az kaydırınca tam hızla yürür, kenara yakın koşar
     Object.assign(Input.held, { up: u, down: d, kx: mag ? kx / len : 0, ky: mag ? ky / len : 0, mag, left: on && kx / Math.max(len, 1e-6) < -0.42, right: on && kx / Math.max(len, 1e-6) > 0.42 });
     // çift dokunuş → atılma
     if (mag > 0.5) {
       if (T.wasOff) {
-        if (now - T.lastOn < 300 && Math.abs(Math.atan2(Math.sin(ang - T.lastAng), Math.cos(ang - T.lastAng))) < 0.7) { Input.dash = { kx: kx / len, ky: ky / len }; T.lastOn = -1; }
-        else { T.lastOn = now; T.lastAng = ang; }
+        if (et - T.lastOn < 330 && Math.abs(Math.atan2(Math.sin(ang - T.lastAng), Math.cos(ang - T.lastAng))) < 0.7) { T.lastOn = -1; const y = ky / len;
+          if (y < -0.85) { T.mode = 'jmp'; T.at = now; T.jmpT = now + 220; T.jx = now - T.side < 650 ? T.sx : 0; } // yukarı oka iki kez: ZIPLA
+          else if (y > 0.85) { T.mode = 'dck'; T.at = now; Input.held.dck = true; } // aşağı oka iki kez: EĞİL (basılı tuttukça)
+          else Input.dash = Math.abs(y) > 0.42 ? { kx: 0, ky: Math.sign(y) } : { kx: kx / len, ky: y }; } // çapraz iki kez: yana kaçış · sağ / sol iki kez: atılma
+        else { T.lastOn = et; T.lastAng = ang; }
         T.wasOff = false;
       }
     } else if (len < 0.3) T.wasOff = true;
@@ -5042,9 +5050,9 @@ const Input = {
     let dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R; const len = Math.hypot(dx, dy);
     if (len > 1) { dx /= len; dy /= len; }
     Input.padPtr.set(e.pointerId, { kx: dx, ky: dy });
-    padUpdate();
+    padUpdate(e);
   }
-  const padEnd = e => { Input.padPtr.delete(e.pointerId); padUpdate(); };
+  const padEnd = e => { Input.padPtr.delete(e.pointerId); padUpdate(e); };
   pad.addEventListener('pointerdown', e => { e.preventDefault(); SFX.unlock(); try { pad.setPointerCapture(e.pointerId); } catch (_) {} padRead(e); });
   pad.addEventListener('pointermove', e => { if (Input.padPtr.has(e.pointerId)) padRead(e); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(ev, padEnd);
@@ -5063,14 +5071,14 @@ const Input = {
   });
   // bilgisayar klavyesi: ekrandaki kol ve tuşların aynısı (WASD / oklar · J yumruk · K tekme · L özel · boşluk zıpla · Shift eğil)
   const DIR = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }, KEY = { KeyJ: 'atk', KeyK: 'cmb', KeyL: 'sp', Space: 'jmp', ShiftLeft: 'dck', ShiftRight: 'dck' }, dn = new Set();
-  const keyPad = () => { const h = d => [...dn].some(c => DIR[c] === d) ? 1 : 0, x = h('r') - h('l'), y = h('d') - h('u'), n = Math.hypot(x, y); if (n) Input.padPtr.set('kb', { kx: x / n, ky: y / n }); else Input.padPtr.delete('kb'); padUpdate(); };
+  const keyPad = e => { const h = d => [...dn].some(c => DIR[c] === d) ? 1 : 0, x = h('r') - h('l'), y = h('d') - h('u'), n = Math.hypot(x, y); if (n) Input.padPtr.set('kb', { kx: x / n, ky: y / n }); else Input.padPtr.delete('kb'); padUpdate(e); };
   const fake = c => ({ pointerId: 'kb' + c, preventDefault() {} });
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || ['menu', 'scan', 'loading'].includes(game.state)) return;
     if (!DIR[e.code] && !KEY[e.code]) return; e.preventDefault(); if (e.repeat || dn.has(e.code)) return; dn.add(e.code);
-    if (DIR[e.code]) { SFX.unlock(); keyPad(); } else if (KB[KEY[e.code]]) KB[KEY[e.code]].down(fake(e.code));
+    if (DIR[e.code]) { SFX.unlock(); keyPad(e); } else if (KB[KEY[e.code]]) KB[KEY[e.code]].down(fake(e.code));
   });
-  addEventListener('keyup', e => { if (!dn.delete(e.code)) return; if (DIR[e.code]) keyPad(); else if (KB[KEY[e.code]]) KB[KEY[e.code]].up(fake(e.code)); });
+  addEventListener('keyup', e => { if (!dn.delete(e.code)) return; if (DIR[e.code]) keyPad(e); else if (KB[KEY[e.code]]) KB[KEY[e.code]].up(fake(e.code)); });
   addEventListener('blur', () => dn.clear());
   // iOS jestlerini engelle
   // tarama sırasında dokunuş engellenmez: iOS izin penceresi gerçek dokunuş ister
@@ -5080,7 +5088,7 @@ const Input = {
   document.addEventListener('dblclick', e => e.preventDefault());
   addEventListener('pointerdown', () => SFX.unlock(), { capture: true });
   document.addEventListener('visibilitychange', () => { const pr = Net.peer; if (!document.hidden && pr && Net.role === 'host' && !Net.connected && pr.disconnected && !pr.destroyed) try { pr.reconnect(); } catch (e) {} }); // uygulamaya dönünce oda yeniden dinlenir
-  addEventListener('blur', () => { for (const k of ['left', 'right', 'up', 'down', 'def', 'jmp', 'dck']) Input.held[k] = false; Input.held.mag = 0; Input.padPtr.clear(); Input.padOrg.clear(); Input.btnPtr.clear(); Input.holdT.atk = Input.holdT.cmb = 0; document.querySelectorAll('.btn.down').forEach(b => b.classList.remove('down')); });
+  addEventListener('blur', () => { for (const k of ['left', 'right', 'up', 'down', 'def', 'jmp', 'dck']) Input.held[k] = false; Input.held.mag = 0; Input.tap.mode = null; Input.tap.jmpT = Input.tap.dckT = 0; Input.padPtr.clear(); Input.padOrg.clear(); Input.btnPtr.clear(); Input.holdT.atk = Input.holdT.cmb = 0; document.querySelectorAll('.btn.down').forEach(b => b.classList.remove('down')); });
 })();
 // ekran yönü → arena (world) zeminindeki yön: kamera neredeyse oradan bakıldığı gibi
 function screenToArena(kx, ky) {
@@ -5118,8 +5126,10 @@ const holdAcc = { atk: { t: 0, ms: 0 }, cmb: { t: 0, ms: 0 }, at: 0 }; // bir an
 const HOLD_MS = 330; // tuş bu kadar basılı kalırsa yüklenmiş hareket çıkar (normal dokunuş ~100 ms)
 function readP1(p1, p2) {
   const H = Input.held;
-  if (game.state !== 'fight') { Input.presses.atk = Input.presses.cmb = Input.presses.sp = 0; Input.holdT.atk = Input.holdT.cmb = 0; Input.dash = null; }
-  const inp = { mv: H.mag > 0 ? screenToArena(H.kx, H.ky) : null, mag: H.mag, up: H.jmp, down: H.dck, def: H.def,
+  if (game.state !== 'fight') { Input.presses.atk = Input.presses.cmb = Input.presses.sp = 0; Input.holdT.atk = Input.holdT.cmb = 0; Input.dash = null; Input.tap.jmpT = Input.tap.dckT = 0; }
+  const T = Input.tap, tn = performance.now(), jp = tn < T.jmpT, dk = tn < T.dckT;
+  const jv = T.mode === 'jmp' && H.ky < -0.85 || jp && H.mag === 0; // çift basışla zıplarken yukarı ok yürütmez; önceden yana yürünüyorsa o yöne zıplar
+  const inp = { mv: jv ? jp && T.jx ? screenToArena(T.jx, 0) : null : H.mag > 0 ? screenToArena(H.kx, H.ky) : null, mag: jv ? jp && T.jx ? 1 : 0 : H.mag, up: H.jmp || jp, down: H.dck || dk, def: H.def,
     atk: Input.presses.atk > 0, cmb: Input.presses.cmb > 0, sp: Input.presses.sp > 0, dash: Input.dash ? screenToArena(Input.dash.kx, Input.dash.ky) : null };
   if (p1 && p2 && game.state === 'fight') {
     const side = BackGuard.update(p1, p2), on = H.mag > 0;
@@ -5160,7 +5170,7 @@ const AI_P = { // yapay zekâ seviyeleri [KOLAY, ORTA, ZOR]
 };
 class AI {
   constructor() { this.enabled = true; this.reset(); }
-  reset() { this.think = 0.6; this.intent = 'idle'; this.blockT = 0; this.crouchT = 0; this.plan = []; this.seenAtk = -1; this.react = -1; this.reaction = null; this.seenProj = null; this.circle = Math.random() < 0.5 ? 1 : -1; this.intentT = 0; this.punished = -1; this.countered = -1; this.blkT = []; this.lastBlk = -9; this.punTry = -1; this.jugTry = false; this.airTry = false; this.dodge = null; this.grabNext = 0; this.guardNext = false; this.seen = []; this.readT = 0; }
+  reset() { this.think = 0.6; this.intent = 'idle'; this.blockT = 0; this.crouchT = 0; this.plan = []; this.seenAtk = -1; this.react = -1; this.reaction = null; this.seenProj = null; this.circle = Math.random() < 0.5 ? 1 : -1; this.intentT = 0; this.punished = -1; this.countered = -1; this.blkT = []; this.mashT = []; this.mash = 0; this.lastBlk = -9; this.punTry = -1; this.jugTry = false; this.airTry = false; this.dodge = null; this.grabNext = 0; this.guardNext = false; this.seen = []; this.readT = 0; }
   update(dt, me, op) {
     const inp = { mv: null, mag: 0, up: false, down: false, def: false, atk: false, cmb: false, sp: false, dash: null };
     if (!this.enabled || game.state !== 'fight') return inp;
@@ -5191,10 +5201,11 @@ class AI {
     else if (this.wasHit && me.neutral) { this.wasHit = false;
       if ((op.state === 'attack' || op.state === 'dash') && d < 1.7 * K && Math.random() < [0.45, 0.7, 0.85][aiLevel()] * Math.sqrt(st.guard)) { const w0 = op.atk && op.atk.w[0]; this.lowBlock = !!(w0 && w0.lvl === 'low'); this.blockT = rand(0.3, 0.55); this.plan = []; } }
     // savunmayı tuttuysa karşı saldırı (SAVUNMA + YUMRUK)
-    if ((me.state === 'block' || (me.state === 'crouch' && me.blocking)) && (op.recovering || op.blockLock > game.clock) && d < 1.6 * K && this.countered !== op.atkId) { this.countered = op.atkId; if (Math.random() < st.counter * (1 + rb) * AI_P.counter[Lv]) { this.blockT = 0; this.plan = [{ t: 0.05, k: 'atk', def: true }]; } }
+    if ((me.state === 'block' || (me.state === 'crouch' && me.blocking)) && (op.recovering || op.blockLock > game.clock) && d < 1.6 * K && this.countered !== op.atkId) { this.countered = op.atkId; if (Math.random() < st.counter * (1 + rb) * AI_P.counter[Lv] + SKILL.ctr[Lv] * this.mash) { this.blockT = 0; this.plan = [{ t: 0.05, k: 'atk', def: true }]; } }
     // oyuncunun saldırısına tepki (insanca gecikme)
     if (op.state === 'attack' && op.atkId !== this.seenAtk && op.atk) {
-      const L = aiLevel(); this.seenAtk = op.atkId; this.react = rand(0.13, 0.27) + AI_P.react[L] - rb * 0.06;
+      const L = aiLevel(); this.seenAtk = op.atkId; this.mashT.push(now); while (now - this.mashT[0] > 4) this.mashT.shift(); this.mash = clamp((this.mashT.length - SKILL.lo) / (SKILL.hi - SKILL.lo), 0, 1); // durmadan saldıran oyuncu fark edilir
+      this.react = rand(0.13, 0.27) + AI_P.react[L] - rb * 0.06;
       const w0 = op.atk.w[0], lvl = w0 ? w0.lvl : 'mid', heavy = op.atk.w.some(w => w.heavy);
       const hk = op.atk.crouch ? 'c' : op.atk.w.length > 2 ? 'combo' : op.atkName; this.seen.push(hk); if (this.seen.length > 4) this.seen.shift();
       const rep = this.seen.filter(x => x === hk).length, read = rep >= 2 && !op.isSpecial && !op.atk.grab && Math.random() < [0.1, 0.5, 0.6][L] * (rep - 1) * 0.6; // aynı hamleyi tekrarlayan oyuncu okunur
@@ -5208,7 +5219,7 @@ class AI {
           this.blockT = 0; this.plan = []; this.dodge = { id: op.atkId, t: Math.max(this.react, left - 0.1), side: !A.grab && (!w0 || (w0.cone || 45) <= 60), n: A.w.length > 1 ? 2 : 1 };
           if (left > this.react + 0.2 && d < 1.1 * K && Math.random() < 0.35) { this.dodge = null; this.plan = [{ t: this.react, k: 'atk' }]; } } }
       else if (op.atk.crouch) this.reaction = r < [0.35, 0.55, 0.75][L] ? 'lowblock' : r < 0.85 ? 'backdash' : null; // süpürmeye alçak savunma
-      else if (r < (heavy ? 0.42 : 0.32) * AI_P.guard[L] * st.guard * (1 + rb)) this.reaction = lvl === 'low' ? 'lowblock' : 'block';
+      else if (r < (heavy ? 0.42 : 0.32) * AI_P.guard[L] * st.guard * (1 + rb) + SKILL.guard[L] * this.mash) this.reaction = lvl === 'low' ? 'lowblock' : 'block';
       else if (r < 0.48 && w0 && w0.cone < 60) this.reaction = 'sidestep';
       else if (r < 0.56 && lvl === 'high') this.reaction = 'duck';
       else if (r < 0.62) this.reaction = 'backdash';
@@ -5419,6 +5430,7 @@ const game = {
       // savunma: soğuk mavi kıvılcım, saldırana geri sekme, tok metalik ses
       const open = heavy >= 1 && att.state === 'attack' && !perfect; // ağır vuruş savunuldu: saldıran kısa süre açıkta (CEZA)
       if (open) att.punishEnd = this.clock + Math.max(0, att.atkDur - att.t) + 0.2;
+      att.blkAt = this.clock; att.blkId = att.atkId;
       att.blockLock = this.clock + Math.max(0, att.atkDur - att.t) + (perfect ? BLOCK_LOCK * 2 : BLOCK_LOCK); // savunuldu: sıra savunana geçer (art arda basmayla kilit olmasın)
       const back = new THREE.Vector2(att.pos.x - def.pos.x, att.pos.y - def.pos.y).normalize().multiplyScalar((0.9 + heavy * 0.9) * (perfect ? 1.8 : open ? 0.35 : 1));
       att.vel.add(back);
@@ -5440,15 +5452,16 @@ const game = {
     let tx = att.tTxt, tk = 1; // özellik: seriyi kesme / ıskayı cezalandırma
     if (att.trait.stop && !juggling && (dfr >= 0 || this.clock - (def.atkEndT ?? -9) < 0.2)) { tk = att.trait.stop; tx = 'KESTİ!'; }
     if (att.trait.whiff && !juggling && (def.recovering || punish || this.clock - (def.whiffAt ?? -9) < 0.45)) { tk = att.trait.whiff; tx = 'ISKAYI KESTİ!'; }
-    let dmg = (w.dmg * tk * att.tMul + (wi === 0 ? att.tAdd : 0)) * (punish ? 1.45 : counter ? 1.3 : 1) * (juggling ? Math.pow(0.75, def.juggle + 1) : 1) * Math.max(0.55, 1 - 0.07 * (chainN - 1));
+    let dmg = (w.dmg * tk * att.tMul + (wi === 0 ? att.tAdd : 0)) * Math.max(punish ? 1.45 : counter ? 1.3 : 1, /^counter/.test(att.atkName) && def.blkId === def.atkId && this.clock - def.blkAt < 1 ? game.ai.enabled && att.idx !== game.player ? SKILL.payAI : SKILL.pay : 1) * (juggling ? Math.pow(0.75, def.juggle + 1) : 1) * Math.max(0.55, 1 - 0.07 * (chainN - 1));
     dmg = Math.max(1, Math.round(dmg));
     const wasHurt = def.state === 'hit' || juggling;
+    const why = { panic: punish && def.panicId === def.blkId && def.blkId !== -1, low: lowAtk && wasGuarding && def.state === 'block', hop: airAtk && wasGuarding && def.state === 'crouch', start: dfr >= 0 && def.atk.w[0] && dfr < def.atk.w[0].a, miss: def.recovering, free: def.neutral };
     const stunK = Math.max(0.35, 1 - 0.13 * (chainN - 1)), breakOut = chainN >= 6 && !juggling && !w.launch;
     if (breakOut) def.hurtN = 0;
     def.takeHit(Object.assign({}, w, { dmg, stun: (w.stun || 0) * stunK, launch: w.launch || (breakOut ? 2.2 : 0) || (counter && heavy > 1 ? 3.2 : 0) }), att, false, contact);
     att.hitCount = wasHurt && att.lastHitT > this.clock - 1.2 ? att.hitCount + 1 : 1; att.lastHitT = this.clock;
     { const d2 = Math.max(1, Math.round(def.lastDmg)); att.comboDmg = att.hitCount > 1 ? (att.comboDmg || 0) + d2 : d2; } // yazılan toplam, darbe yerinde çıkan sayılarla aynı
-    att.landedId = att.atkId;
+    att.landedId = att.atkId; Why.hit(def, att, w, why);
     if ((guardBroken || worn) && wasGuarding) { this.comboText(att, 'SAVUNMA KIRILDI!', 4); }
     else if (tx && tk > 1) this.comboText(att, tx, 4);
     else if (punish) { this.comboText(att, 'CEZA!', 4); }
@@ -5481,7 +5494,7 @@ const game = {
     return true;
   },
   clashWith(att, def, w, d) { // iki ağır vuruş aynı anda birbirine denk geldi mi: rakibin o anki vuruş penceresi
-    if (this.state !== 'fight' || !w.heavy || def.state !== 'attack' || !def.atk || att.isSpecial || def.isSpecial || att.atk.crouch || def.atk.crouch || att.air || def.air || def.landedId === def.atkId) return null;
+    if (this.state !== 'fight' || !w.heavy || def.state !== 'attack' || !def.atk || !att.atk || att.grabbed || def.grabbed || def.atk.grab || att.atk.grab || att.isSpecial || def.isSpecial || att.atk.crouch || def.atk.crouch || att.air || def.air || def.landedId === def.atkId) return null;
     const fr = def.t / def.atkDur * def.procDur, f = def.facing(), dv = def.dirTo(att), l = Math.hypot(dv.x, dv.z) || 1;
     if ((f.x * dv.x + f.y * dv.z) / l < 0.5) return null;
     return def.atk.w.find((v, j) => v.heavy && !def.done.has(j) && fr > v.a - 0.07 && fr < v.b + 0.03 && d < v.range * 1.1) || null;
@@ -5520,7 +5533,7 @@ const game = {
   },
   throwSlam(att, v) { // kapma: kaldırıp yere çakma
     const T = (att.atk && att.atk.grab) ? att.atk : ATK.throw, dmg = (T.dmg + (att.tAdd || 0)) * (att.trait.slam || 1);
-    v.hp = Math.max(Train.min(), v.hp - dmg * (att.pow || 1) * aiBoost(att) * (v.trait.frail || 1)); v.hitFlash = 0.2; v.cry(v.hp <= 0 ? 'ko' : 'ac1', 0.05);
+    v.hp = Math.max(Train.min(), v.hp - dmg * (att.pow || 1) * aiBoost(att) * (v.trait.frail || 1)); Why.add(v, att, att.isSpecial ? 'ozel' : 'kapma', dmg); v.hitFlash = 0.2; v.cry(v.hp <= 0 ? 'ko' : 'ac1', 0.05);
     v.state = 'knockdown'; v.y = 0; v.vy = 0; v.kdT = 1.05; v.bounced = true; v.thrower = null; v.juggle = 0;
     v.play('knockdown', 0.05); v.act('knockdown').time = 0.4 / SPEC.knockdown.dur * v.clipDur('knockdown');
     v.motion.hit(0, -1, 10);
@@ -5567,7 +5580,7 @@ const game = {
         if (blocked) {
           t.takeHit(w, pr.owner, true, pr.pos); SFX.block(); // savunmada enerji topu / ışın can götürmez
         } else {
-          t.takeHit(w, pr.owner, false, pr.pos); fx.hit(pr.pos, pr.dir, 3); fx.sign(pr.pos, pr.dir, pr.owner.name, t.hp <= 0); fx.num(pr.pos, Math.max(1, Math.round(t.lastDmg)), 3); Replay.mark(pr.owner.idx, t.lastDmg + 15 + (t.hp <= 0 ? 10 : 0)); if (t.hp > 0 && !Party.built) this.slow(0.55); pr.owner.energy = Math.min(100, pr.owner.energy + 6); t.energy = Math.min(100, t.energy + 4);
+          t.takeHit(w, pr.owner, false, pr.pos); Why.add(t, pr.owner, 'ozel', t.lastDmg); fx.hit(pr.pos, pr.dir, 3); fx.sign(pr.pos, pr.dir, pr.owner.name, t.hp <= 0); fx.num(pr.pos, Math.max(1, Math.round(t.lastDmg)), 3); Replay.mark(pr.owner.idx, t.lastDmg + 15 + (t.hp <= 0 ? 10 : 0)); if (t.hp > 0 && !Party.built) this.slow(0.55); pr.owner.energy = Math.min(100, pr.owner.energy + 6); t.energy = Math.min(100, t.energy + 4);
           this.hitStop = Math.max(this.hitStop, 0.04); Haptic.buzz(35, t.idx, pr.owner.idx);
           if (t.hp <= 0) this.onKO(t, pr.owner);
         }
@@ -5613,7 +5626,7 @@ const game = {
       this.state = 'matchEnd';
       const champ = w[0] > w[1] ? this.fighters[0] : w[1] > w[0] ? this.fighters[1] : null;
       const rv = Rival.end(champ); this.announce(champ ? rv ? 'İNTİKAM!' : this.byTime ? 'SÜRE DOLDU' : 'K.O.!' : 'BERABERE', champ ? pn(champ) + ' KAZANDI' : '', 0, champ && champ.idx === 1);
-      Chain.result(champ); this.showEnd(true); // turnuva / kariyer ilerlemesi (diğer modlarda etkisiz)
+      Why.show(champ); Chain.result(champ); this.showEnd(true); // turnuva / kariyer ilerlemesi (diğer modlarda etkisiz)
       if (Net.role === 'host') { Board.win(champ ? [this.fighters.indexOf(champ)] : []); this.after(1.6, () => { if (this.state === 'matchEnd') Board.show(); }); }
       if (champ && this.mode === 'bot') Rank.result(champ.idx === this.player); // online (bot) maçı: puan tablosu
       else if (champ) { // istatistik kaydı
@@ -5625,7 +5638,7 @@ const game = {
     }
     this.round++; this.startRound();
   },
-  newMatch() { this.wins = [0, 0]; this.round = 1; this.startRound(true); },
+  newMatch() { Why.reset(); this.wins = [0, 0]; this.round = 1; this.startRound(true); },
   showEnd(on) { $('end').style.display = on && !Net.role ? 'block' : 'none'; $('end').classList.toggle('bot', this.mode === 'bot'); if (on) Chain.buttons(); }, // lig maçında: FARKLI RAKİP ARA da çıkar // arkadaşla oyunda maç sonu: puan tablosu (Board)
   update(dt, rdt) {
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= rdt; if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); } }
@@ -5828,6 +5841,7 @@ const Replay = {
   rec(dt) { // her karenin sonunda
     if (!this.ok()) return; const st = game.state;
     if (st === 'intro' && game.round === 1 && (this.seen || this.best || this.pend)) this.reset(); // yeni maç
+    if (st === 'intro' && this.buf.length) { if (this.pend) this.cut(); this.buf = []; this.ev = []; } // raunt arası: önceki rauntla karışmasın
     if ((st !== 'fight' && st !== 'ko') || dt <= 0) return;
     this.t += dt; if (this.t - this.last < 0.019) return; this.last = this.t;
     const o = this.free.pop() || { a: [] }; o.t = this.t; o.st = game.fighters.map(f => f.state);
@@ -6799,6 +6813,7 @@ const BOT_NAMES = ['KaraKartal', 'Fırtına34', 'GeceKurdu', 'DemirYumruk', 'Şi
 const AI_EASY_DMG = 0.88; // KOLAY: bilgisayarın vuruşları biraz hafif
 const AI_HARD_DMG = 1.6; // en zor seviyede (ligin üst yarısı dahil) bilgisayarın vuruşları %60 güçlü
 const aiBoost = f => game.ai.enabled && f && f !== game.fighters[game.player] && game.mode !== 'train' ? Chain.on() ? Chain.cur.dmg : [AI_EASY_DMG, 1, AI_HARD_DMG][aiLevel()] : 1;
+const SKILL = { pay: 2.1, payAI: 1.2, see: 0.2, lock: 1, guard: [0, 0.5, 0.3], ctr: [0, 0.3, 0.2], lo: 3, hi: 5 }; // ustalık: savunulduktan sonra (see sn görme payı) basmayı sürdüren lock sn açıkta kalır · guard/ctr: pay: savunup hemen karşılık veren vuruşun hasar çarpanı (payAI: yapay zekâda) · durmadan saldırana karşı yapay zekânın ek savunma ve ceza payı [KOLAY, ORTA, ZOR] · lo-hi: 4 sn'deki saldırı sayısı
 let BLOCK_LOCK = 0.2; // savunulan vuruştan sonra saldıranın bekleme süresi (sn); mükemmel savunmada iki katı
 const CHIP = 0.2; // Tekken 8 gibi: ağır vuruş savunulsa da hasarın beşte biri geçer (son canı almaz)
 const aiLevel = () => game.mode === 'bot' && Rank.cur ? Rank.cur.lvl : Chain.on() ? Chain.cur.lvl : SET.level;
@@ -6864,6 +6879,20 @@ const CUP_POW = [ // [seviye, hasar çarpanı]: satır = Ayarlar'daki yapay zeka
 const KAR_ORDER = [20, 1, 15, 12, 14, 13, 11, 10, 17, 16, 9, 8, 18, 7, 2, 19, 0, 5, 4, 6, 3]; // kendi karakterin listeden çıkar
 const CARD_HEAD = [[.54, .12], [.46, .10], [.53, .28], [.50, .13], [.54, .14], [.57, .25], [.46, .22], [.51, .10], [.43, .13], [.61, .09], [.53, .09], [.50, .13], [.52, .12], [.32, .12], [.49, .11], [.46, .10], [.50, .27], [.44, .26], [.51, .28], [.43, .27], [.50, .28]]; // kart resminde başın yeri (genişlik ve yükseklik payı)
 const KAR_N = 20, KAR_BASE = [[0, 0.8], [1, 0.85], [1, 1], [2, 1.05]], KAR_BOSS = [[1, 0.9], [2, 0.95], [2, 1.15], [2, 1.5]]; // 5'erli dört bölüm
+const Why = { // maç sonunda kaybedene tek satır: en çok canı götüren, düzeltilebilir hata
+  m: {}, reset() { this.m = {}; },
+  add(def, att, k, dmg) { if (Net.role || Party.built || def.idx !== game.player || !game.ai.enabled || game.mode === 'train') return; const o = this.m[k] || (this.m[k] = { n: 0, d: 0, id: -1 }); if (o.id !== att.atkId) { o.id = att.atkId; o.n++; } o.d += dmg; },
+  hit(def, att, w, q) { // q: isabetten önceki durum
+    const k = att.isSpecial ? 'ozel' : q.panic ? 'panik' : q.low ? 'alcak' : q.hop ? 'hava' : q.start ? 'erken' : q.miss ? 'bos' : q.free ? 'acik' : null;
+    if (k) this.add(def, att, k, def.lastDmg);
+  },
+  line() {
+    const T = { panik: n => `Savunulunca ${n} kez basmayı sürdürdün. Dur, GERİ'ye bas.`, kapma: n => `${n} kez kapıldın. Kapılınca hemen YUMRUK'a bas.`, ozel: n => `${n} kez ÖZEL yedin. Savunma tutmaz: çapraza 2 kez basıp kaç.`,
+      alcak: n => `${n} kez alttan vuruldun. 2 kez aşağı bas, GERİ'ye kaydır.`, hava: n => `Eğilirken ${n} kez üstten vuruldun. Zıplayan rakibe ayakta savun.`, erken: n => `${n} kez vuruşun başlarken yakalandın. Önce savun, sonra vur.`, bos: n => `${n} kez boşa sallayıp ceza yedin. Yaklaşınca vur.`, acik: n => `${n} vuruşu savunmasız yedin. Rakip vururken GERİ'ye bas.` };
+    const b = Object.entries(this.m).filter(([k, o]) => o.n > 1).sort((a, b) => b[1].d - a[1].d)[0]; return b ? T[b[0]](b[1].n) : '';
+  },
+  show(champ) { $('why').textContent = champ && champ.idx !== game.player && !Net.role && game.ai.enabled ? this.line() : ''; }
+};
 const Chain = {
   cur: null, scr: 'mCup', back: 'mMain', busy: false, out: '',
   on() { return !!this.cur && (game.mode === 'cup' || game.mode === 'kar'); },
@@ -6955,6 +6984,8 @@ const Chain = {
 };
 /* ---------- ANTRENMAN: süre ve K.O. yok, can ve enerji dolar; üstteki kutu sıradaki hareketi ve tuşunu gösterir ---------- */
 const TRAIN_TIP = { kick4: 'Dört tekmeyi art arda bas, son tekme yere serer', throw: 'Rakibe iyice yaklaş', low_throw: 'Rakip eğiliyor, iyice yaklaş', back_throw: 'Rakip arkasını dönüyor, iyice yaklaş', ground_punch: 'Önce EĞİL + TEKME ile yere düşür', ground_kick: 'Önce EĞİL + TEKME ile yere düşür',
+  crouch_punch: 'EĞİL: aşağı oka iki kez bas, basılı tut', crouch_attack: 'EĞİL: aşağı oka iki kez bas, basılı tut', rise_punch: 'Aşağı oka iki kez bas, bırakınca vur', rise_kick: 'Aşağı oka iki kez bas, bırakınca vur', combo_d: 'EĞİL: aşağı oka iki kez bas, basılı tut', sp_d: 'EĞİL: aşağı oka iki kez bas, basılı tut',
+  air_punch: 'ZIPLA: yukarı oka iki kez bas', air_kick: 'ZIPLA: yukarı oka iki kez bas', air_combo: 'ZIPLA: yukarı oka iki kez bas', air_punch_f: 'İleri yürürken yukarı oka iki kez bas', air_kick_f: 'İleri yürürken yukarı oka iki kez bas', ss_punch: 'YANA ADIM: çapraz yöne iki kez bas', ss_kick: 'YANA ADIM: çapraz yöne iki kez bas',
   counter: 'GERİ basılı tut, rakip vurunca karşılık ver', counter_kick: 'GERİ basılı tut, rakip vurunca karşılık ver', getup_punch: 'Rakip seni düşürecek, kalkarken bas', getup_kick: 'Rakip seni düşürecek, kalkarken bas' };
 const Train = {
   dummy: 'stand', rows: [], i: 0, show: true, okT: 0, hurt: [0, 0], w: 0, seq: 0,
@@ -7246,7 +7277,7 @@ const GLAD_B = BUFF(GLAD_ATK, 'b', { light_punch: { dmg: 0.92 }, heavy_punch: { 
 const KR_B = BUFF(KR_ATK, 'b', { light_punch: { dmg: 0.93 }, heavy_punch: { dmg: 0.93 }, uppercut: { dmg: 0.93 } }); // KARATE
 const WIZ_B = BUFF(WIZ_ATK, 'b', { light_punch: { dmg: 1.08 }, heavy_punch: { dmg: 1.08 }, light_kick: { dmg: 1.08 }, heavy_kick: { dmg: 1.08 }, combo_attack: { dmg: 1.1 } }); // BÜYÜCÜ
 // DENGE ÇARPANI: karakterin verdiği bütün hasar (bilgisayar-bilgisayar maç testleriyle ayarlandı)
-const POW = { 'IRON SOLDIER': 0.96, 'RED': 1.089, 'NİNJA': 1.0, 'SAMURAY': 0.985, 'GLADYATÖR': 0.915, 'BÜYÜCÜ': 1.04, 'ŞÖVALYE': 1.01, 'MUAY THAI': 1.14, 'KAPOEYRA': 1.21, 'KUNG FU': 1.05, 'AİKİDO': 1.08, 'MMA': 0.985, 'KARATE': 1.09, 'GİNGA': 1.05, 'NAK MUAY': 1.075, 'BOKSÖR': 0.92, 'SUMO': 0.96, 'GÜREŞÇİ': 0.945, 'MMA 2': 1.062, 'AMERİKAN GÜREŞÇİ': 1.02, 'KICKBOKSÖR': 0.91 };
+const POW = { 'IRON SOLDIER': 0.96, 'RED': 1.089, 'NİNJA': 1.0, 'SAMURAY': 0.985, 'GLADYATÖR': 0.915, 'BÜYÜCÜ': 1.04, 'ŞÖVALYE': 1.01, 'MUAY THAI': 1.14, 'KAPOEYRA': 1.185, 'KUNG FU': 1.05, 'AİKİDO': 1.08, 'MMA': 1.07, 'KARATE': 1.09, 'GİNGA': 1.05, 'NAK MUAY': 1.03, 'BOKSÖR': 1.0, 'SUMO': 0.96, 'GÜREŞÇİ': 0.945, 'MMA 2': 1.062, 'AMERİKAN GÜREŞÇİ': 1.02, 'KICKBOKSÖR': 0.91 };
 /* VURUŞA GÖVDEYİ KATMA: her yumrukta omuz ve gövde hedefe döner (kolun yönü değişmez), ağır vuruştan önce ters yöne
    kurulur, tekmede vuran bacak tarafındaki kol denge için aşağı savrulur. Süre, menzil ve vuruş anı aynı kalır. */
 (function bodyDrive() {
