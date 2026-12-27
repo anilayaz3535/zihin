@@ -12,7 +12,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261228e'; window.APP_VER = V;
+  var V = '20261228f'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -33,7 +33,7 @@
 html,body{width:100%;height:100%;overflow:hidden;background:#140e0a;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;font-family:-apple-system,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#fff}
 #bg,#cam,#gl{position:fixed;left:0;top:0;width:100%;height:100%}
 #bg{z-index:0;display:block}
-#cam{z-index:1;object-fit:cover;display:none;background:#000}
+#cam{z-index:1;transform-origin:0 0;object-fit:cover;display:none;background:#000}
 #gl{z-index:2;display:block;touch-action:none}
 .ui{position:fixed;z-index:6;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 
@@ -1526,7 +1526,7 @@ class HitFx {
   }
   // lv: 0 hafif · 1 orta · 2 ağır · 3 özel/bitiriş — renk: red vuruş, ice savunma, gold güçlü
   hit(p, dir, lv = 0, pal = 'red') {
-    const C = FXP[pal] || FXP.red, z = _fv.set(0, 0, 0), S = [0.68, 0.88, 1.12, 1.5][lv] * K;
+    const C = FXP[pal] || FXP.red, z = _fv.set(0, 0, 0), S = [0.68, 0.88, 1.12, 1.25][lv] * K;
     this.put(FXK.burst, p, z, C[0], S, [0.32, 0.38, 0.48, 0.62][lv]);
     if (lv > 1) this.put(FXK.burst, p, z, C[1], S * 0.62, 0.3);
     for (let i = [24, 34, 46, 58][lv]; i--;) { // kıvılcım küresi: hızla açılır, asılı kalıp düşer
@@ -1567,6 +1567,19 @@ class HitFx {
     for (let i = 26; i--;) { _fd.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(); this.put(FXK.spark, _fp.copy(p).addScaledVector(_fd, rand(0.1, 0.5) * K), _fv.copy(_fd).multiplyScalar(rand(4, 11) * K), i % 2 ? G[1] : FX_WHITE, rand(0.007, 0.014) * K, rand(0.16, 0.34), 0, 3); }
     for (let i = 5; i--;) { const a = rand(0, 6.283); this.put(FXK.dust, _fp.set(p.x, ARENA_TOP + 0.1 * K, p.z), _fv.set(Math.cos(a), 0.15, Math.sin(a)).multiplyScalar(rand(0.8, 1.6) * K), FX_DUST, rand(0.25, 0.4) * K, rand(0.4, 0.7), 0, 3); }
   }
+  cine(k, a, b, p) { // yakın plan anı + ona ait ışık ve alev
+    if (Party.built) return; Cine.go(k, a, b); const g = SIGN[a.name] || [0, FXP.gold[0], FXP.gold[1]];
+    if (k === 'start') for (let i = 46; i--;) { const c = rand(0, 6.283), r = rand(0.15, 0.55) * K; this.put(FXK.spark, _fp.set(a.pos.x + Math.cos(c) * r, ARENA_TOP + rand(0, 1.1) * K, a.pos.y + Math.sin(c) * r), _fv.set(-Math.sin(c) * 1.6, rand(1.6, 4.2), Math.cos(c) * 1.6).multiplyScalar(K), i % 3 ? g[1] : g[2], rand(0.012, 0.026) * K, rand(0.4, 0.85), 0, 1.4); }
+    else if (p) { const z = _fv.set(0, 0, 0); this.put(FXK.burst, p, z, FIRE[0], 0.8 * K, 0.6); this.put(FXK.hoop, p, z, FIRE[1], 0.62 * K, 0.5);
+      for (let i = 44; i--;) { _fd.set(rand(-1, 1), rand(-0.3, 1.2), rand(-1, 1)).normalize(); this.put(FXK.spark, p, _fv.copy(_fd).multiplyScalar(rand(2, 9) * K), FIRE[i % 3], rand(0.014, 0.032) * K, rand(0.45, 0.95), -2.5 * K, 3); }
+      if (SFX.ok() && SfxBank.ok) SFX.play('body', 1, 0.86); }
+  }
+  ember(f) { // canı azalan dövüşçüden yükselen kızıl alev
+    const R = f.roles, b = R[EMB[Math.floor(Math.random() * EMB.length)]]; if (!b) return; b.getWorldPosition(_fp); world.worldToLocal(_fp);
+    _fp.x += rand(-0.09, 0.09) * K; _fp.y += rand(-0.1, 0.1) * K; _fp.z += rand(-0.09, 0.09) * K;
+    if (Math.random() < 0.6) this.put(FXK.aura, _fp, _fv.set(rand(-0.15, 0.15), rand(0.6, 1.3), rand(-0.15, 0.15)), FXP.red[0], rand(0.22, 0.4) * K, rand(0.35, 0.6), 0, 1);
+    else this.put(FXK.spark, _fp, _fv.set(rand(-0.3, 0.3), rand(1.2, 2.8), rand(-0.3, 0.3)), FXP.red[Math.random() < 0.7 ? 0 : 1], rand(0.014, 0.028) * K, rand(0.45, 0.9), 0.6, 1);
+  }
   shatter(p, dir) { // savunma kırıldı: beyaz parçalar dağılır
     for (let i = 22; i--;) { _fd.set(rand(-1, 1), rand(-0.6, 1), rand(-1, 1)).normalize().addScaledVector(dir, 0.5); this.put(FXK.chip, _fp.copy(p).addScaledVector(_fd, rand(0, 0.18) * K), _fv.copy(_fd).multiplyScalar(rand(0.8, 3) * K), i % 3 ? FX_WHITE : FXP.ice[1], rand(0.025, 0.075) * K, rand(0.45, 0.8), -5 * K, 2); }
   }
@@ -1606,8 +1619,46 @@ const SIGN = (() => { // karakter: [iz, renk 1, renk 2, çift]
     'KARATE': ['halka', c(0xf4f8ff), c(0x70b8ff)], 'GİNGA': ['kavis', c(0xffc820), c(0x40d8ff), 1], 'NAK MUAY': ['sert', c(0xff4a9c), c(0xffc0dc)], 'BOKSÖR': ['sert', c(0xffd23c), c(0xffffff)],
     'SUMO': ['toz', c(0xd8bc90), c(0xf4e2c0)], 'GÜREŞÇİ': ['toz', c(0xa8b0c0), c(0xdce4f0)], 'MMA 2': ['sert', c(0x38d0ff), c(0xc8f4ff)], 'AMERİKAN GÜREŞÇİ': ['toz', c(0xd89060), c(0xffd8a0)], 'KICKBOKSÖR': ['kavis', c(0xff7020), c(0xfff0c0)] };
 })();
+const FIRE = [0xff5a10, 0xffb030, 0xffe9a0].map(h => new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace)), EMB = ['chest', 'hips', 'head', 'uaL', 'uaR', 'haL', 'haR', 'thL', 'thR'];
 const FX_WHITE = new THREE.Color(1, 1, 1), FX_DUST = new THREE.Color(0.72, 0.68, 0.62), FX_CHIP = new THREE.Color(0.3, 0.27, 0.25), FX_SWEAT = new THREE.Color(0.62, 0.78, 0.88);
 const fx = new HitFx();
+/* YAKIN PLAN: ÖZEL başlarken, ÖZEL yakalayınca ve K.O.'da kısa süre yaklaşır, arka plan kararır. Kamera yerinden oynamaz: gerçek kamera görüntüsü ile
+   3B sahne AYNI kırpmayla büyür (mercek yakınlaşması), bu yüzden arena gerçek zemine yapışık kalır. HUD ve tuşlar etkilenmez. */
+const Cine = {
+  z: 1, x: 0, y: 0, d: 0, k: null, t: 9, a: null, b: null, on: false, last: -99, glow: [0, 0], v: new V3(),
+  K: { start: { z: 1.75, d: 0.72, s: 0.5 }, hit: { z: 1.6, d: 0.4, s: 0.5 }, ko: { z: 1.8, d: 0.55, s: 1.7 } },
+  quad: (() => { // yalnız arkayı karartır: en önce çizilir, dövüşçüler ve parlak halka üstünde aydınlık kalır
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { uD: { value: 0 } }, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+      vertexShader: 'varying vec2 q; void main(){ q=position.xy; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'varying vec2 q; uniform float uD; void main(){ gl_FragColor=vec4(vec3(.012,.016,.06)*(1.2-.5*length(q)),uD*(.86+.14*min(1.,length(q)))); }' }));
+    m.frustumCulled = false; m.renderOrder = -9; m.visible = false; scene.add(m); return m;
+  })(),
+  go(k, a, b) { if (Party.built || !a) return; this.k = this.K[k]; this.kn = k; this.t = 0; this.a = a; this.b = b || null; this.glow[a.idx] = k === 'start' ? 1 : 0; if (b) this.glow[b.idx] = 1; },
+  px(f, h, o) { // dövüşçünün ayağı / başı yakınlaşmasız ekranda nerede
+    const p = this.v.set(f.pos.x, ARENA_TOP + f.y + FH * h, f.pos.y); world.localToWorld(p); p.applyMatrix4(camera.matrixWorldInverse); if (p.z > -0.05) return false;
+    const W = innerWidth, H = innerHeight, g = H / 2 / Math.tan(camera.fov * DEG / 2); o[0] = W / 2 + p.x / -p.z * g; o[1] = H / 2 - p.y / -p.z * g - this.base(); return true;
+  },
+  base() { return !AR.active && innerHeight > innerWidth ? innerHeight * 0.035 : 0; }, // kamerasız dik ekranda sabit kaydırma (frameCamera)
+  update(dt) {
+    this.t += dt; this.glow[0] = Math.max(0, this.glow[0] - dt * 1.7); this.glow[1] = Math.max(0, this.glow[1] - dt * 1.7);
+    const W = innerWidth, H = innerHeight, live = this.k && this.t < this.k.s && world.visible && !Repick.on && !aligning && game.placed && game.state !== 'menu' && game.state !== 'scan' && placeT < 0;
+    let z = 1, d = 0, cx = this.x, cy = this.y;
+    if (live) {
+      camera.updateMatrixWorld(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, ok = true; const o = this._o || (this._o = [0, 0]);
+      for (const f of this.b ? [this.a, this.b] : [this.a]) for (const h of [0, 1.05]) { if (!this.px(f, h, o)) { ok = false; break; } x0 = Math.min(x0, o[0]); x1 = Math.max(x1, o[0]); y0 = Math.min(y0, o[1]); y1 = Math.max(y1, o[1]); }
+      if (ok) { const hh = Math.max(1, y1 - y0), ww = x1 - x0 + hh * 0.5; z = Math.max(1, Math.min(this.k.z, H * 0.62 / hh, W * 0.98 / ww)); cx = (x0 + x1) / 2; cy = (y0 + y1) / 2; d = this.k.d; } // zaten yakındaysa daha az yaklaşır, dövüşçüler ekrandan taşmaz
+    }
+    const e = 1 - Math.exp(-dt * (live ? 16 : 7)); if (this.z < 1.004) { this.x = cx; this.y = cy; } else { this.x += (cx - this.x) * e; this.y += (cy - this.y) * e; }
+    this.z += (z - this.z) * e; this.d += (d - this.d) * e;
+    this.quad.visible = this.d > 0.01; this.quad.material.uniforms.uD.value = this.d; if (NoCam.floor) NoCam.floor.material.color.setScalar(1 - this.d * 0.85);
+    if (this.z < 1.004 && z === 1) { this.z = 1; if (this.on) this.off(); return; }
+    this.on = true; const w = W / this.z, h = H / this.z, ox = clamp(this.x - w / 2, 0, W - w), oy = clamp(this.y - h * 0.47, 0, H - h);
+    camera.setViewOffset(W, H, ox, oy + this.base(), w, h); this.dot(this.z);
+    if (AR.active || camStream) cam.style.transform = `translate(${-ox * this.z}px,${-oy * this.z}px) scale(${this.z})`;
+  },
+  reset() { this.z = 1; this.d = 0; this.k = null; this.quad.visible = false; if (NoCam.floor) NoCam.floor.material.color.setScalar(1); game.frz = 0; this.off(); },
+  dot(z) { particles.uni.uPx.value = renderer.getDrawingBufferSize(this._s || (this._s = new THREE.Vector2())).y / (2 * Math.tan(camera.fov * DEG / 2)) * z; },
+  off() { this.on = false; const b = this.base(); if (b) camera.setViewOffset(innerWidth, innerHeight, 0, b, innerWidth, innerHeight); else { camera.clearViewOffset(); camera.updateProjectionMatrix(); } this.dot(1); cam.style.transform = ''; }
+};
 
 class Trail { // yumruk/tekme enerji izi: ara noktalar eğriyle doldurulur, kenarlar yumuşak söner
   constructor(color) {
@@ -1645,7 +1696,7 @@ class Trail { // yumruk/tekme enerji izi: ara noktalar eğriyle doldurulur, kena
    5) SES (Web Audio, prosedürel)
    ===================================================================== */
 const Music = { // oyun müziği: ilk dokunuşta başlar, döngüde çalar; ses tuşu kapatınca susar
-  g: null, started: false, VOL: 0.5,
+  g: null, started: false, VOL: 0.65,
   el() { return document.getElementById('bgm'); },
   start() {
     const el = this.el(); if (!el || this.started) return;
@@ -1777,7 +1828,7 @@ const SFX = {
   voice(idx, kind, t0 = 0, rate = 1, helm = 0) {
     if (!this.ok() || !SET.voice) return; const L = SfxBank.b[kind] || (SfxBank.lazy && SfxBank.lazy(kind)); if (!L) return; let i = Math.floor(Math.random() * L.length); if (i === SfxBank.last[kind]) i = (i + 1) % L.length; SfxBank.last[kind] = i;
     const c = this.ctx, t = c.currentTime, o = this.vo[idx]; if (o) { o.g.gain.setTargetAtTime(0, t, 0.012); try { o.s.stop(t + 0.08); } catch (e) {} }
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; s.playbackRate.value = rate * (0.94 + Math.random() * 0.07); g.gain.value = { ef0: 0.09, ef1: 0.14, ac0: 0.16, ac1: 0.2, sp: 0.18 }[kind.slice(2)] || 0.24; // darbe seslerinin altında kalır
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; s.playbackRate.value = rate * (0.94 + Math.random() * 0.07); g.gain.value = { ef0: 0.16, ef1: 0.28, ac0: 0.29, ac1: 0.4, sp: 0.44 }[kind.slice(2)] || 0.52; // Tekken kaydındaki gibi: bağırış darbeyle yan yana duyulur
     if (helm) { g.gain.value *= 0.6; const lp = c.createBiquadFilter(), pk = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2100; lp.Q.value = 0.5; pk.type = 'peaking'; pk.frequency.value = 620; pk.Q.value = 1.6; pk.gain.value = 6; s.connect(pk); pk.connect(lp); lp.connect(g); } else s.connect(g); // miğfer: tizi kesik, kutu tınılı
     g.connect(this.master); if (this.room) g.connect(this.room); s.start(t + t0); this.vo[idx] = { s, g };
   },
@@ -4473,7 +4524,7 @@ class Fighter {
     const heavy = def.w.some(w => w.heavy);
     SFX.whoosh(heavy ? 1 : 0, this.chainIdx, def.w.some(w => w.sword) ? 1 : 0);
     this.cry(heavy || !def.w.length || def.special ? 'ef1' : 'ef0', def.w[0] ? Math.max(0, def.w[0].a * this.atkDur / this.procDur - 0.05) : 0.12); // nefes tam değme anında verilir
-    if (name === 'special_move' || def.special) { SFX.charge(); this.chargeFx = 0.5; fx.power(this.chest()); } else if (def.hold) this.chargeFx = 0.3; // yüklenirken parlar
+    if (name === 'special_move' || def.special) { SFX.charge(); this.chargeFx = 0.5; fx.power(this.chest()); if (this.isSpecial && !Party.built && game.mode !== 'train' && game.clock - Cine.last > 4) { Cine.last = game.clock; fx.cine('start', this); game.slow(0.5); } } else if (def.hold) this.chargeFx = 0.3; // yüklenirken parlar
     if (def.combo) game.comboText(this, 'KOMBO');
     if (def.shout) game.comboText(this, def.shout); // karate: kiai bağırışı
   }
@@ -5367,7 +5418,7 @@ function hitMat(att, def, w, blk) { // darbenin malzemesi → ses
 const FXC = { gold: new THREE.Color(1, 0.82, 0.3), ice: new THREE.Color(0.45, 0.8, 1), red: new THREE.Color(1, 0.28, 0.16), hot: new THREE.Color(1, 0.7, 0.32), white: new THREE.Color(1, 1, 0.95) };
 const game = {
   state: 'loading', round: 1, time: ROUND_TIME, wins: [0, 0], fighters: [], ai: new AI(), projectiles: [],
-  hitStop: 0, slowmo: 0, slowT: 0, pulse: 0, timers: [],
+  hitStop: 0, frz: 0, slowmo: 0, slowT: 0, pulse: 0, timers: [],
   after(sec, fn) { this.timers.push({ t: sec, fn }); },
   clock: 0,
   comboText(f, txt = 'KOMBO', n = 0, sub = '') { // kombo sayacı: vuruş arttıkça büyür ve ısınır
@@ -5492,7 +5543,8 @@ const game = {
     fx.hit(contact, att.dirTo(def).clone().normalize(), lv); if (lv > 1) fx.sign(contact, att.dirTo(def).clone().normalize(), att.name, def.hp <= 0); fx.num(contact, Math.max(1, Math.round(def.lastDmg)), lv);
     if (wt > 1 || big) shocks.spawn(contact, FXC.red, 2 + lv * 0.4, 0.4);
     Replay.mark(att.idx, def.lastDmg + lv * 5 + (def.hp <= 0 ? 10 : 0)); if (lv && def.hp < 40 && !NO_SWEAT.has(def.name)) fx.sweat(contact, att.dirTo(def).clone().normalize());
-    if (big && !end && !Party.built) this.slow(0.55);
+    if (big && !end && !Party.built) { fx.cine('hit', att, def, contact); this.frz = 0.2; this.slow(0.55); }
+    if (end) this.koAt = contact;
     if (heavy) shocks.spawn(def.worldFeet(), att.color, 1.1 + heavy * 0.5, 0.35, true);
     // vuruş ağırlığı (0 hafif · 1 orta · 2 ağır): ses, titreşim ve duraklama hep bu kademeden
     const hd = att.dirTo(def).clone().normalize(); hd.y = 0.25; // kıvılcımın bir kısmı darbe yönünde saçılır
@@ -5554,7 +5606,7 @@ const game = {
     shocks.spawn(p, att.color, 3, 0.5, true); shocks.flash(v.chest(), hot, 1.5, 0.2);
     const lvS = v.hp <= 0 || att.isSpecial ? 3 : 2; fx.slam(p, 1.3); fx.hit(v.chest(), new V3(0, 1, 0), lvS); fx.sign(v.chest(), att.dirTo(v).clone().normalize(), att.name, v.hp <= 0); fx.num(v.chest(), Math.max(1, Math.round(dmg * (att.pow || 1) * aiBoost(att) * (v.trait.frail || 1))), lvS);
     Replay.mark(att.idx, dmg + lvS * 5 + (v.hp <= 0 ? 10 : 0));
-    if (att.isSpecial && v.hp > 0 && !Party.built) this.slow(0.55);
+    if (att.isSpecial && v.hp > 0 && !Party.built) { fx.cine('hit', att, v, v.chest()); this.frz = 0.2; this.slow(0.55); }
     SFX.hit(2, false, 'y'); this.hitStop = Math.max(this.hitStop, 0.04);
     Haptic.buzz(40, att.idx, v.idx);
     att.hitCount = 1; this.comboText(att, att.tTxt || T.slamText || 'YERE ÇAKTI!', 0, att.trait.slam ? 'DAHA SERT' : '');
@@ -5613,15 +5665,15 @@ const game = {
     if (Party.built) return Party.onKO(loser, winner);
     if (this.mode === 'train') return; // antrenmanda K.O. yok
     if (this.state === 'ko' || this.state === 'roundEnd' || this.state === 'matchEnd') return;
-    this.state = 'ko'; this.byTime = false; this.slow(0.95); SFX.ko(); Haptic.buzz(80, loser.idx, winner.idx); // K.O.: kısa ağır çekim
+    this.state = 'ko'; this.byTime = false; fx.cine('ko', winner, loser, this.koAt || loser.chest()); this.koAt = null; this.frz = 0.75; this.slow(0.95); SFX.ko(); Haptic.buzz(80, loser.idx, winner.idx); // K.O.: kısa ağır çekim
     { const c = loser.worldFeet(); c.y += FH * 0.6; shocks.spawn(c, FXC.red, 2.6, 0.4); shocks.spawn(loser.worldFeet(), FXC.hot, 3.2, 0.6, true); } // bitiren vuruş
     this.wins[winner.idx]++;
     this.announce('K.O.!', '', 0);
-    this.after(1.8, () => {
+    this.after(2.4, () => {
       this.annSmall(pn(winner) + ' KAZANDI', winner.idx === 1);
       winner.state = 'win'; winner.play('victory', 0.25);
     });
-    this.after(3.6, () => this.nextRound());
+    this.after(4.2, () => this.nextRound());
   },
   timeUp() {
     if (Party.built) return Party.timeUp();
@@ -7244,7 +7296,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   for (const [id, key, u] of [['fRot', 'rot', '°'], ['fFwd', 'fwd', ' cm'], ['fSide', 'side', ' cm']])
     $(id).addEventListener('input', () => { Anchor[key] = +$(id).value; $(id + 'V').textContent = $(id).value + u; Anchor.apply(); });
 })();
-mirror(particles, 'P', ['burst']); mirror(shocks, 'S', ['spawn', 'flash']); mirror(fx, 'P', ['hit', 'slam', 'num', 'power', 'shatter', 'wind', 'sweat', 'sign']); mirror(Replay, 'R', ['mark']);
+mirror(particles, 'P', ['burst']); mirror(shocks, 'S', ['spawn', 'flash']); mirror(fx, 'P', ['hit', 'slam', 'num', 'power', 'shatter', 'wind', 'sweat', 'sign', 'cine']); mirror(Replay, 'R', ['mark']);
 mirror(SFX, 'A', ['whoosh', 'hit', 'block', 'combo', 'dash', 'grab', 'charge', 'blast', 'gong', 'ko', 'cue', 'jump', 'land', 'fall', 'voice', 'crack']);
 mirror(game, 'G', ['comboText', 'announce', 'annSmall', 'screenFlash', 'slow']); mirror(Haptic, 'H', ['buzz']);
 
@@ -7957,9 +8009,11 @@ function loop(now) {
   // hit-stop: yalnız iki dövüşçü ve darbe efekti donar; arena ve kamera akmaya devam eder
   let scale = 1, fxScale = 1;
   if (game.hitStop > 0) { game.hitStop -= rdt; scale = 0; fxScale = 0.12; }
+  else if (game.frz > 0) { game.frz -= rdt; scale = 0.035; fxScale = 0.3; } // büyük anın karesi asılı kalır; alev ve yakınlaşma akar
   else if (game.slowmo > 0) { game.slowmo -= rdt; scale = fxScale = lerp(1, 0.28, smooth(clamp(game.slowmo / Math.max(0.2, game.slowT * 0.55), 0, 1))); } // normal hıza yumuşak döner
   const dt = rdt * scale, fxdt = rdt * fxScale;
   const [p1, p2] = game.fighters;
+  if (Cine.on && (game.state === 'menu' || game.state === 'scan')) Cine.reset(); // yakın planın ortasında çıkıldı
   if (game.state === 'menu') { if (AR.active) { AR.update(now); camera.quaternion.copy(AR.q); camera.position.copy(AR.eye); } renderer.render(scene, camera); return; }
   if (game.state === 'scan') { Floor.update(rdt); renderer.render(scene, camera); return; }
   if (!AR.active && !NoCam.on && AR.hasOrient && AR.hist.length > 3) { arAnchor(); frameCamera(); } // sensör sonradan açıldıysa yere çapala
@@ -8046,6 +8100,7 @@ function fitShadow() {
   sun.target.position.set(x, 0, z); sun.position.set(x - 2.5, 8, z + 4.5);
 }
 let lastSt = '';
+let emberT = 0; const L_BLUE = pBlue.color.clone(), L_ORANGE = pOrange.color.clone();
 function renderFrame(rdt) {
   const [p1, p2] = game.fighters;
   // arena shader
@@ -8066,7 +8121,11 @@ function renderFrame(rdt) {
   for (const b of BLOBS) b.visible = false; for (const f of game.fighters) updateBlob(f); // yalnız sahadaki dövüşçülerin gölgesi görünür
   if (Party.built) Party.marks(rdt);
   if (game.state !== lastSt) { lastSt = game.state; if (lastSt === 'matchEnd' && !Party.built && game.wins[0] !== game.wins[1]) SFX.result(game.wins[game.player] > game.wins[1 - game.player]); }
-  DynRes.update(rdt);
+  { const lo = f => !Party.built && game.mode !== 'train' && f.hp > 0 && f.hp <= 25 && f.root.visible, F = game.fighters, k = game.state === 'fight' || Replay.on ? 1 : 0; // canı azalan: kızıl alev, kızıl kenar
+    if (k) { emberT += rdt * 60; while (emberT > 1) { emberT--; for (const f of F) if (lo(f)) fx.ember(f); } }
+    for (const [L, f, c] of [[pBlue, wa, L_BLUE], [pOrange, wb, L_ORANGE]]) { const u = lo(f) ? 1 : 0; L.color.copy(c).lerp(FXP.red[0], u * 0.8); if (u) L.intensity += (1.6 + 1.2 * Math.sin(ringTime * 7)) * LIGHT_K; }
+    pBlue.intensity += Cine.glow[wa.idx] * 9 * LIGHT_K; pOrange.intensity += Cine.glow[wb.idx] * 9 * LIGHT_K; }
+  Cine.update(rdt); DynRes.update(rdt);
   fitShadow(); renderer.render(scene, camera);
   updateHUD(); Board.tick(rdt); Tags.update();
 }
