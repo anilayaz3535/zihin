@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261228d'; window.APP_VER = V;
+  var V = '20261228e'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -1657,8 +1657,19 @@ const Music = { // oyun müziği: ilk dokunuşta başlar, döngüde çalar; ses 
     if (this.g) this.g.gain.value = SFX.on ? this.VOL : 0; else el.volume = SFX.on ? this.VOL : 0;
     el.muted = !SFX.on;
   },
-  apply() { this.vol(); if (SFX.on && !this.started && SFX.ctx) this.start(); }
+  apply() { this.vol(); if (SFX.on && !this.started && SFX.ctx) this.start(); },
+  at: -1, stuck: 0,
+  keep() { // bekçi: telefon müziği durdurduysa (kamera açılışı, bildirim, arama, sekme değişimi, başa saramama) kaldığı yerden sürdürür
+    const el = this.el(); if (!el || !SFX.on || !SFX.ctx || document.hidden) return;
+    if (SFX.ctx.state !== 'running') { const r = SFX.ctx.resume(); if (r && r.catch) r.catch(() => {}); }
+    if (!this.started) { this.start(); return; }
+    if (el.paused || el.ended) { this.stuck = 0; const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); return; }
+    this.stuck = el.currentTime === this.at ? this.stuck + 1 : 0; this.at = el.currentTime;
+    if (this.stuck >= 8) { this.stuck = 0; const t = el.error ? 0 : el.currentTime; el.load(); if (t > 0 && t < (el.duration || 1e9) - 1) el.addEventListener('loadedmetadata', () => { try { el.currentTime = t; } catch (e) {} }, { once: true }); const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); } // 8 sn ilerlemedi: yeniden yükle
+  }
 };
+setInterval(() => Music.keep(), 1000);
+for (const k of ['pointerup', 'touchend']) addEventListener(k, () => { if (Music.started && Music.el().paused) Music.keep(); }, { capture: true, passive: true }); // iPhone kendiliğinden başlatmaya izin vermezse ilk dokunuşta sürer
 document.addEventListener('visibilitychange', () => { const el = Music.el(); if (!el || !Music.started) return; if (document.hidden) el.pause(); else if (SFX.on) el.play().catch(() => {}); });
 /* Darbe sesleri: gerçek kayıtların asıllarından kesilmiş tek dosya (sesler.wav; araclar/sesler_uret.py, kaynaklar sesler-kaynak.txt). TAB: başlangıç ve uzunluk (44,1 kHz örnek).
    Dosya inmezse sesler cihazda hesaplanır. Art arda aynı çeşit çalınmaz. */
@@ -4403,7 +4414,7 @@ class Fighter {
     this.juggle = 0; this.hitCount = 0; this.dashT = 0; this.dashDir = new THREE.Vector2(); this.grabbed = null; this.thrower = null; this.whiffT = 0; this.punishEnd = 0; this.grabT = -9;
     this.lungeDone = 0; this.gHit = false; this.riseT = -9; this.kchainIdx = 0; this.counterHit = false; this.bounced = false; this.moveDir = new THREE.Vector2();
     this.guard = 100; this.blockedT = -9; this.blockStart = -9; this.guardT0 = 0; this.blkAt = -9; this.blkId = this.panicId = -1; this.landedId = this.clashId = this.evadedId = this.nearId = -1; this.counterReady = 0; this.slowT = 0; this.punchT = this.actT = this.sideT = this.streakT = this.whiffAt = this.atkEndT = -9; this.tRate = this.tRng = 1; this.slipT = -9; this.absorb = 0; this.tMul = 1; this.tAdd = 0; this.tTxt = ''; // savunma dayanıklılığı, açık önleme sayaçları
-    this.yaw = x < 0 ? Math.PI / 2 : -Math.PI / 2; this.root.rotation.y = this.yaw;
+    this.yaw = x < 0 ? Math.PI / 2 : -Math.PI / 2; this.root.rotation.set(0, this.yaw, 0);
     this.play('combat_idle', 0.05);
     if (this.motion) this.motion.feet.L.follow = this.motion.feet.R.follow = 0.3;
   }
@@ -4457,7 +4468,7 @@ class Fighter {
     this.atkDur = this.clipDur(clip) / rate; this.procDur = SPEC[clip].dur; this.projDone = false; this.grabbed = null;
     this.play(clip, def.chainFrom ? 0.03 : 0.06, rate);
     const o = this.opp; // hafif nişan yardımı: menzildeki rakibe doğru dönüşü vuruş başında büyük ölçüde tamamla (yana adım hâlâ işe yarar)
-    if (o && this.dist(o) < 2 * K) { let dy = Math.atan2(o.pos.x - this.pos.x, o.pos.y - this.pos.y) - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); if (Math.abs(dy) < 70 * DEG) { this.yaw += dy * 0.7; this.root.rotation.y = this.yaw; } }
+    if (o && this.dist(o) < 2 * K) { let dy = Math.atan2(o.pos.x - this.pos.x, o.pos.y - this.pos.y) - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); if (Math.abs(dy) < 70 * DEG) { this.yaw += dy * 0.7; this.root.rotation.set(0, this.yaw, 0); } }
     const heavy = def.w.some(w => w.heavy);
     SFX.whoosh(heavy ? 1 : 0, this.chainIdx, def.w.some(w => w.sword) ? 1 : 0);
     this.cry(heavy || !def.w.length || def.special ? 'ef1' : 'ef0', def.w[0] ? Math.max(0, def.w[0].a * this.atkDur / this.procDur - 0.05) : 0.12); // nefes tam değme anında verilir
@@ -4642,7 +4653,7 @@ class Fighter {
     this.passed = true; if (this.dist(opp) > 2.3 * K || ['knockdown', 'launch', 'getup', 'ko'].includes(opp.state)) return;
     const d = this.dirTo(opp), l = Math.hypot(d.x, d.z) || 1, nx = opp.pos.x + d.x / l * 0.85 * K, nz = opp.pos.y + d.z / l * 0.85 * K; if (Math.hypot(nx, nz) > ARENA_R - 0.35 * K) return;
     const puff = () => { const p = this.chest(); particles.burst(p, new THREE.Color(0.45, 0.4, 0.6), 22, 2.4, 0.14, 0.4); shocks.spawn(this.worldFeet(), this.color, 1.6, 0.3, true); };
-    puff(); this.pos.set(nx, nz); this.yaw = Math.atan2(opp.pos.x - nx, opp.pos.y - nz); this.root.rotation.y = this.yaw; this.lungeDone = 1e3; this.vel.set(0, 0);
+    puff(); this.pos.set(nx, nz); this.yaw = Math.atan2(opp.pos.x - nx, opp.pos.y - nz); this.root.rotation.set(0, this.yaw, 0); this.lungeDone = 1e3; this.vel.set(0, 0);
     if (this.motion) this.motion.feet.L.follow = this.motion.feet.R.follow = 0.3; puff(); SFX.dash();
   }
   ducking() { // eğilen tekmenin başından vuruşunun sonuna kadar
@@ -4697,7 +4708,7 @@ class Fighter {
     const pr = this.pairOf(v);
     if (pr) { // eşli atış: rakip atanın gövdesine bağlı
       const f = this.facing(), x = clamp(fr, 0, .66) * 100, i = Math.min(65, Math.floor(x)), a = pr.trk[i], b = pr.trk[i + 1], w = smooth(clamp((fr - this.grabFr) / .14, 0, 1)), dist = lerp(this.grabD, lerp(a[0], b[0], x - i), w);
-      v.pos.set(this.pos.x + f.x * dist * K, this.pos.y + f.y * dist * K); v.y = lerp(a[1], b[1], x - i) * K; v.yaw = this.yaw + Math.PI; v.root.rotation.y = v.yaw;
+      v.pos.set(this.pos.x + f.x * dist * K, this.pos.y + f.y * dist * K); v.y = lerp(a[1], b[1], x - i) * K; v.yaw = this.yaw + Math.PI; v.root.rotation.set(0, v.yaw, 0);
       v.act(pr.vic).time = Math.min(fr, .66);
       if (fr >= T.slamAt && !v.slammed) { v.slammed = true; game.throwSlam(this, v); }
       return;
@@ -4710,7 +4721,7 @@ class Fighter {
     v.pos.set(this.pos.x + f.x * dist * K, this.pos.y + f.y * dist * K);
     const arc = (T.arc || 0.55) * K;
     v.y = T.low ? 0 : u < .3 ? 0 : u < .55 ? Math.sin(clamp((u - .3) / .25, 0, 1) * Math.PI / 2) * arc : u < .66 ? arc * (1 - smooth(clamp((u - .55) / .11, 0, 1))) : 0;
-    v.yaw = this.yaw + Math.PI; v.root.rotation.y = v.yaw;
+    v.yaw = this.yaw + Math.PI; v.root.rotation.set(0, v.yaw, 0);
     if (T.low && u >= .45) { // bacak dalışı: kaldırılmaz, sırtüstü devrilir
       if (v.curName !== 'knockdown') { v.play('knockdown', 0.1); v.act('knockdown').timeScale = 0; }
       v.act('knockdown').time = clamp((u - .45) / .21, 0, 1) * 0.4 / SPEC.knockdown.dur * v.clipDur('knockdown');
@@ -4778,10 +4789,6 @@ class Fighter {
     this.kdT -= dt;
     if (this.kdT <= 0) { this.gHit = false; if (this.hp > 0) { this.state = 'getup'; this.t = 0; this.inv = 1.0; this.play('get_up', 0.12); this.juggle = 0; } else { this.state = 'ko'; } }
   }
-  orbit(opp, ang) { // rakibin çevresinde yay (mesafe korunur)
-    const ox = this.pos.x - opp.pos.x, oz = this.pos.y - opp.pos.y, c = Math.cos(ang), s = Math.sin(ang);
-    this.pos.x = opp.pos.x + ox * c + oz * s; this.pos.y = opp.pos.y - ox * s + oz * c;
-  }
   faceAndMove(dt, opp, dir, mv, mag) {
     const st = this.state;
     // otomatik yüzleşme (yere düşmüşken / atılırken dönmez; saldırıda yavaş döner → yana adım işe yarar)
@@ -4793,13 +4800,8 @@ class Fighter {
       this.yaw += d * Math.min(1, dt * rate);
     }
     else if (st === 'getup' && this.t > 0.3 * this.clipDur('get_up')) { const d = Math.atan2(dir.x, dir.z) - this.yaw; this.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 7); } // ters düştüyse doğrulurken rakibe döner
-    this.root.rotation.y = this.yaw;
+    this.root.rotation.set(0, this.yaw, 0); // üç eksen birden: tekrar gösterimi yönü dördeyle yazınca x ve z 180°'de kalıp karakteri ters baktırıyordu
     if (st === 'thrown') return;
-    const al = game.state === 'fight' && !Party.built && ['idle', 'walkF', 'walkB', 'walkS'].includes(st) ? SideOn.dir(this, opp) : 0;
-    if (al) { // arka arkaya dizildiler (biri sırtını izleyene döndü): rakibin çevresinde yan adımla yan yana gelirler
-      const own = mv && Math.abs((mv.x * -dir.z + mv.y * dir.x) / (Math.hypot(mv.x, mv.y) || 1)) > 0.5; // oyuncu kendisi yana yürüyorsa karışılmaz
-      if (!own || game.ai.enabled && this.idx !== game.player) this.orbit(opp, al * SideOn.rate * dt);
-    }
     // yürüme: ileri/geri düz, yan bileşen rakibin etrafında yay çizer (mesafe korunur)
     if (mv) {
       const l = Math.hypot(mv.x, mv.y) || 1, nx = mv.x / l, nz = mv.y / l;
@@ -4808,7 +4810,8 @@ class Fighter {
       this.pos.x += dir.x * fw * spF * m * dt; this.pos.y += dir.z * fw * spF * m * dt;
       const r = this.dist(opp);
       if (r > 0.2 && Math.abs(lat) > 0.05) { // rakip etrafında dönme
-        this.orbit(opp, (al && game.ai.enabled && this.idx !== game.player ? al * Math.abs(lat) : lat) * spL * m * dt / r);
+        const ang = lat * spL * m * dt / r, ox = this.pos.x - opp.pos.x, oz = this.pos.y - opp.pos.y, c = Math.cos(ang), s = Math.sin(ang);
+        this.pos.x = opp.pos.x + ox * c + oz * s; this.pos.y = opp.pos.y - ox * s + oz * c;
       }
       this.moveDir.set(nx, nz);
     }
@@ -4818,7 +4821,7 @@ class Fighter {
       const u = smooth(clamp(this.t / this.atkDur * this.procDur / this.atk.ground, 0, 1)), k = u >= 1 ? 1 : (u - this.lungeDone) / Math.max(1e-3, 1 - this.lungeDone); this.lungeDone = u;
       const bx = _lB.x - _lA.x, bz = _lB.z - _lA.z, L = Math.hypot(bx, bz) || 1, cx = _lA.x + bx * 0.66, cz = _lA.z + bz * 0.66;
       const sd = (this.pos.x - cx) * -bz + (this.pos.y - cz) * bx >= 0 ? 1 : -1, tx = cx - bz / L * sd * 0.55 * K, tz = cz + bx / L * sd * 0.55 * K;
-      if (k > 0 && this.t / this.atkDur * this.procDur <= this.atk.ground + 0.02) { this.pos.x += (tx - this.pos.x) * k; this.pos.y += (tz - this.pos.y) * k; const y = Math.atan2(cx - this.pos.x, cz - this.pos.y) - this.yaw; this.yaw += Math.atan2(Math.sin(y), Math.cos(y)) * Math.max(k, 0.15); this.root.rotation.y = this.yaw; }
+      if (k > 0 && this.t / this.atkDur * this.procDur <= this.atk.ground + 0.02) { this.pos.x += (tx - this.pos.x) * k; this.pos.y += (tz - this.pos.y) * k; const y = Math.atan2(cx - this.pos.x, cz - this.pos.y) - this.yaw; this.yaw += Math.atan2(Math.sin(y), Math.cos(y)) * Math.max(k, 0.15); this.root.rotation.set(0, this.yaw, 0); }
     } else if (st === 'attack' && this.atk && (this.lungeX || this.atk.lunge)) {
       const [a0, a1, ds] = this.lungeX || this.atk.lunge, fr = this.t / this.atkDur * this.procDur;
       const u = clamp((fr - a0) / Math.max(1e-3, a1 - a0), 0, 1), want = smooth(u) * ds, step = want - this.lungeDone;
@@ -4832,7 +4835,7 @@ class Fighter {
     this.vel.multiplyScalar(Math.max(0, 1 - damp * dt));
     // gövde savrulma yayı (darbe yönü)
     this.swayV += (-this.swayA * 90 - this.swayV * 12) * dt; this.swayA += this.swayV * dt;
-    this.sway.rotation.y = this.swayA;
+    this.sway.rotation.set(0, this.swayA, 0);
   }
   clampArena() {
     const max = ARENA_R - 0.3 * K, l = this.pos.length();
@@ -4966,7 +4969,6 @@ class Fighter {
     const dir = from.dirTo(this).normalize();
     // gövde darbe yönünde esner (karakter uzayında)
     const c = Math.cos(-this.yaw), s = Math.sin(-this.yaw), lx = dir.x * c + dir.z * s, lz = -dir.x * s + dir.z * c;
-    { const g = Party.built || game.state !== 'fight' ? 0 : SideOn.dir(this, from); if (g) { const a = g * 40 * DEG, x = dir.x, z = dir.z; dir.x = x * Math.cos(a) + z * Math.sin(a); dir.z = -x * Math.sin(a) + z * Math.cos(a); } } // arka arkaya dizildilerse savrulma yan yana duruşa doğru
     if (blocked) {
       const kb = 1.3 + (w.heavy || 0) * 0.9;
       this.vel.set(dir.x * kb, dir.z * kb);
@@ -5131,16 +5133,6 @@ const BackGuard = {
   }
 };
 BackGuard.paint();
-const SideOn = { // dövüşçüler ekranda yan yana dursun: kamera oyuncunun elinde olduğu için kamera değil dövüşçüler döner
-  rate: 1, on: 0, sg: 0, at: -1, // rate: dövüşçü başına dönüş hızı (radyan/sn, sakin yan adım)
-  dir(f, o) {
-    if (this.at !== game.clock) { this.at = game.clock; // karede bir kez hesaplanır
-      const a = game.fighters[game.player], b = game.fighters[1 - game.player], r = Net.role ? { x: 1, y: 0 } : screenToArena(1, 0); // arkadaşla oyunda iki kamera var: arena kurulurkenki yan görünüş esas alınır
-      const vx = a.pos.x - b.pos.x, vz = a.pos.y - b.pos.y; let d = Math.atan2(r.y, r.x) - Math.atan2(vz, vx); d = Math.atan2(Math.sin(d), Math.cos(d)); if (d > Math.PI / 2) d -= Math.PI; else if (d < -Math.PI / 2) d += Math.PI; // en yakın yan duruş
-      const e = Math.abs(d); if (Math.hypot(vx, vz) > 3 * K || e < 15 * DEG) this.on = 0; else if (e > 40 * DEG && !this.on) { this.on = 1; this.sg = -Math.sign(d) || 1; } else if (e < 75 * DEG) this.sg = -Math.sign(d); }
-    return this.on ? this.sg : 0;
-  }
-};
 const holdAcc = { atk: { t: 0, ms: 0 }, cmb: { t: 0, ms: 0 }, at: 0 }; // bir an takılan karede kısa dokunuş 'basılı tutma' sayılmasın
 const HOLD_MS = 330; // tuş bu kadar basılı kalırsa yüklenmiş hareket çıkar (normal dokunuş ~100 ms)
 function readP1(p1, p2) {
@@ -6334,8 +6326,8 @@ const Net = {
       const far = Math.hypot(x - f.pos.x, z - f.pos.y) > 1.2 * K, m = far ? 1 : k;
       if (far && f.motion) f.motion.feet.L.follow = f.motion.feet.R.follow = 0.3; // yer değiştirdi (gölge kesiği, yeni raunt): ayaklar eski yerde kalmasın
       f.pos.x = lerp(f.pos.x, x, m); f.pos.y = lerp(f.pos.y, z, m); f.y = lerp(f.y, y, m);
-      f.yaw += turn(f.yaw, w) * m; f.root.rotation.y = f.yaw;
-      f.state = d[4]; f.hp = d[7]; f.energy = d[8]; f.sway.rotation.y = sw; f.crouching = !!d[12]; f.chargeFx = d[13] ? 0.05 : 0;
+      f.yaw += turn(f.yaw, w) * m; f.root.rotation.set(0, f.yaw, 0);
+      f.state = d[4]; f.hp = d[7]; f.energy = d[8]; f.sway.rotation.set(0, sw, 0); f.crouching = !!d[12]; f.chargeFx = d[13] ? 0.05 : 0;
       if (d[10] !== (f.atk ? f.atkName : '')) {
         f.atkName = d[10]; f.atk = ATK[d[10]] || null; f.done = new Set();
         if (f.atk) { const clip = f.atk.clip || d[10]; f.atkDur = f.clipDur(clip); f.procDur = SPEC[clip].dur; }
@@ -6587,7 +6579,7 @@ const Party = {
       let a;
       if (this.teams()) { const j = fs.filter(o => o.team === f.team).indexOf(f); a = (f.team ? 0 : Math.PI) + (j ? 0.55 : -0.55); } // mavi solda, kırmızı sağda
       else a = Math.PI + i * 2 * Math.PI / n;
-      f.reset(Math.cos(a) * R); f.pos.y = Math.sin(a) * R; f.yaw = Math.atan2(-f.pos.x, -f.pos.y); f.root.rotation.y = f.yaw;
+      f.reset(Math.cos(a) * R); f.pos.y = Math.sin(a) * R; f.yaw = Math.atan2(-f.pos.x, -f.pos.y); f.root.rotation.set(0, f.yaw, 0);
       f.tgt = null; f.out = false; if (first) f.energy = 0;
       if (f.left) f.hp = 0; showFighter(f, !f.left);
     });
@@ -7058,7 +7050,7 @@ const Train = {
   tick(dt, me, op) {
     if (this.okT > 0) { this.okT -= dt; if (this.okT <= 0) { const n = this.rows.length; let k = 1; while (k < n && this.done(this.rows[(this.i + k) % n].slot)) k++; this.pick(this.rows[(this.i + (k < n ? k : 1)) % n].slot); if (k >= n) Menu.toast(n + ' hareketin hepsini yaptın!'); } }
     const s = (this.cur() || {}).slot;
-    if (s === 'back_throw' && op.neutral && me.state !== 'attack') { const d = me.dirTo(op); op.yaw = Math.atan2(d.x, d.z); op.root.rotation.y = op.yaw; } // arkasını döner
+    if (s === 'back_throw' && op.neutral && me.state !== 'attack') { const d = me.dirTo(op); op.yaw = Math.atan2(d.x, d.z); op.root.rotation.set(0, op.yaw, 0); } // arkasını döner
     for (const f of [me, op]) { // darbe serisi bitince can, enerji ve savunma dolar
       const busy = !(f.neutral || f.state === 'block' || f.state === 'crouch') || game.clock - (f.hurtT ?? -9) < 0.9;
       this.hurt[f.idx] = busy ? 0 : this.hurt[f.idx] + dt;
@@ -7113,12 +7105,12 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   const W = 480, H = 800, ts = new THREE.Scene(); ts.environment = scene.environment;
   ts.add(new THREE.HemisphereLight(0xfff1e0, 0x3a2a1e, 1.4)); const dl = new THREE.DirectionalLight(0xffffff, 2.4); dl.position.set(2, 4, 5); ts.add(dl);
   const parent = f.root.parent, pos = f.root.position.clone(), ry = f.root.rotation.y;
-  ts.add(f.root); f.root.position.set(0, 0, 0); f.root.rotation.y = f.idx ? -0.4 : 0.4; f.root.updateMatrixWorld(true);
+  ts.add(f.root); f.root.position.set(0, 0, 0); f.root.rotation.set(0, f.idx ? -0.4 : 0.4, 0); f.root.updateMatrixWorld(true);
   const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 50); cam.position.set(0, FH * 0.55, FH * 2.6); cam.lookAt(0, FH * 0.55, 0);
   const rt = new THREE.WebGLRenderTarget(W, H); rt.texture.colorSpace = THREE.SRGBColorSpace;
   renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(ts, cam);
   const buf = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, H, buf); renderer.setRenderTarget(null); rt.dispose();
-  parent.add(f.root); f.root.position.copy(pos); f.root.rotation.y = ry;
+  parent.add(f.root); f.root.position.copy(pos); f.root.rotation.set(0, ry, 0);
   const [c, g] = makeCanvas(W, H), img = g.createImageData(W, H);
   for (let y = 0; y < H; y++) img.data.set(buf.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
   g.putImageData(img, 0, 0); return c.toDataURL('image/png');
@@ -7296,7 +7288,7 @@ const GLAD_B = BUFF(GLAD_ATK, 'b', { light_punch: { dmg: 0.92 }, heavy_punch: { 
 const KR_B = BUFF(KR_ATK, 'b', { light_punch: { dmg: 0.93 }, heavy_punch: { dmg: 0.93 }, uppercut: { dmg: 0.93 } }); // KARATE
 const WIZ_B = BUFF(WIZ_ATK, 'b', { light_punch: { dmg: 1.08 }, heavy_punch: { dmg: 1.08 }, light_kick: { dmg: 1.08 }, heavy_kick: { dmg: 1.08 }, combo_attack: { dmg: 1.1 } }); // BÜYÜCÜ
 // DENGE ÇARPANI: karakterin verdiği bütün hasar (bilgisayar-bilgisayar maç testleriyle ayarlandı)
-const POW = { 'IRON SOLDIER': 0.96, 'RED': 1.05, 'NİNJA': 1.0, 'SAMURAY': 0.985, 'GLADYATÖR': 0.915, 'BÜYÜCÜ': 1.04, 'ŞÖVALYE': 1.01, 'MUAY THAI': 1.14, 'KAPOEYRA': 1.15, 'KUNG FU': 1.05, 'AİKİDO': 1.08, 'MMA': 1.03, 'KARATE': 1.09, 'GİNGA': 1.05, 'NAK MUAY': 1.03, 'BOKSÖR': 1.0, 'SUMO': 1.04, 'GÜREŞÇİ': 0.945, 'MMA 2': 1.062, 'AMERİKAN GÜREŞÇİ': 1.09, 'KICKBOKSÖR': 0.91 };
+const POW = { 'IRON SOLDIER': 0.96, 'RED': 1.089, 'NİNJA': 1.0, 'SAMURAY': 0.985, 'GLADYATÖR': 0.915, 'BÜYÜCÜ': 1.04, 'ŞÖVALYE': 1.01, 'MUAY THAI': 1.14, 'KAPOEYRA': 1.185, 'KUNG FU': 1.05, 'AİKİDO': 1.08, 'MMA': 1.07, 'KARATE': 1.09, 'GİNGA': 1.05, 'NAK MUAY': 1.03, 'BOKSÖR': 1.0, 'SUMO': 0.96, 'GÜREŞÇİ': 0.945, 'MMA 2': 1.062, 'AMERİKAN GÜREŞÇİ': 1.02, 'KICKBOKSÖR': 0.91 };
 /* VURUŞA GÖVDEYİ KATMA: her yumrukta omuz ve gövde hedefe döner (kolun yönü değişmez), ağır vuruştan önce ters yöne
    kurulur, tekmede vuran bacak tarafındaki kol denge için aşağı savrulur. Süre, menzil ve vuruş anı aynı kalır. */
 (function bodyDrive() {
