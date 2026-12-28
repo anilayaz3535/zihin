@@ -12,7 +12,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261229i'; window.APP_VER = V;
+  var V = '20261229j'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -4617,6 +4617,7 @@ class Fighter {
       if (o && this.tRng > 1 && !def.air && !this.air) { const gap = this.dist(o) - w0.range, L = def.lunge || [0, w0.a, 0]; if (gap > 0 && gap < 0.6 * K) this.lungeX = [L[0], L[1], L[2] + 0.2 * K]; } // red: uzaktaki rakibe biraz daha uzanır
       if (o && this.tTxt === 'YANDAN!') { const gap = this.dist(o) - w0.range * 0.65; if (gap > 0) this.lungeX = [0, w0.a, Math.min(gap, 0.8 * K)]; }
       if (o && kn > 1) { const gap = this.dist(o) - w0.range * 0.82, L = def.lunge || [0, w0.a, 0]; if (gap > L[2] && gap < 0.8 * K) this.lungeX = [Math.min(L[0], 0.06), w0.a, gap]; } // tekme serisi: geri itilen rakibe adım atarak yetişir
+      if (o && slot.startsWith('getup_') && w0) { const gap = this.dist(o) - w0.range * 0.9, L = def.lunge || [0, w0.a + 0.06, 0]; if (gap > (this.lungeX || L)[2] && gap < 0.6 * K) this.lungeX = [Math.min(L[0], 0.08), L[1], gap]; } // yerden kalkarken: düşüşün açtığı bir adımlık boşluğu kapatır
       if (o && (T.grip || T.slam) && def.grab && !this.isSpecial) { const gap = this.dist(o) - 0.85 * K; if (gap > 0) this.lungeX = [0, def.grab[1] * 0.85, Math.min(gap, 0.75 * K)]; } // güreşçiler rakibe atılarak tutar
       if (o && this.tTxt === 'AİKİ!' && def.grab) { const gap = this.dist(o) - 0.8 * K; if (gap > 0) this.lungeX = [0, def.grab[1] * 0.8, Math.min(gap, 0.9 * K)]; } }
     this.holdQ = null; this.lastBtn = null; this.state = 'attack'; this.atkName = name; this.atk = def; this.t = 0; this.done = new Set(); this.atkId++; this.lungeDone = 0; this.gDone = false;
