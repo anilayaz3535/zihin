@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261229k'; window.APP_VER = V;
+  var V = '20261229l'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -2800,41 +2800,8 @@ function matchGlbClips(anims) {
 }
 
 /* =====================================================================
-   8) MODEL YÜKLEME + YEDEK PROSEDÜREL DÖVÜŞÇÜ
+   8) MODEL YÜKLEME
    ===================================================================== */
-function buildProceduralFighter(theme) { // eklemli, kemikli yedek dövüşçü
-  const g = new THREE.Group(); g.name = 'ProceduralRiggedFighter';
-  const J = { Hips: [0, .50, 0], Spine: [0, .58, 0], Chest: [0, .68, 0], Neck: [0, .82, 0], Head: [0, .87, 0], HeadTop: [0, 1, 0],
-    LeftShoulder: [.035, .79, 0], LeftArm: [.13, .785, 0], LeftForeArm: [.17, .62, -.01], LeftHand: [.205, .47, 0], LeftHandTip: [.215, .40, .005],
-    LeftUpLeg: [.075, .48, 0], LeftLeg: [.085, .27, .01], LeftFoot: [.095, .055, -.01], LeftToeBase: [.1, .012, .08] };
-  for (const k of Object.keys(J)) if (k.startsWith('Left')) { const v = J[k]; J[k.replace('Left', 'Right')] = [-v[0], v[1], v[2]]; }
-  const PARENT = { Spine: 'Hips', Chest: 'Spine', Neck: 'Chest', Head: 'Neck', LeftShoulder: 'Chest', LeftArm: 'LeftShoulder', LeftForeArm: 'LeftArm', LeftHand: 'LeftForeArm',
-    LeftUpLeg: 'Hips', LeftLeg: 'LeftUpLeg', LeftFoot: 'LeftLeg', LeftToeBase: 'LeftFoot' };
-  for (const k of Object.keys(PARENT)) if (k.startsWith('Left')) PARENT[k.replace('Left', 'Right')] = PARENT[k].replace('Left', 'Right');
-  const B = {};
-  for (const k of ['Hips', ...Object.keys(PARENT)]) { const b = new THREE.Bone(); b.name = k; B[k] = b; }
-  B.Hips.position.set(...J.Hips); g.add(B.Hips);
-  for (const k in PARENT) { const p = PARENT[k]; B[p].add(B[k]); B[k].position.set(J[k][0] - J[p][0], J[k][1] - J[p][1], J[k][2] - J[p][2]); }
-  const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.15 });
-  const M = { gi: mat(theme.gi), skin: mat(0xc98d68), belt: mat(0x111111), glove: new THREE.MeshStandardMaterial({ color: theme.glove, emissive: theme.glove, emissiveIntensity: 0.6, roughness: 0.4 }) };
-  const seg = (bone, from, to, r, m) => {
-    const a = new V3(...J[from]), b = new V3(...J[to]), d = b.clone().sub(a), len = d.length();
-    const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.001, len - r), 6, 12), m);
-    mesh.position.copy(d.clone().multiplyScalar(0.5)); mesh.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize());
-    mesh.castShadow = true; bone.add(mesh);
-  };
-  seg(B.Hips, 'Hips', 'Spine', 0.085, M.gi); seg(B.Spine, 'Spine', 'Chest', 0.095, M.gi); seg(B.Chest, 'Chest', 'Neck', 0.11, M.gi); seg(B.Neck, 'Neck', 'Head', 0.035, M.skin);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.065, 20, 16), M.skin); head.position.set(0, 0.06, 0.005); head.castShadow = true; B.Head.add(head);
-  const band = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.009, 6, 20), M.glove); band.rotation.x = Math.PI / 2; band.position.set(0, 0.085, 0.005); B.Head.add(band);
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 6, 24), M.belt); belt.rotation.x = Math.PI / 2; belt.position.set(0, 0.03, 0); B.Hips.add(belt);
-  for (const s of ['Left', 'Right']) {
-    seg(B[s + 'Shoulder'], s + 'Shoulder', s + 'Arm', 0.04, M.gi); seg(B[s + 'Arm'], s + 'Arm', s + 'ForeArm', 0.038, theme.bareArms ? M.skin : M.gi); seg(B[s + 'ForeArm'], s + 'ForeArm', s + 'Hand', 0.033, M.skin);
-    const fist = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 10), M.glove); fist.position.set(0, -0.04, 0.005); fist.castShadow = true; B[s + 'Hand'].add(fist);
-    seg(B[s + 'UpLeg'], s + 'UpLeg', s + 'Leg', 0.055, M.gi); seg(B[s + 'Leg'], s + 'Leg', s + 'Foot', 0.045, M.gi); seg(B[s + 'Foot'], s + 'Foot', s + 'ToeBase', 0.03, M.belt);
-  }
-  return g;
-}
-
 const loader = new GLTFLoader();
 const MODEL_V = '2'; // karakter dosyaları değişince artır: telefon eski modeli önbellekten açmasın
 /* Uzun kurulum işlerini dilimler: ~8 ms'de bir ekrana ve dokunuşa sıra verir (karakter kurulurken oyun donmaz). Kullanım: await breathe() */
@@ -2842,16 +2809,41 @@ const breathe = (() => {
   let t = 0, q = []; const c = new MessageChannel(); c.port1.onmessage = () => { t = performance.now(); const L = q; q = []; for (const r of L) r(); };
   return () => performance.now() - t < 8 ? undefined : new Promise(r => { q.push(r); if (q.length === 1) c.port2.postMessage(0); });
 })();
+/* Karakter dosyasını indirir: bağlantı koparsa, takılırsa ya da dosya yarım/bozuk gelirse sağlam gelene kadar yeniden dener.
+   Karakterin yerine asla yedek manken konmaz. */
+const modelUrl = (url, n) => url + '?m=' + MODEL_V; // n: kaçıncı deneme
+async function fetchModel(url, n, onProg) {
+  const ac = new AbortController(); let t = 0; const kur = () => { clearTimeout(t); t = setTimeout(() => ac.abort(), 12000); }; // 12 sn hiç veri gelmezse takıldı sayılır
+  kur();
+  try {
+    const res = await fetch(modelUrl(url, n), { signal: ac.signal, cache: n > 1 ? 'reload' : 'default' });
+    if (!res.ok && res.status !== 0) throw new Error('HTTP ' + res.status);
+    let buf;
+    if (res.body && res.body.getReader) {
+      const rd = res.body.getReader(), L = []; let got = 0; const top = +res.headers.get('content-length') || 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; kur(); L.push(value); got += value.length; if (top) onProg(Math.min(1, got / top)); }
+      const u = new Uint8Array(got); let o = 0; for (const c of L) { u.set(c, o); o += c.length; } buf = u.buffer;
+    } else { buf = await res.arrayBuffer(); onProg(1); }
+    const h = new DataView(buf); if (buf.byteLength < 20 || h.getUint32(0, true) !== 0x46546C67 || h.getUint32(8, true) !== buf.byteLength) throw new Error('dosya eksik (' + buf.byteLength + ')');
+    return buf;
+  } finally { clearTimeout(t); }
+}
+async function loadModel(url, onProg) {
+  for (let n = 1; ; n++) {
+    try {
+      const gltf = await loader.parseAsync(await fetchModel(url, n, onProg), './');
+      const J = gltf.parser.json; gltf.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) { const a = gltf.parser.associations.get(m), d = a && a.materials !== undefined && J.materials[a.materials]; if (d && d.pbrMetallicRoughness && d.pbrMetallicRoughness.baseColorTexture && !m.map) throw new Error('doku açılamadı'); } });
+      return gltf;
+    } catch (e) {
+      dlog(url + ': ' + n + '. deneme olmadı: ' + (e.message || e)); onProg(0);
+      if (n >= 3) { const m = 'Bağlantı zayıf, karakter yeniden indiriliyor…'; $('ltxt').textContent = m; if (n % 3 === 0) Menu.toast(m); }
+      await new Promise(r => { const b = () => { clearTimeout(t); removeEventListener('online', b); r(); }, t = setTimeout(b, Math.min(5000, 400 * n)); addEventListener('online', b); });
+    }
+  }
+}
 async function loadFighter(url, theme, onProg) {
   const info = { url, source: '', bones: 0, skinned: 0, skeletons: 0, glbClips: [], log: [], warn: '' };
-  let gltf = null, model;
-  try {
-    gltf = await loader.loadAsync(url + '?m=' + MODEL_V, e => { if (e.total) onProg(e.loaded / e.total); });
-    model = gltf.scene;
-  } catch (e) {
-    info.warn = 'Dosya yüklenemedi (' + (e.message || e) + '); ProceduralRiggedFighter kullanılıyor.';
-    model = buildProceduralFighter(theme);
-  }
+  const gltf = await loadModel(url, onProg), model = gltf.scene;
   const nameOf = o => {
     if (gltf && gltf.parser && gltf.parser.associations) { const a = gltf.parser.associations.get(o); if (a && a.nodes !== undefined) { const n = gltf.parser.json.nodes[a.nodes]; if (n && n.name) return n.name; } }
     return o.name;
@@ -2865,8 +2857,7 @@ async function loadFighter(url, theme, onProg) {
     info.log.push(`${o.type}: ${nameOf(o) || '(adsız)'}`);
   });
   info.skeletons = skels.size;
-  if (gltf) info.source = info.bones ? 'GLB kendi iskeleti' : 'GLB (kemik yok → tek parça gövde hareketi)';
-  else info.source = 'ProceduralRiggedFighter (yedek)';
+  info.source = info.bones ? 'GLB kendi iskeleti' : 'GLB (kemik yok → tek parça gövde hareketi)';
   if (gltf && !info.bones) info.warn = 'Bu dosyada Bone/Skeleton yok: model tek parça hareket ediyor. İskeletli GLB koyunca kemik animasyonu otomatik açılır.';
   dlog(`${url}: ${info.bones} Bone, ${info.skinned} SkinnedMesh, ${info.skeletons} Skeleton, ${gltf ? gltf.animations.length : 0} klip`);
 
