@@ -12,7 +12,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261229e'; window.APP_VER = V;
+  var V = '20261229f'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -192,6 +192,7 @@ body.scanning #hud,body.scanning #pad,body.scanning .btn,body.scanning #tools{vi
 #rpl span{display:block;margin-top:calc(var(--u)*1.4);font-weight:700;font-size:calc(var(--u)*3.2);text-shadow:0 1px 4px rgba(0,0,0,.9)}
 body.replay #rpl{display:block}body.replay #ann,body.replay #end,body.replay #hud,body.replay #pad,body.replay .btn,body.replay #combo,body.replay #tools,body.replay #tags{visibility:hidden!important}body.replay #end{top:auto;bottom:calc(var(--sab,0px) + var(--u)*7);transform:translateX(-50%)}body.replay #end #again{visibility:visible!important}body.replay #why,body.replay #end #newOpp,body.replay #end #rplBtn{display:none}body.inmenu #rpl{display:none}
 #end button{font:inherit;font-weight:900;font-size:calc(var(--u)*5);padding:calc(var(--u)*2.6) calc(var(--u)*8);border-radius:99px;border:calc(var(--u)*0.5) solid #ffd45a;color:#fff;background:linear-gradient(180deg,#f7b21b,#b45f00);box-shadow:0 0 calc(var(--u)*3) rgba(255,180,40,.8)}
+#rev{position:fixed;left:50%;bottom:calc(var(--sab,0px) + var(--u)*7);transform:translateX(-50%);z-index:9;display:none;white-space:nowrap;font:inherit;font-weight:900;font-size:calc(var(--u)*5);padding:calc(var(--u)*2.6) calc(var(--u)*8);border-radius:99px;border:calc(var(--u)*0.5) solid #ffb0a0;color:#fff;background:linear-gradient(180deg,#ff4a35,#a01208);box-shadow:0 0 calc(var(--u)*3) rgba(255,60,40,.8)}body.alay #pad,body.alay .btn{visibility:hidden!important}body.alay #ann{top:auto;bottom:calc(var(--sab,0px) + var(--u)*22)}#end #again.yen{border-color:#ffb0a0;background:linear-gradient(180deg,#ff4a35,#a01208);box-shadow:0 0 calc(var(--u)*3) rgba(255,60,40,.8)}@media (orientation:landscape){#rev{bottom:calc(var(--sab,0px) + var(--u)*4)}body.alay #ann{bottom:calc(var(--sab,0px) + var(--u)*17)}}
 #board{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,calc(var(--u)*92));display:none;flex-direction:column;align-items:center;gap:calc(var(--u)*1.6);padding:calc(var(--u)*3) calc(var(--u)*3) calc(var(--u)*3.4);border-radius:calc(var(--u)*3.5);background:rgba(8,12,22,.9);border:calc(var(--u)*0.4) solid #ffd45a;box-shadow:0 0 calc(var(--u)*4) rgba(255,180,40,.45);color:#fff;font-weight:800;text-align:center}
 #board.on{display:flex}
 #board .bT{font-weight:900;font-size:calc(var(--u)*5);letter-spacing:calc(var(--u)*0.3);color:#ffd45a}
@@ -396,6 +397,7 @@ body.train .dots{visibility:hidden}
 <div id="end" class="ui"><p id="why"></p><button class="uiclick" id="again">RÖVANŞ</button><button class="uiclick" id="newOpp">FARKLI RAKİP ARA</button><button class="uiclick" id="rplBtn">EN GÜZEL ANI İZLE</button></div>
 <div id="rpl"><b>MAÇIN EN GÜZEL ANI</b><span>Geçmek için dokun</span></div>
 <div id="tags"></div>
+<button class="ui uiclick" id="rev">İNTİKAM AL</button>
 <div id="board" class="ui"><div class="bT">PUAN TABLOSU</div><div class="bTeams" id="bvTeams"></div><table id="bvTab"></table><div class="bLeg">GALİBİYET 3 PUAN · BERABERLİK 1 PUAN · MAĞLUBİYET 0 PUAN</div><div class="bHot" id="bvHot"></div><button class="uiclick" id="bvReq">RÖVANŞ İSTE</button><div class="bInfo" id="bvInfo"></div></div>
 <div id="alignHint" class="ui"><span>Arenayı parmağınla sürükle</span><button class="uiclick" id="alignOk">TAMAM</button></div>
 
@@ -605,7 +607,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
 const smooth = t => t * t * (3 - 2 * t);
 const CLIP_NAMES = ['combat_idle','walk_forward','walk_backward','jump','crouch','light_punch','heavy_punch','light_kick','heavy_kick','crouch_attack','combo_attack','special_move','block','hit_reaction','knockdown','get_up',
-  'uppercut','spin_kick','flying_kick','throw','thrown','launch','hit_body','slash_h','slash_v','stab','elbow','knee','mt_combo','ginga','meia_lua','compasso','cap_combo','flying_knee','au','chain_punch','palm','double_kick','kote_gaeshi','irimi_nage','superman','takedown','gyaku_zuki','mae_geri','mawashi_geri','kiai_zuki','hammer','low_front','headbutt','km_combo','dollyo','yop','naeryo','tornado','tk_combo','bencao','martelo','rasteira','kpg_combo','ginga_danca','tk_idle','kr_idle','mt_idle','kf_idle','ak_idle','mma_idle','bx_idle','cross','bx_hook','body_hook','overhand','bx_low','bx_air','box_combo','dempsey','retzev','twimyo','kage_giri','iai','shield_charge','leap_strike','one_inch','kokyu_nage','slam','shuto','shomen_uchi','yokomen_uchi','parafuso','flying_elbow','victory','defeat','dizzy','sm_idle','tsuppari','harite','oshi','butsukari','sm_low','sm_combo','uwatenage','tachiai','gr_idle','el_ense','omuz','kafa_kol','celme','dalis_low','gr_combo','dalis','suplex','calf_kick','mma2_combo','gnp','aw_idle', 'kb_head', 'kb_combo', 'kb_special', 'clothesline', 'dropkick', 'body_slam', 'elbow_drop', 'ready', 'hit_head_l', 'hit_head_r', 'hit_side_l', 'hit_side_r', 'hit_low', 'launch_tw'];
+  'uppercut','spin_kick','flying_kick','throw','thrown','launch','hit_body','slash_h','slash_v','stab','elbow','knee','mt_combo','ginga','meia_lua','compasso','cap_combo','flying_knee','au','chain_punch','palm','double_kick','kote_gaeshi','irimi_nage','superman','takedown','gyaku_zuki','mae_geri','mawashi_geri','kiai_zuki','hammer','low_front','headbutt','km_combo','dollyo','yop','naeryo','tornado','tk_combo','bencao','martelo','rasteira','kpg_combo','ginga_danca','tk_idle','kr_idle','mt_idle','kf_idle','ak_idle','mma_idle','bx_idle','cross','bx_hook','body_hook','overhand','bx_low','bx_air','box_combo','dempsey','retzev','twimyo','kage_giri','iai','shield_charge','leap_strike','one_inch','kokyu_nage','slam','shuto','shomen_uchi','yokomen_uchi','parafuso','flying_elbow','victory','defeat','dizzy','alay_p','alay_k','alay_s','sm_idle','tsuppari','harite','oshi','butsukari','sm_low','sm_combo','uwatenage','tachiai','gr_idle','el_ense','omuz','kafa_kol','celme','dalis_low','gr_combo','dalis','suplex','calf_kick','mma2_combo','gnp','aw_idle', 'kb_head', 'kb_combo', 'kb_special', 'clothesline', 'dropkick', 'body_slam', 'elbow_drop', 'ready', 'hit_head_l', 'hit_head_r', 'hit_side_l', 'hit_side_r', 'hit_low', 'launch_tw'];
 const LOG = [];
 // Saydam (AR) tuvalde eklemeli karışım: renk eklenir, alfa kanalına yazılmaz (kamerayı karartmaz)
 const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
@@ -1626,7 +1628,7 @@ const fx = new HitFx();
    3B sahne AYNI kırpmayla büyür (mercek yakınlaşması), bu yüzden arena gerçek zemine yapışık kalır. HUD ve tuşlar etkilenmez. */
 const Cine = {
   z: 1, x: 0, y: 0, d: 0, oy: 0.47, k: null, t: 9, a: null, b: null, on: false, last: -99, glow: [0, 0], v: new V3(),
-  K: { start: { z: 1.75, d: 0.72, s: 0.5 }, hit: { z: 1.6, d: 0.4, s: 0.5 }, ko: { z: 1.8, d: 0.55, s: 1.7 }, intro: { z: 2.3, d: 0.72, s: 1.12, h0: 0.45 }, face: { z: 1.6, d: 0.45, s: 1.15 }, hazir: { z: 3, d: 0.74, s: 1.15, kem: ['head', 'hips'] }, seri: { z: 2.7, d: 0.7, s: 11, kem: 1 }, bitis: { z: 2.4, d: 0.66, s: 1.35, kem: 1 }, bitir: { z: 2.2, d: 0.74, s: 6, kem: 1, oy: 0.55 }, son1: { z: 2, d: 0.62, s: 2.5, kem: 1 }, son: { z: 1, d: 0, s: 0 } }, // h0: kadraj ayak yerine belden başlar
+  K: { start: { z: 1.75, d: 0.72, s: 0.5 }, hit: { z: 1.6, d: 0.4, s: 0.5 }, ko: { z: 1.8, d: 0.55, s: 1.7 }, intro: { z: 2.3, d: 0.72, s: 1.12, h0: 0.45 }, face: { z: 1.6, d: 0.45, s: 1.15 }, hazir: { z: 3, d: 0.74, s: 1.15, kem: ['head', 'hips'] }, seri: { z: 2.7, d: 0.7, s: 11, kem: 1 }, bitis: { z: 2.4, d: 0.66, s: 1.35, kem: 1 }, bitir: { z: 2.2, d: 0.74, s: 6, kem: 1, oy: 0.55 }, son1: { z: 2, d: 0.62, s: 2.5, kem: 1 }, sor: { z: 1.9, d: 0.6, s: 6, kem: 1 }, alayp: { z: 2.9, d: 0.7, s: 3.4, kem: ['head', 'haR'] }, alayk: { z: 2.7, d: 0.7, s: 3.4, kem: ['head', 'ftL', 'haR'] }, alays: { z: 3, d: 0.7, s: 3.4, kem: ['head', 'hips'] }, son: { z: 1, d: 0, s: 0 } }, // h0: kadraj ayak yerine belden başlar
   KEM: ['head', 'hips', 'haL', 'haR', 'ftL', 'ftR'],
   quad: (() => { // yalnız arkayı karartır: en önce çizilir, dövüşçüler ve parlak halka üstünde aydınlık kalır
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { uD: { value: 0 } }, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
@@ -2324,7 +2326,18 @@ const V_PUMP = P(UPR, { hips: [0, 22, 0], chest: [-4, 8, 0], head: [-6, -26, 0],
 const V_SAL2 = P(UPR, { uaR: [-72, 0, -74], faR: [-146, 0, 0], fist: 0 }); // asker selamı
 const V_SUMO = P(UPR, { hp: [0, -0.15, 0], spine: [6, 0, 0], thL: [-62, 0, 40], shL: [78, 0, 0], ftL: [-16, 0, 0], thR: [-62, 0, -40], shR: [78, 0, 0], ftR: [-16, 0, 0], uaL: [-10, 0, 88], faL: [-10, 0, 0], uaR: [-10, 0, -88], faR: [-10, 0, 0], fist: 0 });
 const V_CAP = P(UPR, { hips: [0, 24, 0], chest: [-10, 6, 0], spine: [-8, 4, -8], head: [-10, -22, 0], uaL: [-20, 0, 96], faL: [-24, 0, 0], uaR: [-158, 0, -30], faR: [-20, 0, 0], thL: [-34, 0, 12], shL: [46, 0, 0], ftL: [-12, 0, 0], thR: [18, 0, -10], shR: [16, 0, 0], ftR: [-34, 0, 0], hp: [0, -0.05, 0], fist: 0 });
+// ---- ALAY ET! : başucuna çömelip el eder · ayağını göğsüne koyup poz verir · sırtını dönüp omzunu silkeler, esner ----
+const AL_SQ = P(CROUCH, { hips: [14, -6, 0], hp: [0, -0.235, 0], spine: [12, 0, 0], chest: [4, 0, 0], neck: [-8, 0, 0], head: [-14, 0, 6], thL: [-94, 0, 14], shL: [124, 0, 0], ftL: [-40, 0, 0], thR: [-62, 0, -16], shR: [128, 0, 0], ftR: [-76, 0, 0], uaL: [-34, 0, 26], faL: [-92, 0, 0], uaR: [-74, 0, -4], faR: [-14, 0, 0], haR: [10, 0, 0], fist: 0.1 }),
+  AL_GEL = P(AL_SQ, { uaR: [-66, 0, -4], faR: [-66, 0, 0], haR: [-34, 0, 0], head: [-18, 0, 10], fist: 0.7 });
+const AL_KAL = P(UPR, { thL: [-84, 0, 6], shL: [86, 0, 0], ftL: [-6, 0, 0], thR: [-2, 0, -6], shR: [8, 0, 0], ftR: [-6, 0, 0], spine: [2, 0, 0], uaL: [-20, 0, 34], uaR: [-20, 0, -34], faL: [-50, 0, 0], faR: [-50, 0, 0] }),
+  AL_BAS = P(UPR, { hips: [4, 0, 0], thL: [-66, 0, 6], shL: [66, 0, 0], ftL: [2, 0, 0], thR: [4, 0, -8], shR: [8, 0, 0], ftR: [-12, 0, 0], hp: [0, -0.012, 0.01], spine: [8, 0, 0], chest: [2, 0, 0], head: [16, 0, 0], uaL: [-30, 0, 30], faL: [-46, 0, 0], uaR: [6, 0, -34], faR: [-70, 0, 0], fist: 0.6 }),
+  AL_POZ = P(AL_BAS, { spine: [0, 0, 0], chest: [-8, 0, 0], head: [-8, 12, 0], uaL: [-92, 0, 92], faL: [-112, 0, 0], uaR: [-92, 0, -92], faR: [-112, 0, 0], fist: 1 });
+const AL_SIL = P(UPR, { chest: [-2, 8, 0], head: [8, 34, 4], uaR: [-44, 0, 46], faR: [-112, 0, 0], haR: [0, 0, 0], thL: [-10, 0, 8], shL: [12, 0, 0], fist: 0.1 }), AL_SI2 = P(AL_SIL, { uaR: [-50, 0, 28], faR: [-92, 0, 0], haR: [-26, 0, 0] }),
+  AL_ESN = P(UPR, { spine: [-6, 0, 0], chest: [-12, 0, 0], head: [-16, 0, 6], uaL: [-158, 0, 30], faL: [-78, 0, 0], uaR: [-158, 0, -30], faR: [-78, 0, 0], fist: 0.8 });
 const SPEC = {
+  alay_p: { dur: 2.5, keys: [[0, GUARD], [0.45, AL_SQ], [0.8, AL_SQ], [1.0, AL_GEL], [1.2, AL_SQ], [1.4, AL_GEL], [1.62, AL_SQ], [1.84, AL_GEL], [2.5, P(AL_GEL, { head: [-20, 0, -8] })]] },
+  alay_k: { dur: 2.4, keys: [[0, GUARD], [0.32, AL_KAL], [0.55, AL_BAS], [1.05, AL_BAS], [1.45, AL_POZ], [1.75, P(AL_POZ, { faL: [-126, 0, 0], faR: [-126, 0, 0], head: [-8, -12, 0] })], [2.05, AL_POZ], [2.4, P(AL_POZ, { faL: [-124, 0, 0], faR: [-124, 0, 0] })]] },
+  alay_s: { dur: 2.9, keys: [[0, GUARD], [0.35, AL_SIL], [0.5, AL_SI2], [0.68, AL_SIL], [0.83, AL_SI2], [1.15, UPR], [1.65, AL_ESN], [1.95, P(AL_ESN, { spine: [-8, 0, 4], chest: [-14, 0, 4], uaL: [-164, 0, 24], uaR: [-164, 0, -24], head: [-18, 0, -6] })], [2.25, AL_ESN], [2.65, UPR], [2.9, P(UPR, { head: [-2, -8, 4] })]] },
   vic_bow: { dur: 1.7, keys: [[0, GUARD], [0.35, UPR], [0.55, UPR], [0.95, V_BOW], [1.2, V_BOW], [1.6, UPR], [1.7, UPR]] },
   vic_salute: { dur: 1.7, keys: [[0, GUARD], [0.35, UPR], [0.65, V_SAL], [0.95, P(V_SAL, { spine: [12, 0, 0], chest: [6, 0, 0], head: [8, 0, 0] })], [1.35, V_SAL], [1.7, V_SAL]] },
   vic_wai: { dur: 1.7, keys: [[0, GUARD], [0.35, UPR], [0.7, V_WAI], [1.1, P(V_WAI, { spine: [16, 0, 0], head: [18, 0, 0] })], [1.5, V_WAI], [1.7, V_WAI]] },
@@ -3085,14 +3098,15 @@ class Motion {
       if (R.head) rotateBoneWorld(R.head, new Q().setFromAxisAngle(up, a * this.twH));
     }
     // 3) kafa takibi
-    const look = st === 'hit' && f.clipMap && f.clipMap.hit_head_r ? smooth(clamp((f.t - 0.24) / 0.2, 0, 1)) : 1; // darbe anında kafa savrulur, sonra yeniden rakibe bakar
+    const goz = st === 'win' && f.curName && f.curName.startsWith('alay_'); // alay: rakibe değil, ekrandaki oyuncunun gözüne bakar
+    const look = goz ? smooth(clamp((f.cur.time - (f.curName === 'alay_s' ? 0.95 : 0.3)) / 0.4, 0, 1)) : st === 'hit' && f.clipMap && f.clipMap.hit_head_r ? smooth(clamp((f.t - 0.24) / 0.2, 0, 1)) : 1; // darbe anında kafa savrulur, sonra yeniden rakibe bakar
     if (R.head && opp.roles.head && !IK_OFF.has(st) && look > 0) {
-      const hp = R.head.getWorldPosition(new V3()), tp = opp.roles.head.getWorldPosition(new V3());
+      const hp = R.head.getWorldPosition(new V3()), tp = goz ? camera.getWorldPosition(new V3()) : opp.roles.head.getWorldPosition(new V3());
       const want = tp.sub(hp).normalize(), cur = this.headFwd.clone().applyQuaternion(R.head.getWorldQuaternion(new Q())).normalize();
       const ang = Math.acos(clamp(cur.dot(want), -1, 1));
       const fade = clamp((100 * DEG - ang) / (40 * DEG), 0, 1); // rakip arkada kalınca (dönen tekmeler) kafa zorla çevrilmez
       if (ang > 1e-3 && fade > 0) {
-        const lim = Math.min(ang, 40 * DEG) / ang * 0.75 * fade * look;
+        const lim = goz ? Math.min(ang, 72 * DEG) / ang * 0.92 * look : Math.min(ang, 40 * DEG) / ang * 0.75 * fade * look;
         rotateBoneWorld(R.head, new Q().slerp(new Q().setFromUnitVectors(cur, want), lim));
       }
     }
@@ -4499,7 +4513,7 @@ class Fighter {
   }
   reset(x) {
     this.pos = new THREE.Vector2(x, 0); this.y = 0; this.vy = 0; this.vel = new THREE.Vector2();
-    this.outR = false; this.hp = 100; this.state = 'idle'; this.t = 0; this.atk = null; this.atkName = ''; this.chainIdx = 0; this.chainT = 0; this.buf = null;
+    this.outR = this.gez = false; this.yon = null; this.hp = 100; this.state = 'idle'; this.t = 0; this.atk = null; this.atkName = ''; this.chainIdx = 0; this.chainT = 0; this.buf = null;
     this.blocking = false; this.crouching = false; this.air = false; this.stun = 0; this.inv = 0; this.airAtk = false; this.swayV = 0; this.swayA = 0;
     this.blockHold = 0; this.blockRecoil = 0; this.kdT = 0; this.preview = null; this.hang = 1; this.atkId = 0; this.hitFlash = 0;
     this.juggle = 0; this.hitCount = 0; this.dashT = 0; this.dashDir = new THREE.Vector2(); this.grabbed = null; this.thrower = null; this.whiffT = 0; this.punishEnd = 0; this.grabT = -9;
@@ -4889,7 +4903,7 @@ class Fighter {
     const st = this.state;
     // otomatik yüzleşme (yere düşmüşken / atılırken dönmez; saldırıda yavaş döner → yana adım işe yarar)
     if (!['launch', 'knockdown', 'thrown', 'ko', 'getup'].includes(st)) {
-      const targetYaw = Math.atan2(dir.x, dir.z);
+      const targetYaw = this.yon != null ? this.yon : Math.atan2(dir.x, dir.z); // yon: alay anında bakılan yer
       let d = targetYaw - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
       const pin = st === 'attack' && this.atk && this.grabbed && this.pairOf(this.grabbed), pf = pin ? this.t / this.atkDur * this.procDur - (this.atk.series ? this.atk.slamAt - .66 : 0) : 0; // eşli atışta yerdeyken dönmez, doğrulurken döner
       const rate = pin ? (pf < 1.02 ? 0 : 7) : st === 'attack' ? (this.atk && this.t / this.atkDur * this.procDur < (this.atk.w[0] ? this.atk.w[0].a : this.atk.hazir ? this.atk.grab[0] : 0.1) ? 9 : 2.2) : st === 'hit' ? 4 : 13;
@@ -4935,7 +4949,7 @@ class Fighter {
   }
   clampArena() {
     const max = ARENA_R - 0.3 * K, l = this.pos.length();
-    if (l > max && !this.outR && !(Net.role === 'guest' && this.hp <= 0)) this.pos.multiplyScalar(max / l);
+    if (l > max && !this.outR && !this.gez && !(Net.role === 'guest' && (this.hp <= 0 || game.finW === this.idx))) this.pos.multiplyScalar(max / l);
     this.edge = smooth(clamp((l - (ARENA_R - 1.0)) / 0.7, 0, 1));
     this.root.position.set(this.pos.x, ARENA_TOP + this.y, this.pos.y);
   }
@@ -5473,20 +5487,20 @@ const game = {
     c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
     c.style.opacity = 1; clearTimeout(this._ct); this._ct = setTimeout(() => c.style.opacity = 0, 900 + Math.min(n, 6) * 60);
   },
-  player: 0, paused: false, placed: false,
+  player: 0, paused: false, placed: false, lastL: -1, revW: -1, alayOn: 0,
   slow(s) { this.slowmo = this.slowT = Math.max(this.slowmo, s); }, // güçlü darbede kısa ağır çekim
   screenFlash() { const fl = $('flash'); fl.style.transition = 'none'; fl.style.opacity = 0.75; requestAnimationFrame(() => { fl.style.transition = 'opacity .35s'; fl.style.opacity = 0; }); },
   annSmall(txt, red) { $('annSmall').textContent = txt; $('annSmall').className = 'small on' + (red ? ' red' : ''); },
   announce(big, small = '', dur = 1.2, red = false) {
     const B = $('annBig'), S = $('annSmall');
-    B.style.fontSize = CHARS.some(c => c.name === big) ? `min(calc(var(--u)*16),${(84 / (big.length * 0.72)).toFixed(1)}vw)` : ''; // dövüşçü adı tek satıra sığar
+    B.style.fontSize = big === 'İNTİKAM ALINDI!' || CHARS.some(c => c.name === big) ? `min(calc(var(--u)*16),${(84 / (big.length * 0.72)).toFixed(1)}vw)` : ''; // dövüşçü adı tek satıra sığar
     B.textContent = big; B.className = 'big'; void B.offsetWidth; B.className = 'big show';
     S.textContent = small; S.className = 'small' + (small ? ' on' : '') + (red ? ' red' : '');
     clearTimeout(this._an);
     if (dur > 0) this._an = setTimeout(() => { B.className = 'big hide'; S.className = 'small'; }, dur * 1000);
   },
   startRound(first = false, again = false) { // again: rövanş, tanıtım atlanır
-    Fin.o = null; this.finW = -1; if (first) this.lastDone = false;
+    Fin.o = null; this.finW = -1; this.alayOn = 0; if (first) this.lastDone = false;
     if (Party.built) return Party.startRound(first);
     if (this.mode === 'train') return Train.start();
     const [a, b] = this.fighters;
@@ -5757,7 +5771,8 @@ const game = {
     if (w[0] >= WINS_NEEDED || w[1] >= WINS_NEEDED || this.round >= 5) {
       this.state = 'matchEnd';
       const champ = w[0] > w[1] ? this.fighters[0] : w[1] > w[0] ? this.fighters[1] : null;
-      const rv = Rival.end(champ); this.announce(champ ? rv ? 'İNTİKAM!' : this.byTime ? 'SÜRE DOLDU' : this.fighters.some(f => f.outR) ? 'RİNG DIŞI!' : 'K.O.!' : 'BERABERE', champ ? pn(champ) + ' KAZANDI' : '', 0, champ && champ.idx === 1);
+      const rv = Rival.end(champ), oc = !!champ && this.revW === champ.idx && (!!Net.role || champ.idx === this.player); this.lastL = champ ? 1 - champ.idx : -1; this.revW = -1;
+      this.announce(champ ? oc ? 'İNTİKAM ALINDI!' : rv ? 'İNTİKAM!' : this.byTime ? 'SÜRE DOLDU' : this.fighters.some(f => f.outR) ? 'RİNG DIŞI!' : 'K.O.!' : 'BERABERE', champ ? pn(champ) + ' KAZANDI' : '', 0, champ && champ.idx === 1);
       Why.show(champ); Chain.result(champ); this.showEnd(true); // turnuva / kariyer ilerlemesi (diğer modlarda etkisiz)
       if (Net.role === 'host') { Board.win(champ ? [this.fighters.indexOf(champ)] : []); this.after(1.6, () => { if (this.state === 'matchEnd') Board.show(); }); }
       if (champ && this.mode === 'bot') Rank.result(champ.idx === this.player); // online (bot) maçı: puan tablosu
@@ -5770,8 +5785,19 @@ const game = {
     }
     this.round++; this.startRound();
   },
-  newMatch(again) { Why.reset(); this.wins = [0, 0]; this.round = 1; this.startRound(true, again === true); },
+  newMatch(again) { Why.reset(); this.revW = again === true ? this.lastL : -1; // revW: bu maçta intikam peşinde olan
+    this.wins = [0, 0]; this.round = 1; this.startRound(true, again === true); },
   get finMe() { return this.state === 'ko' && this.finW === this.player && performance.now() < this.finTill; }, // bitirme seçimi bu cihazdaki oyuncuda
+  alaySor(w, name) { this.finW = w; this.finTill = performance.now() + 4000; this.announce(w === this.player ? 'ALAY ET!' : '', w === this.player ? 'YUMRUK · TEKME · ÖZEL' : name + ' SANA GELİYOR', 0, w !== this.player); },
+  alaySoz(w, wn, oc, hp, sn) { // kaybedenin ekranında tek cümle ve İNTİKAM AL
+    this.finW = w; this.finTill = 0; const ben = w !== this.player; this.alayOn = ben ? 2 : 1;
+    this.announce('', !ben ? oc ? 'İNTİKAM ALINDI!' : wn + ' KAZANDI' : oc ? wn + ' İNTİKAMINI ALDI' : hp >= 99.5 ? wn + ' HİÇ HASAR ALMADI' : hp <= 10 ? 'TEK VURUŞ KALMIŞTI!' : `${wn} SENİ ${Math.max(1, sn)} SANİYEDE DEVİRDİ`, 0, ben);
+  },
+  istek(i, name) { if (i !== this.player) Menu.toast(name + ' İNTİKAM İSTİYOR!'); },
+  intikam() { // İNTİKAM AL: alayın bitmesi beklenmez
+    SFX.unlock(); if (Net.role) { if (this.alayOn !== 2) return; this.alayOn = 1; Menu.toast('İNTİKAM İSTEDİN'); if (Net.role === 'host') Board.ask(this.player); else Net.send({ t: 'rq' }); return; }
+    if (this.state !== 'ko' || !Fin.o || Fin.o.ph < 5) return; this.nextRound(); if (this.state !== 'matchEnd') return; if (Chain.on()) Chain.next(); else this.newMatch(true);
+  },
   finHide() { this.finTill = 0; $('annBig').className = 'big hide'; $('annSmall').className = 'small'; },
   finShow(w, name) { // BİTİR!: her cihaz kendi oyuncusuna göre yazar
     this.finW = w; this.finTill = performance.now() + 4000; this.announce('BİTİR!', w === this.player ? 'YUMRUK · TEKME · ÖZEL' : name + ' BİTİRİYOR', 0, w !== this.player);
@@ -5805,6 +5831,7 @@ function nmSize(t) { const w = Math.max(...t.split(' ').map(x => x.length)); ret
 const hud = { side: [document.querySelector('#hud .p1'), document.querySelector('#hud .p2')], hp: [$('hp1'), $('hp2')], tr: [$('tr1'), $('tr2')], dots: [$('dots1'), $('dots2')], tm: $('tm'), sp: document.querySelector('.b-sp'), last: {} };
 function setIf(key, val, fn) { if (hud.last[key] !== val) { hud.last[key] = val; fn(val); } }
 function updateHUD() {
+  setIf('aly', game.state === 'ko' ? game.alayOn : 0, v => { document.body.classList.toggle('alay', v > 0); $('rev').style.display = v === 2 && game.mode !== 'cup' ? 'block' : 'none'; });
   if (Party.built) partyHUD(); else game.fighters.forEach((f, i) => {
     const w = Math.round(f.hp * 10) / 10;
     setIf('hp' + i, w, v => { hud.hp[i].style.width = v + '%'; hud.tr[i].style.width = v + '%'; hud.hp[i].classList.toggle('low', v <= 25); });
@@ -5921,6 +5948,7 @@ function previewClip(i, name) {
   $('bvReq').addEventListener('click', () => Board.press());
   $('newOpp').addEventListener('click', () => { SFX.unlock(); SFX.tick('atk'); if (game.mode === 'kar') { Chain.table(); return; } if (game.mode !== 'bot') return; exitToMenu(true); Menu.show('mRank'); Rank.find(); }); // arena yerinde kalır, yeni lig rakibi aranır
   $('rplBtn').addEventListener('click', () => { SFX.unlock(); SFX.tick('atk'); Replay.start(); });
+  $('rev').addEventListener('click', () => game.intikam());
   $('again').addEventListener('click', () => { SFX.unlock(); if (Chain.on()) { SFX.tick('atk'); Chain.next(); return; } if (Net.role === 'guest') Net.send({ t: 'again' }); else game.newMatch(true); });
 })();
 
@@ -6024,7 +6052,7 @@ addEventListener('pointerdown', ev => { if (!Replay.on || Replay.wall <= 0.4 || 
 /* BİTİR!: maçı kazandıran vuruştan sonra rakip ayakta sersemler, zaman yavaşlar ve kazanan son darbeyi kendisi seçer (YUMRUK / TEKME / ÖZEL).
    Maç zaten kazanılmıştır: denge değişmez. Basmazsa rakip kendi yığılır. Son darbe kenara yakınken gelirse rakip ringden fırlayıp gerçek zeminde kayar. */
 const Fin = {
-  o: null, // { w kazanan, l kaybeden, ph: 0 toparlanma · 1 seçim · 2 yaklaşma · 3 vuruş · 4 bitti, t süre }
+  o: null, // { w kazanan, l kaybeden, ph: 0 toparlanma · 1 seçim · 2 yaklaşma · 3 vuruş · 4 indi · 5 alay seçimi · 6 yanına gider · 7 alay · 8 düz sevinç, t süre }
   WAIT: 2.3, ADIM: { p: ['heavy_punch', 'uppercut'], k: ['heavy_kick', 'spin_kick'], s: ['special_move'] },
   can(w) { return !this.o && !Party.built && game.mode !== 'train' && game.state === 'fight' && game.wins[w.idx] + 1 >= WINS_NEEDED; },
   up(f) { return !!this.o && this.o.ph === 0 && this.o.l === f; }, // yerdeyse doğrulur
@@ -6059,6 +6087,7 @@ const Fin = {
       if (o.t > (o.seri ? 11 : 4) || (w.state !== 'attack' && !game.projectiles.length && o.t > 0.1)) this.land(null, l.state === 'thrown' ? 1 : 0); // her durumda biter
       return;
     }
+    if (o.ph > 4) { this.alay(rdt, dt, inp); return; }
     if (o.fly) { // uçuş ve yerde kayma
       if (o.out && l.pos.length() > ARENA_R - 0.15 && !o.said) { o.said = 1; game.annSmall('RİNG DIŞI!'); }
       if (l.state === 'knockdown' && !o.sl) { o.sl = 1; const r = Math.max(0, o.far - Math.hypot(l.pos.x - o.p0.x, l.pos.y - o.p0.y)); l.kdT = 1.1; l.vel.set(o.dir.x, o.dir.y).multiplyScalar(r * 1.95); o.dust = r; }
@@ -6102,7 +6131,7 @@ const Fin = {
   },
   at(att, def, w) { const c = def.chest(); if (w && w.limb) c.y = clamp(att.tipWorld(w.limb, new V3()).y, ARENA_TOP + FH * 0.35, ARENA_TOP + FH * 0.92); return c; },
   land(W, slam) { // son darbe indi
-    const o = this.o; if (!o || o.ph === 4) return; const { w, l } = o, v = w.dirTo(l), vl = Math.hypot(v.x, v.z) || 1; let dx = v.x / vl, dz = v.z / vl;
+    const o = this.o; if (!o || o.ph >= 4) return; const { w, l } = o, v = w.dirTo(l), vl = Math.hypot(v.x, v.z) || 1; let dx = v.x / vl, dz = v.z / vl;
     if (slam && l.dist(w) < 0.3) { const f = w.facing(); dx = f.x; dz = f.y; }
     const c = this.at(w, l, W), stay = slam && w.atk && w.atk.pound, y = this.aim(dx, dz, slam ? 90 : 20, o.q, slam), far = stay ? 0 : y.far; if (!stay) { dx = y.dx; dz = y.dz; o.out = l.outR = y.out; }
     o.p0 = { x: l.pos.x, y: l.pos.y }; o.dir = { x: dx, y: dz }; o.far = far; o.fly = !stay;
@@ -6118,9 +6147,44 @@ const Fin = {
     game.after(0.45, () => SFX.fall()); SFX.ko(); game.announce('K.O.!', '', 0); this.end(1.8);
   },
   end(t) {
-    const { w } = this.o, id = game.rid, ok = () => game.rid === id && game.state === 'ko';
-    game.after(t, () => { if (!ok()) return; game.annSmall(pn(w) + ' KAZANDI', w.idx === 1); w.state = 'win'; w.play('victory', 0.25); });
-    game.after(t + 1.4, () => { if (ok()) game.nextRound(); });
+    const id = game.rid; game.after(t - 0.5, () => { const o = this.o; if (game.rid !== id || game.state !== 'ko' || !o) return; // ALAY ET!: kazanan seçer
+      if (!o.w.neutral && (o.bek = (o.bek || 0) + 1) < 40) { this.end(0.6); return; } // yerde yumruk serisi bitsin
+      this.to(5); fx.cine('sor', o.w, o.l); game.alaySor(o.w.idx, pn(o.w)); o.think = rand(0.5, 0.9); });
+  },
+  alay(rdt, dt, inp) {
+    const o = this.o, { w, l } = o;
+    if (o.ph === 5) {
+      let q = null; if (o.ai) { if (o.t > o.think) q = 'pks'[Math.floor(Math.random() * 3)]; } else if (o.t > 0.35) q = inp.sp ? 's' : inp.cmb ? 'k' : inp.atk ? 'p' : null;
+      if (q) { let y = this.yer(q); if (y.dis > 0.03) for (const e of 'psk') if (e !== q) { const n = this.yer(e); if (n.dis < y.dis - 0.02) { y = n; q = e; } } /* seçilen alay ekrandan taşacaksa sığanı yapılır */ o.a = q; w.gez = true; w.state = 'dash'; w.t = 0; w.dashKind = 'f'; w.dashT = 3; w.vel.set(0, 0); w.play('walk_forward', 0.12, 1.7); o.to = y; o.v = Math.max(3 * K, Math.hypot(y.x - w.pos.x, y.z - w.pos.y) / 1.1);
+        this.to(6); game.alaySoz(w.idx, pn(w), game.revW === w.idx && (!!Net.role || w.idx === game.player), w.hp, Math.round(SET.roundTime - game.time)); }
+      else if (o.t > 2 + (Net.role === 'host' && w.idx !== game.player ? 0.4 : 0)) { game.finHide(); this.to(8); fx.cine('son'); game.annSmall(pn(w) + ' KAZANDI', w.idx === 1); w.state = 'win'; w.play('victory', 0.25); }
+    } else if (o.ph === 6) { // yürüyerek yanına gider; yerdekinin çevresinden dolaşır
+      const y = o.to, k = y.ara || y, dx = k.x - w.pos.x, dz = k.z - w.pos.y, d = Math.hypot(dx, dz), v = o.v * dt;
+      if (d > v) { w.pos.x += dx / d * v; w.pos.y += dz / d * v; if (d > 0.25 * K) w.yon = Math.atan2(dx, dz); } const son = d <= v && !y.ara; if (d <= v) y.ara = null;
+      if (son || o.t > 2) { w.yon = y.yaw; w.state = 'win'; w.t = 0; w.play('alay_' + o.a, 0.22); o.L = w.clipDur('alay_' + o.a); o.bas = 0; this.to(7); fx.cine('alay' + o.a, w); }
+    } else if (o.ph === 7) {
+      if (o.a === 'k' && !o.bas && o.t > 0.5) { o.bas = 1; SFX.land(); l.motion.hit(0, -1, 3); }
+      if (o.t > o.L + 0.25) game.nextRound();
+    } else if (o.t > 1.4) game.nextRound();
+  },
+  yer(q) { // alay edilecek yer: kaybedenin ekranında kazananın yüzü görünsün, yerdekinin üstüne basılmasın
+    const { w, l } = this.o, o = [0, 0], F = { pos: { x: 0, y: 0 }, y: 0 }, W = innerWidth; let cx, cz; camera.updateMatrixWorld();
+    if (Net.role === 'host' && l.idx !== game.player && Net.rin && Net.rin.cv) [cx, cz] = Net.rin.cv; else { const c = world.worldToLocal(camera.getWorldPosition(new V3())); cx = c.x; cz = c.z; }
+    lying(l); const A = { x: _lA.x, z: _lA.z }, B = { x: _lB.x, z: _lB.z }, H = l.roles.head ? l.limbWorld('head', new V3()) : l.chest(), M = l.roles.chest ? l.limbWorld('chest', new V3()) : l.chest();
+    const ux = B.x - A.x, uz = B.z - A.z, L2 = ux * ux + uz * uz || 1, uzak = (x, z) => { const u = clamp(((x - A.x) * ux + (z - A.z) * uz) / L2, 0, 1); return Math.hypot(x - A.x - ux * u, z - A.z - uz * u); };
+    const pt = q === 'p' ? H : M, R = (q === 'p' ? 0.62 : q === 'k' ? 0.47 : 0.95) * K; let best = null, bs = 1e9;
+    for (let i = 0; i < 32; i++) {
+      const a = i * Math.PI / 16, x = pt.x + Math.sin(a) * R, z = pt.z + Math.cos(a) * R, yaw = q === 's' ? Math.atan2(cx - x, cz - z) : Math.atan2(pt.x - x, pt.z - z), cl = Math.hypot(cx - x, cz - z) || 1, yuz = (Math.sin(yaw) * (cx - x) + Math.cos(yaw) * (cz - z)) / cl;
+      let k = Math.abs(yuz - (q === 's' ? 1 : 0.9)) * 2 + Math.hypot(x - w.pos.x, z - w.pos.y) * 0.12 + Math.max(0, (q === 'k' ? 0.4 : 0.46) * K - uzak(x, z)) * 12 + Math.max(0, 1.5 * K - cl) * 3;
+      if (q === 's') k += ((x - pt.x) * (cx - pt.x) + (z - pt.z) * (cz - pt.z)) / R / (Math.hypot(cx - pt.x, cz - pt.z) || 1) < 0.3 ? 1 : 0; // sırtı rakibe
+      F.pos.x = x; F.pos.y = z; let dis = 1; if (Cine.px(F, 0.6, o)) dis = Math.max(0, 0.16 * W - o[0], o[0] - 0.84 * W) / W; k += dis * 40;
+      if (k < bs) { bs = k; best = { x, z, yaw, dis }; }
+    }
+    { // yol yerdekinin üstünden geçiyorsa baş ya da ayak ucundan, varacağı yana dolaş
+      let kes = false; for (let i = 1; i < 10; i++) if (uzak(lerp(w.pos.x, best.x, i / 10), lerp(w.pos.y, best.z, i / 10)) < 0.36 * K) kes = true;
+      if (kes) { const L = Math.sqrt(L2), yn = Math.sign(ux * (best.z - A.z) - uz * (best.x - A.x)) * 0.5 * K / L, nx = -uz * yn, nz = ux * yn, c = [[A.x - ux / L * 0.3 * K + nx, A.z - uz / L * 0.3 * K + nz], [B.x + ux / L * 0.4 * K + nx, B.z + uz / L * 0.4 * K + nz]].sort((p, r) => [p, r].map(e => Math.hypot(e[0] - w.pos.x, e[1] - w.pos.y) + Math.hypot(e[0] - best.x, e[1] - best.z)).reduce((a, b) => a - b))[0]; best.ara = { x: c[0], z: c[1] }; }
+    }
+    return best;
   }
 };
 /* EZELİ RAKİP: oyuncuyu en çok yenen karakter (yapay zekâ maçları). En az 2 yenilgi ve yenilgisi galibiyetinden çok */
@@ -6476,7 +6540,7 @@ const Net = {
   remoteInput(src = this) {
     const inp = { mv: null, mag: 0, up: false, down: false, def: false, atk: false, cmb: false, sp: false, dash: null }, r = src.rin, used = src.used;
     if (!r) return inp;
-    if (game.state !== 'fight' && !(Fin.o && Fin.o.ph === 1)) { Object.assign(used, { atk: r.atk, cmb: r.cmb, sp: r.sp, dn: r.dn, ha: r.ha || 0, hc: r.hc || 0 }); return inp; }
+    if (game.state !== 'fight' && !(Fin.o && (Fin.o.ph === 1 || Fin.o.ph === 5))) { Object.assign(used, { atk: r.atk, cmb: r.cmb, sp: r.sp, dn: r.dn, ha: r.ha || 0, hc: r.hc || 0 }); return inp; }
     inp.mv = r.mv ? new THREE.Vector2(r.mv[0], r.mv[1]) : null; inp.mag = r.mag; inp.up = r.up; inp.down = r.down; inp.def = r.def; inp.back = !!r.bk;
     for (const k of ['atk', 'cmb', 'sp', 'ha', 'hc']) if (r[k] > used[k]) { inp[k] = true; used[k]++; }
     if (r.dn > used.dn) { used.dn = r.dn; inp.dash = new THREE.Vector2(r.dash[0], r.dash[1]); }
@@ -6506,6 +6570,7 @@ const Net = {
     if (!fresh && now - (this.inT || 0) < 33) return; // saniyede ~30 yeter (zayıf ağda kuyruk birikmesin)
     if (this.rc) return;
     const o = { t: 'i', q: ++this.iq, mv: inp.mv ? [r4(inp.mv.x), r4(inp.mv.y)] : null, mag: r4(inp.mag || 0), up: inp.up, down: inp.down, def: inp.def, bk: inp.back ? 1 : 0, atk: this.cnt.atk, cmb: this.cnt.cmb, sp: this.cnt.sp, dn: this.cnt.dn, ha: this.cnt.ha, hc: this.cnt.hc, dash: this.lastDash || [0, 0] };
+    if (game.state === 'ko') { const c = world.worldToLocal(camera.getWorldPosition(new V3())); o.cv = [r4(c.x), r4(c.z)]; } // alay, kaybedenin ekranına doğru yapılır
     if (!this.bc && this.fastSend(this.conn, JSON.stringify(o))) { this.inT = now; return; } // sayaçlar birikimli: kaybolan basış bir sonraki pakette yine gider
     const dc = this.conn && this.conn.dataChannel; if (!this.bc && dc && dc.bufferedAmount > 32000) return;
     this.inT = now; this.send(o);
@@ -6646,8 +6711,8 @@ const Tags = { // karakterlerin üstünde oyuncu adı
 };
 // Arkadaşla oyun (2-3-4 kişi): maç bitince puan tablosu; herkes RÖVANŞ İSTE deyince yeni maç. Puanlar oda boyunca birikir.
 const Board = {
-  st: {}, req: new Set(), open: false, last: null, asked: false, tk: 0,
-  reset() { this.st = {}; this.req.clear(); this.open = false; this.last = null; this.asked = false; $('board').classList.remove('on'); },
+  st: {}, req: new Set(), pre: new Set(), open: false, last: null, asked: false, tk: 0,
+  reset() { this.st = {}; this.req.clear(); this.pre.clear(); this.open = false; this.last = null; this.asked = false; $('board').classList.remove('on'); },
   tick(rdt) { // kaybolan mesaja karşı: tablo her saniye yeniden yollanır, konuğun isteği onaylanana dek tekrarlanır
     if (!Net.role || (this.tk += rdt) < 1) return; this.tk = 0;
     if (Net.role === 'host' && this.open) Net.send(this.data());
@@ -6665,8 +6730,9 @@ const Board = {
     return { t: 'board', open: this.open, rows, sc: teams ? [Party.score[0] || 0, Party.score[1] || 0] : null, need: this.need().length };
   },
   push() { const d = this.data(); Net.send(d); this.render(d); },
-  show() { if (Net.role !== 'host') return; this.open = true; this.req.clear(); this.push(); },
+  show() { if (Net.role !== 'host') return; this.open = true; this.req = new Set(this.pre); this.pre.clear(); this.push(); },
   ask(i) { // biri rövanş istedi
+    if (Net.role === 'host' && !this.open && game.state === 'ko' && Fin.o && Fin.o.ph > 4 && !this.pre.has(i)) { this.pre.add(i); game.istek(i, pn(game.fighters[i])); return; } // tablo açılmadan istenen intikam
     if (Net.role !== 'host' || !this.open || !game.fighters[i]) return;
     if (!this.req.has(i) && i !== game.player) Menu.toast(pn(game.fighters[i]) + ' RÖVANŞ İSTİYOR!');
     this.req.add(i); this.check();
@@ -6702,7 +6768,7 @@ const Board = {
     else if (mine && top && mine.p === top.p && mine.p > 0) msg = 'LİDERLE EŞİTSİN · FARKI AÇ';
     $('bvHot').textContent = msg;
     const ready = d.rows.filter(r => r.rq && !r.out).length, mineReq = mine && mine.rq;
-    const b = $('bvReq'); b.disabled = !!(mineReq || this.asked); b.classList.toggle('ping', !b.disabled && ready > 0); b.textContent = b.disabled ? 'RÖVANŞ İSTENDİ' : 'RÖVANŞ İSTE';
+    const b = $('bvReq'); b.disabled = !!(mineReq || this.asked); b.classList.toggle('ping', !b.disabled && ready > 0); b.textContent = b.disabled ? 'RÖVANŞ İSTENDİ' : !Party.built && game.finW >= 0 && game.finW !== me ? 'İNTİKAM AL' : 'RÖVANŞ İSTE';
     $('bvInfo').textContent = `RÖVANŞ: ${ready}/${d.need} HAZIR` + (b.disabled && ready < d.need ? ' · DİĞERLERİ BEKLENİYOR' : '');
     el.classList.add('on');
   },
@@ -7190,9 +7256,9 @@ const Chain = {
   party(big, small) { game.after(1.6, () => { if (game.state !== 'matchEnd' || !this.on()) return; game.announce(big, small, 0); SFX.gong(0.5); }); },
   more() { return this.out === 'win' && this.step(this.cur.ch) < KAR_N; },
   buttons() {
-    const kar = game.mode === 'kar' && this.on(), cup = game.mode === 'cup' && this.on(), T = 'KARİYER TABLOSU';
-    $('again').textContent = cup ? this.out === 'draw' ? 'TEKRAR DÖVÜŞ' : 'TURNUVA TABLOSU' : kar ? this.out !== 'win' ? 'TEKRAR DENE' : this.more() ? 'SIRADAKİ RAKİP' : T : 'RÖVANŞ';
-    $('newOpp').textContent = kar ? T : 'FARKLI RAKİP ARA'; if (kar) $('end').classList.toggle('bot', $('again').textContent !== T);
+    const kar = game.mode === 'kar' && this.on(), cup = game.mode === 'cup' && this.on(), T = 'KARİYER TABLOSU', yen = game.lastL === game.player;
+    $('again').textContent = cup ? this.out === 'draw' ? 'TEKRAR DÖVÜŞ' : 'TURNUVA TABLOSU' : kar ? this.out !== 'win' ? yen ? 'İNTİKAM AL' : 'TEKRAR DENE' : this.more() ? 'SIRADAKİ RAKİP' : T : yen ? 'İNTİKAM AL' : 'RÖVANŞ';
+    $('again').classList.toggle('yen', $('again').textContent === 'İNTİKAM AL'); $('newOpp').textContent = kar ? T : 'FARKLI RAKİP ARA'; if (kar) $('end').classList.toggle('bot', $('again').textContent !== T);
   },
   next() { // maç sonu düğmesi
     if (this.busy) return;
@@ -7313,7 +7379,7 @@ function exitToMenu(keepArena = false) {
   Net.close(); Party.teardown(); game.timers = []; for (const p of game.projectiles) p.kill(); game.projectiles = [];
   if (Repick.on) { Repick.on = false; Repick.paused = false; document.body.classList.remove('repick'); $('rePlaceT').innerHTML = 'ZEMİN<br>DEĞİŞTİR'; }
   Train.enter(false); if (Fin.o) { Fin.o = null; game.finHide(); } game.state = 'menu'; game.paused = false; world.visible = false; game.showEnd(false); Board.reset(); PNames = [];
-  $('annBig').className = 'big'; $('annSmall').className = 'small'; $('combo').style.opacity = 0;
+  $('annBig').className = 'big'; $('annSmall').className = 'small'; $('combo').style.opacity = 0; game.alayOn = 0; hud.last.aly = 0; document.body.classList.remove('alay'); $('rev').style.display = 'none';
   document.body.classList.remove('scanning', 'colo', 'pick', 'arlost'); Menu.pick = null; Menu.show('mMain');
   if (!keepArena) { NoCam.stop(); game.placed = false; AR.active = false; } // oyundan çıkınca arena bırakılır: tekrar girişte zemin yeniden seçilir
 }
@@ -7474,7 +7540,7 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
 })();
 mirror(particles, 'P', ['burst']); mirror(shocks, 'S', ['spawn', 'flash']); mirror(fx, 'P', ['hit', 'slam', 'num', 'power', 'shatter', 'wind', 'sweat', 'sign', 'cine']); mirror(Replay, 'R', ['mark']);
 mirror(SFX, 'A', ['whoosh', 'hit', 'block', 'combo', 'dash', 'grab', 'charge', 'blast', 'gong', 'ko', 'cue', 'jump', 'land', 'fall', 'voice', 'crack']);
-mirror(game, 'G', ['finShow', 'finHide', 'comboText', 'announce', 'annSmall', 'screenFlash', 'slow']); mirror(Haptic, 'H', ['buzz']);
+mirror(game, 'G', ['finShow', 'finHide', 'alaySor', 'alaySoz', 'istek', 'comboText', 'announce', 'annSmall', 'screenFlash', 'slow']); mirror(Haptic, 'H', ['buzz']);
 
 /* =====================================================================
    16) BAŞLAT + ANA DÖNGÜ
@@ -8374,6 +8440,7 @@ function offBody(s, f) { // s ayakta, f yerde
   const st = Math.min(R - d, 0.035 * K); s.pos.x += nx / (Math.hypot(nx, nz) || 1) * st; s.pos.y += nz / (Math.hypot(nx, nz) || 1) * st; // yumuşak: kare başına en çok birkaç cm
 }
 function pushApart(p1, p2) { // gövde çarpışması
+  if (p1.gez || p2.gez) return; // alay anı: kazanan yerdekinin başına gelir
   offBody(p1, p2); offBody(p2, p1);
   const dx = p2.pos.x - p1.pos.x, dz = p2.pos.y - p1.pos.y, dd = Math.hypot(dx, dz), minD = 0.62 * K;
   const mount = (a, b) => a.atk && a.atk.pound && a.grabbed === b; // MMA yerde yumruk: üstüne çıkar, itişme yok
