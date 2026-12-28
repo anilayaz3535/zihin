@@ -12,7 +12,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261229h'; window.APP_VER = V;
+  var V = '20261229i'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -1863,10 +1863,10 @@ const SFX = {
   },
   // dövüşçünün kendi sesi: aynı kişi yeni ses çıkarınca öncekini keser (insan aynı anda iki ses çıkaramaz)
   vo: {},
-  voice(idx, kind, t0 = 0, rate = 1, helm = 0) {
-    if (!this.ok() || !SET.voice) return; const L = SfxBank.b[kind] || (SfxBank.lazy && SfxBank.lazy(kind)); if (!L) return; let i = Math.floor(Math.random() * L.length); if (i === SfxBank.last[kind]) i = (i + 1) % L.length; SfxBank.last[kind] = i;
+  voice(idx, kind, t0 = 0, rate = 1, helm = 0, kuk = 0) {
+    if (!this.ok() || !SET.voice) return; let L = SfxBank.b[kind] || (SfxBank.lazy && SfxBank.lazy(kind)); if (!L) return; if (kuk) { const m = Math.max(...L.map(b => b.duration)) * 0.72; L = L.filter(b => b.duration >= m); } /* kükreme: kendi seslerinin uzun olanları */ let i = Math.floor(Math.random() * L.length); if (i === SfxBank.last[kind]) i = (i + 1) % L.length; SfxBank.last[kind] = i;
     const c = this.ctx, t = c.currentTime, o = this.vo[idx]; if (o) { o.g.gain.setTargetAtTime(0, t, 0.012); try { o.s.stop(t + 0.08); } catch (e) {} }
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; s.playbackRate.value = rate * (0.94 + Math.random() * 0.07); g.gain.value = { ef0: 0.16, ef1: 0.28, ac0: 0.29, ac1: 0.4, sp: 0.44 }[kind.slice(2)] || 0.52; // Tekken kaydındaki gibi: bağırış darbeyle yan yana duyulur
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = L[i]; s.playbackRate.value = rate * (0.94 + Math.random() * 0.07); g.gain.value = kuk || { ef0: 0.16, ef1: 0.28, ac0: 0.29, ac1: 0.4, sp: 0.44 }[kind.slice(2)] || 0.52; // Tekken kaydındaki gibi: bağırış darbeyle yan yana duyulur
     if (helm) { g.gain.value *= 0.6; const lp = c.createBiquadFilter(), pk = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2100; lp.Q.value = 0.5; pk.type = 'peaking'; pk.frequency.value = 620; pk.Q.value = 1.6; pk.gain.value = 6; s.connect(pk); pk.connect(lp); lp.connect(g); } else s.connect(g); // miğfer: tizi kesik, kutu tınılı
     g.connect(this.master); if (this.room) g.connect(this.room); s.start(t + t0); this.vo[idx] = { s, g };
   },
@@ -4586,10 +4586,10 @@ class Fighter {
   dirTo(o) { return _v1.set(o.pos.x - this.pos.x, 0, o.pos.y - this.pos.y); }
   dist(o) { return Math.hypot(o.pos.x - this.pos.x, o.pos.y - this.pos.y); }
   facing() { return new THREE.Vector2(Math.sin(this.yaw), Math.cos(this.yaw)); }
-  cry(kind, delay = 0) { // nefes (ef) ve inleme (ac): her vuruşta değil, arada bir; ağırlarda neredeyse hep
+  cry(kind, delay = 0, kuk = 0) { // nefes (ef) ve inleme (ac): her vuruşta değil, arada bir; ağırlarda neredeyse hep
     const V = VOICE[this.name]; if (!V) return; const [p, rate, helm = 0, sik = 1] = V, sp = this.isSpecial && kind === 'ef1' && VOICE_SP[p], c = game.clock, ac = kind[0] !== 'e', near = (t, s) => Math.abs(c - (t ?? -9)) < s;
-    if (kind !== 'ko' && !sp && ((ac ? near(this.painT, kind === 'ac1' ? 0.3 : 0.6) : near(this.painT, 0.35) || near(this.cryT, 0.45)) || Math.random() > { ef0: 0.45, ef1: 0.85, ac0: 0.5, ac1: 1 }[kind] * (kind === 'ac1' ? 1 : sik))) return;
-    if (ac) this.painT = c; else this.cryT = c; SFX.voice(this.idx, sp ? sp + 'sp' : p + kind, delay, rate, helm);
+    if (kind !== 'ko' && !sp && !kuk && ((ac ? near(this.painT, kind === 'ac1' ? 0.3 : 0.6) : near(this.painT, 0.35) || near(this.cryT, 0.45)) || Math.random() > { ef0: 0.45, ef1: 0.85, ac0: 0.5, ac1: 1 }[kind] * (kind === 'ac1' ? 1 : sik))) return;
+    if (ac) this.painT = c; else this.cryT = c; SFX.voice(this.idx, sp ? sp + 'sp' : p + kind, delay, kuk ? rate * 0.94 : rate, helm, kuk);
   }
   startAttack(name, opp) {
     const slot = name;
@@ -4613,7 +4613,7 @@ class Fighter {
     if (hand) this.punchT = c0;
     this.lungeX = back && def.w[0] ? [0, def.w[0].a + 0.05, 0.75 * K] : null; // geri atılmadan yumruk: geri dönüp vurur
     { const o = this.opp, w0 = def.w[0]; // özellikli vuruş boşa gitmesin: aradaki boşluk kadar öne adım
-      if (o && this.tTxt === 'KAÇ VUR!') { const gap = this.dist(o) - w0.range * 0.8; if (gap > 0) this.lungeX = [0, w0.a + 0.02, Math.min(gap, 0.9 * K)]; }
+      if (o && this.tTxt === 'KAÇ VUR!') { const gap = this.dist(o) - w0.range * 0.8; if (gap > 0) this.lungeX = [0, w0.a + 0.02, clamp(gap, back ? 0.75 * K : 0, 0.9 * K)]; } // geri atılma sürerken mesafe daha da açılır: en az öbür dövüşçüler kadar adım
       if (o && this.tRng > 1 && !def.air && !this.air) { const gap = this.dist(o) - w0.range, L = def.lunge || [0, w0.a, 0]; if (gap > 0 && gap < 0.6 * K) this.lungeX = [L[0], L[1], L[2] + 0.2 * K]; } // red: uzaktaki rakibe biraz daha uzanır
       if (o && this.tTxt === 'YANDAN!') { const gap = this.dist(o) - w0.range * 0.65; if (gap > 0) this.lungeX = [0, w0.a, Math.min(gap, 0.8 * K)]; }
       if (o && kn > 1) { const gap = this.dist(o) - w0.range * 0.82, L = def.lunge || [0, w0.a, 0]; if (gap > L[2] && gap < 0.8 * K) this.lungeX = [Math.min(L[0], 0.06), w0.a, gap]; } // tekme serisi: geri itilen rakibe adım atarak yetişir
@@ -4629,7 +4629,7 @@ class Fighter {
     if (o && this.dist(o) < 2 * K) { let dy = Math.atan2(o.pos.x - this.pos.x, o.pos.y - this.pos.y) - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); if (Math.abs(dy) < 70 * DEG) { this.yaw += dy * 0.7; this.root.rotation.set(0, this.yaw, 0); } }
     const heavy = def.w.some(w => w.heavy);
     SFX.whoosh(heavy ? 1 : 0, this.chainIdx, def.w.some(w => w.sword) ? 1 : 0);
-    this.cry(heavy || !def.w.length || def.special ? 'ef1' : 'ef0', def.w[0] ? Math.max(0, def.w[0].a * this.atkDur / this.procDur - 0.05) : 0.12); // nefes tam değme anında verilir
+    if (!def.sov || Party.built) this.cry(heavy || !def.w.length || def.special ? 'ef1' : 'ef0', def.w[0] ? Math.max(0, def.w[0].a * this.atkDur / this.procDur - 0.05) : 0.12); // nefes tam değme anında verilir; kapma serisinde bağırış, hazırlıkta ağzın açıldığı ana kalır (sovFx)
     if (name === 'special_move' || def.special) { SFX.charge(); this.chargeFx = 0.5; fx.power(this.chest()); if (def.series) { if (Party.built) { this.t = def.hazir * this.atkDur / this.procDur; this.cur.time = def.hazir; } else { Cine.last = game.clock; fx.cine('hazir', this); } } // odada kimse donmaz: hazırlanış atlanır
       else if (this.isSpecial && !Party.built && game.mode !== 'train' && game.clock - Cine.last > 4) { Cine.last = game.clock; fx.cine('start', this); game.slow(0.5); } } else if (def.hold) this.chargeFx = 0.3; // yüklenirken parlar
     if (def.combo) game.comboText(this, 'KOMBO');
@@ -5109,6 +5109,7 @@ class Fighter {
     const yer = q => { if (typeof q === 'number') return bl('haR', q); if (q === 'haL') return this.limbWorld('haL', p); if (q === 'H') return this.limbWorld('haR', p).lerp(this.limbWorld('haL', new V3()), 0.5); // X: iki bıçağın kesiştiği yer
       const a = bl('haR', 0), b = bl('haR', 1).sub(a), c = bl('haL', 0), d = bl('haL', 1).sub(c), r = a.clone().sub(c), B = b.dot(d), C = d.dot(d), A = b.dot(b), D = b.dot(r), E = d.dot(r), n = A * C - B * B; return a.addScaledVector(b, n > 1e-9 ? clamp((B * E - C * D) / n, 0, 1) : 0.5); };
     const kiv = (q, n) => { particles.burst(q, FXC.gold, n, 3, 0.045, 0.34); particles.burst(q, new THREE.Color(1, 1, 1), Math.ceil(n / 3), 1.6, 0.045, 0.16); };
+    if (!this.svR && t >= S.kk[0][0]) { this.svR = 1; if (t - S.kk[0][0] < 0.25 && Net.role !== 'guest') this.cry('ef1', 0, 0.44); } // kükreme: ağız açılırken kendi sesiyle (konuğa ses olarak gider)
     while (this.svI < (S.ev || []).length && t >= S.ev[this.svI][0]) {
       const [t0, ad, yr] = S.ev[this.svI++]; if (t - t0 > 0.25) continue;
       const g = SFX.ok();
@@ -5152,7 +5153,7 @@ class Fighter {
       });
       if (this.atk === ATK.special_move && fr > 0.3 && fr < 0.6) { trailOn = true; tipKey = 'haR'; }
     }
-    if (this.state === 'attack' && this.atk && this.atk.sov && this.hazir() && !Party.built) { const q = this.sovFx(this.atk.sov); if (q) { trailOn = true; tipKey = q; } } else this.svI = this.svT = 0;
+    if (this.state === 'attack' && this.atk && this.atk.sov && this.hazir() && !Party.built) { const q = this.sovFx(this.atk.sov); if (q) { trailOn = true; tipKey = q; } } else this.svI = this.svT = this.svR = 0;
     const tip = tipKey ? this.tipWorld(tipKey, new V3()) : null, base = tipKey ? this.limbBase(tipKey, new V3()) : null;
     this.trail.update(dt, trailOn, tip, base);
     // yumruk parıltısı
@@ -6211,7 +6212,7 @@ const Fin = {
   },
   strike() {
     const o = this.o, w = o.w, last = o.i === o.L.length - 1; w.sweepN = 0; w.comboRep = 0; w.toNeutral(); w.startAttack(o.L[o.i]); o.id = w.atkId;
-    if (o.seri) { w.t = w.atk.hazir * w.atkDur / w.procDur; w.cur.time = w.atk.hazir; } else if (last && o.q !== 's') { fx.power(w.chest()); SFX.charge(); game.slow(0.45); }
+    if (o.seri) { w.t = w.atk.hazir * w.atkDur / w.procDur; w.cur.time = w.atk.hazir; if (w.atk.sov) w.cry('ef1', 0.12); } else if (last && o.q !== 's') { fx.power(w.chest()); SFX.charge(); game.slow(0.45); }
     if (!o.seri) fx.cine('bitir', w, o.l); o.next = 0; this.to(3);
   },
   hit(att, def, w, wi) { // seçilen darbe hep yerini bulur
