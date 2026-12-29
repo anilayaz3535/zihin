@@ -12,7 +12,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261229m'; window.APP_VER = V;
+  var V = '20261229n'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -3017,6 +3017,7 @@ const GROUND = new Set(['idle', 'block', 'crouch', 'walkF', 'walkB', 'walkS', 'd
 const IK_ON = new Set(['hit', 'idle', 'block', 'crouch', 'walkF', 'walkB', 'walkS', 'dash']);
 const SAVURMA = /^(m_)?(heavy_kick|mawashi_geri|calf_kick|dollyo|martelo|kb_head|kb_combo|kb_special)(_b)?$/; // ayak üstüyle vurulan tekmeler
 const NO_SWEAT = new Set(['IRON SOLDIER', 'ŞÖVALYE']); // tam zırhlılarda ter görünmez
+const KARIN = { 'IRON SOLDIER': 0.082, 'RED': 0.103, 'NİNJA': 0.105, 'SAMURAY': 0.095, 'GLADYATÖR': 0.067, 'BÜYÜCÜ': 0.085, 'ŞÖVALYE': 0.085, 'MUAY THAI': 0.08, 'KAPOEYRA': 0.065, 'KUNG FU': 0.097, 'AİKİDO': 0.097, 'MMA': 0.061, 'KARATE': 0.105, 'GİNGA': 0.082, 'NAK MUAY': 0.076, 'BOKSÖR': 0.068, 'SUMO': 0.13, 'GÜREŞÇİ': 0.085, 'MMA 2': 0.069, 'AMERİKAN GÜREŞÇİ': 0.076, 'KICKBOKSÖR': 0.076 }; // karnın öne çıkıklığı (boya oranla): eller gövdeye girmeden karnı tutsun
 class Motion {
   constructor(f) {
     this.f = f; const R = this.R = f.roles;
@@ -3026,6 +3027,7 @@ class Motion {
     for (const sd of ['L', 'R']) this.feet[sd] = { plant: new V3(), from: new V3(), to: new V3(), swing: -1, dur: 0.17, lift: 0, follow: 1, anim: new V3(), off: new V3(), air: false, y0: 0 };
     this.flex = new THREE.Vector2(); this.flexV = new THREE.Vector2();
     this.bob = rand(0, 6); this.lastPos = new V3(); this.vel = new V3(); this.vs = new V3(); this.stance = {}; this.sole = {}; this.ankB = {};
+    this.tp = { b: 0, s: 0, k: 0, h: 0, lL: 0, lR: 0 }; this.tS = ''; this.tN = ''; this.tT = 0; this.tH = 100; this.tV = null; this.topal = { L: 0, R: 0 };
     this.headFwd = new V3(0, 0, 1); this.W = WALK0; this.tw = this.twV = 0; this.twH = 1;
   }
   calibrate() { // dövüş duruşundaki ayak yerleri (kök uzayında) + kafanın "ileri" ekseni
@@ -3078,7 +3080,7 @@ class Motion {
       this.tired = (this.tired || 0) + (g - (this.tired || 0)) * Math.min(1, dt * 5); const T = this.tired;
       if (T > 0.01) {
         this.br = (this.br || 0) + dt * (3.6 + T * 2.2); const b = Math.sin(this.br), ax = new V3(1, 0, 0).applyQuaternion(f.root.getWorldQuaternion(_qd));
-        if (R.spine) rotateBoneWorld(R.spine, new Q().setFromAxisAngle(ax, T * (0.13 - 0.03 * b))); if (R.chest && R.chest !== R.spine) rotateBoneWorld(R.chest, new Q().setFromAxisAngle(ax, T * (0.07 - 0.065 * b)));
+        if (R.spine) rotateBoneWorld(R.spine, new Q().setFromAxisAngle(ax, T * (0.17 - 0.035 * b))); if (R.chest && R.chest !== R.spine) rotateBoneWorld(R.chest, new Q().setFromAxisAngle(ax, T * (0.10 - 0.08 * b)));
         if (T > 0.3 && dt > 0 && R.head && !NO_SWEAT.has(f.name)) { this.dr = (this.dr || 0) - dt; if (this.dr <= 0) { this.dr = rand(0.18, 0.5) / T; const h = this.toLocal(R.head.getWorldPosition(new V3())); fx.drip(h); } }
       }
     }
@@ -3101,6 +3103,7 @@ class Motion {
       if (R.chest || R.spine) rotateBoneWorld(R.chest || R.spine, new Q().setFromAxisAngle(up, a * 0.6));
       if (R.head) rotateBoneWorld(R.head, new Q().setFromAxisAngle(up, a * this.twH));
     }
+    this.tepki(dt, st, opp);
     // 3) kafa takibi
     const hzr = f.state === 'attack' && Cine.kn === 'hazir' && Cine.a === f && f.hazir(), goz = hzr || st === 'win' && f.curName && f.curName.startsWith('alay_'); // alay: rakibe değil, ekrandaki oyuncunun gözüne bakar
     const look = hzr ? f.hzT || 0 : goz ? smooth(clamp((f.cur.time - (f.curName === 'alay_s' ? 0.95 : 0.3)) / 0.4, 0, 1)) : st === 'hit' && f.clipMap && f.clipMap.hit_head_r ? smooth(clamp((f.t - 0.24) / 0.2, 0, 1)) : 1; // darbe anında kafa savrulur, sonra yeniden rakibe bakar
@@ -3114,6 +3117,7 @@ class Motion {
         rotateBoneWorld(R.head, new Q().slerp(new Q().setFromUnitVectors(cur, want), lim));
       }
     }
+    this.tepkiEl(st);
     // 4) yumruk hedefleme (aktif pencere boyunca kol IK, çan eğrisi ağırlık)
     if (this.arms && st === 'attack' && f.atk && opp.roles.chest) {
       const fr = f.t / f.atkDur * f.procDur;
@@ -3165,6 +3169,60 @@ class Motion {
     // 5) ayaklar: adım sistemi + bacak IK
     if (!this.on) return;
     this.steps(dt, rp); this.ground(dt);
+  }
+  /* VÜCUT TEPKİSİ (yalnız görüntü; hasar, süre ve menzil değişmez). Durum ve candan okunur, bu yüzden çevrim içi iki telefonda da aynı görünür.
+     karın: iki büklüm, eller karında · böğür: o yana kapanır · kafa: geriye savrulur, sonra silkelenir · bacak: o bacak bir süre topallar */
+  tepki(dt, st, opp) {
+    const f = this.f, R = this.R, P = this.tp, n = f.curName || '';
+    if (dt > 0) {
+      const yeni = st === 'hit' ? this.tS !== 'hit' || n !== this.tN || f.t < this.tT - 0.05 : st === 'launch' && n === 'air_low' && this.tS !== 'launch';
+      if (f.hp > this.tH + 40) { this.tV = null; this.topal.L = this.topal.R = 0; } // yeni raunt
+      if (yeni) {
+        const g = clamp((this.tH - f.hp) / 11, 0.45, 1); this.tV = { n, g, t: 0 };
+        if (n === 'hit_low' || n === 'air_low') { // rakibe yakın duran bacak yemiştir
+          const d = sd => { const a = R['ft' + sd] && this.toLocal(R['ft' + sd].getWorldPosition(new V3())); return a ? Math.hypot(a.x - opp.pos.x, a.z - opp.pos.y) : 0; }, sd = d('L') < d('R') ? 'L' : 'R';
+          this.topal[sd] = Math.min(1, this.topal[sd] + 0.55 + 0.3 * g);
+        }
+      }
+      this.tS = st; this.tN = n; this.tT = f.t; this.tH = f.hp; if (this.tV) this.tV.t += dt;
+    }
+    const sakin = st === 'idle' || st === 'block' || st.startsWith('walk'), V = this.tV, on = V && f.hp > 0 && (st === 'hit' || sakin), kb = st === 'block' ? 0.35 : 1, t = V ? V.t : 9, g = V ? V.g : 0;
+    const env = (a, h, z) => smooth(clamp(t / a, 0, 1)) * (1 - smooth(clamp((t - h) / (z - h), 0, 1))), T = { b: 0, s: 0, k: 0, h: 0 };
+    if (on) {
+      if (V.n === 'hit_body') T.b = env(0.12, 0.34 + 0.2 * g, 0.75 + 0.55 * g) * g * kb;
+      else if (V.n.startsWith('hit_side')) T.s = env(0.12, 0.32 + 0.2 * g, 0.7 + 0.5 * g) * g * kb;
+      else if (V.n.startsWith('hit_head')) { T.k = env(0.07, 0.12, 0.42) * g; if (sakin) T.h = smooth(clamp((t - 0.32) / 0.12, 0, 1)) * (1 - smooth(clamp((t - 0.7) / 0.5, 0, 1))) * g * kb; }
+      else if (V.n === 'hit_reaction') T.k = env(0.07, 0.1, 0.34) * g * 0.7;
+    }
+    const e = q => dt > 0 ? 1 - Math.exp(-dt / q) : 0, al = e(on || st === 'idle' ? 0.05 : 0.03);
+    for (const k in T) P[k] += (T[k] - P[k]) * al;
+    for (const sd of ['L', 'R']) { if (sakin && dt > 0) this.topal[sd] = Math.max(0, this.topal[sd] - dt / 4.5); const w = sakin && f.hp > 0 ? smooth(this.topal[sd]) * kb : 0; P['l' + sd] += (w - P['l' + sd]) * e(sakin ? 0.09 : 0.035); }
+    const yor = (this.tired || 0) * (st === 'block' ? 0.5 : 1), li = P.lL + P.lR; if (P.b + P.s + P.k + P.h + li + yor < 4e-3) return;
+    const q = f.root.getWorldQuaternion(new Q()), X = new V3(1, 0, 0).applyQuaternion(q), Y = new V3(0, 1, 0).applyQuaternion(q), Z = new V3(0, 0, 1).applyQuaternion(q), don = (b, ax, a) => { if (b && Math.abs(a) > 1e-4) rotateBoneWorld(b, new Q().setFromAxisAngle(ax, a)); }, ch = R.chest !== R.spine ? R.chest : null;
+    const yn = V && V.n.endsWith('_l') ? 1 : -1; if (V && V.n.startsWith('hit_side')) this.tY = yn; const sy = this.tY || 1;
+    if (R.hips && f.rig.hipsParentInv) { // kalça: karında geri kaçar, topallarken ağırlık sağlam bacakta
+      const o = new V3(0, -(0.03 * P.b + 0.02 * P.s + 0.012 * li + 0.018 * yor), -0.03 * P.b).multiplyScalar(FH);
+      if (this.stance.L && this.stance.R && st !== 'hit') { const d = (P.lR - P.lL) * 0.16, L = this.stance.L, S = this.stance.R; o.x += (L.x - S.x) * d; o.z += (L.z - S.z) * d; }
+      R.hips.position.add(o.applyMatrix3(f.rig.hipsParentInv)); R.hips.updateMatrixWorld(true);
+    }
+    don(R.spine, X, 0.30 * P.b + 0.10 * P.s - 0.06 * P.k); don(ch, X, 0.20 * P.b + 0.05 * P.s - 0.07 * P.k);
+    don(R.spine, Z, 0.17 * P.s * sy); don(ch, Z, 0.13 * P.s * sy); if (li > 0.01) don(R.spine, Z, 0.05 * (P.lR - P.lL));
+    don(R.head, X, -0.26 * P.k + 0.16 * P.h + 0.10 * yor); if (P.h > 0.01) don(R.head, Y, Math.sin(t * 17) * 0.24 * P.h);
+  }
+  tepkiEl(st) { // eller: darbe yenen yeri tutar, yorulunca gard düşer (silahlı el kendi duruşunu silahDurus'ta alır)
+    const f = this.f, R = this.R, P = this.tp; if (!this.arms || !R.hips || !R.spine) return;
+    const yor = (this.tired || 0) * (st === 'block' ? 0 : 1); if (P.b + P.s + yor < 0.01) return;
+    const q = f.root.getWorldQuaternion(new Q()), X = new V3(1, 0, 0).applyQuaternion(q), Z = new V3(0, 0, 1).applyQuaternion(q), sc = world.getWorldScale(_v3).x * FH, sy = this.tY || 1, kr = KARIN[f.name] || 0.09;
+    const c = (R.chest || R.spine).getWorldPosition(new V3()).lerp(R.hips.getWorldPosition(new V3()), 0.45), up = R.head.getWorldPosition(new V3()).sub(R.hips.getWorldPosition(new V3())).normalize(), on = Z.clone().addScaledVector(up, -Z.dot(up)).normalize(); // gövde eğikken karnın önü
+    for (const sd of ['L', 'R']) {
+      if (sd === 'L' && f.shield) { rotateBoneWorld(R.uaL, new Q().setFromAxisAngle(X, -(0.5 * P.b + 0.15 * P.s + 0.25 * yor))); continue; } // gövde eğilse de kalkan dik durur
+      if (f.katana && f.katana['ha' + sd]) continue;
+      const yn = sd === 'L' ? 1 : -1, h = R['ha' + sd].getWorldPosition(new V3());
+      if (yor > 0.01) { const t = h.clone(); t.y -= 0.075 * sc * yor; t.addScaledVector(Z, -0.012 * sc * yor); ikTwoBone(R['ua' + sd], R['fa' + sd], R['ha' + sd], t, 1, new V3(0, -1, 0), false); }
+      const w = clamp(P.b * 1.15 + (yn === sy ? P.s * 1.15 : 0), 0, 1); if (w < 0.01) continue;
+      const t = c.clone().addScaledVector(on, (P.b > P.s ? kr + (sd === 'L' ? 0.045 : 0.022) : kr * 0.8) * sc).addScaledVector(X, yn * (P.b > P.s ? 0.022 : 0.075) * sc).addScaledVector(up, (sd === 'L' ? 0.012 : -0.012) * sc);
+      ikTwoBone(R['ua' + sd], R['fa' + sd], R['ha' + sd], t, w, new V3(yn * X.x * 0.6, -1, yn * X.z * 0.6), false);
+    }
   }
   /* ADIM SİSTEMİ. Kural: yere basan ayak dünyaya çakılıdır; yalnız kaldırılıp adım atılarak yer değiştirir (kayma yok).
      Yürürken adımlar gövde hızına bağlı bir yürüyüş döngüsüyle atılır (salınım / basış, topuk ve parmak);
@@ -3264,6 +3322,11 @@ class Motion {
       const tw = Math.sin(ph - SFm) * 7 * W.twist * DEG * w * fwd * (-sx), qy = new Q().setFromAxisAngle(UP, tw); rotateBoneWorld(R.hips, qy);
       if (R.spine) rotateBoneWorld(R.spine, new Q().setFromAxisAngle(UP, -tw * 1.5).premultiply(new Q().setFromAxisAngle(_v2.set(dir.z, 0, -dir.x).applyQuaternion(world.getWorldQuaternion(_qd)).normalize(), clamp(sp, 0, 1.5) * 4.5 * W.lean * DEG * w)));
       if (R.spine && W.roll) rotateBoneWorld(R.spine, new Q().setFromAxisAngle(_v2.set(0, 0, 1).applyQuaternion(f.root.getWorldQuaternion(_qd)), -Math.cos(ph - SFm) * sx * W.roll * DEG * w)); // gövde basan ayağın üstüne yatar
+      for (const sd of both) { // topallama: yaralı bacak yük alınca gövde o yana çöker
+        const l = this.tp['l' + sd]; if (l < 0.01) continue; const c = ((this.gaitPh || 0) + (sd === 'L' ? 0 : 0.5)) % 1, u = clamp((c - 0.42) / 0.5, 0, 1), a = Math.sin(Math.PI * u) ** 2 * l * w;
+        R.hips.position.add(new V3(0, -0.042 * FH * a / (1 + 25 * (W.low || 0)), 0).applyMatrix3(f.rig.hipsParentInv));
+        if (R.spine) rotateBoneWorld(R.spine, new Q().setFromAxisAngle(_v2.set(0, 0, 1).applyQuaternion(f.root.getWorldQuaternion(_qd)), -0.19 * a * Math.sign(this.stance[sd].x || 1)).multiply(new Q().setFromAxisAngle(_v1.set(1, 0, 0).applyQuaternion(_qd), 0.10 * a)));
+      }
       R.hips.updateMatrixWorld(true);
     }
     for (const sd of both) { const ft = F[sd]; if (ft.follow > 0) continue; this.legTo(sd, this.toWorld(ft.plant.clone()), ft.air ? smooth(ft.gw || 0) * 0.98 : 1); }
@@ -5237,11 +5300,12 @@ class Fighter {
     if (!this.sdW && !K.L && !K.R) return;
     const R = this.roles, q = this.root.getWorldQuaternion(new Q()), up = new V3(0, 1, 0), om = R.uaL.getWorldPosition(new V3()).sub(R.uaR.getWorldPosition(new V3())).applyQuaternion(q.clone().invert()), oa = Math.atan2(-om.z, om.x);
     if (on && this.sdW > 0.9 || this.sdO == null) this.sdO = oa; else if (T) { const d = Math.atan2(Math.sin(oa - this.sdO), Math.cos(oa - this.sdO)); q.premultiply(new Q().setFromAxisAngle(up, d * 0.85)); } // gövde dönerek vururken kollar gövdeyle döner
+    const yg = (this.motion.tired || 0) * (1 - this.sdB); // yorulunca silah ve kalkan alçalır
     const fw = new V3(0, 0, 1).applyQuaternion(q), sol = new V3(1, 0, 0).applyQuaternion(q), t = this.sdT = (this.sdT || 0) + dt;
     for (const sd of ['R', 'L']) {
       const kl = sd === 'L' && D.K, a = kl || D[sd], b = !kl && D[sd + 'b'] || a; if (!a) continue; const A = R['ua' + sd], B = R['fa' + sd], C = R['ha' + sd], yn = sd === 'R' ? -1 : 1, w = kl ? K.L : Math.max(this.sdW, K[sd]); if (!w) continue;
       const o = A.getWorldPosition(new V3()), l1 = B.getWorldPosition(new V3()).distanceTo(o), l2 = C.getWorldPosition(new V3()).distanceTo(B.getWorldPosition(new V3())), L = l1 + l2, m = i => lerp(a[i], b[i], this.sdB), nf = Math.sin(t * 2.1 + (sd === 'L' ? 0.7 : 0)) * 0.012;
-      const h = o.clone().addScaledVector(fw, m(0) * L).addScaledVector(up, (m(1) + nf) * L).addScaledVector(sol, m(2) * yn * L), at = h.clone().sub(o), ds = clamp(at.length(), Math.abs(l1 - l2) * 1.05, L * 0.985); at.normalize(); h.copy(o).addScaledVector(at, ds);
+      const h = o.clone().addScaledVector(fw, m(0) * L).addScaledVector(up, (m(1) + nf - (kl ? 0.05 : 0.14) * yg) * L).addScaledVector(sol, m(2) * yn * L), at = h.clone().sub(o), ds = clamp(at.length(), Math.abs(l1 - l2) * 1.05, L * 0.985); at.normalize(); h.copy(o).addScaledVector(at, ds);
       const x = (l1 * l1 - l2 * l2 + ds * ds) / (2 * ds), y = Math.sqrt(Math.max(0, l1 * l1 - x * x)), pl = up.clone().multiplyScalar(-1).addScaledVector(sol, yn * 0.42).addScaledVector(fw, -0.25); pl.addScaledVector(at, -pl.dot(at)).normalize(); // dirsek aşağıda, hafif dışarıda
       const e = o.clone().addScaledVector(at, x).addScaledVector(pl, y), don = (bn, uc, hf) => { const p = bn.getWorldPosition(new V3()), n = uc.getWorldPosition(new V3()).sub(p).normalize(); rotateBoneWorld(bn, new Q().slerp(new Q().setFromUnitVectors(n, hf.clone().sub(p).normalize()), w)); };
       don(A, B, e); don(B, C, w > 0.999 ? h : B.getWorldPosition(new V3()).add(h.clone().sub(e)));
