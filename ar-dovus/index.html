@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261229n'; window.APP_VER = V;
+  var V = '20261229o'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -1630,8 +1630,11 @@ const Cine = {
   K: { start: { z: 1.75, d: 0.72, s: 0.5 }, hit: { z: 1.6, d: 0.4, s: 0.5 }, ko: { z: 1.8, d: 0.55, s: 1.7 }, intro: { z: 2.3, d: 0.72, s: 1.12, h0: 0.45 }, face: { z: 1.6, d: 0.45, s: 1.15 }, hazir: { z: 6, d: 0.8, s: 3, kem: ['head', 'hips'], bel: 1, oy: 0.5 }, seri: { z: 2.7, d: 0.7, s: 11, kem: 1 }, bitis: { z: 2.4, d: 0.66, s: 1.35, kem: 1 }, bitir: { z: 2.2, d: 0.74, s: 6, kem: 1, oy: 0.55 }, son1: { z: 2, d: 0.62, s: 2.5, kem: 1 }, sor: { z: 1.9, d: 0.6, s: 6, kem: 1 }, alayp: { z: 2.9, d: 0.7, s: 3.4, kem: ['head', 'haR'] }, alayk: { z: 2.7, d: 0.7, s: 3.4, kem: ['head', 'ftL', 'haR'] }, alays: { z: 3, d: 0.7, s: 3.4, kem: ['head', 'hips'] }, son: { z: 1, d: 0, s: 0 } }, // h0: kadraj ayak yerine belden başlar
   KEM: ['head', 'hips', 'haL', 'haR', 'ftL', 'ftR'],
   quad: (() => { // yalnız arkayı karartır: en önce çizilir, dövüşçüler ve parlak halka üstünde aydınlık kalır
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { uD: { value: 0 }, uR: { value: 0 } }, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-      vertexShader: 'varying vec2 q; void main(){ q=position.xy; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'varying vec2 q; uniform float uD,uR; void main(){ gl_FragColor=vec4(vec3(.012,.016,.06)*(1.2-.5*length(q))+uR*(vec3(.34,.012,.05)*exp(-2.6*length(q-vec2(-1.,.35)))+vec3(.015,.05,.26)*exp(-2.6*length(q-vec2(1.,.1)))),uD*(.86+.14*min(1.,length(q)))*(1.+.12*uR)); }' }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { uD: { value: 0 }, uR: { value: 0 }, uF: { value: 0 }, uC: { value: new THREE.Vector4(0, 0, 0, 1) } }, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+      vertexShader: 'varying vec2 q; void main(){ q=position.xy; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: `varying vec2 q; uniform float uD,uR,uF; uniform vec4 uC; float hs(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
+void main(){ vec3 c=vec3(.012,.016,.06)*(1.2-.5*length(q))+uR*(vec3(.34,.012,.05)*exp(-2.6*length(q-vec2(-1.,.35)))+vec3(.015,.05,.26)*exp(-2.6*length(q-vec2(1.,.1)))); float a=uD*(.86+.14*min(1.,length(q)))*(1.+.12*uR);
+if(uF>.5){ a=1.; vec2 p=vec2(q.x*uC.w,q.y); p=mat2(cos(uC.z),-sin(uC.z),sin(uC.z),cos(uC.z))*p; p.x+=uC.x*3.; p.y+=uC.y*2.; for(int i=0;i<2;i++){ float k=i<1?2.2:3.7; vec2 g=p*vec2(k,k*3.4)+float(i)*7.3, n=floor(g), f=fract(g)-.5; float h=hs(n); float L=step(.8,h)*smoothstep(.34,.2,abs(f.x))*smoothstep(.13,.05,abs(f.y)); c+=L*(h>.93?vec3(.9,.95,1.):vec3(.25,.4,.9))*(i<1?.5:.2)*smoothstep(-.5,.5,p.y+.3); } } // uzakta salon ışıkları: kamera döndükçe akar
+gl_FragColor=vec4(c,a); }` }));
     m.frustumCulled = false; m.renderOrder = -9; m.visible = false; scene.add(m); return m;
   })(),
   go(k, a, b) { if (Party.built || !a) return; this.k = this.K[k]; this.kn = k; if (k !== 'bitis') this.zt = 0; this.t = 0; this.a = a; this.b = b || null; this.glow[a.idx] = k === 'start' ? 1 : 0; if (b) this.glow[b.idx] = 1; },
@@ -1643,10 +1646,28 @@ const Cine = {
   isik(rdt) { // hazırlanış ışığı: genel ışık kısılır, bir yandan kızıl bir yandan mavi kenar ışığı vurur (yalnız mevcut ışıkların rengi ve yeri değişir)
     const a = this.a, on = this.kn === 'hazir' && this.on && a && a.hazir && a.hazir() ? 1 : 0; if (!on && !this.hz) return; this.hz += (on - this.hz) * (1 - Math.exp(-rdt * 9)); if (!on && this.hz < 0.01) this.hz = 0; const h = this.hz;
     hemi.intensity = HEMI_I * (1 - 0.5 * h); sun.intensity = SUN_I * (1 - 0.42 * h); this.quad.material.uniforms.uR.value = h; if (!h) return;
-    const c = world.worldToLocal(camera.getWorldPosition(this.v)); let x = c.x - a.pos.x, z = c.z - a.pos.y; const l = Math.hypot(x, z) || 1; x /= l; z /= l;
+    const c = world.worldToLocal(this.goz(this.v)); let x = c.x - a.pos.x, z = c.z - a.pos.y; const l = Math.hypot(x, z) || 1; x /= l; z /= l;
     for (const [L, y, C] of [[pOrange, -1, FXP.red[0]], [pBlue, 1, L_BLUE]]) { L.position.lerp(_fv.set(a.pos.x + (z * y * 1.05 - x * 0.7) * K, FH * 0.82, a.pos.y + (-x * y * 1.05 - z * 0.7) * K), h); L.color.lerp(C, h); L.intensity += ((y < 0 ? 13 : 13) * LIGHT_K - L.intensity) * h; }
-    rim.color.lerp(L_BLUE, h * 0.5); rim.intensity += h * 1.4;
+    rim.position.set(-x * 5, 4, -z * 5); rim.color.lerp(L_BLUE, h * 0.5); { const k = a.atk && a.atk.sov && a.atk.sov.arka; rim.intensity = k != null ? lerp(rim.intensity, k, h) : rim.intensity + h * 2; } // arka: arkadan gelen ışığın gücü (saç dibinde beyaz çizgi yapan modelde kısılır)
   },
+  /* FİLM KAMERASI (yalnız kapma serisi hazırlanışı): arka plan bütünüyle karanlıkken ayrı bir kamera karakterin önünde, alttan bakarak dolaşır;
+     yumruk ve yüz ekranı doldurur. Zemin ve arena bu sırada çizilmez; asıl kamera hiç oynamaz, seri başlarken aynı kadraja kesilir. */
+  fcam: new THREE.PerspectiveCamera(44, 1, 0.02, 60), fOn: false, fP: new V3(), fA: new V3(), fB: new V3(),
+  // [an, hedef (0 göğüs, 1 kafa), kalkan kola doğru yön°, alttan bakış°, uzaklık (boy), yatıklık°, hedefi kalkan yumruğa kaydırma]
+  FK: { kap: [[0, .1, 50, 2, .6, 0, 0], [.24, .4, 24, 12, .53, 5, 0], [.5, .6, 10, 14, .51, -5, 0], [.89, .7, 6, 12, .46, -6, 0], [1.07, .95, 2, 8, .27, 6, 0], [1.36, .97, 24, 15, .29, 9, 0], [1.66, 1, -14, 5, .22, -5, 0], [1.92, .85, -4, 8, .5, -4, 0], [2.08, .85, -2, 8, .48, -4, 0], [2.36, .95, 0, 6, .33, -6, 0]],
+    sil: [[0, .1, 50, 2, .6, 0, 0], [.2, .4, 30, 12, .5, 4, 0], [.42, .75, 14, 12, .44, -4, 0], [.86, .85, -8, 10, .38, -3, 0], [1.08, .8, -14, 18, .44, 7, .06], [1.36, .9, 14, 14, .36, 8, 0], [1.66, .97, -12, 6, .26, -4, 0], [1.9, .85, -4, 8, .4, -4, 0], [2.08, .85, -2, 8, .38, -4, 0], [2.36, .95, 0, 6, .24, -6, 0]],
+    kal: [[0, .1, 50, 2, .6, 0, 0], [.2, .6, 30, 6, .56, 4, 0], [.42, .85, 16, -8, .52, -4, 0], [.86, .95, 4, -8, .44, -3, 0], [1.08, .85, -14, 16, .44, 7, .06], [1.36, .9, 14, 14, .36, 8, 0], [1.66, .97, -12, 6, .26, -4, 0], [1.9, .85, -4, 2, .5, -4, 0], [2.08, .85, -2, 2, .48, -4, 0], [2.36, .9, 0, 2, .4, -6, 0]] },
+  film() { // her kare, iskelet hazırken; çizimden hemen önce
+    const a = this.a, S = this.kn === 'hazir' && this.on && a && a.state === 'attack' && a.hazir() && a.atk.sov, t = S ? a.t / a.atkDur * a.procDur : 0; this.fOn = !!S && t > 0.09 && t < S.hz - 0.05 && !Party.built && world.visible; if (!this.fOn) return;
+    const u = t * 2.4 / S.hz, F = S.pr ? this.FK.kap : a.shield ? this.FK.kal : this.FK.sil; let i = 0; while (i < F.length - 2 && u > F[i + 1][0]) i++; const A = F[i], B = F[i + 1], e = smooth(clamp((u - A[0]) / (B[0] - A[0]), 0, 1)), k = F[i].map((v, n) => lerp(v, B[n], e));
+    const R = a.roles, c = this.fcam, s = worldScale(), sd = S.el1 === 'haR' ? -1 : 1, W = innerWidth, H = innerHeight, dik = W < H, y = (a.hzY == null ? a.yaw : a.hzY) + world.rotation.y + sd * k[2] * DEG, el = (k[3] + (S.alt || 0) * k[1]) * DEG;
+    const h = R.chest.getWorldPosition(this.fA).lerp(R.head.getWorldPosition(this.fB), k[1]); if (k[6]) h.lerp(R[S.el1].getWorldPosition(this.fB), k[6]); h.y += 0.035 * FH * s * k[1];
+    const D = k[4] * FH * s * lerp(dik ? 1.12 : 1, dik ? 1.32 : 1.1, clamp((k[4] - .34) / .12, 0, 1)), P = this.fP.set(h.x + Math.sin(y) * Math.cos(el) * D, h.y - Math.sin(el) * D, h.z + Math.cos(y) * Math.cos(el) * D);
+    c.fov = dik ? 58 : 44; c.aspect = W / H; c.near = 0.02 * s; c.far = 30 * s; c.position.copy(P); c.up.set(0, 1, 0); c.lookAt(h); c.rotateZ(sd * k[5] * DEG);
+    if (dik) c.setViewOffset(W, H, 0, H * 0.06, W, H); else c.clearViewOffset(); // dik ekranda yüz tuşların üstünde kalır
+    c.updateProjectionMatrix(); c.updateMatrixWorld(true); this.quad.material.uniforms.uC.value.set(y, -el, sd * k[5] * DEG, W / H);
+  },
+  goz(o) { return (this.fOn ? this.fcam : camera).getWorldPosition(o); }, // şu an ekrana bakan göz
   px(f, h, o) { // dövüşçünün ayağı / başı yakınlaşmasız ekranda nerede
     const p = this.v.set(f.pos.x, ARENA_TOP + f.y + FH * h, f.pos.y); world.localToWorld(p); p.applyMatrix4(camera.matrixWorldInverse); if (p.z > -0.05) return false;
     const W = innerWidth, H = innerHeight, g = H / 2 / Math.tan(camera.fov * DEG / 2); o[0] = W / 2 + p.x / -p.z * g; o[1] = H / 2 - p.y / -p.z * g - this.base(); return true;
@@ -1660,9 +1681,9 @@ const Cine = {
       camera.updateMatrixWorld(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, ok = true; const o = this._o || (this._o = [0, 0]);
       if (this.k.kem) { // kapma serisi: kadraj gerçek gövdelere göre (kafa, kalça, el, ayak)
         const uz = this.b && this.a.dist(this.b) > 1.1 * K; // uzağa savrulanın ayakları kadrajı genişletmez
-        const J = this.k.kem === 1 ? this.KEM : this.k === this.K.hazir ? this.sahne() : this.k.kem, H2 = H / 2 / Math.tan(camera.fov * DEG / 2); let g = 0;
-        for (const f of this.b ? [this.a, this.b] : [this.a]) for (const r of J) { const q = f.roles[r]; if (!q) continue; const p = q.getWorldPosition(this.v).applyMatrix4(camera.matrixWorldInverse); if (p.z > -0.05) { ok = false; break; } const x = W / 2 + p.x / -p.z * H2, y = H / 2 - p.y / -p.z * H2 - this.base(); g = Math.max(g, H2 / -p.z); if (!uz || f !== this.b || r[0] !== 'f') { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-        const pd = g * FH * worldScale() * (this.k.bel ? this.pay : this.k.kem === 1 ? 0.1 : 0.16); if (ok) { x0 -= pd; x1 += pd; y0 -= pd; y1 += pd; z = Math.max(1, Math.min(J === this.S3 ? 11 : this.k.z, H * (this.k.bel ? 0.68 : 0.66) / (y1 - y0), W * 0.96 / (x1 - x0))); if (this.k.kem === 1) { const q = this.zt; this.zt = z = !q || z < q ? z : z > q * 1.22 ? z * 0.96 : q; } /* uzuvlar oynadıkça gidip gelmesin */ cx = (x0 + x1) / 2; cy = (y0 + y1) / 2; d = this.k.d; }
+        const fl = this.fOn, J = this.k.kem === 1 || fl ? this.KEM : this.k === this.K.hazir ? this.sahne() : this.k.kem, H2 = H / 2 / Math.tan(camera.fov * DEG / 2); let g = 0;
+        for (const f of this.b ? [this.a, this.b] : fl ? [this.a, game.fighters[1 - this.a.idx]] : [this.a]) for (const r of J) { const q = f.roles[r]; if (!q) continue; const p = q.getWorldPosition(this.v).applyMatrix4(camera.matrixWorldInverse); if (p.z > -0.05) { ok = false; break; } const x = W / 2 + p.x / -p.z * H2, y = H / 2 - p.y / -p.z * H2 - this.base(); g = Math.max(g, H2 / -p.z); if (!uz || f !== this.b || r[0] !== 'f') { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        const pd = g * FH * worldScale() * (this.k.bel ? this.pay : this.k.kem === 1 ? 0.1 : 0.16); if (ok) { x0 -= pd; x1 += pd; y0 -= pd; y1 += pd; z = Math.max(1, Math.min(fl ? this.K.seri.z : J === this.S3 ? 11 : this.k.z, H * (this.k.bel ? 0.68 : 0.66) / (y1 - y0), W * 0.96 / (x1 - x0))); if (this.k.kem === 1) { const q = this.zt; this.zt = z = !q || z < q ? z : z > q * 1.22 ? z * 0.96 : q; } /* uzuvlar oynadıkça gidip gelmesin */ cx = (x0 + x1) / 2; cy = (y0 + y1) / 2; d = this.k.d; }
       } else { for (const f of this.b ? [this.a, this.b] : [this.a]) for (const h of [this.k.h0 || 0, 1.05]) { if (!this.px(f, h, o)) { ok = false; break; } x0 = Math.min(x0, o[0]); x1 = Math.max(x1, o[0]); y0 = Math.min(y0, o[1]); y1 = Math.max(y1, o[1]); }
       if (ok) { const hh = Math.max(1, y1 - y0), ww = (x1 - x0 + hh * 0.5) * (this.k.pay || 1); z = Math.max(1, Math.min(this.k.z, H * 0.62 / hh, W * 0.98 / ww)); cx = (x0 + x1) / 2; cy = (y0 + y1) / 2; d = this.k.d; } } // zaten yakındaysa daha az yaklaşır, dövüşçüler ekrandan taşmaz
     }
@@ -1674,7 +1695,7 @@ const Cine = {
     camera.setViewOffset(W, H, ox, oy + this.base(), w, h); this.dot(this.z);
     if (AR.active || camStream) cam.style.transform = `translate(${-ox * this.z}px,${-oy * this.z}px) scale(${this.z})`;
   },
-  reset() { this.z = 1; this.d = 0; this.k = null; this.quad.visible = false; if (NoCam.floor) NoCam.floor.material.color.setScalar(1); game.frz = 0; this.off(); },
+  reset() { this.z = 1; this.d = 0; this.k = null; this.fOn = false; this.quad.visible = false; if (NoCam.floor) NoCam.floor.material.color.setScalar(1); game.frz = 0; this.off(); },
   dot(z) { particles.uni.uPx.value = renderer.getDrawingBufferSize(this._s || (this._s = new THREE.Vector2())).y / (2 * Math.tan(camera.fov * DEG / 2)) * z; },
   off() { this.on = false; const b = this.base(); if (b) camera.setViewOffset(innerWidth, innerHeight, 0, b, innerWidth, innerHeight); else { camera.clearViewOffset(); camera.updateProjectionMatrix(); } this.dot(1); cam.style.transform = ''; }
 };
@@ -3107,7 +3128,7 @@ class Motion {
     const hzr = f.state === 'attack' && Cine.kn === 'hazir' && Cine.a === f && f.hazir(), goz = hzr || st === 'win' && f.curName && f.curName.startsWith('alay_'); // alay: rakibe değil, ekrandaki oyuncunun gözüne bakar
     const look = hzr ? f.hzT || 0 : goz ? smooth(clamp((f.cur.time - (f.curName === 'alay_s' ? 0.95 : 0.3)) / 0.4, 0, 1)) : st === 'hit' && f.clipMap && f.clipMap.hit_head_r ? smooth(clamp((f.t - 0.24) / 0.2, 0, 1)) : 1; // darbe anında kafa savrulur, sonra yeniden rakibe bakar
     if (R.head && opp.roles.head && !IK_OFF.has(st) && look > 0) {
-      const hp = R.head.getWorldPosition(new V3()), tp = goz ? camera.getWorldPosition(new V3()) : opp.roles.head.getWorldPosition(new V3());
+      const hp = R.head.getWorldPosition(new V3()), tp = goz ? Cine.goz(new V3()) : opp.roles.head.getWorldPosition(new V3());
       const want = tp.sub(hp).normalize(), cur = this.headFwd.clone().applyQuaternion(R.head.getWorldQuaternion(new Q())).normalize();
       const ang = Math.acos(clamp(cur.dot(want), -1, 1));
       const fade = clamp((100 * DEG - ang) / (40 * DEG), 0, 1); // rakip arkada kalınca (dönen tekmeler) kafa zorla çevrilmez
@@ -3227,15 +3248,19 @@ class Motion {
      Yürürken adımlar gövde hızına bağlı bir yürüyüş döngüsüyle atılır (salınım / basış, topuk ve parmak);
      duruş, vuruş ve darbede ayak klibin istediği yerden uzaklaşınca küçük bir adımla oraya geçer. */
   sov(S, t) { // kapma serisi hazırlanış gösterisi: eller yazılan yerlere gider (yumruk tokuşturma, boşa yumruk, kılıç sürtme)
-    const w = smooth(clamp((t - 0.04) / 0.22, 0, 1)) * (1 - smooth(clamp((t - S.hz + 0.28) / 0.24, 0, 1))); if (w <= 0) return;
+    const w = smooth(clamp((t - 0.04) / 0.22, 0, 1)) * (1 - smooth(clamp((t - S.hz + 0.06) / 0.05, 0, 1))); if (w <= 0) return; // kesmeden (film sonu) sonra bırakır
     const R = this.R, q = this.f.root.getWorldQuaternion(new Q()), X = new V3(1, 0, 0).applyQuaternion(q), Y = new V3(0, 1, 0), Z = new V3(0, 0, 1).applyQuaternion(q), o = R.uaL.getWorldPosition(new V3()), sr = R.uaR.getWorldPosition(new V3()), fl = R.faL.getWorldPosition(new V3());
     const A = o.distanceTo(fl) + fl.distanceTo(R.haL.getWorldPosition(new V3())); o.add(sr).multiplyScalar(0.5);
-    const E = S.el; let i = 0; while (i < E.length - 2 && t > E[i + 1][0]) i++; const c = world.worldToLocal(camera.getWorldPosition(new V3())).sub(world.worldToLocal(o.clone())).normalize(), cy = Math.min(c.y, 0.72), yz = Math.sqrt(1 - cy * cy), ek = q => q[2] > 1 ? [q[0], cy * 1.08, yz * 1.08] : q, a = E[i].map((q, n) => n ? ek(q) : q), b = E[i + 1].map((q, n) => n ? ek(q) : q), u = smooth(clamp((t - a[0]) / (b[0] - a[0]), 0, 1)), g = S.gr && S.gr.some(x => t > x[0] && t < x[1]) ? 0.007 : 0;
+    const E = S.el; let i = 0; while (i < E.length - 2 && t > E[i + 1][0]) i++; const a = E[i], b = E[i + 1], u = smooth(clamp((t - a[0]) / (b[0] - a[0]), 0, 1)), g = S.gr && S.gr.some(x => t > x[0] && t < x[1]) ? 0.007 : 0;
+    const L = Cine.goz(new V3()), D = L.clone().sub(o).normalize(), cq = (Cine.fOn ? Cine.fcam : camera).getWorldQuaternion(new Q()), sag = new V3(1, 0, 0).applyQuaternion(cq), ust = new V3(0, 1, 0).applyQuaternion(cq);
+    const dik = innerHeight > innerWidth, yer = q => q[3] ? L.clone().addScaledVector(sag, q[0] * A * (dik ? 0.62 : 1)).addScaledVector(ust, q[1] * A * (dik ? 1 : 0.62)).addScaledVector(D, -q[2] * A * (dik ? 1.6 : 1.3)) : o.clone().addScaledVector(X, q[0] * A).addScaledVector(Y, q[1] * A).addScaledVector(Z, q[2] * A); // dördüncü sayı varsa yer kameraya göredir
+    const ara = K => { if (!K) return 0; let n = 0; while (n < K.length - 2 && t > K[n + 1][0]) n++; const p = K[n], q = K[n + 1]; return lerp(p[1], q[1], smooth(clamp((t - p[0]) / (q[0] - p[0]), 0, 1))); };
     ['R', 'L'].forEach((sd, j) => {
-      const p = [0, 1, 2].map(n => lerp(a[1 + j][n], b[1 + j][n], u)), h = o.clone().addScaledVector(X, p[0] * A).addScaledVector(Y, (p[1] + g * Math.sin(t * 95)) * A).addScaledVector(Z, (p[2] + g * Math.sin(t * 118 + j)) * A);
+      const h = yer(a[1 + j]).lerp(yer(b[1 + j]), u).addScaledVector(Y, g * Math.sin(t * 95) * A).addScaledVector(Z, g * Math.sin(t * 118 + j) * A);
       ikTwoBone(R['ua' + sd], R['fa' + sd], R['ha' + sd], h, w, new V3(0, -1, 0), false);
-      if (!S.ac) this.yumW = w;
+      if (S.pr && S.pr['ha' + sd]) (this.kap ||= {})[sd] = { w, c: ara(S.pr['ha' + sd]), y: ara(S.av && S.av['ha' + sd]), L };
     });
+    if (!S.pr) this.yumW = w;
   }
   steps(dt, rp) {
     const ez = u => smooth(clamp((u - 0.1) / 0.78, 0, 1)), arc = u => Math.pow(Math.max(0, Math.sin(Math.PI * u)), 0.6); // önce kalkar sonra ilerler, yere değmeden durur
@@ -4538,6 +4563,23 @@ class Yumruk {
     for (const sd of ['L', 'R']) { const h = R['ha' + sd]; if (!h || f.shield && f.shield.kav && f.shield.ha === h || f.katana && f.katana['ha' + sd] && f.katana['ha' + sd].kav) continue; const G = kavra(h, sd, 0.002, Y); if (!G) continue; const m = G.P.find(([b]) => /mid(dle)?_?1$/i.test(b.name))[0]; this.L.push({ sd, P: G.P, m, r: f.rig.restLocalQ.get(m), c: f.rig.curl[0] * DEG, w: 0 }); }
     for (const [b, q] of eski) b.quaternion.copy(q);
   }
+  /* kapan el: parmaklar açık pençeden yumruğa (c 0..1), avuç ekrana (y) */
+  kapan(f, kap) {
+    for (const o of this.L) {
+      const k = kap[o.sd]; if (!k) continue; const hand = f.roles['ha' + o.sd], fa = f.roles['fa' + o.sd];
+      if (!o.f) { // elin kendi eksenleri: parmak yönü ve avucun baktığı yön (parmakların kapandığı yan)
+        const kem = n => o.P.map(([b]) => b).find(b => new RegExp('(' + n + ')_?1$', 'i').test(b.name)), yer = b => hand.worldToLocal(b.getWorldPosition(new V3())); hand.updateMatrixWorld(true); const i1 = yer(kem('index')), r1 = yer(kem('ring|pinky'));
+        o.f = yer(o.m).normalize(); o.n = i1.sub(r1).cross(o.f).multiplyScalar(o.sd === 'R' ? 1 : -1).normalize(); // avuç: baş parmak yanı ile parmak yönüne dik
+        o.ac = o.P.filter(([b]) => /1$/.test(b.name) && b.parent === hand).map(([b]) => [b, /thumb/i.test(b.name) ? 0 : /index/i.test(b.name) ? -11 : /mid/i.test(b.name) ? -2 : /ring/i.test(b.name) ? 7 : 16]);
+      }
+      for (const [b, q] of o.P) b.quaternion.slerp(new Q().copy(f.rig.restLocalQ.get(b)).slerp(q, /1$/.test(b.name) ? k.c : k.c < 0 ? k.c : Math.min(1, k.c * 1.9)), k.w);
+      for (const [b, d] of o.ac) if (d) b.quaternion.premultiply(new Q().setFromAxisAngle(o.n, d * (o.sd === 'R' ? -1 : 1) * DEG * (1 - k.c) * k.w)); // açık elde parmaklar aralanır
+      if (k.y > 0) { const hp = hand.getWorldPosition(new V3()), N = k.L.clone().sub(hp).normalize(), a = hp.clone().sub(fa.getWorldPosition(new V3())).normalize(), F = new V3(0, 1, 0).addScaledVector(a, 0.55).addScaledVector(N, 0.25); // parmaklar yukarı ve öne: bilek insan sınırında kalır
+        F.normalize(); N.addScaledVector(F, -N.dot(F)).normalize(); const m = (f, n) => new THREE.Matrix4().makeBasis(f, n, new V3().crossVectors(f, n)), W = new Q().setFromRotationMatrix(m(F, N)).multiply(new Q().setFromRotationMatrix(m(o.f, o.n)).invert());
+        hand.quaternion.slerp(hand.parent.getWorldQuaternion(new Q()).invert().multiply(W), k.y * k.w); }
+      hand.updateMatrixWorld(true);
+    }
+  }
   apply(zor) { for (const o of this.L) { const k = o.c > 0 ? smooth(clamp((o.m.quaternion.angleTo(o.r) / o.c - 0.4) / 0.4, 0, 1)) : 1, w = Math.max(k, zor || 0); if (w > 0) for (const [b, q] of o.P) b.quaternion.slerp(q, w); } }
 }
 /* İstenen yöne dönüş: önce ön kol kendi ekseninde döner (burulma ön kola yayılır), kalan açı bilekten verilir; ikisi de insan sınırında kalır. */
@@ -5353,7 +5395,7 @@ class Fighter {
       }
       const sv = this.state === 'attack' && this.atk && this.atk.sov, sk = sv && sv.kl && sv.kl[key];
       if (sk) { // hazırlanış gösterisi: kılıç yazılan açılarla döner, çaprazlanır
-        const t = this.t / this.atkDur * this.procDur, w = smooth(clamp((t - 0.06) / 0.2, 0, 1)) * (1 - smooth(clamp((t - sv.hz + 0.28) / 0.24, 0, 1)));
+        const t = this.t / this.atkDur * this.procDur, w = smooth(clamp((t - 0.06) / 0.2, 0, 1)) * (1 - smooth(clamp((t - sv.hz + 0.06) / 0.05, 0, 1)));
         if (w > 0) {
           let i = 0; while (i < sk.length - 2 && t > sk[i + 1][0]) i++; const a = sk[i], b = sk[i + 1], v = clamp((t - a[0]) / (b[0] - a[0]), 0, 1), u = Math.abs(b[1] - a[1]) > 200 ? v : smooth(v);
           const g = lerp(a[1], b[1], u) * DEG, f = lerp(a[2], b[2], u), c = Math.sqrt(Math.max(0, 1 - f * f)), q = this.root.getWorldQuaternion(new Q());
@@ -5429,6 +5471,8 @@ class Fighter {
       else if (ad === 'tok') { if (g) SFX.play('metal', 0.36, 0.9); kiv(yer(yr), 12); }
       else if (ad === 'yum' || ad === 'sap') { if (g) SFX.play('fist0', 0.36, ad === 'sap' ? 1.15 : 0.95); particles.burst(yer(yr), this.color, 6, 1.2, 0.04, 0.25); }
       else if (ad === 'kum') { if (g) SFX.play('swish', 0.24, 0.8); }
+      else if (ad === 'tut') { if (g) { SFX.grab(); SFX.play('body', 0.6, 0.8); } particles.burst(yer(yr), this.color, 10, 1.6, 0.04, 0.3); }
+      else if (ad === 'bom') { if (g) SFX.play('body', 0.5, 0.75); }
       else if (ad === 'guc') { this.chargeFx = Math.max(this.chargeFx, 0.3); }
     }
     for (const q of S.sur || []) if (t > q[0] && t < q[1] && t - (this.svT || 0) > 0.03) { this.svT = t; kiv(yer(q[2] || 'X'), 4); if (!this.svS || t < this.svS || t - this.svS > 0.6) { this.svS = t; if (SFX.ok()) SFX.play('blade', 0.26, 0.8); } }
@@ -5439,8 +5483,8 @@ class Fighter {
     if (on && fr < T.hazir) {
       const c = world.worldToLocal(camera.getWorldPosition(new V3())), dx = c.x - this.pos.x, dz = c.z - this.pos.y, L = Math.hypot(dx, dz) || 1; let a = Math.atan2(dx, dz) - this.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
       if (!this.hzS) this.hzS = a < 0 ? -1 : 1; if (a * this.hzS < -2) a += this.hzS * Math.PI * 2; // hep aynı yandan döner
-      const w = smooth(clamp(fr / 0.32, 0, 1)) * (1 - smooth(clamp((fr - T.hazir + 0.42) / 0.36, 0, 1))), y = this.hzS * Math.max(0, a * this.hzS - 26 * DEG) * w; this.hzT = smooth(clamp((fr - 0.4) / 0.3, 0, 1)) * (1 - smooth(clamp((fr - T.hazir + 0.42) / 0.3, 0, 1)));
-      this.root.rotation.set(0, this.yaw + y, 0);
+      const w = smooth(clamp(fr / 0.32, 0, 1)) * (1 - smooth(clamp((fr - T.sov.hz + 0.05) / 0.02, 0, 1))), y = this.hzS * Math.max(0, a * this.hzS - 26 * DEG) * w; this.hzT = smooth(clamp((fr - 0.4) / 0.3, 0, 1)) * (1 - smooth(clamp((fr - T.sov.hz + 0.05) / 0.02, 0, 1)));
+      this.root.rotation.set(0, this.yaw + y, 0); this.hzY = this.yaw + this.hzS * Math.max(0, a * this.hzS - 26 * DEG);
       const ox = opp.pos.x - this.pos.x, oz = opp.pos.y - this.pos.y, yan = Math.abs(ox * dz - oz * dx) / L, hide = yan < 1.5 * K && fr > 0.16 && fr < T.hazir - 0.06; // önüne ya da arkasına denk gelen rakip yakın çekimde görünmez
       opp.hzG = hide;
     } else { if (this.hzS) { this.hzS = 0; this.root.rotation.set(0, this.yaw, 0); } if (opp) opp.hzG = false; }
@@ -5450,7 +5494,7 @@ class Fighter {
     this.savePose(); // saf klip pozu (bir sonraki karede geri yüklenir)
     this.motion.apply(dt, opp); if (this.face) this.face.apply(dt);
     this.root.updateMatrixWorld(true);
-    (this.yum ||= new Yumruk(this, CHARS.findIndex(c => c.name === this.name) + 1)).apply(this.motion.yumW); this.motion.yumW = 0; this.silahDurus(dt); this.katanaPose(opp, dt); this.kalkanEl(opp, dt); (this.skin ||= new LimbSkin(this)).apply(); this.shieldPose(opp);
+    (this.yum ||= new Yumruk(this, CHARS.findIndex(c => c.name === this.name) + 1)).apply(this.motion.yumW); this.motion.yumW = 0; if (this.motion.kap) { this.yum.kapan(this, this.motion.kap); this.motion.kap = null; } this.silahDurus(dt); this.katanaPose(opp, dt); this.kalkanEl(opp, dt); (this.skin ||= new LimbSkin(this)).apply(); this.shieldPose(opp);
     // vuruş penceresi
     let trailOn = false, tipKey = null;
     if (this.state === 'attack' && this.atk) {
@@ -7096,7 +7140,7 @@ const NameIn = {
 const Tags = { // karakterlerin üstünde oyuncu adı
   els: [], v: new V3(),
   update() {
-    const box = $('tags'), on = !!Net.role && Net.connected && game.state !== 'menu' && game.placed;
+    const box = $('tags'), on = !!Net.role && Net.connected && game.state !== 'menu' && game.placed && !Cine.fOn;
     box.classList.toggle('on', on); if (!on) return;
     const fs = game.fighters, W = innerWidth, H = innerHeight;
     while (this.els.length < fs.length) { const e = document.createElement('span'); box.appendChild(e); this.els.push(e); }
@@ -8627,6 +8671,7 @@ for (const i in MCP_MAP) CHARS[i].clips = Object.assign(CHARS[i].clips || {}, MC
     v(2.76, .54, 2.8, [-366, 0, 0], 4, -6, 'wide', 'tuck'), v(3.0, .74, 1.6, [-420, 0, 0], 14, 14, 'fly', 'tuck'), v(3.07, .8, .62, [-446, 0, 0], 10, 24, 'slap', 'up')], 3.1];
   /* UZUN KAPMA SERİSİ: hz sn hazırlanış öne, ins bölümleri araya girer (at: temel çizelgedeki an, dur: süresi, yaw/pitch: bölümde atılan tam turlar);
      sonraki bütün anlar (vuruş, tutuş, yere çakma) kendiliğinden kayar. */
+  const uz0 = (id, hz, pk, ins) => uza(id, 0, [], ins); // eski kısa hazırlanış kalktı: yerini film kamerasındaki gösteri aldı
   const uza = (id, hz, pk, ins, st) => {
     const P = PAIRS[id], A = ATK[id], W = VIC[id], m = t => t + hz + ins.reduce((n, q) => n + (t > q.at + 1e-6 ? q.dur : 0), 0);
     const kay = (q, t, i, o) => { const h = q[1].hips.slice(); h[i] += o; return [t, Object.assign({}, q[1], { hips: h }), ...q.slice(2)]; };
@@ -8642,7 +8687,7 @@ for (const i in MCP_MAP) CHARS[i].clips = Object.assign(CHARS[i].clips || {}, MC
   };
   const tw = (s, c, o) => Object.assign({ spine: s, chest: c }, o), O4 = [0, .4], yk = (p, y) => ({ hips: [p, y, 0] });
   // AMERİKAN GÜREŞÇİ: kollarını açıp kükrer · yumruk, kafa · omuzunda iki tur döndürür
-  uza('ks_aw', .62, [
+  uz0('ks_aw', .62, [
     k(.16, 'roar', [.0, .95], -4, -8, -8, [-22, 0, 0], [.24, .09, 0], [-.2, .11, 10]), k(.4, 'roar', [.0, .97], -6, -12, -10, [-30, 0, 0], [.24, .09, 0], [-.2, .11, 10]), k(.56, 'down', [.02, .78], 22, 18, 8, [-36, 0, 0], [.3, .09, 0], [-.26, .15, 22])], [
     { at: .56, dur: .62, a: [k(.12, 'cock', [.16, .86], 0, 4, 2, [-6, 0, 0], [.46, .09, 0], [-.14, .14, 20], O4, tw([4, -28, 0], [2, -14, 0])), k(.22, 'hitR', [.28, .85], 14, 16, 6, [-20, 0, 0], [.48, .09, 0], [-.12, .16, 26], O4, tw([16, 26, 0], [6, 14, 0])),
       k(.36, 'reach', [.14, .92], -10, -10, -6, [-34, 0, 0], [.46, .09, 0], [-.12, .14, 20]), k(.47, 'reach', [.3, .88], 14, 20, 10, [26, 0, 0], [.48, .09, 0], [-.12, .16, 26])],
@@ -8650,21 +8695,21 @@ for (const i in MCP_MAP) CHARS[i].clips = Object.assign(CHARS[i].clips || {}, MC
     { at: 2.12, dur: 1.7, yaw: 720, a: [[.24, 30, .09], [.44, 150, .26], [.64, 290, .09], [.84, 430, .26], [1.04, 560, .09], [1.24, 660, .2], [1.44, 716, .09]].map(([t, y, f]) => k(t, 'carry', [.2, .95], 6, 14, 6, [-30, 0, 0], [.4, f === .09 ? .2 : .09, 0], [.0, f, 0], O4, yk(6, y))),
       v: [v(.3, .16, 1.88, [-270, 0, 90], 22, 14, 'up', 'long', .2), v(.8, .16, 1.9, [-270, 0, 90], 6, -6, 'wide', 'long', .2), v(1.3, .16, 1.88, [-270, 0, 90], 20, 10, 'wide', 'long', .2)], e: [{ t: .36, w: 1 }, { t: .72, w: 1 }, { t: 1.06, w: 1 }] }]);
   // GÜREŞÇİ: alçak güreş duruşu · üç kez sıkar · ters çevirip tepede bekletir
-  uza('ks_gr', .62, [
+  uz0('ks_gr', .62, [
     k(.16, 'wide', [.0, .84], 14, 12, 6, [-26, 0, 0], [.24, .09, 0], [-.24, .12, 14]), k(.36, 'down', [.02, .64], 30, 24, 8, [-46, 0, 0], [.28, .09, 0], [-.26, .17, 28]), k(.54, 'wide', [.03, .78], 20, 14, 6, [-32, 0, 0], [.28, .09, 0], [-.28, .15, 24])], [
     { at: .56, dur: .8, a: [k(.18, 'hug', [.28, .84], 4, 6, 2, [-6, 14, -14], [.48, .09, 0], [.06, .09, 0], O4, LN), k(.32, 'hug', [.28, .97], -14, -10, -4, [-6, 12, -12], [.46, .09, 0], [.08, .09, 0], O4, LN), k(.52, 'hug', [.28, .83], 4, 6, 2, [-6, 14, -14], [.48, .09, 0], [.06, .09, 0], O4, LN), k(.66, 'hug', [.28, .98], -16, -12, -4, [-6, 12, -12], [.46, .09, 0], [.08, .09, 0], O4, LN)],
       v: [v(.18, .6, 1.02, [2, 0, 0], 6, 8, 'hold', 'hang'), v(.32, .58, 1.18, [-6, 0, 0], -24, -26, 'wide', 'hang'), v(.52, .6, 1.02, [2, 0, 0], 6, 10, 'fly', 'hang'), v(.66, .58, 1.2, [-8, 0, 0], -28, -30, 'wide', 'hang')], e: [{ t: .32, d: 2 }, { t: .66, d: 2 }] },
     { at: 2.12, dur: 1.6, pitch: -360, a: [k(.2, 'hug', [.22, .74], 14, 10, 4, [-16, 8, -8], [.46, .09, 0], [-.02, .12, 12]), k(.52, 'up', [.2, .97], -8, -4, -2, [-30, 0, 0], [.44, .09, 0], [.0, .09, 0]), k(.76, 'up', [.2, .9], -2, -2, -2, [-28, 0, 0], [.44, .09, 0], [.0, .09, 0]), k(1.0, 'up', [.2, .97], -8, -4, -2, [-30, 0, 0], [.44, .09, 0], [.0, .09, 0]), k(1.32, 'hug', [.22, .8], 8, 8, 4, [-10, 12, -12], [.46, .09, 0], [-.02, .12, 12], O4, LN)],
       v: [v(.2, .56, 1.2, [-364, 0, 0], 4, 4, 'fly', 'hang'), v(.36, .54, 1.76, [-440, 0, 0], 4, 4, 'wide', 'long'), v(.54, .46, 2.2, [-534, 0, 0], -4, -8, 'wide', 'long'), v(.76, .46, 2.12, [-540, 0, 0], -4, -4, 'up', 'long'), v(1.0, .46, 2.2, [-544, 0, 0], -8, -10, 'wide', 'long'), v(1.16, .56, 1.86, [-630, 0, 0], 6, 4, 'fly', 'hang'), v(1.32, .58, 1.2, [-716, 0, 0], 14, 14, 'fly', 'hang')], e: [{ t: .5, w: 1 }, { t: 1.32, d: 2 }] }]);
   // SUMO: ayağını kaldırıp yere vurur · avuç yağmuru · halter gibi iki kez basar
-  uza('ks_sm', .74, [
+  uz0('ks_sm', .74, [
     k(.14, 'wide', [.0, .76], 16, 10, 4, [-24, 0, 0], [.26, .09, 0], [-.2, .1, 6]), k(.38, 'down', [.08, .92], 6, 4, 2, [-14, 0, 0], [.18, .09, 0], [-.02, .6, 14]), k(.52, 'down', [.02, .6], 26, 18, 6, [-40, 0, 0], [.28, .09, 0], [-.24, .1, 4]), k(.68, 'down', [.02, .64], 24, 18, 6, [-38, 0, 0], [.28, .09, 0], [-.24, .1, 4])], [
     { at: .56, dur: 1.02, a: [[.18, 1], [.38, 0], [.58, 1], [.78, 0]].map(([t, r]) => k(t, r ? 'palmR' : 'palm', [.3, .8], 12, 12, 4, [-22, 0, 0], [.48, .09, 0], [-.12, .16, 26], O4, tw([12, r ? 24 : -24, 0], [4, r ? 14 : -14, 0]))),
       v: [v(.2, .84, 1.0, [4, 0, 0], 8, -16, 'fold', 'st'), v(.29, .84, .99, [10, 0, 0], 16, 6, 'fold', 'st'), v(.4, .86, 1.0, [2, 0, 0], 6, -18, 'fold', 'st'), v(.49, .85, .99, [10, 0, 0], 18, 6, 'fold', 'st'), v(.6, .87, 1.0, [2, 0, 0], 6, -20, 'fold', 'st'), v(.69, .86, .99, [12, 0, 0], 18, 6, 'fold', 'st'), v(.8, .88, .99, [0, 0, 0], 4, -22, 'fold', 'st')], e: [.18, .38, .58, .78].map(t => ({ t, d: 2 })) },
     { at: 2.24, dur: 1.36, a: [k(.24, 'up', [.2, .68], 8, 6, 2, [-20, 0, 0], [.46, .09, 0], [-.04, .12, 12]), k(.48, 'up', [.2, 1.0], -8, -6, -2, [-22, 0, 0], [.42, .09, 0], [.0, .09, 0]), k(.76, 'up', [.2, .66], 8, 6, 2, [-20, 0, 0], [.46, .09, 0], [-.04, .12, 12]), k(1.02, 'up', [.2, 1.0], -8, -6, -2, [-24, 0, 0], [.42, .09, 0], [.0, .09, 0])],
       v: [v(.24, .24, 1.7, [-90, 0, 0], 12, 10, 'wide', 'hang'), v(.48, .18, 2.12, [-90, 0, 0], -10, -12, 'up', 'hang'), v(.76, .24, 1.68, [-90, 0, 0], 12, 10, 'wide', 'hang'), v(1.02, .18, 2.12, [-90, 0, 0], -12, -12, 'up', 'hang')], e: [{ t: .46 }, { t: 1.0 }] }]);
   // MMA 2: boşa iki yumruk · üç diz · omuzunda iki kez sertçe çöker
-  uza('ks_mm', .62, [
+  uz0('ks_mm', .62, [
     k(.12, 'guard', [.02, .9], 6, 8, 4, [-10, 0, 0], [.24, .09, 0], [-.22, .12, 14]), k(.24, 'hitR', [.08, .9], 8, 10, 4, [-14, 0, 0], [.26, .09, 0], [-.22, .16, 26], O4, tw([10, 26, 0], [4, 14, 0])), k(.38, 'palm', [.08, .9], 8, 10, 4, [-14, 0, 0], [.26, .09, 0], [-.22, .14, 20], O4, tw([10, -24, 0], [4, -14, 0])), k(.54, 'guard', [.02, .8], 14, 14, 6, [-26, 0, 0], [.28, .09, 0], [-.26, .15, 22])], [
     { at: .56, dur: .8, a: [k(.18, 'reach', [.18, .88], 8, 10, 4, [-14, 0, 0], [.42, .09, 0], [-.26, .18, 32]), k(.32, 'reach', [.26, .96], -16, 12, 4, [-6, 0, 0], [.4, .09, 0], [.52, .64, 34]), k(.52, 'reach', [.18, .88], 8, 10, 4, [-14, 0, 0], [.42, .09, 0], [-.26, .18, 32]), k(.66, 'reach', [.26, .97], -18, 12, 4, [-6, 0, 0], [.4, .09, 0], [.52, .68, 34])],
       v: [v(.18, .8, .98, [16, 0, 0], 22, 12, 'push', 'st'), v(.34, .85, 1.0, [22, 0, 0], 36, 20, 'fold', 'st'), v(.52, .8, .98, [16, 0, 0], 22, 12, 'push', 'st'), v(.68, .86, 1.02, [24, 0, 0], 38, 22, 'fold', 'st')], e: [{ t: .32, d: 2 }, { t: .66, d: 2 }] },
@@ -8673,13 +8718,13 @@ for (const i in MCP_MAP) CHARS[i].clips = Object.assign(CHARS[i].clips || {}, MC
   // MMA: alçalıp yem atar · ilk çakmadan sonra yerde dört yumruk · başının üstünde silkeler
   const yum = (t, r) => k(t, 'post', [.42, .56], 38, 24, 8, [-30, 0, 0], [.66, .09, 0], [-.04, .2, 38], O4, tw([28, r ? 24 : -24, 0], [8, r ? 12 : -12, 0], r ? { uaR: [-66, 0, -2], faR: [-6, 0, 0], uaL: [-40, 0, 26], faL: [-116, 0, 0] } : { uaL: [-66, 0, 2], faL: [-6, 0, 0], uaR: [-40, 0, -26], faR: [-116, 0, 0] }));
   PAIRS.ks_ma.wins = [[.13, .28, 1.02, 1.08, 'legs', 'legs'], [1.12, 1.26, 3.04, 3.1, 'legs', 'legs']];
-  uza('ks_ma', .58, [
+  uz0('ks_ma', .58, [
     k(.14, 'guard', [.02, .88], 8, 8, 4, [-14, 0, 0], [.24, .09, 0], [-.22, .12, 14]), k(.32, 'down', [.04, .6], 32, 24, 8, [-48, 0, 0], [.3, .09, 0], [-.28, .18, 32]), k(.48, 'loose', [.02, .8], 16, 14, 6, [-28, 0, 0], [.28, .09, 0], [-.26, .15, 22])], [
     { at: 1.08, dur: 1.2, a: [yum(.3, 1), yum(.52, 0), yum(.74, 1), yum(.96, 0)], v: [v(.32, .8, .3, [-86, 0, 0], 16, 26, 'fold', 'tuck'), v(.42, .8, .3, [-86, 0, 0], 8, 14, 'fold', 'tuck'), v(.54, .8, .3, [-86, 0, 0], 16, 26, 'fold', 'tuck'), v(.64, .8, .3, [-86, 0, 0], 8, 14, 'fold', 'tuck'), v(.76, .8, .3, [-86, 0, 0], 16, 26, 'fold', 'tuck'), v(.86, .8, .3, [-86, 0, 0], 8, 14, 'fold', 'tuck'), v(.98, .8, .3, [-86, 0, 0], 18, 28, 'fold', 'tuck')], e: [.3, .52, .74, .96].map(t => ({ t, d: 1.5, lo: 1 })) },
     { at: 1.74, dur: .8, a: [k(.2, 'low', [.24, .84], -8, -8, -4, [-6, 0, 0], [.46, .09, 0], [.1, .09, 0]), k(.42, 'low', [.24, 1.02], -18, -12, -4, [-4, 0, 0], [.46, .09, 0], [.1, .12, 10])], v: [v(.2, .54, 1.4, [4, 0, 0], 24, 12, 'hold', 'tuck'), v(.42, .54, 1.62, [-6, 0, 0], 6, -10, 'wide', 'tuck')], e: [{ t: .4, w: 1 }] }]);
   // AİKİDO: nefes ve el dairesi · dört tur savurur · bilekten bir takla daha attırır
   PAIRS.ks_ak.wins[1][0] = 2.6; PAIRS.ks_ak.wins[1][1] = 2.7;
-  uza('ks_ak', .74, [
+  uz0('ks_ak', .74, [
     k(.18, 'down', [.0, .97], 0, 2, 0, [6, 0, 0], [.18, .09, 0], [-.18, .1, 6]), k(.36, 'wide', [.0, .95], 0, 0, 0, [-4, 0, 0], [.2, .09, 0], [-.2, .1, 6]), k(.52, 'up', [.0, .96], -2, -2, -2, [-12, 0, 0], [.22, .09, 0], [-.22, .11, 10]), k(.68, 'reach', [.02, .88], 4, 6, 2, [-10, 0, 0], [.28, .09, 0], [-.26, .12, 14])], [
     { at: 1.4, dur: 1.04, yaw: 720, a: [k(.35, 'reach', [.0, .9], -12, -6, 0, [4, 0, 0], [.16, .09, 0], [-.14, .16, 8], O4, yk(-12, 832)), k(.7, 'reach', [.0, .84], -10, -4, 0, [4, 0, 0], [.16, .16, 0], [-.14, .09, 0], O4, yk(-10, 1074))], v: [v(.35, 1.5, 1.94, [92, 0, 0], -12, -24, 'up', 'long'), v(.7, 1.5, 1.2, [80, 0, 0], -4, -16, 'up', 'long')], e: [{ t: .2, w: 1 }, { t: .5, w: 1 }, { t: .8, w: 1 }] },
     { at: 2.58, dur: 1.2, pitch: 360, a: [k(.2, 'low', [.18, .78], 12, 10, 4, [-20, 0, 0], [.42, .09, 0], [-.14, .13, 16], O4, yk(12, 720)), k(.4, 'up', [.14, 1.0], -8, -6, -2, [-26, 0, 0], [.38, .09, 0], [-.14, .12, 12], O4, yk(-8, 720)), k(.66, 'up', [.14, .94], 0, 0, 0, [-26, 0, 0], [.38, .09, 0], [-.14, .1, 6], O4, yk(0, 720)), k(.9, 'reach', [.18, .8], 10, 10, 4, [-14, 0, 0], [.42, .09, 0], [-.14, .12, 14], O4, yk(10, 720))],
@@ -8708,40 +8753,41 @@ for (const i in MCP_MAP) CHARS[i].clips = Object.assign(CHARS[i].clips || {}, MC
   // KAPMA SERİSİ HAZIRLANIŞI (yakın çekim): eğilir → yumruk ekrana gelir → kol başının yanına kalkıp kasılır, geri yaslanıp kükrer → öteki elin hamlesi → yüzüyle ekrana dalar
   const zz = (t, h, p, s, y, r, hd, f = 1.25) => k(t, 'guard', [.02, h], p, s, s * .5, hd, [.24, .09, 0], [-.22, .12, 14], O4, { spine: [s, y, r], chest: [s * .5, y * .6, r * .6], fist: f });
   const mm = (x, y, z) => [[-x, y, z], [x, y, z]];
-  const YAN = { // öteki elin hamlesi
-    sap: [[[1.08, 0, [.52, -.12, .5]], [1.22, 0, [-.42, .1, .42]], [1.36, 0, [-.42, .08, .42]], [1.56, 0, [.44, -.4, .4]]], [[1.22, 'sap', 'haL']]], // pazısına şaplak
-    gog: [[[1.0, 0, [.4, -.02, .5]], [1.1, 0, [.0, -.2, .3]], [1.24, 0, [.3, -.06, .52]], [1.35, 0, [.0, -.2, .3]], [1.56, 0, [.42, -.35, .4]]], [[1.1, 'yum', 'haL'], [1.35, 'yum', 'haL']]], // göğsünü döver
-    cif: [[[.98, 0, [.42, -.3, .4]], [1.2, 0, [.72, .5, .12]], [1.6, 0, [.74, .52, .1]]], [[1.16, 'kum']]], // iki pazı birden
-    tok: [[[1.06, [-.6, .34, .3], [.44, -.1, .45]], [1.2, [-.17, .04, .56], [.17, .04, .56]], [1.3, [-.17, .04, .56], [.17, .04, .56]], [1.5, [-.72, .5, .12], [.42, -.3, .4]]], [[1.2, 'tok', 'H']]], // yumruklarını tokuşturur
-    sav: [[[1.06, 0, [.34, -.12, .3]], [1.18, 0, [.4, -.04, 1.08]], [1.3, 0, [.4, -.04, 1.08]], [1.5, 0, [.4, -.2, .4]]], [[1.12, 'sav']], [1.06, 1.24, 'haL']], // ikinci yumruk da ekrana
-    avu: [[[1.04, [-.6, .3, .3], [.3, -.16, .55]], [1.2, [-.1, -.1, .58], [.13, -.1, .6]], [1.42, [-.1, -.08, .56], [.13, -.08, .58]], [1.58, [-.7, .46, .14], [.42, -.3, .4]]], [[1.2, 'yum', 'H']]] }; // yumruğunu avucuna gömer
-  const tk = (o = {}) => { // s: süre çarpanı, e: gövde sertliği, sol: solla kalkar, yan: öteki elin hamlesi
-    const s = o.s || 1, e = o.e || 1, f = o.f, U = o.u || [-.72, .5, .12], Y = YAN[o.yan || 'sap'];
-    let el = [[.22, [-.44, -.5, .1], [.36, -.42, .32]], [.4, [-.36, -.06, 1.1], [.36, -.36, .28]], [.56, [-.36, -.04, 1.1], [.36, -.36, .28]], [.78, U, [.44, -.42, .34]], ...Y[0].map(q => [q[0], q[1] || U, q[2]]), [1.66, U, Y[0].at(-1)[2]], [1.88, [-.5, -.3, .42], [.5, -.34, .4]], [2.3, [-.48, -.32, .4], [.48, -.36, .38]]];
-    let pk = [zz(.22, .88, 8, 14 * e, -16, 0, [10, 0, 0], f), zz(.42, .91, 4, 8 * e, 24, 0, [-6, -10, 0], f), zz(.56, .91, 4, 8 * e, 24, 0, [-6, -10, 0], f), zz(.8, .95, -4, -9 * e, -20, 8 * e, [-14, 8, -8 * e], f), zz(1.22, .95, -5, -11 * e, -12, 10 * e, [-16, 4, -11 * e], f), zz(1.62, .95, -4, -10 * e, -20, 6 * e, [-16, 8, -7 * e], f), zz(1.88, .87, 10, 17 * e, 4, 0, [-20, 0, 6 * e], f), zz(2.12, .86, 11, 19 * e, 0, 0, [-22, 0, 3 * e], f)];
-    let ev = [[.34, 'sav'], [.74, 'kum'], ...Y[1], [1.78, 'kum']], iz = [[.28, .46, 'haR'], [.58, .8, 'haR'], ...(Y[2] ? [Y[2]] : [])];
-    if (o.sol) { const a = ([x, y, z]) => [-x, y, z], g = { haL: 'haR', haR: 'haL', H: 'H' }; el = el.map(([t, r, l]) => [t, a(l), a(r)]); ev = ev.map(q => q[2] ? [q[0], q[1], g[q[2]]] : q); iz = iz.map(q => [q[0], q[1], g[q[2]]]); pk = pk.map(([t, q]) => [t, Object.assign({}, q, { spine: [q.spine[0], -q.spine[1], -q.spine[2]], chest: [q.chest[0], -q.chest[1], -q.chest[2]], head: [q.head[0], -q.head[1], -q.head[2]] })]); }
-    return Object.assign({ hz: 2.4 * s, el: el.map(q => [q[0] * s, q[1], q[2]]), pk: pk.map(q => [q[0] * s, q[1]]), ev: ev.map(q => [q[0] * s, ...q.slice(1)]), iz: iz.map(q => [q[0] * s, q[1] * s, q[2]]), gr: [[.84 * s, 1.0 * s], [1.36 * s, 1.64 * s]], kk: [[.76 * s, 1.62 * s], [1.76 * s, 2.2 * s]], dal: 1.74 * s, el1: o.sol ? 'haL' : 'haR' }, o.x);
+  /* KAPILANIN GÖZÜNDEN: açık el ekrana uzanır, parmaklar tam önünde kapanıp yakalar, kamerayı yüzüne çeker, kükrer; sonunda öteki el (ya da yumruk) ekranı kapatır ve seri başlar.
+     ac: eli kapalı modellenmiş karakterde parmakları fazladan açma · iki: iki elle birden · son: 'el' avuç, 'yum' yumruk · sol: solla kapar · e: gövde sertliği · s: süre çarpanı */
+  const tk = (o = {}) => {
+    const s = o.s || 1, e = o.e || 1, f = 0, I = o.iki, ym = o.son === 'yum';
+    const G = I ? [.24, -.3] : [.2, -.3]; // yakalama anında elin ekrandaki yeri (sağ el ekranın solundadır)
+    let el = [[.2, [-.4, -.42, .1], [.4, -.42, .1]], [.46, [-G[0], G[1], .3, 1], I ? [G[0], G[1], .3, 1] : [.46, -.4, .24]], [.76, [-G[0] * .8, G[1], .24, 1], I ? [G[0] * .8, G[1], .24, 1] : [.46, -.4, .24]],
+      [.83, [-G[0] * .55, G[1] + .19, .24, 1], I ? [G[0] * .55, G[1] + .19, .24, 1] : [.46, -.42, .2]], [.9, [-G[0] * .5, G[1] + .17, .26, 1], I ? [G[0] * .5, G[1] + .17, .26, 1] : [.46, -.42, .2]], [1.08, [-.24, -.3, .5], I ? [.24, -.3, .5] : [.5, -.44, .1]], [1.6, [-.24, -.32, .48], I ? [.24, -.32, .48] : ym ? [.62, .12, -.05] : [.56, -.2, .05]],
+      [1.76, [-.26, -.34, .46], I ? [.5, .0, .1] : ym ? [.64, .16, -.1] : [.6, -.02, .0]], [2.06, [-.3, -.36, .4], ym ? [.1, -.08, .5, 1] : [.08, -.24, .4, 1]], [2.34, [-.3, -.36, .4], ym ? [.0, 0, .15, 1] : [.0, -.18, .13, 1]], [2.4, [-.3, -.36, .4], ym ? [.0, 0, .15, 1] : [.0, -.18, .13, 1]]];
+    let pk = [zz(.22, .87, 8, 14 * e, -20, 0, [-14, 0, 0], f), zz(.46, .89, 8, 14 * e, I ? 0 : 22, 0, [-10, -8, 0], f), zz(.78, .89, 9, 16 * e, I ? 0 : 26, 0, [-12, -10, 0], f), zz(1.0, .94, -2, -4 * e, I ? 0 : -14, 4 * e, [0, 6, 0], f), zz(1.24, .92, 5, 10 * e, -8, -3 * e, [-12, 4, 5], f), zz(1.66, .93, 0, 2 * e, 8, 4 * e, [-8, -4, -5], f), zz(1.78, .93, -2, -4 * e, 20, 0, [-4, -10, 0], f), zz(2.02, .88, 9, 15 * e, -22, 0, [-14, 8, 0], f), zz(2.16, .88, 9, 15 * e, -22, 0, [-14, 8, 0], f)];
+    const h = o.ac || 0, kap = [[.2, .35], [.4, .02 - h], [.62, .16 - h], [.72, .06 - h], [.79, 1], [2.4, 1]], son = ym ? [[0, 1], [2.4, 1]] : [[1.5, 1], [1.78, .1 - h], [2.0, .05 - h], [2.36, .25 - h]], az = [[.22, 0], [.42, 1], [.84, 1], [.98, 0], [2.4, 0]], sz = [[1.74, 0], [1.94, 1], [2.4, 1]];
+    let pr = { haR: kap, haL: I ? [...kap.slice(0, -1), [1.6, 1], [1.8, .1 - h], [2.0, .05 - h], [2.4, .2 - h]] : son }, av = { haR: az, haL: I ? [...az.slice(0, -1), [1.74, 0], [1.94, 1], [2.4, 1]] : ym ? null : sz };
+    let ev = [[.36, 'sav'], [.77, 'tut', 'haR'], [.93, 'sav'], [1.86, 'sav'], [2.26, 'bom']], iz = [[.3, .46, 'haR'], [1.8, 2.05, 'haL']];
+    if (o.sol) { const a = q => [-q[0], ...q.slice(1)], g = { haL: 'haR', haR: 'haL', H: 'H' }; el = el.map(([t, r, l]) => [t, a(l), a(r)]); ev = ev.map(q => q[2] ? [q[0], q[1], g[q[2]]] : q); iz = iz.map(q => [q[0], q[1], g[q[2]]]); pr = { haR: pr.haL, haL: pr.haR }; av = { haR: av.haL, haL: av.haR }; pk = pk.map(([t, q]) => [t, Object.assign({}, q, { spine: [q.spine[0], -q.spine[1], -q.spine[2]], chest: [q.chest[0], -q.chest[1], -q.chest[2]], head: [q.head[0], -q.head[1], -q.head[2]] })]); }
+    const T = L => L && L.map(q => [q[0] * s, ...q.slice(1)]);
+    return Object.assign({ hz: 2.4 * s, el: T(el), pk: T(pk), ev: T(ev), iz: iz.map(q => [q[0] * s, q[1] * s, q[2]]), pr: { haR: T(pr.haR), haL: T(pr.haL) }, av: { haR: T(av.haR), haL: T(av.haL) }, gr: [[.5 * s, .76 * s], [1.14 * s, 1.6 * s]], kk: [[1.0 * s, 1.64 * s], [1.8 * s, 2.3 * s]], dal: 1.74 * s, el1: o.sol ? 'haL' : 'haR' }, o.x);
   };
   const GV = (e = 1) => [zz(.24, .9, 6, 10 * e, 0, 0, [8, 0, 0]), zz(.5, .91, 4, 6 * e, 4, 0, [0, 0, 0]), zz(.84, .92, 2, 2 * e, -4, 0, [-4, 0, 0]), zz(1.06, .95, -4, -9 * e, -18, 7 * e, [-14, 8, -7 * e]), zz(1.6, .95, -5, -10 * e, -20, 8 * e, [-16, 8, -9 * e]), zz(1.88, .87, 10, 16 * e, 4, 0, [-20, 0, 5 * e]), zz(2.12, .86, 11, 18 * e, 0, 0, [-22, 0, 0])]; // silahlıların gövdesi
   const SOV = {
-    ks_is: tk({ yan: 'gog', e: .9 }), ks_rd: tk({ yan: 'sav' }), ks_mt: tk({ yan: 'tok', x: { bp: 1 } }), ks_cp: tk({ yan: 'sap', sol: 1, e: 1.15 }), ks_kf: tk({ yan: 'avu', x: { sik: 35 } }), ks_kr: tk({ yan: 'sav', sol: 1, e: .8 }),
-    ks_gi: tk({ yan: 'cif', e: 1.1 }), ks_nm: tk({ yan: 'tok', sol: 1 }), ks_bx: tk({ yan: 'tok', e: 1.1 }), ks_kb: tk({ yan: 'sav', e: 1.05 }),
-    ks_aw: tk({ s: 5 / 6, yan: 'sap', e: 1, sol: 1, x: { bp: 1 } }), ks_gr: tk({ s: 5 / 6, yan: 'gog', sol: 1 }), ks_sm: tk({ s: 5 / 6, yan: 'gog', e: .7, f: .1, x: { ac: 1 } }), ks_mm: tk({ s: 5 / 6, yan: 'sap', e: .8, u: [-.6, .26, .42] }), ks_ma: tk({ s: 5 / 6, yan: 'cif' }), ks_ak: tk({ s: 5 / 6, yan: 'avu', sol: 1, e: .6, f: .15, x: { ac: 1 } }),
+    ks_is: tk({ ac: .35, e: .9, son: 'yum', x: { alt: 24 } }), ks_rd: tk({ ac: .35, son: 'yum', sol: 1 }), ks_mt: tk({ ac: .35, iki: 1, x: { bp: 1 } }), ks_cp: tk({ sol: 1, e: 1.15 }), ks_kf: tk({ x: { arka: 0 } }), ks_kr: tk({ ac: .35, sol: 1, e: .8, son: 'yum' }),
+    ks_gi: tk({ e: 1.1 }), ks_nm: tk({ ac: .35, iki: 1, sol: 1 }), ks_bx: tk({ son: 'yum', sol: 1, e: 1.1 }), ks_kb: tk({ son: 'yum', e: 1.05 }),
+    ks_aw: tk({ ac: .35, iki: 1, x: { bp: 1 } }), ks_gr: tk({ iki: 1, sol: 1 }), ks_sm: tk({ iki: 1, e: .7 }), ks_mm: tk({ ac: .35, e: .8 }), ks_ma: tk({ ac: .35, son: 'yum' }), ks_ak: tk({ sol: 1, e: .6, x: { pr: {}, av: null } }),
     // iki kılıcı yüzünün önünde sürter, birini başının yanına kaldırıp kasılır, ikisini çaprazlayıp ekrana dalar
     ks_nj: { hz: 2.4, pk: GV(), el: [[.24, ...mm(.5, -.4, .45)], [.4, ...mm(.3, -.22, .62)], [.84, ...mm(.6, -.3, .5)], [1.06, [-.68, .4, .2], [.34, -.2, .6]], [1.62, [-.7, .44, .16], [.32, -.18, .6]], [1.88, ...mm(.3, -.2, .72)], [2.3, ...mm(.32, -.22, .7)]],
       kl: { haR: [[.24, 140, .2], [.4, 52, .15], [.84, 34, .15], [1.06, 70, .1], [1.62, 74, .1], [1.88, 52, .2], [2.3, 52, .2]], haL: [[.24, 40, .2], [.4, 128, .15], [.84, 146, .15], [1.06, 150, .15], [1.62, 146, .15], [1.88, 128, .2], [2.3, 128, .2]] }, sur: [[.42, .84]], gr: [[1.1, 1.6]], ev: [[.4, 'cel', 'X'], [.96, 'sav'], [1.86, 'cel', 'X']], iz: [[.86, 1.08, 'haR']], kk: [[1.04, 1.62], [1.76, 2.2]], dal: 1.74, el1: 'haR' },
     ks_sa: { hz: 2.4, pk: GV(.8), el: [[.24, ...mm(.5, -.5, .35)], [.4, ...mm(.26, -.34, .6)], [.9, ...mm(.6, -.34, .5)], [1.1, [-.6, .3, .4], [.36, -.28, .6]], [1.62, [-.62, .34, .36], [.34, -.26, .6]], [1.88, ...mm(.26, -.28, .7)], [2.3, ...mm(.28, -.3, .68)]],
       kl: { haR: [[.24, 140, .2], [.4, 58, .12], [.9, 34, .12], [1.1, 72, .1], [1.62, 76, .1], [1.88, 58, .2], [2.3, 58, .2]], haL: [[.24, 40, .2], [.4, 122, .12], [.9, 146, .12], [1.1, 140, .15], [1.62, 138, .15], [1.88, 122, .2], [2.3, 122, .2]] }, sur: [[.42, .9]], gr: [[1.15, 1.6]], ev: [[.4, 'cel', 'X'], [1.0, 'sav'], [1.86, 'cel', 'X']], iz: [[.92, 1.12, 'haR']], kk: [[1.04, 1.62], [1.76, 2.2]], dal: 1.74, el1: 'haR' },
     // kalkanına iki kez vurur, kılıcını başının yanında kasar, kalkanla ekrana dalar
-    ks_gl: { hz: 2.4, pk: GV(), el: [[.24, [-.58, .1, .5], [.14, -.04, .6]], [.38, [-.3, -.02, .8], [.14, -.04, .56]], [.56, [-.6, .12, .45], [.12, .02, .6]], [.7, [-.3, -.02, .8], [.14, -.04, .56]], [.82, [-.34, .0, .76], [.14, -.04, .56]], [1.06, [-.7, .42, .2], [.24, -.16, .56]], [1.62, [-.72, .46, .16], [.24, -.14, .56]], [1.88, [-.5, .1, .5], [.12, -.12, .7]], [2.3, [-.5, .08, .5], [.14, -.14, .68]]],
+    ks_gl: { hz: 2.4, pk: GV(), el: [[.24, [-.58, .1, .5], [.14, -.04, .6]], [.38, [-.3, -.02, .8], [.14, -.04, .56]], [.56, [-.6, .12, .45], [.12, .02, .6]], [.7, [-.3, -.02, .8], [.14, -.04, .56]], [.82, [-.34, .0, .76], [.14, -.04, .56]], [1.06, [-.7, .42, .2], [.24, -.16, .56]], [1.62, [-.72, .46, .16], [.24, -.14, .56]], [1.9, [-.5, .1, .4], [.2, -.2, .6]], [2.3, [-.5, .08, .4], [-.02, .1, .72]], [2.4, [-.5, .08, .4], [-.02, .1, .74]]],
       kl: { haR: [[.24, 112, .2], [.38, 28, .1], [.56, 116, .2], [.7, 28, .1], [.82, 30, .1], [1.06, 72, .1], [1.62, 78, .1], [1.88, 50, .5], [2.3, 50, .5]] }, gr: [[1.1, 1.6]], ev: [[.38, 'kal', .5], [.7, 'kal', .5], [.96, 'sav'], [1.8, 'kum']], iz: [[.84, 1.08, 'haR']], kk: [[1.0, 1.62], [1.76, 2.2]], dal: 1.74, el1: 'haR' },
     // kılıcını kalkanının kenarına sürter, başının yanına kaldırıp kasılır, ekrana dalar
-    ks_kn: { hz: 2.4, pk: GV(.8), el: [[.24, [-.3, .0, .7], [.4, -.4, .4]], [.38, [-.14, -.08, .82], [.24, -.26, .55]], [.82, [-.62, -.06, .68], [.24, -.24, .55]], [1.06, [-.68, .38, .24], [.24, -.2, .56]], [1.62, [-.7, .42, .2], [.22, -.18, .58]], [1.88, [-.48, .04, .55], [.14, -.16, .68]], [2.3, [-.48, .02, .55], [.16, -.18, .66]]],
+    ks_kn: { hz: 2.4, pk: GV(.8), el: [[.24, [-.3, .0, .7], [.4, -.4, .4]], [.38, [-.14, -.08, .82], [.24, -.26, .55]], [.82, [-.62, -.06, .68], [.24, -.24, .55]], [1.06, [-.68, .38, .24], [.24, -.2, .56]], [1.62, [-.7, .42, .2], [.22, -.18, .58]], [1.9, [-.48, .04, .4], [.2, -.2, .6]], [2.3, [-.48, .02, .4], [-.02, .1, .72]], [2.4, [-.48, .02, .4], [-.02, .1, .74]]],
       kl: { haR: [[.24, 60, .1], [.38, 12, .08], [.82, 12, .08], [1.06, 72, .1], [1.62, 78, .1], [1.88, 50, .5], [2.3, 50, .5]] }, sur: [[.4, .82, .5]], gr: [[1.1, 1.6]], ev: [[.38, 'kal', .4], [.96, 'sav'], [1.8, 'kum']], iz: [[.84, 1.08, 'haR']], kk: [[1.0, 1.62], [1.76, 2.2]], dal: 1.74, el1: 'haR' },
-    // sol yumruğunu ekrana uzatır, asasını kaldırıp gücü avucunda toplar, sıkıp dalar
-    ks_wz: { hz: 2.4, pk: GV(.85), el: [[.24, [-.5, -.3, .5], [.42, -.4, .15]], [.4, [-.5, -.24, .5], [.4, -.04, 1.06]], [.6, [-.5, -.2, .5], [.4, -.04, 1.06]], [1.06, [-.64, .3, .34], [.5, .12, .5]], [1.62, [-.64, .34, .3], [.48, .16, .5]], [1.88, [-.56, -.02, .5], [.3, -.16, .6]], [2.3, [-.56, -.04, .5], [.32, -.18, .58]]],
-      kl: { haR: [[.24, 95, .1], [.8, 95, .1], [1.06, 78, .1], [2.3, 78, .1]] }, gr: [[1.1, 1.6]], ev: [[.34, 'sav'], [1.0, 'sav'], [1.2, 'guc', 'haL'], [1.8, 'kum']], iz: [[.28, .46, 'haL']], kk: [[1.0, 1.62], [1.76, 2.2]], dal: 1.74, el1: 'haR' } };
+    // büyücü: asası sağ elinde, boş eliyle kapar, gücü avucunda toplar
+    ks_wz: (() => { const S = tk({ sol: 1, e: .85, ac: .5 }), A = [-.52, -.26, .5], B = [-.62, .02, .4]; S.el = S.el.map(([t, , l], i) => [t, t < .95 ? A : B, t > 1.7 ? (t < 1.8 ? [.5, .0, .1] : t < 2.2 ? [.08, -.24, .4, 1] : [0, -.18, .13, 1]) : l]);
+      S.pr = { haL: [...S.pr.haL.slice(0, -1), [1.6, 1], [1.8, -.4], [2.0, -.45], [2.4, -.3]] }; S.pk = S.pk.map(([t, q]) => [t, t > 1.7 ? Object.assign({}, q, { spine: [q.spine[0], -q.spine[1], 0], chest: [q.chest[0], -q.chest[1], 0], head: [q.head[0], -q.head[1], 0] }) : q]); S.av = { haL: [...S.av.haL.slice(0, -1), [1.74, 0], [1.94, 1], [2.4, 1]] }; S.kl = { haR: [[.24, 95, .1], [2.4, 82, .1]] }; S.ev = [[.36, 'sav'], [.4, 'guc'], [.8, 'tut', 'haL'], [.93, 'sav'], [1.86, 'sav'], [1.9, 'guc'], [2.26, 'bom']]; S.iz = [[.3, .46, 'haL'], [1.8, 2.05, 'haL']]; return S; })() };
   const yeni = (id, base, who, E, wins, a, V, ev, o = {}) => {
     PAIRS[id] = Object.assign({ src: id, base, dur: E + .92, end: E, rest: E + .2, who: [who], wins, keys: a }, o); VIC[id] = [[o.tx || 0, o.ty || 0], [...S1(.8), D(.28), ...V], E];
     Object.assign(ATK[id], { series: ev, slamAt: E }); uza(id, SOV[id].hz, SOV[id].pk, []); ATK[id].sov = SOV[id];
@@ -8832,7 +8878,7 @@ for (const i in MCP_MAP) CHARS[i].clips = Object.assign(CHARS[i].clips || {}, MC
     [dd(.63, 3), dd(.95, 2), dd(1.41, 3), dd(1.94, 3), dd(2.44, 3, { up: 1 }), hop(2.84), dd(3.2, 3, { up: 1 }), ww(3.7), dd(4.2, 3)], { solo: 720 });
   // önceki altı serinin önüne de gösteri (kendi hazırlanışları ve hareketleri aynen sürer)
   for (const id of ['ks_aw', 'ks_gr', 'ks_sm', 'ks_mm', 'ks_ma', 'ks_ak']) {
-    const A = ATK[id], h = A.hazir, s = A.stomp, S = SOV[id]; uza(id, S.hz, S.pk, []); A.hazir = h + S.hz; A.stomp = s && s + S.hz; A.sov = S;
+    const A = ATK[id], h = A.hazir, S = SOV[id]; uza(id, S.hz, S.pk, []); A.hazir = h + S.hz; A.sov = S;
   }
   const made = {}, lazy = (o, p, fn) => { let c; Object.defineProperty(o, p, { enumerable: true, get: () => c || (c = fn()) }); return o; };
   for (const n in PAIRS) {
@@ -9102,7 +9148,15 @@ const DynRes = {
 /* Gölge haritası yalnız dövüşçülerin çevresini kaplar: aynı keskinlikte gölge, dörtte bir piksel (pil).
    Merkez gölge pikseline yuvarlanır, kenarlar titremez. */
 const Shad = { half: 0, x: 0, z: 0 };
+const _v2b = new THREE.Vector2();
 function ciz() { // kapma serisi yakın çekiminde rakip yalnız çizimde gizlenir; oyun, ağ ve gölge hesabı onu hep görünür bilir
+  if (Cine.fOn) { // hazırlanış: yalnız hazırlanan karakter, karanlık arka plan
+    const a = Cine.a, izin = new Set([a.root, a.trail.mesh, particles.mesh, fx.mesh]), g = world.children.filter(m => m.visible && !m.isLight && !izin.has(m) && (m.isMesh || m.isSprite || m.isGroup || m.isPoints)), q = Cine.quad, U = q.material.uniforms, d = U.uD.value, v = q.visible;
+    const px = particles.uni.uPx.value; for (const m of g) m.visible = false; const fl = NoCam.floor && NoCam.floor.visible; if (fl) NoCam.floor.visible = false;
+    q.visible = true; U.uF.value = 1; particles.uni.uPx.value = renderer.getDrawingBufferSize(_v2b).y / (2 * Math.tan(Cine.fcam.fov * DEG / 2));
+    try { renderer.render(scene, Cine.fcam); } finally { for (const m of g) m.visible = true; if (fl) NoCam.floor.visible = true; q.visible = v; U.uF.value = 0; particles.uni.uPx.value = px; }
+    return;
+  }
   const g = game.fighters.find(f => f && f.hzG && f.root.visible); if (!g || !Cine.on) { renderer.render(scene, camera); return; }
   const o = [g.root, g.blob, ...g.glows].filter(m => m && m.visible); for (const m of o) m.visible = false;
   try { renderer.render(scene, camera); } finally { for (const m of o) m.visible = true; }
@@ -9142,7 +9196,7 @@ function renderFrame(rdt) {
     if (k) { emberT += rdt * 60; while (emberT > 1) { emberT--; for (const f of F) if (lo(f)) fx.ember(f); } }
     for (const [L, f, c] of [[pBlue, wa, L_BLUE], [pOrange, wb, L_ORANGE]]) { const u = lo(f) ? 1 : 0; L.color.copy(c).lerp(FXP.red[0], u * 0.8); if (u) L.intensity += (1.6 + 1.2 * Math.sin(ringTime * 7)) * LIGHT_K; }
     pBlue.intensity += Cine.glow[wa.idx] * 9 * LIGHT_K; pOrange.intensity += Cine.glow[wb.idx] * 9 * LIGHT_K; }
-  Cine.isik(rdt); Cine.update(rdt); DynRes.update(rdt);
+  Cine.film(); Cine.isik(rdt); Cine.update(rdt); DynRes.update(rdt);
   fitShadow(); ciz();
   updateHUD(); Board.tick(rdt); Tags.update();
 }
