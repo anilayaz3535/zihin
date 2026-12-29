@@ -3200,7 +3200,7 @@ class Motion {
     const q = f.root.getWorldQuaternion(new Q()), X = new V3(1, 0, 0).applyQuaternion(q), Y = new V3(0, 1, 0).applyQuaternion(q), Z = new V3(0, 0, 1).applyQuaternion(q), don = (b, ax, a) => { if (b && Math.abs(a) > 1e-4) rotateBoneWorld(b, new Q().setFromAxisAngle(ax, a)); }, ch = R.chest !== R.spine ? R.chest : null;
     const yn = V && V.n.endsWith('_l') ? 1 : -1; if (V && V.n.startsWith('hit_side')) this.tY = yn; const sy = this.tY || 1;
     if (R.hips && f.rig.hipsParentInv) { // kalça: karında geri kaçar, topallarken ağırlık sağlam bacakta
-      const o = new V3(0, -(0.03 * P.b + 0.02 * P.s + 0.012 * li + 0.018 * yor), -0.03 * P.b).multiplyScalar(FH);
+      const o = new V3(0, -(0.03 * P.b + 0.02 * P.s + 0.012 * li + 0.018 * yor), -0.03 * P.b * (this.tG = (this.tG || 0) + ((sakin ? 1 : -0.6) - (this.tG || 0)) * e(sakin ? 0.12 : 0.03))).multiplyScalar(FH); // darbe anında klip zaten geri kaçırır: ön ayak yerden kopmasın
       if (this.stance.L && this.stance.R && st !== 'hit') { const d = (P.lR - P.lL) * 0.16, L = this.stance.L, S = this.stance.R; o.x += (L.x - S.x) * d; o.z += (L.z - S.z) * d; }
       R.hips.position.add(o.applyMatrix3(f.rig.hipsParentInv)); R.hips.updateMatrixWorld(true);
     }
