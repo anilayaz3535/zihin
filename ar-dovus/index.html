@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261229p'; window.APP_VER = V;
+  var V = '20261229q'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -182,7 +182,7 @@ body.scanning #hud,body.scanning #pad,body.scanning .btn,body.scanning #tools{vi
 #load .pb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fc0ff,#ff6a3a);transition:width .25s}
 #load p{font-size:calc(var(--u)*3.4);opacity:.8;text-align:center;padding:0 8%}
 #end{position:fixed;left:50%;top:58%;transform:translate(-50%,-50%);z-index:9;display:none;text-align:center}
-#end #newOpp{display:none;margin:calc(var(--u)*3) auto 0;font-size:calc(var(--u)*4);padding:calc(var(--u)*2.2) calc(var(--u)*6);border-color:#8fd0ff;background:linear-gradient(180deg,#3a9bff,#1450b8)}
+#end button{white-space:nowrap}#end #newOpp{display:none;margin:calc(var(--u)*3) auto 0;font-size:calc(var(--u)*4);padding:calc(var(--u)*2.2) calc(var(--u)*6);border-color:#8fd0ff;background:linear-gradient(180deg,#3a9bff,#1450b8)}
 #end.bot #newOpp{display:block}
 #why{position:absolute;left:50%;bottom:calc(100% + var(--u)*2.5);transform:translateX(-50%);width:min(86vw,440px);padding:calc(var(--u)*1.8) calc(var(--u)*3);border-radius:calc(var(--u)*2.5);background:rgba(8,13,22,.85);color:#fff;font-weight:700;font-size:clamp(13px,calc(var(--u)*3.7),19px);line-height:1.3}#why:empty{display:none}@media (orientation:landscape){#why{width:max-content;max-width:80vw;padding:3px 12px;bottom:calc(100% + var(--u)*1.5)}}
 #end #rplBtn{display:none;margin:calc(var(--u)*3) auto 0;font-size:calc(var(--u)*3.6);padding:calc(var(--u)*2) calc(var(--u)*5);border-color:#c9d4e4;background:linear-gradient(180deg,#4c5a70,#1f2836)}
@@ -302,13 +302,22 @@ body.inmenu #hud,body.inmenu #pad,body.inmenu .btn,body.inmenu #tools,body.inmen
 .cf{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;font-size:10px;line-height:1.1;color:#fff;text-align:center}
 .cf i{display:flex;align-items:center;justify-content:center;width:100%;--h:calc(var(--u)*13);height:var(--h);border-radius:calc(var(--u)*1.6);background:rgba(40,54,78,.7) no-repeat calc(50% + (.5 - var(--x,.5))*1.8*var(--h)) calc((3*var(--y,.1) - .5)*50%)/auto 300%;font-style:normal;font-weight:900;font-size:calc(var(--u)*6);color:rgba(255,255,255,.35)}
 .cf span{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cf.out{opacity:.38;filter:grayscale(1)}.cf.you span{color:#ffd45a}
+#cuB.grp{display:grid;grid-template-columns:1fr 1fr;align-items:start}#cuB.grp section:first-child{grid-column:1/-1}
+.gt{display:flex;flex-direction:column;border-radius:calc(var(--u)*2.5);background:rgba(10,16,26,.75);border:1px solid rgba(255,255,255,.18);overflow:hidden}
+.gt p{display:flex;align-items:center;gap:calc(var(--u)*1.2);margin:0;padding:calc(var(--u)*.7) calc(var(--u)*1.6);border-left:3px solid transparent;border-top:1px solid rgba(255,255,255,.08);font-size:max(10px,calc(var(--u)*2.3));font-weight:800;color:#fff;min-width:0}
+.gt p.gh{border-top:0;color:#9fb4cc;padding-top:calc(var(--u)*1);padding-bottom:0}.gt p.in{border-left-color:#2fd36f}.gt p.you{background:rgba(255,212,90,.16)}.gt p.you span{color:#ffd45a}
+.gt b{width:1em;text-align:center;color:#9fb4cc}.gt span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gt p{gap:calc(var(--u)*.8)}.gt u{flex:0 0 1.6em;letter-spacing:-.02em;text-decoration:none;text-align:center;font-variant-numeric:tabular-nums}
+.gt i{display:none;--h:calc(var(--u)*7);width:var(--h);height:var(--h);flex:none;border-radius:calc(var(--u)*1.4);background:rgba(40,54,78,.7) no-repeat calc((1.8*var(--x,.5) - .5)*125%) calc((3*var(--y,.1) - .45)*50%)/auto 300%}
+#cuB.grp section:first-child .gt p{font-size:max(12px,calc(var(--u)*3.4))}#cuB.grp section:first-child .gt i{display:block}
+#cuB.grp section:not(:first-child) .gt p{padding-left:calc(var(--u)*.6);padding-right:calc(var(--u)*.6)}#cuB.grp section:not(:first-child) .gt span{letter-spacing:-.03em}
+@media (max-width:350px){#cuB.grp section:not(:first-child) .gt u:last-child{display:none}#cuB.grp section:not(:first-child) .gt p{font-size:9px}}
 #cuB svg{display:block;width:calc(var(--u)*15);height:calc(var(--u)*15);margin:0 auto;fill:#ffd45a;filter:drop-shadow(0 0 calc(var(--u)*1.5) rgba(255,190,40,.9))}
 #krB{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(var(--u)*1.6)}
 #krB i{position:relative;aspect-ratio:1;border-radius:calc(var(--u)*2.2);border:calc(var(--u)*0.4) solid rgba(255,255,255,.22);background:rgba(30,42,62,.85) no-repeat calc((1.8*var(--x,.5) - .5)*125%) calc((3*var(--y,.1) - .45)*50%)/auto 300%;font-style:normal}
 #krB i.boss{border-color:#ff7a5a}#krB i.now{border-color:#ffd45a;box-shadow:0 0 calc(var(--u)*3) rgba(255,212,90,.9)}#krB i.ok{border-color:#2fd36f}#krB i.far{filter:brightness(.45)}
 #krB b{position:absolute;left:0;bottom:0;padding:1px 5px;border-radius:0 calc(var(--u)*1.6) 0 calc(var(--u)*1.6);background:rgba(6,10,18,.85);font-size:11px;font-weight:900;color:#fff}#krB i.ok b{background:#0b6b33}
 @media (orientation:landscape) and (max-height:560px){#mCup,#mKar{flex-direction:row!important;flex-wrap:wrap;justify-content:center}#mCup>*,#mKar>*{flex:1 1 30%;min-width:0}#mCup>.wide,#mKar>.wide{flex-basis:100%}
-#cuB{flex-direction:row;align-items:center}#cuB section{flex:2 1 0}#cuB section+section{flex:1 1 0}#cuB section+section .row,#cuB section+section .row.one{grid-template-columns:1fr}.cf i{--h:calc(var(--u)*17)}#krB{grid-template-columns:repeat(10,1fr)}}
+#cuB{flex-direction:row;align-items:center}#cuB section{flex:2 1 0}#cuB section+section{flex:1 1 0}#cuB section+section .row,#cuB section+section .row.one{grid-template-columns:1fr}#cuB.grp{grid-template-columns:1.12fr 1fr 1fr;gap:6px}#cuB.grp section:first-child{grid-column:auto}#cuB.grp .gt p,#cuB.grp section:first-child .gt p{font-size:min(10.5px,1.5vw);padding-left:3px;padding-right:3px}#cuB.grp .gt span{letter-spacing:-.03em}#cuB.grp .gt i,#cuB.grp section:first-child .gt i{display:none}.cf i{--h:calc(var(--u)*17)}#krB{grid-template-columns:repeat(10,1fr)}}
 #toast{position:fixed;left:50%;bottom:calc(var(--sab) + var(--u)*10);transform:translateX(-50%);z-index:19;padding:calc(var(--u)*2) calc(var(--u)*5);border-radius:99px;background:rgba(10,16,26,.92);border:1px solid rgba(125,255,176,.6);font-weight:900;font-size:calc(var(--u)*3.8);color:#7dffb0;opacity:0;transition:opacity .25s;pointer-events:none}
 
 /* ---------- ANTRENMAN ---------- */
@@ -6403,7 +6412,7 @@ function previewClip(i, name) {
   $('dSp').addEventListener('click', () => scaleArena(1.12));
   $('camRetry').addEventListener('click', async () => { if (await startCamera()) $('camNote').style.display = 'none'; });
   $('bvReq').addEventListener('click', () => Board.press());
-  $('newOpp').addEventListener('click', () => { SFX.unlock(); SFX.tick('atk'); if (game.mode === 'kar') { Chain.table(); return; } if (game.mode !== 'bot') return; exitToMenu(true); Menu.show('mRank'); Rank.find(); }); // arena yerinde kalır, yeni lig rakibi aranır
+  $('newOpp').addEventListener('click', () => { SFX.unlock(); SFX.tick('atk'); if (game.mode === 'kar' || game.mode === 'cup') { Chain.table(); return; } if (game.mode !== 'bot') return; exitToMenu(true); Menu.show('mRank'); Rank.find(); }); // arena yerinde kalır, yeni lig rakibi aranır
   $('rplBtn').addEventListener('click', () => { SFX.unlock(); SFX.tick('atk'); Replay.start(); });
   $('rev').addEventListener('click', () => game.intikam());
   $('again').addEventListener('click', () => { SFX.unlock(); if (Chain.on()) { SFX.tick('atk'); Chain.next(); return; } if (Net.role === 'guest') Net.send({ t: 'again' }); else game.newMatch(true); });
@@ -7632,13 +7641,17 @@ const Rank = {
   }
 };
 /* ---------- TURNUVA VE KARİYER: bilgisayara karşı art arda maçlar; ilerleme telefonda saklanır ----------
-   Turnuva: 8 dövüşçü, çeyrek final → yarı final → final; kaybeden elenir.
+   Turnuva: 21 karakterin hepsi. 7 kişilik 3 grup, herkes gruptaki herkesle bir maç (oyuncuya 6 maç); en iyi 8 → çeyrek final → yarı final → final, burada kaybeden elenir.
    Kariyer: seçilen karakterle diğer 20 dövüşçü sırayla yenilir; her 5 maçta bir güçlü rakip. İlerleme karaktere özeldir. */
 const CUP_N = ['ÇEYREK FİNAL', 'YARI FİNAL', 'FİNAL'];
 const CUP_POW = [ // [seviye, hasar çarpanı]: satır = Ayarlar'daki yapay zeka seviyesi, sütun = tur
   [[0, 0.8], [0, 0.95], [1, 0.9]],
-  [[0, 1], [1, 1], [2, 1.1]],
-  [[1, 1.1], [2, 1.2], [2, 1.6]]];
+  [[1, 1.05], [2, 1], [2, 1.1]],
+  [[2, 1.2], [2, 1.3], [2, 1.6]]];
+const CUP_GRP = [ // aynısı, grubun 6 maçı için
+  [[0, 0.7], [0, 0.7], [0, 0.75], [0, 0.75], [0, 0.8], [0, 0.8]],
+  [[0, 0.9], [0, 1], [1, 0.85], [1, 0.9], [1, 0.95], [1, 1]],
+  [[1, 1], [1, 1.1], [1, 1.2], [2, 1.05], [2, 1.1], [2, 1.15]]], GRP_N = 6;
 const KAR_ORDER = [20, 1, 15, 12, 14, 13, 11, 10, 17, 16, 9, 8, 18, 7, 2, 19, 0, 5, 4, 6, 3]; // kendi karakterin listeden çıkar
 const CARD_HEAD = [[.54, .12], [.46, .10], [.53, .28], [.50, .13], [.54, .14], [.57, .25], [.46, .22], [.51, .10], [.43, .13], [.61, .09], [.53, .09], [.50, .13], [.52, .12], [.32, .12], [.49, .11], [.46, .10], [.50, .27], [.44, .26], [.51, .28], [.43, .27], [.50, .28]]; // kart resminde başın yeri (genişlik ve yükseklik payı)
 const KAR_N = 20, KAR_BASE = [[0, 0.8], [1, 0.85], [1, 1], [2, 1.05]], KAR_BOSS = [[1, 0.9], [2, 0.95], [2, 1.15], [2, 1.5]]; // 5'erli dört bölüm
@@ -7661,16 +7674,36 @@ const Chain = {
   on() { return !!this.cur && (game.mode === 'cup' || game.mode === 'kar'); },
   C() { // kayıtlı turnuva (bozuk kayıt yok sayılır)
     const c = Save.data.cup, okI = i => Number.isInteger(i) && !!CHARS[i];
-    if (!c || !okI(c.ch) || !CUP_POW[c.lvl] || !Array.isArray(c.t) || c.t.length < 1 || c.t.length > 4 || !c.t.every((r, i) => Array.isArray(r) && r.length === 8 >> i && r.every(okI)) || c.t[0][0] !== c.ch) return null;
+    if (!c || !okI(c.ch) || !CUP_POW[c.lvl] || !Array.isArray(c.t) || c.t.length < (c.g ? 0 : 1) || c.t.length > 4 || !c.t.every((r, i) => Array.isArray(r) && r.length === 8 >> i && r.every(okI)) || (c.t.length && !c.g && c.t[0][0] !== c.ch)) return null;
+    if (c.g && (!Array.isArray(c.g) || c.g.length !== 3 || !c.g.every(g => Array.isArray(g) && g.length === 7 && g.every(okI)) || new Set(c.g.flat()).size !== 21 || c.g[0][0] !== c.ch || !Number.isInteger(c.n) || c.n < 0 || c.n > GRP_N || (c.n < GRP_N) !== !c.t.length || !c.s || !c.g.flat().every(i => Array.isArray(c.s[i]) && c.s[i].length === 4 && c.s[i].every(Number.isInteger)))) return null;
     return c;
   },
   live() { const c = this.C(); return c && !c.end ? c : null; },
   rivals(ch) { return KAR_ORDER.filter(i => i !== ch); },
   step(ch = Save.data.char) { const n = Save.data.kar[ch]; return Number.isInteger(n) ? clamp(n, 0, KAR_N) : 0; },
-  draw() { // yeni turnuva: 7 rastgele rakip
+  grp(c) { return !!c.g && !c.t.length; }, // grup aşamasında mı
+  // s[karakter] = [galibiyet, yenilgi, aldığı raunt, verdiği raunt]; sıra: galibiyet, raunt farkı, alınan raunt
+  sira(c, L) { const s = c.s; return L.slice().sort((a, b) => s[b][0] - s[a][0] || s[b][2] - s[b][3] - s[a][2] + s[a][3] || s[b][2] - s[a][2] || L.indexOf(a) - L.indexOf(b)); },
+  rakip(c) { return this.grp(c) ? c.g[0][2 * (c.n + 1) % 7] : c.t[c.t.length - 1][1]; }, // sıradaki rakip
+  yaz(c, a, b, x, y) { const A = c.s[a], B = c.s[b]; A[x > y ? 0 : 1]++; B[x > y ? 1 : 0]++; A[2] += x; A[3] += y; B[2] += y; B[3] += x; },
+  hafta(c, w, x, y) { // grubun bir haftası: oyuncunun maçı gerçek sonuçla (x-y), diğerleri kurayla
+    for (const g of c.g) for (let i = 1; i < 4; i++) { const a = g[(w + i) % 7], b = g[(w - i + 7) % 7], k = Math.random() < 0.5, q = Math.random() < 0.5 ? 1 : 0;
+      if (a === c.ch) this.yaz(c, a, b, x, y); else if (b === c.ch) this.yaz(c, b, a, x, y); else this.yaz(c, a, b, k ? WINS_NEEDED : q, k ? q : WINS_NEEDED); }
+  },
+  cikan(c) { // gruplardan çıkan 8 kişi: ilk ikiler ve en iyi iki üçüncü
+    const G = c.g.map(g => this.sira(c, g)); return [...this.sira(c, G.map(g => g[0])), ...this.sira(c, G.map(g => g[1])), ...this.sira(c, G.map(g => g[2])).slice(0, 2)];
+  },
+  esle(c) { // çeyrek final: iyi olan zayıfla eşleşir, aynı gruptan iki kişi olabildiğince karşılaşmaz; oyuncu tablonun başına yazılır
+    const S = this.cikan(c), gr = i => c.g.findIndex(g => g.includes(i)); let best = null, bk = 99;
+    const dene = (L, R) => { if (!R.length) { const k = L.filter((x, i) => gr(x) === gr(S[i])).length; if (k < bk) { bk = k; best = L; } return; } for (let i = R.length; i--;) dene([...L, R[i]], R.filter((_, j) => j !== i)); };
+    dene([], S.slice(4)); let P = [0, 3, 1, 2].map(i => [S[i], best[i]]); const m = P.findIndex(q => q.includes(c.ch));
+    if (m > 1) P = [P[2], P[3], P[0], P[1]]; if (m % 2 === 1) P = [P[1], P[0], P[3], P[2]]; if (m >= 0 && P[0][1] === c.ch) P[0].reverse();
+    c.t = [P.flat()]; return m >= 0;
+  },
+  draw() { // yeni turnuva: bütün karakterler, 3 grup
     const ch = Save.data.char, p = CHARS.map((c, i) => i).filter(i => i !== ch);
     for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
-    Save.data.cup = { ch, lvl: SET.level, t: [[ch, ...p.slice(0, 7)]], end: 0 }; Save.store();
+    const a = [ch, ...p]; Save.data.cup = { ch, lvl: SET.level, g: [a.slice(0, 7), a.slice(7, 14), a.slice(14, 21)], s: Object.fromEntries(a.map(i => [i, [0, 0, 0, 0]])), n: 0, t: [], end: 0 }; Save.store();
   },
   advance(c, won) { // turu kapat: oyuncunun maçı gerçek sonuçla, diğerleri kurayla
     const a = c.t[c.t.length - 1], n = [];
@@ -7678,11 +7711,11 @@ const Chain = {
     c.t.push(n);
   },
   setup(k) { // sıradaki maçın rakibi ve gücü
-    if (k === 'cup') { const c = this.live(); if (!c) return false; const r = c.t.length - 1, [lvl, dmg] = CUP_POW[c.lvl][r]; this.cur = { k, ch: c.ch, op: c.t[r][1], step: r, lvl, dmg }; return true; }
+    if (k === 'cup') { const c = this.live(); if (!c) return false; const g = this.grp(c), r = g ? c.n : c.t.length - 1, [lvl, dmg] = (g ? CUP_GRP : CUP_POW)[c.lvl][r]; this.cur = { k, ch: c.ch, op: this.rakip(c), g, step: r, lvl, dmg }; return true; }
     const ch = Save.data.char, n = this.step(ch); if (n >= KAR_N) return false;
     const b = n % 5 === 4, [lvl, dmg] = (b ? KAR_BOSS : KAR_BASE)[Math.floor(n / 5)]; this.cur = { k, ch, op: this.rivals(ch)[n], step: n, lvl, dmg: b ? dmg : dmg + (n % 5) * 0.03 }; return true;
   },
-  tag() { return !this.on() ? '' : this.cur.k === 'cup' ? CUP_N[this.cur.step] : (this.cur.step % 5 === 4 ? 'GÜÇLÜ RAKİP · ' : 'RAKİP · ') + (this.cur.step + 1) + '/' + KAR_N; },
+  tag() { return !this.on() ? '' : this.cur.k === 'cup' ? this.cur.g ? `GRUP MAÇI ${this.cur.step + 1}/${GRP_N}` : CUP_N[this.cur.step] : (this.cur.step % 5 === 4 ? 'GÜÇLÜ RAKİP · ' : 'RAKİP · ') + (this.cur.step + 1) + '/' + KAR_N; },
   async play(k) {
     if (this.busy || !this.setup(k)) return; this.busy = true; const { ch, op } = this.cur;
     try { game.player = 0; await Opening.hold(useSlots(ch, op), op); } catch (e) { Menu.toast('Rakip yüklenemedi, tekrar dene'); if (game.state === 'matchEnd') game.showEnd(true); return; } finally { this.busy = false; }
@@ -7704,38 +7737,49 @@ const Chain = {
     const won = !!champ && champ.idx === game.player, c = this.cur; this.out = !champ ? 'draw' : won ? 'win' : 'loss';
     if (!champ) return;
     if (c.k === 'cup') {
-      const t = this.live(); if (!t || t.t.length - 1 !== c.step) return;
+      const t = this.live(); if (!t || this.grp(t) !== c.g || (c.g ? t.n : t.t.length - 1) !== c.step) return;
+      if (c.g) {
+        this.hafta(t, t.n + 1, game.wins[game.player], game.wins[1 - game.player]); t.n++;
+        if (t.n === GRP_N) { this.hafta(t, 0); if (this.esle(t)) this.party('GRUPTAN ÇIKTIN!', 'SIRADA ÇEYREK FİNAL'); else { while (t.t.length < 4) this.advance(t, false); t.end = 1; } }
+        Save.store(); return;
+      }
       this.advance(t, won);
       if (!won) { while (t.t.length < 4) this.advance(t, false); t.end = 1; } else if (t.t.length === 4) { t.end = 2; Save.data.cups++; this.party('KUPA SENİN!', 'TURNUVA ŞAMPİYONU'); }
     } else if (won && this.step(c.ch) === c.step) { Save.data.kar[c.ch] = c.step + 1; if (c.step + 1 === KAR_N) this.party('EFSANE', '20 RAKİBİN HEPSİNİ YENDİN'); }
     Save.store();
   },
   party(big, small) { game.after(1.6, () => { if (game.state !== 'matchEnd' || !this.on()) return; game.announce(big, small, 0); SFX.gong(0.5); }); },
+  sur() { return this.out !== 'draw' && !!this.cur && this.cur.k === 'cup' && !!this.live(); }, // turnuva sürüyor: arena yerinde, sıradaki maça geçilir
   more() { return this.out === 'win' && this.step(this.cur.ch) < KAR_N; },
   buttons() {
     const kar = game.mode === 'kar' && this.on(), cup = game.mode === 'cup' && this.on(), T = 'KARİYER TABLOSU', yen = game.lastL === game.player;
-    $('again').textContent = cup ? this.out === 'draw' ? 'TEKRAR DÖVÜŞ' : 'TURNUVA TABLOSU' : kar ? this.out !== 'win' ? yen ? 'İNTİKAM AL' : 'TEKRAR DENE' : this.more() ? 'SIRADAKİ RAKİP' : T : yen ? 'İNTİKAM AL' : 'RÖVANŞ';
-    $('again').classList.toggle('yen', $('again').textContent === 'İNTİKAM AL'); $('newOpp').textContent = kar ? T : 'FARKLI RAKİP ARA'; if (kar) $('end').classList.toggle('bot', $('again').textContent !== T);
+    $('again').textContent = cup ? this.out === 'draw' ? 'TEKRAR DÖVÜŞ' : this.sur() ? 'SIRADAKİ MAÇ' : 'TURNUVA TABLOSU' : kar ? this.out !== 'win' ? yen ? 'İNTİKAM AL' : 'TEKRAR DENE' : this.more() ? 'SIRADAKİ RAKİP' : T : yen ? 'İNTİKAM AL' : 'RÖVANŞ';
+    $('again').classList.toggle('yen', $('again').textContent === 'İNTİKAM AL'); $('newOpp').textContent = kar ? T : cup ? 'TURNUVA TABLOSU' : 'FARKLI RAKİP ARA'; if (cup) $('end').classList.toggle('bot', $('again').textContent !== 'TURNUVA TABLOSU'); if (kar) $('end').classList.toggle('bot', $('again').textContent !== T);
   },
   next() { // maç sonu düğmesi
     if (this.busy) return;
     if (this.out === 'draw' || (this.cur.k === 'kar' && this.out === 'loss')) { game.newMatch(true); return; }
+    if (this.sur()) { game.showEnd(false); this.play('cup'); return; }
     if (this.cur.k === 'kar' && this.more()) { game.showEnd(false); this.play('kar'); return; } // arena yerinde kalır
     this.table();
   },
   table() { const s = this.cur.k === 'cup' ? 'mCup' : 'mKar'; exitToMenu(true); Menu.show(s); },
   face(i) { const [x, y] = CARD_HEAD[i] || [0.5, 0.12]; return `style="background-image:url(${Menu.thumbs[i] || ''});--x:${x};--y:${y}"`; },
+  gruplar(c) { // puan durumu: G galibiyet, M mağlubiyet, F raunt farkı; yeşil çizgi çeyrek finale çıkan sıra
+    const Q = this.cikan(c);
+    return c.g.map((g, n) => `<section><h3>${n ? '' : 'SENİN GRUBUN · '}${'ABC'[n]} GRUBU</h3><div class="gt"><p class="gh"><span></span><u>G</u><u>M</u><u>F</u></p>${this.sira(c, g).map((i, k) => { const s = c.s[i], f = s[2] - s[3]; return `<p class="${Q.includes(i) ? 'in' : ''}${i === c.ch ? ' you' : ''}"><b>${k + 1}</b><i ${this.face(i)}></i><span>${CHARS[i].name}</span><u>${s[0]}</u><u>${s[1]}</u><u>${f > 0 ? '+' : ''}${f}</u></p>`; }).join('')}</div></section>`).join('');
+  },
   render(k) {
     if (k === 'cup') {
-      const c = this.C(), live = this.live(), r = c ? Math.min(c.t.length - 1, 2) : 0;
+      const c = this.C(), live = this.live(), G = c && c.g && (this.grp(c) || c.end === 1 && !c.t[0].includes(c.ch)), r = c ? Math.min(c.t.length - 1, 2) : 0;
       const cell = (i, n) => i == null ? '<div class="cf"><i>?</i><span>&nbsp;</span></div>' : `<div class="cf${c.t[n + 1] && !c.t[n + 1].includes(i) ? ' out' : ''}${i === c.ch ? ' you' : ''}"><i ${this.face(i)}></i><span>${CHARS[i].name}</span></div>`;
       const tur = n => { const a = c && c.t[n] || []; let h = ''; for (let i = 0; i < 8 >> n; i += 2) h += `<div class="cp${live && n === r && a[i] === c.ch ? ' me' : ''}">${cell(a[i], n)}${cell(a[i + 1], n)}</div>`; return `<section><h3>${CUP_N[n]}</h3><div class="row${n === 2 ? ' one' : ''}">${h}</div></section>`; };
-      $('cuB').innerHTML = c ? (c.end === 2 ? '<svg viewBox="0 0 24 24" aria-label="Kupa"><path d="M6 2h12v2h4v3c0 3-2 5-4.600 5.300A6 6 0 0 1 13 15.900V19h4v3H7v-3h4v-3.100a6 6 0 0 1-4.400-3.600C4 12 2 10 2 7V4h4zM4 6v1c0 1.500.800 2.700 2.100 3.100L6 6zm16 0h-2l-.1 4.100C19.200 9.700 20 8.500 20 7z"/></svg>' : '') + tur(0) + tur(1) + tur(2) : '';
+      $('cuB').innerHTML = c ? (c.end === 2 ? '<svg viewBox="0 0 24 24" aria-label="Kupa"><path d="M6 2h12v2h4v3c0 3-2 5-4.600 5.300A6 6 0 0 1 13 15.900V19h4v3H7v-3h4v-3.100a6 6 0 0 1-4.400-3.600C4 12 2 10 2 7V4h4zM4 6v1c0 1.500.800 2.700 2.100 3.100L6 6zm16 0h-2l-.1 4.100C19.200 9.700 20 8.500 20 7z"/></svg>' : '') + (G ? this.gruplar(c) : tur(0) + tur(1) + tur(2)) : ''; $('cuB').classList.toggle('grp', !!G);
       const kup = Save.data.cups ? ` Kazandığın kupa: <b>${Save.data.cups}</b>.` : '';
-      $('cuNote').innerHTML = live ? `Sıradaki rakibin: <b>${CHARS[c.t[r][1]].name}</b>` : c && c.end === 2 ? `<b>${CHARS[c.ch].name}</b> ile şampiyon oldun!${kup}` : c ? `Elendin. Kupayı <b>${CHARS[c.t[3][0]].name}</b> kazandı.${kup}` : `8 dövüşçü, 3 tur, tek kupa. Kaybeden elenir, rakipler her turda güçlenir.${kup}`;
+      $('cuNote').innerHTML = live ? `${G ? `Grup maçı ${c.n + 1}/${GRP_N} · ` : c.g && !r ? 'Gruptan çıktın! ' : ''}Sıradaki rakibin: <b>${CHARS[this.rakip(c)].name}</b>${G ? '<br>Her grubun ilk ikisi ve en iyi iki üçüncü çeyrek finale çıkar.' : ''}` : c && c.end === 2 ? `<b>${CHARS[c.ch].name}</b> ile şampiyon oldun!${kup}` : c ? `${G ? 'Gruptan çıkamadın.' : 'Elendin.'} Kupayı <b>${CHARS[c.t[3][0]].name}</b> kazandı.${kup}` : `21 karakterin hepsi, tek kupa. Önce grupta 6 maç, sonra en iyi 8 karakterle çeyrek final, yarı final ve final. Rakipler gittikçe güçlenir.${kup}`;
       $('cuNote').innerHTML += live ? '' : `<br>Karakterin: <b>${CHARS[Save.data.char].name}</b>`;
-      $('cuGo').textContent = live ? CUP_N[r] + ' MAÇINA ÇIK' : c ? 'YENİ TURNUVA' : 'TURNUVAYA BAŞLA'; $('cuOut').style.display = live ? '' : 'none';
-      if (live) ensureChar(c.t[r][1]).catch(() => {}); // rakip tabloya bakarken iner
+      $('cuGo').textContent = live ? G ? c.n + 1 + '. GRUP MAÇINA ÇIK' : CUP_N[r] + ' MAÇINA ÇIK' : c ? 'YENİ TURNUVA' : 'TURNUVAYA BAŞLA'; $('cuOut').style.display = live ? '' : 'none';
+      if (live) ensureChar(this.rakip(c)).catch(() => {}); // rakip tabloya bakarken iner
       return;
     }
     const ch = Save.data.char, n = this.step(ch), L = this.rivals(ch), end = n >= KAR_N;
@@ -8040,7 +8084,7 @@ const GLAD_B = BUFF(GLAD_ATK, 'b', { light_punch: { dmg: 0.92 }, heavy_punch: { 
 const KR_B = BUFF(KR_ATK, 'b', { light_punch: { dmg: 0.93 }, heavy_punch: { dmg: 0.93 }, uppercut: { dmg: 0.93 } }); // KARATE
 const WIZ_B = BUFF(WIZ_ATK, 'b', { light_punch: { dmg: 1.08 }, heavy_punch: { dmg: 1.08 }, light_kick: { dmg: 1.08 }, heavy_kick: { dmg: 1.08 }, combo_attack: { dmg: 1.1 } }); // BÜYÜCÜ
 // DENGE ÇARPANI: karakterin verdiği bütün hasar (bilgisayar-bilgisayar maç testleriyle ayarlandı)
-const POW = { 'IRON SOLDIER': 0.96, 'RED': 1.089, 'NİNJA': 1.0, 'SAMURAY': 0.985, 'GLADYATÖR': 0.915, 'BÜYÜCÜ': 1.04, 'ŞÖVALYE': 1.01, 'MUAY THAI': 1.14, 'KAPOEYRA': 1.185, 'KUNG FU': 1.05, 'AİKİDO': 1.08, 'MMA': 1.07, 'KARATE': 1.09, 'GİNGA': 1.05, 'NAK MUAY': 1.03, 'BOKSÖR': 1.0, 'SUMO': 0.96, 'GÜREŞÇİ': 0.945, 'MMA 2': 1.062, 'AMERİKAN GÜREŞÇİ': 1.02, 'KICKBOKSÖR': 0.91 };
+const POW = { 'IRON SOLDIER': 0.963, 'RED': 1.09, 'NİNJA': 0.996, 'SAMURAY': 0.972, 'GLADYATÖR': 0.925, 'BÜYÜCÜ': 1.014, 'ŞÖVALYE': 1.037, 'MUAY THAI': 1.19, 'KAPOEYRA': 1.165, 'KUNG FU': 0.996, 'AİKİDO': 0.984, 'MMA': 1.097, 'KARATE': 1.051, 'GİNGA': 1.159, 'NAK MUAY': 1.141, 'BOKSÖR': 0.926, 'SUMO': 0.931, 'GÜREŞÇİ': 0.896, 'MMA 2': 1.05, 'AMERİKAN GÜREŞÇİ': 1.05, 'KICKBOKSÖR': 0.979 };
 /* VURUŞA GÖVDEYİ KATMA: her yumrukta omuz ve gövde hedefe döner (kolun yönü değişmez), ağır vuruştan önce ters yöne
    kurulur, tekmede vuran bacak tarafındaki kol denge için aşağı savrulur. Süre, menzil ve vuruş anı aynı kalır. */
 (function bodyDrive() {

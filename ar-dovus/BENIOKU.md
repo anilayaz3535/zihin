@@ -216,7 +216,7 @@ LİG MAÇI düğmesi ve ekranının adı ONLINE oldu. Çalışması aynı: rakip
 ## Turnuva ve kariyer (20261226d)
 
 - Ana menüde iki düğme: **TURNUVA** ve **KARİYER**. İkisi de bilgisayara karşıdır; arena, HUD ve dövüş tuşları aynıdır. Kod: `Chain`.
-- **Turnuva:** 8 dövüşçü, çeyrek final, yarı final, final. Kaybeden elenir, berabere biten maç tekrarlanır. Zorluk Ayarlar'daki yapay zeka seviyesinden başlar, her turda artar (`CUP_POW`). Diğer maçlar kurayla sonuçlanır.
+- **Turnuva (20261229q):** 21 karakterin hepsi. 7 kişilik 3 grup, oyuncuya 6 grup maçı; her grubun ilk ikisi ve en iyi iki üçüncü çeyrek finale çıkar, sonra yarı final ve final (en çok 9 maç). Sıra: galibiyet, raunt farkı, alınan raunt. Berabere biten maç tekrarlanır. Zorluk Ayarlar'daki seviyeden başlar, artar (`CUP_GRP`, `CUP_POW`). Diğer maçlar kurayla sonuçlanır. Eski sürümde başlamış 8 kişilik turnuva kaldığı yerden biter.
 - **Kariyer:** her karakterin kendi kariyeri vardır; diğer 20 dövüşçü sırayla yenilir (`KAR_ORDER`), her 5 maçta bir güçlü rakip gelir (`KAR_BASE`, `KAR_BOSS`). Kaybeden aynı rakiple tekrar dener.
 - İlerleme telefonda saklanır (`cup`, `cups`, `kar`); bozuk kayıt yok sayılır. Yarıda bırakılan maç baştan oynanır.
 
