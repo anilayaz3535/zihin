@@ -12,7 +12,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261229o'; window.APP_VER = V;
+  var V = '20261229p'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -1570,7 +1570,7 @@ class HitFx {
     for (let i = 5; i--;) { const a = rand(0, 6.283); this.put(FXK.dust, _fp.set(p.x, ARENA_TOP + 0.1 * K, p.z), _fv.set(Math.cos(a), 0.15, Math.sin(a)).multiplyScalar(rand(0.8, 1.6) * K), FX_DUST, rand(0.25, 0.4) * K, rand(0.4, 0.7), 0, 3); }
   }
   cine(k, a, b, p) { // yakın plan anı + ona ait ışık ve alev
-    if (Party.built) return; Cine.go(k, a, b); if (['face', 'seri', 'son', 'bitir'].includes(k)) return; if (k === 'hazir') k = 'start'; const g = SIGN[a.name] || [0, FXP.gold[0], FXP.gold[1]];
+    if (Party.built) return; Cine.go(k, a, b); if (['face', 'seri', 'son', 'bitir', 'can'].includes(k)) return; if (k === 'hazir') k = 'start'; const g = SIGN[a.name] || [0, FXP.gold[0], FXP.gold[1]];
     if (k === 'start' || k === 'intro') for (let i = 46; i--;) { const c = rand(0, 6.283), r = rand(0.15, 0.55) * K; this.put(FXK.spark, _fp.set(a.pos.x + Math.cos(c) * r, ARENA_TOP + rand(0, 1.1) * K, a.pos.y + Math.sin(c) * r), _fv.set(-Math.sin(c) * 1.6, rand(1.6, 4.2), Math.cos(c) * 1.6).multiplyScalar(K), i % 3 ? g[1] : g[2], rand(0.012, 0.026) * K, rand(0.4, 0.85), 0, 1.4); }
     else if (p) { const z = _fv.set(0, 0, 0); this.put(FXK.burst, p, z, FIRE[0], 0.8 * K, 0.6); this.put(FXK.hoop, p, z, FIRE[1], 0.62 * K, 0.5);
       for (let i = 44; i--;) { _fd.set(rand(-1, 1), rand(-0.3, 1.2), rand(-1, 1)).normalize(); this.put(FXK.spark, p, _fv.copy(_fd).multiplyScalar(rand(2, 9) * K), FIRE[i % 3], rand(0.014, 0.032) * K, rand(0.45, 0.95), -2.5 * K, 3); }
@@ -1628,7 +1628,7 @@ const fx = new HitFx();
    3B sahne AYNI kırpmayla büyür (mercek yakınlaşması), bu yüzden arena gerçek zemine yapışık kalır. HUD ve tuşlar etkilenmez. */
 const Cine = {
   z: 1, x: 0, y: 0, d: 0, oy: 0.47, k: null, t: 9, a: null, b: null, on: false, last: -99, glow: [0, 0], v: new V3(),
-  K: { start: { z: 1.75, d: 0.72, s: 0.5 }, hit: { z: 1.6, d: 0.4, s: 0.5 }, ko: { z: 1.8, d: 0.55, s: 1.7 }, intro: { z: 2.3, d: 0.72, s: 1.12, h0: 0.45 }, face: { z: 1.6, d: 0.45, s: 1.15 }, hazir: { z: 6, d: 0.8, s: 3, kem: ['head', 'hips'], bel: 1, oy: 0.5 }, seri: { z: 2.7, d: 0.7, s: 11, kem: 1 }, bitis: { z: 2.4, d: 0.66, s: 1.35, kem: 1 }, bitir: { z: 2.2, d: 0.74, s: 6, kem: 1, oy: 0.55 }, son1: { z: 2, d: 0.62, s: 2.5, kem: 1 }, sor: { z: 1.9, d: 0.6, s: 6, kem: 1 }, alayp: { z: 2.9, d: 0.7, s: 3.4, kem: ['head', 'haR'] }, alayk: { z: 2.7, d: 0.7, s: 3.4, kem: ['head', 'ftL', 'haR'] }, alays: { z: 3, d: 0.7, s: 3.4, kem: ['head', 'hips'] }, son: { z: 1, d: 0, s: 0 } }, // h0: kadraj ayak yerine belden başlar
+  K: { start: { z: 1.75, d: 0.72, s: 0.5 }, hit: { z: 1.6, d: 0.4, s: 0.5 }, ko: { z: 1.8, d: 0.55, s: 1.7 }, intro: { z: 2.3, d: 0.72, s: 1.12, h0: 0.45 }, face: { z: 1.6, d: 0.45, s: 1.15 }, hazir: { z: 6, d: 0.8, s: 3, kem: ['head', 'hips'], bel: 1, oy: 0.5 }, seri: { z: 2.7, d: 0.7, s: 11, kem: 1 }, can: { z: 2.5, d: 0.62, s: 1.7, kem: 1 }, bitis: { z: 2.4, d: 0.66, s: 1.35, kem: 1 }, bitir: { z: 2.2, d: 0.74, s: 6, kem: 1, oy: 0.55 }, son1: { z: 2, d: 0.62, s: 2.5, kem: 1 }, sor: { z: 1.9, d: 0.6, s: 6, kem: 1 }, alayp: { z: 2.9, d: 0.7, s: 3.4, kem: ['head', 'haR'] }, alayk: { z: 2.7, d: 0.7, s: 3.4, kem: ['head', 'ftL', 'haR'] }, alays: { z: 3, d: 0.7, s: 3.4, kem: ['head', 'hips'] }, son: { z: 1, d: 0, s: 0 } }, // h0: kadraj ayak yerine belden başlar
   KEM: ['head', 'hips', 'haL', 'haR', 'ftL', 'ftR'],
   quad: (() => { // yalnız arkayı karartır: en önce çizilir, dövüşçüler ve parlak halka üstünde aydınlık kalır
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { uD: { value: 0 }, uR: { value: 0 }, uF: { value: 0 }, uC: { value: new THREE.Vector4(0, 0, 0, 1) } }, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
@@ -1638,7 +1638,7 @@ if(uF>.5){ a=1.; vec2 p=vec2(q.x*uC.w,q.y); p=mat2(cos(uC.z),-sin(uC.z),sin(uC.z
 gl_FragColor=vec4(c,a); }` }));
     m.frustumCulled = false; m.renderOrder = -9; m.visible = false; scene.add(m); return m;
   })(),
-  go(k, a, b) { if (Party.built || !a) return; this.k = this.K[k]; this.kn = k; if (k !== 'bitis') this.zt = 0; this.t = 0; this.a = a; this.b = b || null; this.glow[a.idx] = k === 'start' ? 1 : 0; if (b) this.glow[b.idx] = 1; },
+  go(k, a, b) { if (Party.built || !a) return; this.k = this.K[k]; this.kn = k; if (k !== 'bitis') this.zt = 0; this.t = 0; this.a = a; this.b = b || null; this.glow[a.idx] = k === 'start' ? 1 : 0; if (b && k !== 'can') this.glow[b.idx] = 1; },
   hz: 0, pay: 0.09, S1: ['chest', 'hips'], S2: { haR: ['head', 'hips', 'haR'], haL: ['head', 'hips', 'haL'] }, S3: ['head', 'chest'],
   sahne() { // hazırlanışın kadrajı: önce gövde, sonra bel–kafa ve kalkan kol, en son yüz
     const a = this.a, S = a.atk && a.atk.sov, t = S && a.state === 'attack' ? a.t / a.atkDur * a.procDur : 9; this.pay = 0.09; if (!S || t > S.hz - 0.12) return this.k.kem;
@@ -1689,7 +1689,7 @@ gl_FragColor=vec4(c,a); }` }));
       if (ok) { const hh = Math.max(1, y1 - y0), ww = (x1 - x0 + hh * 0.5) * (this.k.pay || 1); z = Math.max(1, Math.min(this.k.z, H * 0.62 / hh, W * 0.98 / ww)); cx = (x0 + x1) / 2; cy = (y0 + y1) / 2; d = this.k.d; } } // zaten yakındaysa daha az yaklaşır, dövüşçüler ekrandan taşmaz
     }
     const e = 1 - Math.exp(-dt * (live ? this.k.kem ? 10 : 16 : 7)); if (this.z < 1.004) { this.x = cx; this.y = cy; } else { this.x += (cx - this.x) * e; this.y += (cy - this.y) * e; }
-    this.z += (z - this.z) * (live && this.k.kem === 1 ? 1 - Math.exp(-dt * (z < this.z ? 11 : 3.2)) : e); this.d += (d - this.d) * e; // havaya atılınca hemen açılır, sonra yavaşça yaklaşır
+    this.z += (z - this.z) * (live && this.k.kem === 1 ? 1 - Math.exp(-dt * (z < this.z ? 11 : this.kn === 'can' ? 6 : 3.2)) : e); this.d += (d - this.d) * e; // havaya atılınca hemen açılır, sonra yavaşça yaklaşır
     this.quad.visible = this.d > 0.01; this.quad.material.uniforms.uD.value = this.d; if (NoCam.floor) NoCam.floor.material.color.setScalar(1 - this.d * 0.85);
     if (this.z < 1.004 && z === 1) { this.z = 1; if (this.on) this.off(); return; }
     this.on = true; const w = W / this.z, h = H / this.z, ox = clamp(this.x - w / 2, 0, W - w), oy = clamp(this.y - h * (this.oy += ((live && this.k.oy || 0.47) - this.oy) * Math.min(1, dt * 6)), 0, H - h);
@@ -5950,7 +5950,7 @@ const game = {
     if (dur > 0) this._an = setTimeout(() => { B.className = 'big hide'; S.className = 'small'; }, dur * 1000);
   },
   startRound(first = false, again = false) { // again: rövanş, tanıtım atlanır
-    Fin.o = null; this.finW = -1; this.alayOn = 0; if (first) this.lastDone = false;
+    Fin.o = null; this.finW = -1; this.alayOn = 0; this.can = null; this.canN = 0; this.canAt = -99;
     if (Party.built) return Party.startRound(first);
     if (this.mode === 'train') return Train.start();
     const [a, b] = this.fighters;
@@ -6258,18 +6258,26 @@ const game = {
     if (this.state === 'fight' && this.mode !== 'train') {
       if (!this.fighters.some(f => f.hazir())) this.time -= dt; // hazırlanış yakın çekiminde süre işlemez
       if (this.time <= 0) { this.time = 0; if (!this.fighters.some(f => f.state === 'thrown')) this.timeUp(); } // başlamış atış yarım kalmaz
-      else this.lastBlow();
+      else this.sonCan(rdt);
     }
   },
-  lastDone: false,
-  lastBlow() { // SON VURUŞ ANI: ikisinin de canı azken maçı bitirebilecek ağır vuruş gelirken zaman yavaşlar (maçta en çok bir kez, yalnız görüntü hızı)
-    if (this.lastDone || Party.built || this.slowmo > 0) return; const [a, b] = this.fighters; if (Math.max(a.hp, b.hp) > 35 || Math.min(a.hp, b.hp) <= 0) return;
+  can: null, canN: 0, canAt: -99,
+  /* SON CAN GERİLİMİ: ikisinin de canı azken değerse rauntu bitirecek bir vuruş yola çıkınca zaman yavaşlar, kamera ikisine yaklaşır;
+     vuruş değene, savunulana ya da boşa gidene kadar sürer. Yalnız zamanın akışı ve kadraj değişir: hasar, menzil ve kurallar aynıdır. */
+  sonCan(rdt) {
+    const c = this.can;
+    if (c) {
+      const { f, d, w } = c; c.t += rdt; const fr = f.state === 'attack' ? f.t / f.atkDur * f.procDur : 99;
+      if (this.state === 'fight' && f.state === 'attack' && f.atkId === c.id && !f.done.has(c.i) && d.evadedId !== c.id && fr < Math.min(w.b, w.a + 0.1) && c.t < 1.5) return;
+      this.can = null; if (this.state === 'fight' && Cine.kn === 'can') { this.slow(0.3); fx.cine('son', f); } return;
+    }
+    if (this.canN >= 2 || Party.built || this.slowmo > 0 || this.frz > 0 || this.clock - this.canAt < 5) return; const [a, b] = this.fighters; if (Math.max(a.hp, b.hp) > 35 || Math.min(a.hp, b.hp) <= 0) return;
     for (const [f, d] of [[a, b], [b, a]]) {
-      if (f.state !== 'attack' || !f.atk || !f.atk.w || (this.wins[f.idx] < WINS_NEEDED - 1 && this.round < 5) || d.inv > 0 || ['knockdown', 'getup', 'thrown', 'launch', 'ko'].includes(d.state)) continue;
+      if (f.state !== 'attack' || !f.atk || !f.atk.w || f.hazir() || d.blocking || d.inv > 0 || ['knockdown', 'getup', 'thrown', 'launch', 'ko'].includes(d.state)) continue;
       const k = f.atkDur / f.procDur, fr = f.t / k, D = f.dist(d), v = f.dirTo(d), o = f.facing(), l = Math.hypot(v.x, v.z) || 1; if ((o.x * v.x + o.y * v.z) / l < 0.6) continue;
-      const w = f.atk.w.find((w, i) => w.heavy && !f.done.has(i) && (w.a - fr) * k > 0 && (w.a - fr) * k < 0.14);
+      const w = f.atk.w.find((w, i) => !f.done.has(i) && (w.a - fr) * k > 0.05 && (w.a - fr) * k < 0.22);
       if (!w || D > w.range * 1.15 || w.dmg * (f.pow || 1) * aiBoost(f) * (d.trait.frail || 1) < d.hp) continue;
-      this.lastDone = true; this.slow(0.8); return;
+      this.canN++; this.canAt = this.clock; this.can = { f, d, w, i: f.atk.w.indexOf(w), id: f.atkId, t: 0 }; fx.cine('can', f, d); return;
     }
   }
 };
@@ -9069,6 +9077,8 @@ function loop(now) {
   if (game.hitStop > 0) { game.hitStop -= rdt; scale = 0; fxScale = 0.12; }
   else if (game.frz > 0) { game.frz -= rdt; scale = 0.035; fxScale = 0.3; } // büyük anın karesi asılı kalır; alev ve yakınlaşma akar
   else if (game.slowmo > 0) { game.slowmo -= rdt; scale = fxScale = lerp(1, 0.28, smooth(clamp(game.slowmo / Math.max(0.2, game.slowT * 0.55), 0, 1))); } // normal hıza yumuşak döner
+  if (game.can && game.state !== 'fight') game.can = null;
+  if (game.can && scale === 1) scale = fxScale = lerp(1, 0.17, smooth(clamp(game.can.t / 0.12, 0, 1))); // son can gerilimi
   if (scale > 0.55 && Fin.o && Fin.o.ph === 1 && game.state === 'ko') scale = 0.55; // seçim anı: zaman yavaşlar
   const dt = rdt * scale, fxdt = rdt * fxScale;
   const [p1, p2] = game.fighters;
