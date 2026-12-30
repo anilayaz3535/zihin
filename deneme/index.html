@@ -12,7 +12,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261229v'; window.APP_VER = V;
+  var V = '20261229w'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -5023,6 +5023,7 @@ class Fighter {
     if (k === 'sp') { if (this.energy < 50) return false; this.energy -= 50; if (down) this.crouching = false; return go(down ? 'sp_d' : dir === 'f' ? 'sp_f' : dir === 'b' ? 'sp_b' : 'special_move'); }
     if (k === 'both') { this.crouching = false; go(down ? 'combo_d' : dir === 'f' ? 'combo_f' : dir === 'b' ? 'combo_b' : 'combo_attack'); this.lastBtn = null; return true; }
     const P = k === 'atk'; if (!P && k !== 'cmb') return false;
+    { const e = k + (down ? 'd' : '') + (def ? 'g' : ''), c = game.clock; this.ezN = this.ezK === e && c - (this.ezT ?? -9) < 1.6 ? (this.ezN || 0) + 1 : 1; this.ezK = e; this.ezT = c; } // aynı tuşa aralıksız kaçıncı basış
     if (st === 'getup') { this.inv = Math.max(0.3, Math.min(this.inv, 0.3)); return solo(P ? 'getup_punch' : 'getup_kick', null); } // yerden kalkarken
     if (opp.state === 'knockdown' && !opp.gHit && opp.kdT > 0.35 && opp.y < 0.05 && d < 1.9 * K && !down) return solo(P ? 'ground_punch' : 'ground_kick', null); // yerdeki rakibe
     const parry = (def || this.trait.aiki) && !down && game.clock - (this.blockedT ?? -9) < 0.7; // savunduktan hemen sonra: karşı saldırı
@@ -5119,7 +5120,8 @@ class Fighter {
       this.whiffT -= dt; if (this.whiffT <= 0) { this.takeBuffered() || this.toNeutral(); }
     } else if (st === 'hit') {
       if (pressed) this.bufferPress(inp);
-      this.stun -= dt; if (this.stun <= 0 && this.t > (/^hit_(body|side|low)/.test(this.curName) ? 0.275 : 0.2475)) { if (!this.takeBuffered()) this.toNeutral(); }
+      if (canAct && inp.def && !pressed && (this.hurtN || 0) >= 2 && this.t > SKILL.cik) { this.buf = null; this.state = 'block'; this.blocking = true; this.play('block', 0.08); this.blockRecoil = 0; this.guardT0 = 0; this.blockStart = game.clock; } // SERİDEN ÇIKIŞ: art arda ikinci darbeden sonra GERİ'ye basan gardını erken alır
+      else if ((this.stun -= dt) <= 0 && this.t > (/^hit_(body|side|low)/.test(this.curName) ? 0.275 : 0.2475)) { if (!this.takeBuffered()) this.toNeutral(); }
     } else if (st === 'launch' || st === 'knockdown') {
       this.updateAirborne(dt);
     } else if (st === 'getup') {
@@ -5287,7 +5289,7 @@ class Fighter {
       }
       return;
     }
-    this.kdT -= dt;
+    { const i = this.input; this.kdT -= dt * (this.hp > 0 && i && !Fin.o && (i.def || i.back || i.mag > 0.2 || i.kalk) ? SKILL.kalk : 1); } // yerdeyken yön tuşuna / savunmaya basan daha çabuk doğrulur
     if (this.kdT <= 0) { this.gHit = false; if (this.hp > 0 || Fin.up(this)) { this.state = 'getup'; this.t = 0; this.inv = 1.0; this.play('get_up', 0.12); this.juggle = 0; } else { this.state = 'ko'; } }
   }
   faceAndMove(dt, opp, dir, mv, mag) {
@@ -5773,6 +5775,7 @@ class AI {
       return inp;
     } else this.esc = null;
     const Lv = aiLevel(); // yeni hareketler: yerden kalkarken ve yerdeki rakibe vuruş
+    if (me.state === 'knockdown') { if (this.kalk == null) this.kalk = Math.random() < [0.2, 0.5, 0.8][Lv]; inp.kalk = this.kalk; } else this.kalk = null;
     if (me.state === 'getup') { if (!this.guTry) { this.guTry = true; if (Math.random() < [0.08, 0.16, 0.28][Lv] && me.dist(op) < 1.4 * K) this.guAt = 0.4; } if (this.guAt && me.t > this.guAt) { this.guAt = 0; inp[Math.random() < 0.5 ? 'atk' : 'cmb'] = true; return inp; } } else { this.guTry = false; this.guAt = 0; }
     if (op.state !== 'knockdown') this.gTry = false;
     else if (!this.gTry && me.neutral && op.y < 0.05) { this.gTry = true; if (Math.random() < [0.15, 0.3, 0.45][Lv] && me.dist(op) < 1.5 * K && op.kdT > 0.4) { inp[Math.random() < 0.5 ? 'atk' : 'cmb'] = true; return inp; } }
@@ -6056,6 +6059,7 @@ const game = {
     if (att.trait.stop && !juggling && (dfr >= 0 || this.clock - (def.atkEndT ?? -9) < 0.2)) { tk = att.trait.stop; tx = 'KESTİ!'; }
     if (att.trait.whiff && !juggling && (def.recovering || punish || this.clock - (def.whiffAt ?? -9) < 0.45)) { tk = att.trait.whiff; tx = 'ISKAYI KESTİ!'; }
     let dmg = (w.dmg * tk * att.tMul + (wi === 0 ? att.tAdd : 0)) * Math.max(punish ? 1.45 : counter ? 1.3 : 1, /^counter/.test(att.atkName) && def.blkId === def.atkId && this.clock - def.blkAt < 1 ? game.ai.enabled && att.idx !== game.player ? SKILL.payAI : SKILL.pay : 1) * (juggling ? Math.pow(0.75, def.juggle + 1) : 1) * Math.max(0.55, 1 - 0.07 * (chainN - 1));
+    if (!att.isSpecial && att.ezN > SKILL.ez) dmg *= Math.max(0.55, 1 - 0.1 * (att.ezN - SKILL.ez)); // hep aynı tuş: rakip vuruşu ezberler, her seferinde daha az acıtır
     dmg = Math.max(1, Math.round(dmg));
     const wasHurt = def.state === 'hit' || juggling;
     const why = { panic: punish && def.panicId === def.blkId && def.blkId !== -1, low: lowAtk && wasGuarding && def.state === 'block', hop: airAtk && wasGuarding && def.state === 'crouch', start: dfr >= 0 && def.atk.w[0] && dfr < def.atk.w[0].a, miss: def.recovering, free: def.neutral };
@@ -7597,7 +7601,7 @@ const BOT_NAMES = ['KaraKartal', 'Fırtına34', 'GeceKurdu', 'DemirYumruk', 'Şi
 const AI_EASY_DMG = 0.88; // KOLAY: bilgisayarın vuruşları biraz hafif
 const AI_HARD_DMG = 1.6; // en zor seviyede (ligin üst yarısı dahil) bilgisayarın vuruşları %60 güçlü
 const aiBoost = f => game.ai.enabled && f && f !== game.fighters[game.player] && game.mode !== 'train' ? Chain.on() ? Chain.cur.dmg : [AI_EASY_DMG, 1, AI_HARD_DMG][aiLevel()] : 1;
-const SKILL = { pay: 2.1, payAI: 1.2, see: 0.2, lock: 1, guard: [0, 0.5, 0.3], ctr: [0, 0.3, 0.2], lo: 3, hi: 5 }; // ustalık: savunulduktan sonra (see sn görme payı) basmayı sürdüren lock sn açıkta kalır · guard/ctr: pay: savunup hemen karşılık veren vuruşun hasar çarpanı (payAI: yapay zekâda) · durmadan saldırana karşı yapay zekânın ek savunma ve ceza payı [KOLAY, ORTA, ZOR] · lo-hi: 4 sn'deki saldırı sayısı
+const SKILL = { cik: 0.13, kalk: 1.9, ez: 4, pay: 2.1, payAI: 1.2, see: 0.2, lock: 1, guard: [0, 0.5, 0.3], ctr: [0, 0.3, 0.2], lo: 3, hi: 5 }; // ustalık: savunulduktan sonra (see sn görme payı) basmayı sürdüren lock sn açıkta kalır · guard/ctr: pay: savunup hemen karşılık veren vuruşun hasar çarpanı (payAI: yapay zekâda) · durmadan saldırana karşı yapay zekânın ek savunma ve ceza payı [KOLAY, ORTA, ZOR] · lo-hi: 4 sn'deki saldırı sayısı
 let BLOCK_LOCK = 0.2; // savunulan vuruştan sonra saldıranın bekleme süresi (sn); mükemmel savunmada iki katı
 const CHIP = 0.2; // Tekken 8 gibi: ağır vuruş savunulsa da hasarın beşte biri geçer (son canı almaz)
 const aiLevel = () => game.mode === 'bot' && Rank.cur ? Rank.cur.lvl : Chain.on() ? Chain.cur.lvl : SET.level;
