@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261229r'; window.APP_VER = V;
+  var V = '20261229s'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -2833,7 +2833,7 @@ function matchGlbClips(anims) {
    8) MODEL YÜKLEME
    ===================================================================== */
 const loader = new GLTFLoader();
-const MODEL_V = '3'; // karakter dosyaları değişince artır: telefon eski modeli önbellekten açmasın
+const MODEL_V = '4'; // karakter dosyaları değişince artır: telefon eski modeli önbellekten açmasın
 /* Uzun kurulum işlerini dilimler: ~8 ms'de bir ekrana ve dokunuşa sıra verir (karakter kurulurken oyun donmaz). Kullanım: await breathe() */
 const breathe = (() => {
   let t = 0, q = []; const c = new MessageChannel(); c.port1.onmessage = () => { t = performance.now(); const L = q; q = []; for (const r of L) r(); };
@@ -2939,7 +2939,7 @@ async function loadFighter(url, theme, onProg) {
    - Darbe yayı: vurulan gövde darbe yönünde esner
    - Dövüş duruşu yaylanması (kalça ritmi; IK sayesinde dizler esner)
    ===================================================================== */
-const _ia = new V3(), _ib = new V3(), _ic = new V3(), _it = new V3(), _qa = new Q(), _qb = new Q(), _qc = new Q(), _qd = new Q();
+const _ia = new V3(), _ib = new V3(), _ic = new V3(), _it = new V3(), _qa = new Q(), _qb = new Q(), _qc = new Q(), _qd = new Q(), _qs = new Q();
 const UP = new V3(0, 1, 0);
 function rotateBoneWorld(bone, qW) { // kemiği dünya uzayında qW kadar döndür (pivot: kemiğin kendisi)
   bone.parent.getWorldQuaternion(_qa);
@@ -3142,7 +3142,7 @@ class Motion {
       const ang = Math.acos(clamp(cur.dot(want), -1, 1));
       const fade = clamp((100 * DEG - ang) / (40 * DEG), 0, 1); // rakip arkada kalınca (dönen tekmeler) kafa zorla çevrilmez
       if (ang > 1e-3 && fade > 0) {
-        const lim = goz ? Math.min(ang, 72 * DEG) / ang * 0.92 * look : Math.min(ang, 40 * DEG) / ang * 0.75 * fade * look;
+        const lim = goz ? Math.min(ang, 46 * DEG) / ang * 0.92 * look * clamp((150 * DEG - ang) / (40 * DEG), 0, 1) : Math.min(ang, 40 * DEG) / ang * 0.75 * fade * look;
         rotateBoneWorld(R.head, new Q().slerp(new Q().setFromUnitVectors(cur, want), lim));
       }
     }
@@ -3403,6 +3403,9 @@ class Motion {
       const a = R['th' + sd].getWorldPosition(new V3()), k = R['sh' + sd].getWorldPosition(new V3()), len = (a.distanceTo(k) + k.distanceTo(an)) * 0.985;
       const up = S.up.clone().applyQuaternion(q0), fw = S.fw.clone().applyQuaternion(q0).setY(0), tip = S.tip.w.clone(); let need = 0;
       if (w > 0 && fw.lengthSq() > 1e-4) { // tabanı düzle: yana yatma ve parmak kalkması gider, topuk kalkışı sınırlı kalır
+        let don = 0; const A = this.ankB[sd]; // ayak dizin baktığı yöne basar: derin çömelmede parmaklar dikeyi geçse de taban ters dönmez
+        if (A) { const qs = R['sh' + sd].getWorldQuaternion(_q1).multiply(A.sh), us = _v1.set(0, 1, 0).applyQuaternion(qs), fs = _v2.set(0, 0, 1).applyQuaternion(qs), c = us.y, n = -fs.y; fs.multiplyScalar(c).addScaledVector(us, n).setY(0);
+          if (fs.lengthSq() > 0.04 && (c > 0.05 || n > 0.3)) { fs.normalize(); don = smooth(clamp((0.5 - fw.dot(fs)) / 0.5, 0, 1)); if (don > 0) fw.addScaledVector(fs, 1.25 * don); } }
         fw.normalize(); const heel = swing ? 24 : st === 'attack' || st === 'crouch' ? 32 : st === 'hit' ? 20 : 12;
         let p = clamp(Math.atan2(up.dot(fw), up.y), (swing ? -10 : 0) * DEG, heel * DEG), tx = 0, tz = 0;
         if (this.gaitW > 0.3 && this.gait) { // geride kalan ayağın topuğu kalkar; salınımda ayak ucu toparlanır, öne basarken topuk önce değer
@@ -3414,7 +3417,9 @@ class Motion {
         if (!swing) ft.p1 = null; else { if (ft.p1 == null) ft.p1 = ft.pf || 0; p = lerp(ft.p1, p, smooth(clamp(ft.swing / ft.dur * 1.6, 0, 1))); } // kalkış anı: ayağın o anki açısından başlar
         if (ft.hk > 0) p = Math.max(p, ft.hk); else if (ft.hk < 0) p = Math.min(p, ft.hk); // bilek sınırı: topuk kalkar / topuğa basılır
         for (let i = 0; ; i++, p += 2.5 * DEG) { // bacak yetişmiyorsa ayak ucu yerinde kalır, topuk kalkar (gerçek dövüş duruşu); o da yetmezse kalça alçalır
-          rot.identity().slerp(_q1.setFromUnitVectors(up, _v1.copy(fw).multiplyScalar(Math.sin(p)).setY(Math.cos(p))), w);
+          _q1.setFromUnitVectors(up, _v1.copy(fw).multiplyScalar(Math.sin(p)).setY(Math.cos(p)));
+          if (don > 0) { const Y = _v1, Z = _v3.copy(fw).multiplyScalar(Math.cos(p)).setY(-Math.sin(p)), X = _v2.crossVectors(Y, Z); _qd.setFromRotationMatrix(_m4.makeBasis(X, Y, Z)); Z.copy(S.fw).applyQuaternion(q0); Z.addScaledVector(up, -Z.dot(up)).normalize(); X.crossVectors(up, Z); _qd.multiply(_qs.setFromRotationMatrix(_m4.makeBasis(X, up, Z)).invert()); _q1.slerp(_qd, don); }
+          rot.identity().slerp(_q1, w);
           lo = Infinity; for (const p2 of S) lo = Math.min(lo, _v1.copy(p2.w).applyQuaternion(rot).y);
           _v1.copy(tip).applyQuaternion(rot); if (!i) {
             tx = an.x + _v1.x; tz = an.z + _v1.z;
@@ -4820,27 +4825,42 @@ const VOICE = {
    (bilek sıkışması, şişen dirsek ve ezilen diz kalmaz). Yardımcı kemikler modelde hazır (bağlama yönleri model uzayıyla aynı); yalnız yerel dönüşleri yazılır. */
 class LimbSkin {
   constructor(f) {
+    this.one = f.name === 'BOKSÖR' ? 0.8 : 0; // kalın göğüslü boksör: kol kalkarken omuz biraz öne de gelir, omuz başı köşe yapmaz
     this.L = []; let sm = null; f.root.traverse(o => { if (o.isSkinnedMesh && !sm) sm = o; }); if (!sm) return;
     const B = sm.skeleton.bones, I = sm.skeleton.boneInverses, at = b => { const m = I[B.indexOf(b)].clone().invert(), p = new V3(), q = new Q(); m.decompose(p, q, new V3()); return { p, q }; }, by = n => B.find(b => b.name.replace(/[^a-z0-9]/gi, '').toLowerCase() === n.toLowerCase());
     for (const sd of ['L', 'R']) for (const [u, l, e, N] of [['ua', 'fa', 'ha', ['UpperarmTwist01', 'ElbowShareBone', 'UpperarmTwist02', 'ForearmTwist01', 'ForearmTwist02']], ['th', 'sh', 'ft', ['ThighTwist01', 'KneeShareBone', 'ThighTwist02', 'CalfTwist01', 'CalfTwist02']]]) {
       const U = f.roles[u + sd], L = f.roles[l + sd], E = f.roles[e + sd], h = N.map(n => by(sd + n)); if (!U || !L || !E || h.some(b => !b) || h[0].parent !== U || h[2].parent !== L || !B.includes(U.parent)) continue;
       const a = at(U), b = at(L), c = at(E), P = at(U.parent), om = u === 'ua' && by(sd + 'ShoulderShareBone');
-      this.L.push({ r: h[1].userData.r || 0, s0: h[1].position.clone(), om: om && om.parent === U ? om : null, U, L, E, h, P: P.q, qU: a.q, iU: a.q.clone().invert(), qL: b.q, iL: b.q.clone().invert(), iE: c.q.clone().invert(), aU: b.p.clone().sub(a.p).normalize(), aL: c.p.clone().sub(b.p).normalize() });
+      const C = U.parent, S = C.parent, cl = om && om.parent === U && S && B.includes(S) ? { C, S, qS: at(S).q, yn: a.p.x < P.p.x ? -1 : 1 } : null;
+      if (cl) cl.iS = cl.qS.clone().invert();
+      this.L.push({ cl, r: h[1].userData.r || 0, s0: h[1].position.clone(), om: om && om.parent === U ? om : null, U, L, E, h, P: P.q, qU: a.q, iU: a.q.clone().invert(), qL: b.q, iL: b.q.clone().invert(), iE: c.q.clone().invert(), aU: b.p.clone().sub(a.p).normalize(), aL: c.p.clone().sub(b.p).normalize() });
     }
   }
   twist(q, ax) { // q dönüşünün ax eksenindeki burulması (rad); eksen tersine döndüğünde yumuşakça söner
     let d = q.x * ax.x + q.y * ax.y + q.z * ax.z, w = q.w; if (w < 0) { d = -d; w = -w; } return 2 * Math.atan2(d, w) * smooth(clamp((Math.hypot(d, w) - 0.12) / 0.35, 0, 1));
+  }
+  kaldir() { // kol yatayın üstüne kalktıkça köprücük ve omuz da yükselir; kolun yönü değişmez
+    const q = _ls0, k = _ls1;
+    for (const { cl, U, iU, aU } of this.L) {
+      if (!cl) continue; const { C, qS, iS, yn } = cl;
+      const y = _lv0.copy(aU).applyQuaternion(q.copy(qS).multiply(C.quaternion).multiply(U.quaternion).multiply(iU)).y, w = smooth(clamp((Math.asin(clamp(y, -1, 1)) + 0.25) / 1.5, 0, 1)) * OMUZ; if (w < 0.004) continue;
+      k.copy(iS).multiply(q.setFromAxisAngle(_lz, yn * w)); if (this.one) k.multiply(q.setFromAxisAngle(_ly, -yn * w * this.one)); k.multiply(qS).multiply(C.quaternion); // yeni köprücük
+      U.quaternion.premultiply(q.copy(k).invert().multiply(C.quaternion)); C.quaternion.copy(k); C.updateMatrixWorld(true);
+    }
   }
   apply() {
     const q = _ls0, k = _ls1, z = _ls2;
     for (const o of this.L) {
       const [u0, sh, f0, f1, f2] = o.h;
       const psi = this.twist(q.copy(o.P).multiply(o.U.quaternion).multiply(o.iU), o.aU);
-      if (o.om) { // omuz: göğüs ve koltuk altı derisi kolla gövdenin tam ortasındaki yönde döner (katlanıp ters yüzü görünmez)
-        q.multiply(z.setFromAxisAngle(o.aU, -psi)); // kolun burulmasız dönüşü
-        o.om.quaternion.copy(o.U.quaternion).invert().multiply(k.copy(o.P).invert()).multiply(z.identity().slerp(q, 0.5));
-      }
-      u0.quaternion.copy(o.iU).multiply(k.setFromAxisAngle(o.aU, -psi));
+      let ps = psi;
+      if (o.om) { // omuz: deri kolla gövdenin tam ortasındaki yönde döner. Yol, kolun gerçek (en kısa) dönüşüdür: kol önden kalkınca burulma sayılmaz, üst kol havlu gibi sıkılmaz
+        if (q.w < 0 && !(o.qp && q.w > -0.2 && q.dot(o.qp) > 0) || q.w >= 0 && o.qp && q.w < 0.2 && q.dot(o.qp) < 0) q.set(-q.x, -q.y, -q.z, -q.w); // 180° çevresinde yön değiştirmez
+        (o.qp ||= new Q()).copy(q); const s = q.w, h = 2 * Math.acos(clamp(s, -1, 1)), n = Math.sqrt(Math.max(1e-12, 1 - s * s)); z.setFromAxisAngle(_lv0.set(q.x / n, q.y / n, q.z / n), h / 2);
+        o.om.quaternion.copy(o.U.quaternion).invert().multiply(k.copy(o.P).invert()).multiply(z);
+        ps = psi * 0.3 * (1 - smooth(clamp((Math.abs(psi) - 0.7) / 0.9, 0, 1)));
+      } else ps = psi * (1 - smooth(clamp((Math.abs(psi) - 0.6) / 0.9, 0, 1))); // bacak: diz karna çekilince de aynı kural
+      u0.quaternion.copy(o.iU).multiply(k.setFromAxisAngle(o.aU, -ps));
       const rel = q.copy(o.qU).multiply(o.L.quaternion).multiply(o.iL), phi = this.twist(rel, o.aL);
       rel.multiply(z.setFromAxisAngle(o.aL, -phi));
       if (o.r) { // dirsek ve diz kemiği: büküldükçe dış yana çıkar (eklem hortum gibi kıvrılmaz, sivri kalır)
@@ -4853,7 +4873,7 @@ class LimbSkin {
     }
   }
 }
-const _lv0 = new V3(), _lv1 = new V3(), EKLEM = 1.1;
+const _lv0 = new V3(), _lv1 = new V3(), _lz = new V3(0, 0, 1), _ly = new V3(0, 1, 0), EKLEM = 1.1, OMUZ = 34 * DEG;
 const _ls0 = new Q(), _ls1 = new Q(), _ls2 = new Q();
 class Fighter {
   constructor(idx, name, data, theme) {
@@ -5501,9 +5521,10 @@ class Fighter {
   postAnim(dt, opp, sim = true) {
     this.hazYon(opp);
     this.savePose(); // saf klip pozu (bir sonraki karede geri yüklenir)
+    (this.skin ||= new LimbSkin(this)).kaldir(); // el hedefleri (tutuş, yumruk) bundan sonra çözülür: eller yerinden oynamaz
     this.motion.apply(dt, opp); if (this.face) this.face.apply(dt);
     this.root.updateMatrixWorld(true);
-    (this.yum ||= new Yumruk(this, CHARS.findIndex(c => c.name === this.name) + 1)).apply(this.motion.yumW); this.motion.yumW = 0; if (this.motion.kap) { this.yum.kapan(this, this.motion.kap); this.motion.kap = null; } this.silahDurus(dt); this.katanaPose(opp, dt); this.kalkanEl(opp, dt); (this.skin ||= new LimbSkin(this)).apply(); this.shieldPose(opp);
+    (this.yum ||= new Yumruk(this, CHARS.findIndex(c => c.name === this.name) + 1)).apply(this.motion.yumW); this.motion.yumW = 0; if (this.motion.kap) { this.yum.kapan(this, this.motion.kap); this.motion.kap = null; } this.silahDurus(dt); this.katanaPose(opp, dt); this.kalkanEl(opp, dt); this.skin.apply(); this.shieldPose(opp);
     // vuruş penceresi
     let trailOn = false, tipKey = null;
     if (this.state === 'attack' && this.atk) {
