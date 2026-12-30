@@ -353,6 +353,11 @@ Vuruş zamanları, hasar ve kurallar değişmedi; yalnızca görüntü.
 - `hitMat()` malzemeyi seçer: yumruk, tekme (k), bıçak (b), zırh/kalkan (z), yere çakma (y).
 - `Motion.tw`: isabette gövde ve kafa, darbenin geldiği yana göre burulur (yalnız görünüş).
 
+## Vücut derisi (20261229s)
+- `LimbSkin.kaldir()`: kol yatayın üstüne kalkınca köprücük ve omuz da yükselir; kolun yönü değişmez. `LimbSkin.apply()`: omuz ve bacak burulması kısa yoldan hesaplanır, 180° çevresinde yön değiştirmez.
+- `ground()`: ayak ucu diz yönünün tersine dönemez.
+- `fighter*.glb`: omuz çevresinin kemik ağırlıkları yeniden hesaplandı (Samuray'da yalnız birleşim yerleri), yüzey birleşimleri kilitlendi, koltuk altı ve el içindeki metal parlaklığı alındı. Şekil ve renkler aynı; dosya değişince `MODEL_V` artar.
+
 ## Yüz ifadeleri
 - `FACE`: 16 karakterin yüz haritası (göz, kaş, ağız, çene yerleri). `Face` bunları ekran kartında oynatır; ağız içi ve dişler hesapla çizilir. `dense`: göz çevresinde ağı seyrek olan modelde o bölge yüklemede sıklaştırılır.
 - Yüzü örtülü olanlarda yok: Iron Soldier, Ninja, Samuray, Gladyatör, Şövalye.
