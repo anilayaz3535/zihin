@@ -46,7 +46,7 @@ for n in sys.argv0[3:]:
             for _ in range(2):k|=(Ad@k.astype(float)>0)&(kw>.2)&(C.sum(1)>.45*re.sum())
         if os.environ.get('DIK'): # tek başına kalmış, komşusuna benzemeyen üçgenler
             sap=np.abs(B-C[inv]).sum(1)/np.maximum(C[inv].sum(1),1);kk=np.zeros(N,bool);kk[inv[(sap>.22)&(kw[inv]>.3)]]=True;k|=kk;print('dikiş',kk.sum(),end=' ')
-        ped=~k&(C.sum(1)<.45*np.median(C[(kw>.4)].sum(1)));k&=~ped;Ag=diags((~ped).astype(float))@Ad@diags((~ped).astype(float));L=diags(np.asarray(Ag.sum(1)).ravel()+1e-6)-Ag;C2=C.copy();C2[k]=spsolve(L[k][:,k].tocsc(),Ag[k][:,~k]@C[~k]);a2=k.astype(float);a2=np.maximum(a2,ort(a2)*.5)
+        ped=(not os.environ.get('KOYU'))&~k&(C.sum(1)<.45*np.median(C[(kw>.4)].sum(1)));k&=~ped;Ag=diags((~ped).astype(float))@Ad@diags((~ped).astype(float));L=diags(np.asarray(Ag.sum(1)).ravel()+1e-6)-Ag;C2=C.copy();C2[k]=spsolve(L[k][:,k].tocsc(),Ag[k][:,~k]@C[~k]);a2=k.astype(float);a2=np.maximum(a2,ort(a2)*.5)
         for _ in range(4):C2=np.where((k|ped)[:,None],C2,C2*.5+.5*ort(C2)) # sınırda renk geçişi
         A=yaz(A,U,F,a2[inv],lambda f_,w1:w1@C2[inv[f_]]);b=io.BytesIO();Image.fromarray(A.clip(0,255).round().astype(np.uint8)).save(b,'WEBP',quality=95,method=6);yeni[ib]=b.getvalue();ek=f'renk {k.sum()}'
     e=len(g.b);paket(g,yeni);g.save(f'{sys.argv0[2]}/fighter{n}.glb');print(n,'gizli',(g0>.45).sum(),'düz',(w>.5).sum(),ek,'boy',e>>10,len(g.b)>>10,im.size,flush=True)
