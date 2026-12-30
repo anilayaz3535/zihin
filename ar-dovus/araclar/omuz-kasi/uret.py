@@ -75,7 +75,7 @@ if __name__=='__main__':
             Y2=np.where(q_[:,None],Y[:nu],L);g1=norm(Y2,h.f);yak=np.zeros(nu,bool);yak[np.unique(h.f[q_[h.f].any(1)])]=True
             # normal: bağlama yönünden yeni yöne en kısa dönüş, asıl normale uygulanır
             a,b=g0[h.inv],g1[h.inv];c=(a*b).sum(1,keepdims=1);cr=np.cross(a,b);n1=N0*c+np.cross(cr,N0)+cr*((cr*N0).sum(1,keepdims=1)/np.maximum(1+c,.05));n1/=np.maximum(np.linalg.norm(n1,axis=1,keepdims=1),1e-9)
-            ters=np.maximum(sm((.2-c)/.6),sm((.4-(N0*a).sum(1,keepdims=1))/.4));n1=n1*(1-ters)+b*ters;n1/=np.maximum(np.linalg.norm(n1,axis=1,keepdims=1),1e-9) # katlanmış yerde asıl yön güvenilmez: yeni yüzeyin yönü
+            ters=np.maximum(sm((.2-c)/.6),sm((.4-(N0*a).sum(1,keepdims=1))/.4));ters=ters*(n not in(4,));n1=n1*(1-ters)+b*ters;n1/=np.maximum(np.linalg.norm(n1,axis=1,keepdims=1),1e-9) # katlanmış yerde asıl yön güvenilmez: yeni yüzeyin yönü
             dn=np.einsum('nij,nj->ni',Ti[h.inv],n1)-N0;dn[~yak[h.inv]]=0;hedef.append((dp[h.inv],np.clip(dn,-2,2)));print(n,sd,mod,'en çok kayma',np.abs(dp).max().round(3),flush=True)
     # morph'ları seyrek yaz
     nv=len(N0);bv=g.j['bufferViews'];ac=g.j['accessors'];p=g.p;tg=[]

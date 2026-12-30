@@ -38,8 +38,11 @@ class Hacim:
         E1=np.vstack(E[1:]);m=np.vstack([s.V[E1[:,0]]*c+s.V[E1[:,1]]*(1-c) for c in(.35,.5,.65)]);o=ic(m).reshape(3,-1).all(0)|(np.arange(len(E1))>=len(pr))&ic(m).reshape(3,-1)[1:].any(0)*False;E1=E1[o]
         E=np.vstack([E[0],E1]);E=np.unique(np.sort(E,1),axis=0);E=E[s.serb[E].any(1)];s.E=E;print(sd,'yüzey',serb.sum(),'iç',len(X),'serbest',s.serb.sum(),'bağ',len(E),'en az',np.bincount(E.ravel(),minlength=len(s.V))[s.serb].min())
         from scipy.sparse.csgraph import connected_components
-        _,kb=connected_components(coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(len(s.V),)*2),directed=False);tut=np.zeros(kb.max()+1,bool);tut[kb[~s.serb]]=True;bos=s.serb&~tut[kb];s.serb=s.serb&~bos;E=E[s.serb[E].any(1)];s.E=E # gövdeye bağı olmayan parça kemikle gider
-        if bos.any():print('bağsız',int(bos.sum()))
+        for tur in range(3): # gövdeye bağı olmayan parça en yakın bağlı yüzeyle birlikte gider
+            _,kb=connected_components(coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(len(s.V),)*2),directed=False);tut=np.zeros(kb.max()+1,bool);tut[kb[~s.serb]]=True;bos=s.serb&~tut[kb]
+            if not bos.any():break
+            ok_=np.where(tut[kb]&(np.arange(len(s.V))<len(u))&s.serb)[0];b_=np.where(bos)[0];d,k=cKDTree(s.V[ok_]).query(s.V[b_],k=4);E=np.vstack([E,np.c_[np.repeat(b_,4),ok_[k.ravel()]]]);E=np.unique(np.sort(E,1),axis=0);print('bağsız',len(b_),'en uzak mm',round(d[:,0].max()*1e3,1))
+        s.E=E
         N=len(s.V);i=np.r_[E[:,0],E[:,1]];j=np.r_[E[:,1],E[:,0]];s.i,s.j=i,j;s.w=np.ones(len(i));L=(diags(np.bincount(i,s.w,N))-coo_matrix((s.w,(i,j)),(N,N))).tocsr();fr=s.serb;s.Lb=L[fr][:,~fr];s.lu=splu(L[fr][:,fr].tocsc());s.u,s.f,s.Wu,s.wa,s.arm=u,f,Wu,wa,arm
     def lbs(s,M,W=None):
         W=s.WV if W is None else W;T=np.einsum('nk,kij->nij',W,M);return np.einsum('nij,nj->ni',T[:,:3,:3],s.V[:len(W)])+T[:,:3,3]
