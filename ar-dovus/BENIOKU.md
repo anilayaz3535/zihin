@@ -356,3 +356,6 @@ Vuruş zamanları, hasar ve kurallar değişmedi; yalnızca görüntü.
 ## Yüz ifadeleri
 - `FACE`: 16 karakterin yüz haritası (göz, kaş, ağız, çene yerleri). `Face` bunları ekran kartında oynatır; ağız içi ve dişler hesapla çizilir. `dense`: göz çevresinde ağı seyrek olan modelde o bölge yüklemede sıklaştırılır.
 - Yüzü örtülü olanlarda yok: Iron Soldier, Ninja, Samuray, Gladyatör, Şövalye.
+
+## Omuz kası (20261229u)
+Modellerde kolun yönüne göre harmanlanan omuz şekilleri vardır (her yan için 6 morph; `mesh.extras.kas` ana kol dönüşleri). `LimbSkin.kasla` ağırlıkları her karede yazar. Kol kalkınca omuz ve koltuk altı hacmini korur. Üretim: `araclar/omuz-kasi/` (hacim.py çözer, uret.py modele gömer, sik.py 16 bite indirir).
