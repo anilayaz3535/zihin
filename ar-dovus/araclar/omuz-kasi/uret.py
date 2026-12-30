@@ -25,13 +25,37 @@ def dirM(h,q,sd): # dirsek: üst kol yerinde, ön kol q kadar bükük (oyundaki 
     return M,2*np.arccos(np.clip(hq[3],-1,1))
 def norm(Y,f):
     n=np.zeros_like(Y);c=np.cross(Y[f[:,1]]-Y[f[:,0]],Y[f[:,2]]-Y[f[:,0]]);[np.add.at(n,f[:,k],c) for k in range(3)];return n/np.maximum(np.linalg.norm(n,axis=1,keepdims=1),1e-12)
+def duz(h,y,q_): # koltuk altı kırıkları: yüzey komşularıyla yumuşatılır, hacim korunur (Taubin); yalnız eklem çevresinde ve en çok bükülen yerde
+    f=h.f;E=np.vstack([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]);E=np.unique(np.sort(E,1),axis=0);i=np.r_[E[:,0],E[:,1]];j=np.r_[E[:,1],E[:,0]];nu=len(y);deg=np.maximum(np.bincount(i,minlength=nu),1)[:,None]
+    ort=lambda x:(lambda s:(np.add.at(s,i,x[j]),s/deg)[1])(np.zeros_like(x))
+    r=np.linalg.norm(h.u-h.a,axis=1)/h.l;n0,n1=norm(h.u,f),norm(y,f)
+    kir=np.linalg.norm(ort(y)-y-0*y,axis=1)-np.linalg.norm(ort(h.u)-h.u,axis=1);a0=np.maximum(np.linalg.norm(n1[i]-n1[j],axis=1)-np.linalg.norm(n0[i]-n0[j],axis=1),0);k=np.zeros(nu);np.maximum.at(k,i,a0) # bağlamaya göre yeni kırıklık
+    w=sm((k-.15)/.35)
+    for _ in range(3):w=np.maximum(w,ort(w[:,None])[:,0])
+    w=np.maximum(w,.45*sm((.95-r)/.3)) # omuz başı: hafif
+    q_=q_&(np.bincount(i,minlength=nu)>0) # hiçbir üçgene bağlı olmayan nokta yerinde kalır
+    w=(w*sm((1.05-r)/.3)*q_)[:,None]
+    for _ in range(12):y=y+.55*w*(ort(y)-y);y=y-.5*w*(ort(y)-y)
+    for tur in range(6): # ters dönmüş (içi dışına çıkmış) üçgenler: çevresi düzleşene dek yumuşat
+        c=np.cross(y[f[:,1]]-y[f[:,0]],y[f[:,2]]-y[f[:,0]]);al=np.linalg.norm(c,axis=1);n=norm(y,f)
+        for _ in range(6):n=ort(n)*.6+n*.4
+        t=((c*n[f].mean(1)).sum(1)<.1*al*np.linalg.norm(n[f].mean(1),axis=1))&q_[f].any(1);z=np.zeros(nu);z[np.unique(f[t])]=1;z*=q_&(r<1.1)
+        if tur==0:print('ters',int(t.sum()),end=' → ');iyi=(t.sum(),y)
+        elif t.sum()<iyi[0]:iyi=(t.sum(),y)
+        else:break
+        if not z.any():break
+        for _ in range(2):z=np.maximum(z,ort(z[:,None])[:,0]*.9)
+        z=(z*q_)[:,None]
+        for _ in range(12):y=y+.6*z*(ort(y)-y)
+    print(int(iyi[0]),end=' ')
+    return iyi[1]
 def yarim(q,t):
     a=2*np.arccos(np.clip(q[3],-1,1));v=q[:3]/max(np.linalg.norm(q[:3]),1e-9);return np.r_[v*np.sin(a*t/2),np.cos(a*t/2)]
 if __name__=='__main__':
   for n in map(int,sys.argv[3:]):
     f=f'{gi}/fighter{n}.glb';hedef=[];g=G(f);N0=g.get(g.A['NORMAL']).astype(float);N0/=np.maximum(np.linalg.norm(N0,axis=1,keepdims=1),1e-9)
     KS=json.load(open('/tmp/claude-0/s/078024904778/scratchpad/kas/kisi.json'))[str(n-1)];m_=np.array([1,-1,-1,1]);kl,kr=np.array(KS['ko']['L'][0]),np.array(KS['ko']['R'][0])*m_
-    K=[K0[0],np.array(KS['s']['L'][0]),kl if kl[3]<kr[3] else kr]+K0[2:];ek=[]
+    K=[K0[0],np.array(KS['s']['L'][0]),kl if kl[3]<kr[3] else kr]+K0[2:];K+=[np.array(KS['z'])] if 'z' in KS else [];ek=[]
     for sd,m2 in(('L',np.ones(4)),('R',m_)):
         for p_ in('s','ko','gard'):
             q=np.array(KS[p_][sd][1])*m2
@@ -44,11 +68,14 @@ if __name__=='__main__':
             if mod=='dirsek' and sd=='L':ACI.append(float(dirM(h,q,sd)[1]))
             Y=None;R=None;ad=max(1,int(np.ceil(2*np.degrees(np.arccos(q[3]))/45)))
             for t in np.arange(1,ad+1)/ad:Y,R=h.coz(POZ(yarim(q,t)),Y0=Y,R0=R,it=25 if t<1 else 60)
-            M=POZ(q);T=np.einsum('nk,kij->nij',h.Wu,M)[:,:3,:3];L=h.lbs(M,h.Wu);d=np.where(q_[:,None],Y[:nu]-L,0)
+            M=POZ(q);T=np.einsum('nk,kij->nij',h.Wu,M)[:,:3,:3];L=h.lbs(M,h.Wu);Y=Y.copy();y=np.where(q_[:,None],Y[:nu],L)
+            if mod=='omuz':y=duz(h,y,q_)
+            Y[:nu]=y;d=np.where(q_[:,None],Y[:nu]-L,0)
             U,s,Vt=np.linalg.svd(T);s=np.maximum(s,.35);Ti=np.einsum('nji,nj,nkj->nik',Vt,1/s,U);dp=np.einsum('nij,nj->ni',Ti,d)
             Y2=np.where(q_[:,None],Y[:nu],L);g1=norm(Y2,h.f);yak=np.zeros(nu,bool);yak[np.unique(h.f[q_[h.f].any(1)])]=True
             # normal: bağlama yönünden yeni yöne en kısa dönüş, asıl normale uygulanır
             a,b=g0[h.inv],g1[h.inv];c=(a*b).sum(1,keepdims=1);cr=np.cross(a,b);n1=N0*c+np.cross(cr,N0)+cr*((cr*N0).sum(1,keepdims=1)/np.maximum(1+c,.05));n1/=np.maximum(np.linalg.norm(n1,axis=1,keepdims=1),1e-9)
+            ters=np.maximum(sm((.2-c)/.6),sm((.4-(N0*a).sum(1,keepdims=1))/.4));n1=n1*(1-ters)+b*ters;n1/=np.maximum(np.linalg.norm(n1,axis=1,keepdims=1),1e-9) # katlanmış yerde asıl yön güvenilmez: yeni yüzeyin yönü
             dn=np.einsum('nij,nj->ni',Ti[h.inv],n1)-N0;dn[~yak[h.inv]]=0;hedef.append((dp[h.inv],np.clip(dn,-2,2)));print(n,sd,mod,'en çok kayma',np.abs(dp).max().round(3),flush=True)
     # morph'ları seyrek yaz
     nv=len(N0);bv=g.j['bufferViews'];ac=g.j['accessors'];p=g.p;tg=[]
