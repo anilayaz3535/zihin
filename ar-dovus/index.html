@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261229t'; window.APP_VER = V;
+  var V = '20261229u'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -2833,7 +2833,7 @@ function matchGlbClips(anims) {
    8) MODEL YÜKLEME
    ===================================================================== */
 const loader = new GLTFLoader();
-const MODEL_V = '5'; // karakter dosyaları değişince artır: telefon eski modeli önbellekten açmasın
+const MODEL_V = '6'; // karakter dosyaları değişince artır: telefon eski modeli önbellekten açmasın
 /* Uzun kurulum işlerini dilimler: ~8 ms'de bir ekrana ve dokunuşa sıra verir (karakter kurulurken oyun donmaz). Kullanım: await breathe() */
 const breathe = (() => {
   let t = 0, q = []; const c = new MessageChannel(); c.port1.onmessage = () => { t = performance.now(); const L = q; q = []; for (const r of L) r(); };
@@ -4747,6 +4747,7 @@ function denseEyes(g, d) { // göz çevresinde ağı seyrek olan modellerde yaln
     add.forEach((q, i) => { const top = q[3] >= q[4] && q[3] >= q[5] ? 0 : q[4] >= q[5] ? 1 : 2; for (let j = 0; j < z; j++) Z.setComponent(A.count + i, j, sk ? A.getComponent(q[top], j) : A.getComponent(q[0], j) * q[3] + A.getComponent(q[1], j) * q[4] + A.getComponent(q[2], j) * q[5]); });
     g.setAttribute(nm, Z);
   }
+  for (const nm in g.morphAttributes) g.morphAttributes[nm] = g.morphAttributes[nm].map(A => { const Z = new THREE.BufferAttribute(new Float32Array(N * 3), 3); for (let i = 0; i < A.count; i++) Z.setXYZ(i, A.getX(i), A.getY(i), A.getZ(i)); return Z; });
   g.setIndex(keep);
 }
 class Face {
@@ -4821,21 +4822,28 @@ const VOICE = {
 class LimbSkin {
   constructor(f) {
     this.L = []; let sm = null; f.root.traverse(o => { if (o.isSkinnedMesh && !sm) sm = o; }); if (!sm) return;
+    if (sm.userData.kas && sm.morphTargetInfluences && sm.morphTargetInfluences.length === sm.userData.kas.length * 2) { this.kas = sm.userData.kas; this.inf = sm.morphTargetInfluences; } // omuz kası şekilleri (modelde)
     const B = sm.skeleton.bones, I = sm.skeleton.boneInverses, at = b => { const m = I[B.indexOf(b)].clone().invert(), p = new V3(), q = new Q(); m.decompose(p, q, new V3()); return { p, q }; }, by = n => B.find(b => b.name.replace(/[^a-z0-9]/gi, '').toLowerCase() === n.toLowerCase());
     for (const sd of ['L', 'R']) for (const [u, l, e, N] of [['ua', 'fa', 'ha', ['UpperarmTwist01', 'ElbowShareBone', 'UpperarmTwist02', 'ForearmTwist01', 'ForearmTwist02']], ['th', 'sh', 'ft', ['ThighTwist01', 'KneeShareBone', 'ThighTwist02', 'CalfTwist01', 'CalfTwist02']]]) {
       const U = f.roles[u + sd], L = f.roles[l + sd], E = f.roles[e + sd], h = N.map(n => by(sd + n)); if (!U || !L || !E || h.some(b => !b) || h[0].parent !== U || h[2].parent !== L || !B.includes(U.parent)) continue;
       const a = at(U), b = at(L), c = at(E), P = at(U.parent), om = u === 'ua' && by(sd + 'ShoulderShareBone');
-      this.L.push({ r: h[1].userData.r || 0, s0: h[1].position.clone(), om: om && om.parent === U ? om : null, U, L, E, h, P: P.q, qU: a.q, iU: a.q.clone().invert(), qL: b.q, iL: b.q.clone().invert(), iE: c.q.clone().invert(), aU: b.p.clone().sub(a.p).normalize(), aL: c.p.clone().sub(b.p).normalize() });
+      this.L.push({ sd, r: h[1].userData.r || 0, s0: h[1].position.clone(), om: om && om.parent === U ? om : null, U, L, E, h, P: P.q, qU: a.q, iU: a.q.clone().invert(), qL: b.q, iL: b.q.clone().invert(), iE: c.q.clone().invert(), aU: b.p.clone().sub(a.p).normalize(), aL: c.p.clone().sub(b.p).normalize() });
     }
   }
   twist(q, ax) { // q dönüşünün ax eksenindeki burulması (rad); eksen tersine döndüğünde yumuşakça söner
     let d = q.x * ax.x + q.y * ax.y + q.z * ax.z, w = q.w; if (w < 0) { d = -d; w = -w; } return 2 * Math.atan2(d, w) * smooth(clamp((Math.hypot(d, w) - 0.12) / 0.35, 0, 1));
   }
+  kasla(q, sd) { // omuz kası: kolun yönüne en yakın hazır şekiller uzaklığa göre harmanlanır (kol kalkınca omuz erimez, dolu kalır)
+    const m = sd === 'L' ? 1 : -1, K = this.kas, n = K.length, b = sd === 'L' ? 0 : n, w = this.kw || (this.kw = new Float32Array(n)), u = c => { const a = 2 * Math.acos(Math.min(1, Math.abs(c))); return 1 / (a * a * Math.sqrt(a) + 3e-3); };
+    let t = u(q.w); for (let i = 0; i < n; i++) t += w[i] = u(K[i][0] * q.x + m * (K[i][1] * q.y + K[i][2] * q.z) + K[i][3] * q.w);
+    for (let i = 0; i < n; i++) { const x = w[i] / t; this.inf[b + i] = x < 0.004 ? 0 : x; }
+  }
   apply() {
     const q = _ls0, k = _ls1, z = _ls2;
     for (const o of this.L) {
       const [u0, sh, f0, f1, f2] = o.h;
-      const psi = this.twist(q.copy(o.P).multiply(o.U.quaternion).multiply(o.iU), o.aU);
+      q.copy(o.P).multiply(o.U.quaternion).multiply(o.iU); if (this.kas && o.om) this.kasla(q, o.sd);
+      const psi = this.twist(q, o.aU);
       // üst kolun kendi etrafındaki dönüşü omuzdan dirseğe eşit yayılır: omuz (u0) → kol ortası (om) → dirsek (U); deri havlu gibi sıkılmaz
       u0.quaternion.copy(o.iU).multiply(k.setFromAxisAngle(o.aU, o.om ? -psi * BURMA : -psi));
       if (o.om) o.om.quaternion.copy(o.iU).multiply(k.setFromAxisAngle(o.aU, -psi * BURMA / 2));
