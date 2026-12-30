@@ -27,7 +27,7 @@ class Hacim:
         X=gx[ic(gx)];tr=cKDTree(u);d,k=tr.query(X);X=X[(d>.45*h)&(u[k][:,0]*sg>0)];d,k=tr.query(X,k=6);w=1/(d+1e-4)**2;w/=w.sum(1,keepdims=1);WX=(Wu[k]*w[...,None]).sum(1)
         wx=WX[:,arm].sum(1);tx=(X-a)@v/l;rx=np.linalg.norm(X-a,axis=1)/l;dx=np.linalg.norm(X-a-np.outer(tx*l,v),axis=1)
         fx=(X[:,0]*sg>.02)&(((wx>.5)&(tx<T1))|((wx<=.5)&(rx<RT)))
-        if mod=='omuz':kem=(dx<EK*.05)&(tx>.25)&(tx<1);WX[kem]=0;WX[kem,nm.index(sd+'_Upperarm')]=1;fx&=~kem
+        if mod=='omuz':kem=(dx<EK*.05)&(tx>.1)&(tx<1);WX[kem]=0;WX[kem,nm.index(sd+'_Upperarm')]=1;fx&=~kem
         else:
             fx=on(X,wx,tx);d2=np.linalg.norm(X-e-np.outer(tf(X)*l2,v2),axis=1);k1=(dx<.013)&(tx<.93);k2=(d2<.012)&(tf(X)>.1)
             for k_,b in((k1,'_Upperarm'),(k2,'_Forearm')):WX[k_]=0;WX[k_,nm.index(sd+b)]=1;fx&=~k_
@@ -37,6 +37,9 @@ class Hacim:
         su=np.where(bol)[0];d,k=tx_.query(u[su],k=8);ok=d<2.2*h;q=np.c_[np.repeat(su,8)[ok.ravel()],k.ravel()[ok.ravel()]+len(u)];E.append(q)
         E1=np.vstack(E[1:]);m=np.vstack([s.V[E1[:,0]]*c+s.V[E1[:,1]]*(1-c) for c in(.35,.5,.65)]);o=ic(m).reshape(3,-1).all(0)|(np.arange(len(E1))>=len(pr))&ic(m).reshape(3,-1)[1:].any(0)*False;E1=E1[o]
         E=np.vstack([E[0],E1]);E=np.unique(np.sort(E,1),axis=0);E=E[s.serb[E].any(1)];s.E=E;print(sd,'yüzey',serb.sum(),'iç',len(X),'serbest',s.serb.sum(),'bağ',len(E),'en az',np.bincount(E.ravel(),minlength=len(s.V))[s.serb].min())
+        from scipy.sparse.csgraph import connected_components
+        _,kb=connected_components(coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(len(s.V),)*2),directed=False);tut=np.zeros(kb.max()+1,bool);tut[kb[~s.serb]]=True;bos=s.serb&~tut[kb];s.serb=s.serb&~bos;E=E[s.serb[E].any(1)];s.E=E # gövdeye bağı olmayan parça kemikle gider
+        if bos.any():print('bağsız',int(bos.sum()))
         N=len(s.V);i=np.r_[E[:,0],E[:,1]];j=np.r_[E[:,1],E[:,0]];s.i,s.j=i,j;s.w=np.ones(len(i));L=(diags(np.bincount(i,s.w,N))-coo_matrix((s.w,(i,j)),(N,N))).tocsr();fr=s.serb;s.Lb=L[fr][:,~fr];s.lu=splu(L[fr][:,fr].tocsc());s.u,s.f,s.Wu,s.wa,s.arm=u,f,Wu,wa,arm
     def lbs(s,M,W=None):
         W=s.WV if W is None else W;T=np.einsum('nk,kij->nij',W,M);return np.einsum('nij,nj->ni',T[:,:3,:3],s.V[:len(W)])+T[:,:3,3]
