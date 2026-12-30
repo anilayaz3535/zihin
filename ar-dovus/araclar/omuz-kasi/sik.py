@@ -1,5 +1,5 @@
 # morph verisini 16 bite indirir, tamponu yeniden dizer: python3 sik.py giriş çıkış
-import sys;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)));from g import *
+import sys;sys.path.insert(0,'/tmp/claude-0/s/078024904778/scratchpad/omz');from g import *
 g=G(sys.argv[1]);j=g.j;bv=j['bufferViews'];D=[bytes(g.b[v.get('byteOffset',0):v.get('byteOffset',0)+v['byteLength']]) for v in bv];fz=0;mh=0
 N0=g.get(g.A['NORMAL']).astype(float);N0/=np.maximum(np.linalg.norm(N0,axis=1,keepdims=1),1e-9)
 for t in g.p['targets']:

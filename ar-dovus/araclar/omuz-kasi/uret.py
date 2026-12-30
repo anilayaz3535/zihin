@@ -1,6 +1,6 @@
 # python3 uret.py giriş_dizin çıkış_dizin N... : omuz kası şekillerini (morph) modele gömer
 import sys;from hacim import *
-gi,ci=sys.argv[1:3];K=[np.array(k)/np.linalg.norm(k) for k in json.load(open(__import__('os').path.join(sys.path[0],'anahtar.json')))]
+gi,ci=sys.argv[1:3];K0=[np.array(k)/np.linalg.norm(k) for k in json.load(open('/tmp/claude-0/s/078024904778/scratchpad/kas/anahtar.json'))]
 def don(q):
     x,y,z,w=q;return np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
 def eks(v,a):return don(np.r_[np.sin(a/2)*v,np.cos(a/2)])
@@ -13,6 +13,16 @@ def pozM(h,q,sd):
     for i in h.arm:
         z=nm[i];M[i]=A(R@eks(h.v,-.8*psi)) if 'UpperarmTwist01' in z else A(R@eks(h.v,-.4*psi)) if 'ShoulderShare' in z else A(R)
     return M
+def dirM(h,q,sd): # dirsek: üst kol yerinde, ön kol q kadar bükük (oyundaki LimbSkin'in aynısı)
+    nm=h.g.nm;M=np.tile(np.eye(4),(len(nm),1,1));A=lambda R,c=None,o=0:np.block([[R,((h.e if c is None else c)-R@(h.e if c is None else c)+o)[:,None]],[np.zeros((1,3)),np.ones((1,1))]]);R=don(q);phi=burul(q,h.v2);sw=R@eks(h.v2,-phi)
+    r=next((x.get('extras',{}).get('r',0) for x in h.g.j['nodes'] if x.get('name')==sd+'_ElbowShareBone'),0)
+    d=sw@h.v;c=np.clip(d@h.v,-1,1);n=h.v-d;m=np.linalg.norm(n);o=n/m*r*1.1*(1-np.sqrt((1+c)/2)) if m>1e-4 else 0
+    tr=np.trace(sw);w=np.sqrt(max(1+tr,1e-9))/2;hq=np.r_[np.array([sw[2,1]-sw[1,2],sw[0,2]-sw[2,0],sw[1,0]-sw[0,1]])/(4*w),w];hs=don((hq+np.r_[0,0,0,1])/np.linalg.norm(hq+np.r_[0,0,0,1]))
+    for i in h.arm:
+        z=nm[i]
+        if 'Upperarm' in z and 'Twist02' not in z or 'ShoulderShare' in z:continue
+        M[i]=A(hs,o=o) if 'ElbowShare' in z else A(sw) if 'UpperarmTwist02' in z else A(R@eks(h.v2,-phi/2)) if 'ForearmTwist01' in z else A(R)
+    return M,2*np.arccos(np.clip(hq[3],-1,1))
 def norm(Y,f):
     n=np.zeros_like(Y);c=np.cross(Y[f[:,1]]-Y[f[:,0]],Y[f[:,2]]-Y[f[:,0]]);[np.add.at(n,f[:,k],c) for k in range(3)];return n/np.maximum(np.linalg.norm(n,axis=1,keepdims=1),1e-12)
 def yarim(q,t):
@@ -20,17 +30,26 @@ def yarim(q,t):
 if __name__=='__main__':
   for n in map(int,sys.argv[3:]):
     f=f'{gi}/fighter{n}.glb';hedef=[];g=G(f);N0=g.get(g.A['NORMAL']).astype(float);N0/=np.maximum(np.linalg.norm(N0,axis=1,keepdims=1),1e-9)
-    for sd in'LR':
-        h=Hacim(f,sd);nu=h.nu;g0=norm(h.u,h.f);q_=h.serb[:nu]
-        for q in K[1:]:
-            q=q*([1,-1,-1,1] if sd=='R' else [1,1,1,1]);Y=None;R=None;ad=max(1,int(np.ceil(2*np.degrees(np.arccos(q[3]))/45)))
-            for t in np.arange(1,ad+1)/ad:Y,R=h.coz(pozM(h,yarim(q,t),sd),Y0=Y,R0=R,it=25 if t<1 else 60)
-            M=pozM(h,q,sd);T=np.einsum('nk,kij->nij',h.Wu,M)[:,:3,:3];L=h.lbs(M,h.Wu);d=np.where(q_[:,None],Y[:nu]-L,0)
+    KS=json.load(open('/tmp/claude-0/s/078024904778/scratchpad/kas/kisi.json'))[str(n-1)];m_=np.array([1,-1,-1,1]);kl,kr=np.array(KS['ko']['L'][0]),np.array(KS['ko']['R'][0])*m_
+    K=[K0[0],np.array(KS['s']['L'][0]),kl if kl[3]<kr[3] else kr]+K0[2:];ek=[]
+    for sd,m2 in(('L',np.ones(4)),('R',m_)):
+        for p_ in('s','ko','gard'):
+            q=np.array(KS[p_][sd][1])*m2
+            if q[3]<.9:ek.append(q[:3]/np.linalg.norm(q[:3]))
+    ek=np.mean(ek,0);ek/=np.linalg.norm(ek);DK=[np.r_[ek*np.sin(np.radians(a_)/2),np.cos(np.radians(a_)/2)] for a_ in(70,125)];ACI=[]
+    for sd,mod in(('L','omuz'),('R','omuz'),('L','dirsek'),('R','dirsek')):
+        h=Hacim(f,sd,mod=mod,h=.0075 if mod=='omuz' else .006);nu=h.nu;g0=norm(h.u,h.f);q_=h.serb[:nu];POZ=(lambda q:pozM(h,q,sd)) if mod=='omuz' else (lambda q:dirM(h,q,sd)[0])
+        for q in(K[1:] if mod=='omuz' else DK):
+            q=q*([1,-1,-1,1] if sd=='R' else [1,1,1,1]);
+            if mod=='dirsek' and sd=='L':ACI.append(float(dirM(h,q,sd)[1]))
+            Y=None;R=None;ad=max(1,int(np.ceil(2*np.degrees(np.arccos(q[3]))/45)))
+            for t in np.arange(1,ad+1)/ad:Y,R=h.coz(POZ(yarim(q,t)),Y0=Y,R0=R,it=25 if t<1 else 60)
+            M=POZ(q);T=np.einsum('nk,kij->nij',h.Wu,M)[:,:3,:3];L=h.lbs(M,h.Wu);d=np.where(q_[:,None],Y[:nu]-L,0)
             U,s,Vt=np.linalg.svd(T);s=np.maximum(s,.35);Ti=np.einsum('nji,nj,nkj->nik',Vt,1/s,U);dp=np.einsum('nij,nj->ni',Ti,d)
             Y2=np.where(q_[:,None],Y[:nu],L);g1=norm(Y2,h.f);yak=np.zeros(nu,bool);yak[np.unique(h.f[q_[h.f].any(1)])]=True
             # normal: bağlama yönünden yeni yöne en kısa dönüş, asıl normale uygulanır
             a,b=g0[h.inv],g1[h.inv];c=(a*b).sum(1,keepdims=1);cr=np.cross(a,b);n1=N0*c+np.cross(cr,N0)+cr*((cr*N0).sum(1,keepdims=1)/np.maximum(1+c,.05));n1/=np.maximum(np.linalg.norm(n1,axis=1,keepdims=1),1e-9)
-            dn=np.einsum('nij,nj->ni',Ti[h.inv],n1)-N0;dn[~yak[h.inv]]=0;hedef.append((dp[h.inv],np.clip(dn,-2,2)));print(n,sd,'en çok kayma',np.abs(dp).max().round(3),flush=True)
+            dn=np.einsum('nij,nj->ni',Ti[h.inv],n1)-N0;dn[~yak[h.inv]]=0;hedef.append((dp[h.inv],np.clip(dn,-2,2)));print(n,sd,mod,'en çok kayma',np.abs(dp).max().round(3),flush=True)
     # morph'ları seyrek yaz
     nv=len(N0);bv=g.j['bufferViews'];ac=g.j['accessors'];p=g.p;tg=[]
     def ekle(b):
@@ -43,6 +62,6 @@ if __name__=='__main__':
             if not len(i):i=np.array([0])
             z=x[i].astype(np.float32);a={'componentType':5126,'count':nv,'type':'VEC3','sparse':{'count':len(i),'indices':{'bufferView':ekle(i.astype(np.uint16).tobytes()),'componentType':5123},'values':{'bufferView':ekle(z.tobytes())}}};full=np.zeros((nv,3),np.float32);full[i]=z;a['min']=full.min(0).tolist();a['max']=full.max(0).tolist();ac.append(a);t[ad]=len(ac)-1
         tg.append(t)
-    p['targets']=tg;g.j['meshes'][0]['weights']=[0]*len(tg);g.j['meshes'][0].setdefault('extras',{})['kas']=[k.tolist() for k in K[1:]]
+    p['targets']=tg;g.j['meshes'][0]['weights']=[0]*len(tg);g.j['meshes'][0].setdefault('extras',{})['kas']=[k.tolist() for k in K[1:]];g.j['meshes'][0]['extras']['dir']=ACI
     while len(g.b)%4:g.b.append(0)
     g.j['buffers'][0]['byteLength']=len(g.b);js=json.dumps(g.j,separators=(',',':')).encode();js+=b' '*(-len(js)%4);g.h=struct.pack('<III',0x46546C67,2,20+len(js)+8+len(g.b))+struct.pack('<II',len(js),0x4E4F534A)+js+struct.pack('<II',len(g.b),0x004E4942);g.save(f'{ci}/fighter{n}.glb');print(n,'boy',len(g.b))

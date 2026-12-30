@@ -1,5 +1,5 @@
 # hacim koruyan omuz: kolun ve omzun içi noktalarla doldurulur, poz ARAP ile çözülür
-import sys,json;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+import sys,json;sys.path.insert(0,'/tmp/claude-0/s/078024904778/scratchpad/omz')
 from g import *;import igl;from scipy.spatial import cKDTree;from scipy.sparse import coo_matrix,diags;from scipy.sparse.linalg import splu
 sm=lambda x:(lambda y:y*y*(3-2*y))(np.clip(x,0,1))
 def AD(z): # Mixamo adları → ortak adlar
@@ -10,7 +10,8 @@ def AD(z): # Mixamo adları → ortak adlar
             k=z[len(x):];return y+({'Arm':'Upperarm','ForeArm':'Forearm','Shoulder':'Clavicle'}.get(k,k.replace('HandIndex','Index').replace('HandMiddle','Middle').replace('HandRing','Ring').replace('HandPinky','Pinky').replace('HandThumb','Thumb')))
     return z
 class Hacim:
-    def __init__(s,f,sd,h=.0075,RT=.95,T1=.8,EK=.25):
+    def __init__(s,f,sd,h=.0075,RT=.95,T1=.8,EK=.25,mod='omuz'):
+        s.mod=mod
         s.g=g=G(f);P=g.get(g.A['POSITION']).astype(float);F=g.get(g.p['indices']).reshape(-1,3).astype(int);J=g.get(g.A['JOINTS_0']).astype(int);W=g.get(g.A['WEIGHTS_0']).astype(float);W/=W.sum(1,keepdims=1);nm=g.nm=[AD(z) for z in g.nm]
         s.P,s.F,s.J,s.W=P,F,J,W;u,ix,inv=np.unique(np.round(P,5),axis=0,return_index=True,return_inverse=True);inv=inv.ravel();s.inv=inv;f=inv[F];f=f[(f[:,0]!=f[:,1])&(f[:,1]!=f[:,2])&(f[:,0]!=f[:,2])]
         WD=np.zeros((len(P),len(nm)));np.add.at(WD,(np.repeat(np.arange(len(P)),4),J.ravel()),W.ravel());Wu=np.zeros((len(u),len(nm)));np.add.at(Wu,inv,WD);Wu/=Wu.sum(1,keepdims=1)
@@ -18,12 +19,18 @@ class Hacim:
         arm=[i for i,z in enumerate(nm) if z.startswith(sd+'_') and any(k in z for k in('Upperarm','ShoulderShare','Forearm','Elbow','Hand','Thumb','Index','Middle','Ring','Pinky'))];wa=Wu[:,arm].sum(1)
         r=np.linalg.norm(u-a,axis=1)/l;t=(u-a)@v/l;bol=(u[:,0]*sg>0)&(r<2.0)
         serb=(u[:,0]*sg>.02)&(((wa>.5)&(t<T1))|((wa<=.5)&(r<RT)))&(r<1.6)
+        h_=g.at(sd+'_Hand');s.e=e;s.v2=v2=h_-e;s.l2=l2=np.linalg.norm(v2);v2/=l2;tf=lambda X:(X-e)@v2/l2
+        if mod=='dirsek':
+            bol=(u[:,0]*sg>0)&(np.linalg.norm(u-e,axis=1)<.95*l);on=lambda X,w,t:(w>.6)&(t>.5)&(tf(X)<.5)&(np.linalg.norm(X-e,axis=1)<.75*l)&(X[:,0]*sg>.02);serb=on(u,wa,t)
         lo,hi=u[serb].min(0)-.05,u[serb].max(0)+.05;gx=np.stack(np.meshgrid(*[np.arange(a_,b_,h) for a_,b_ in zip(lo,hi)],indexing='ij'),-1).reshape(-1,3)
         ic=lambda X:np.abs(np.asarray(igl.fast_winding_number(u,f.astype(np.int64),X)))>.5
         X=gx[ic(gx)];tr=cKDTree(u);d,k=tr.query(X);X=X[(d>.45*h)&(u[k][:,0]*sg>0)];d,k=tr.query(X,k=6);w=1/(d+1e-4)**2;w/=w.sum(1,keepdims=1);WX=(Wu[k]*w[...,None]).sum(1)
         wx=WX[:,arm].sum(1);tx=(X-a)@v/l;rx=np.linalg.norm(X-a,axis=1)/l;dx=np.linalg.norm(X-a-np.outer(tx*l,v),axis=1)
         fx=(X[:,0]*sg>.02)&(((wx>.5)&(tx<T1))|((wx<=.5)&(rx<RT)))
-        kem=(dx<EK*.05)&(tx>.25)&(tx<1);WX[kem]=0;WX[kem,nm.index(sd+'_Upperarm')]=1;fx&=~kem
+        if mod=='omuz':kem=(dx<EK*.05)&(tx>.25)&(tx<1);WX[kem]=0;WX[kem,nm.index(sd+'_Upperarm')]=1;fx&=~kem
+        else:
+            fx=on(X,wx,tx);d2=np.linalg.norm(X-e-np.outer(tf(X)*l2,v2),axis=1);k1=(dx<.013)&(tx<.93);k2=(d2<.012)&(tf(X)>.1)
+            for k_,b in((k1,'_Upperarm'),(k2,'_Forearm')):WX[k_]=0;WX[k_,nm.index(sd+b)]=1;fx&=~k_
         s.V=np.vstack([u,X]);s.WV=np.vstack([Wu,WX]);s.serb=np.r_[serb,fx];s.nu=len(u)
         # bağlar: yüzey kenarları + iç noktalar (yalnız gövdenin içinden geçen)
         E=[np.vstack([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]])];tx_=cKDTree(X);pr=tx_.query_pairs(h*1.5,output_type='ndarray');E.append(pr+len(u))
