@@ -349,6 +349,7 @@ Vuruş zamanları, hasar ve kurallar değişmedi; yalnızca görüntü.
 
 ## Vuruş hissi
 - `sesler-insan.wav`: dövüşçü sesleri; darbe seslerinden sonra yüklenir. Hangi dövüşçünün hangi sesi kullandığı `index.html` içindeki `VOICE` tablosundadır (ses kümesi, perde, miğfer, sıklık). Ayarlar → Dövüşçü sesi ile kapanır.
+- `diyar/`: AÇIK DÜNYALAR bölümü. `motor.js` dünyayı kurar ve kapatır, `diyarlar.js` diyarların içeriğidir (yeni diyar buraya eklenir, `index.html` içindeki `AD.ACIK` listesine numarası yazılır), `varlik.bin` ağaç/ot/taş varlıklarıdır (bir kısmı ez-tree, MIT: `diyar/LICENSE`). Yalnız diyara girilince iner; mühürler `Save.data.ad.m` içindedir.
 - `sesler.wav`: gerçek kayıtların asıllarından kesilmiş dövüş sesleri (kaynak ve lisanslar: `sesler-kaynak.txt`). Kayıtlar kendi perdesindedir, efekt yoktur (oyun çalarken hafif oda yansıması ekler); en çok üç kayıt üst üste gelir. Üretici: `araclar/sesler_uret.py`; yazdırdığı tablo `SfxBank.TAB`'a konur. Dosya inmezse sesler cihazda hesaplanır (`SfxBank.make`).
 - `hitMat()` malzemeyi seçer: yumruk, tekme (k), bıçak (b), zırh/kalkan (z), yere çakma (y).
 - `Motion.tw`: isabette gövde ve kafa, darbenin geldiği yana göre burulur (yalnız görünüş).
