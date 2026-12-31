@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261229y'; window.APP_VER = V;
+  var V = '20261229z'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -455,6 +455,7 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
     <button class="mb uiclick" id="bAI">YAPAY ZEKAYA KARŞI</button>
     <button class="mb green uiclick" id="bFriend">ARKADAŞINLA OYNA</button>
     <button class="mb blue uiclick" id="bOnline">ONLINE</button>
+    <button class="mb green uiclick" id="tkOpen">TAKIM KARİYERİ</button>
     <div class="orow"><button class="mb uiclick" id="bCup">TURNUVA</button><button class="mb blue uiclick" id="bKar">KARİYER</button></div>
     <div class="orow"><button class="mb ghost uiclick" id="bSet">AYARLAR</button><button class="mb ghost uiclick" id="bSave">KAYDET</button></div>
     <div class="mstat" id="mStat"></div>
@@ -495,7 +496,6 @@ else if(!gl)t.textContent='Bu cihaz 3D grafik (WebGL 2) desteklemiyor.';})();</s
   </div>
   <div class="scr" id="mKar">
     <h2 style="text-align:center">KARİYER</h2>
-    <button class="mb green uiclick" id="tkOpen">TAKIM KARİYERİ</button>
     <p class="mnote wide" id="krNote"></p>
     <div class="wide" id="krB"></div>
     <button class="mb uiclick" id="krGo">DÖVÜŞE ÇIK</button>
@@ -8194,8 +8194,8 @@ function makeThumb(f) { // karakter kartı için tek seferlik çizim
   on('krChar', () => { Chain.scr = Chain.back = 'mKar'; Menu.chMode = 'chain'; Menu.show('mChar'); });
   for (const b of ['cuOut', 'pOut']) on(b, () => Chain.quit($(b)));
   for (const b of ['cuBack', 'krBack']) on(b, () => { NoCam.stop(); game.placed = false; AR.active = false; Menu.show('mMain'); }); // arena bırakılır
-  on('tkOpen', () => TK.open()); on('tnGo', () => TK.nameOk()); on('tnBack', () => Menu.show(TK.D().nm ? 'mTk' : 'mKar')); $('tnIn').addEventListener('input', () => TK.nameChk());
-  on('tkRen', () => Menu.show('mTkN')); on('tkBack', () => { Net.close(); Party.teardown(); NoCam.stop(); game.placed = false; AR.active = false; Menu.show('mKar'); }); on('tsBack', () => Menu.show('mTk'));
+  on('tkOpen', () => { Net.close(); Net.colo = false; TK.open(); }); on('tnGo', () => TK.nameOk()); on('tnBack', () => Menu.show(TK.D().nm ? 'mTk' : 'mMain')); $('tnIn').addEventListener('input', () => TK.nameChk());
+  on('tkRen', () => Menu.show('mTkN')); on('tkBack', () => { Net.close(); Party.teardown(); NoCam.stop(); game.placed = false; AR.active = false; Menu.show('mMain'); }); on('tsBack', () => Menu.show('mTk'));
   on('tkWa', () => TK.invite(true)); on('tkLn', () => TK.invite(false)); on('tkAi', () => TK.pickScr()); on('tkGo', () => TK.go());
   $('tkSl').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; SFX.unlock(); SFX.tick('atk'); TK.tap(+b.dataset.s); });
   on('rFind', () => Rank.find());
