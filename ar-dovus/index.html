@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261229v'; window.APP_VER = V;
+  var V = '20261231c'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -9260,7 +9260,7 @@ function renderFrame(rdt) {
   { const lo = f => !Party.built && game.mode !== 'train' && f.hp > 0 && f.hp <= 25 && f.root.visible, F = game.fighters, k = game.state === 'fight' || Replay.on ? 1 : 0; // canı azalan: kızıl alev, kızıl kenar
     if (k) { emberT += rdt * 60; while (emberT > 1) { emberT--; for (const f of F) if (lo(f)) fx.ember(f); } }
     for (const [L, f, c] of [[pBlue, wa, L_BLUE], [pOrange, wb, L_ORANGE]]) { const u = lo(f) ? 1 : 0; L.color.copy(c).lerp(FXP.red[0], u * 0.8); if (u) L.intensity += (1.6 + 1.2 * Math.sin(ringTime * 7)) * LIGHT_K; }
-    pBlue.intensity += Cine.glow[wa.idx] * 9 * LIGHT_K; pOrange.intensity += Cine.glow[wb.idx] * 9 * LIGHT_K; }
+    pBlue.intensity += (Cine.glow[wa.idx] || 0) * 9 * LIGHT_K; pOrange.intensity += (Cine.glow[wb.idx] || 0) * 9 * LIGHT_K; }
   Cine.film(); Cine.isik(rdt); Cine.update(rdt); DynRes.update(rdt);
   fitShadow(); ciz();
   updateHUD(); Board.tick(rdt); Tags.update();
