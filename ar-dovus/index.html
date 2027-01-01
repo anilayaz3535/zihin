@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261231d'; window.APP_VER = V;
+  var V = '20261231e'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -9698,7 +9698,7 @@ const AD = {
         for (const f of H) { let i = 0; f.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) { const q = A[i++]; if (q && q.name === m.name && q.type === m.type) for (const k of TEX_KEYS) if (m[k] && q[k] && m[k] !== q[k]) { m[k].dispose(); m[k] = q[k]; } } }); } }
       this.halk = H; this.k0 = k0; this.no = no; const { diyarKur } = await mod; if (!sag()) return;
       const D = await diyarKur({ renderer, scene, world, camera, sun, hemi, no, url: './diyar/varlik.bin?v=' + window.APP_VER, zemin: ARENA_TOP - 0.012, asama: k => bar(1, k) }); if (!sag()) { D.kapat(); return; }
-      this.D = D; this.on = this.gez = true; this.hazir = false; this.saat = this.kpA = 0; this.az = 0; this.fps = [0, 0, 0];
+      this.D = D; this.on = this.gez = true; this.hazir = false; this.saat = this.kpA = 0; this.sil = null; this.az = 0; this.fps = [0, 0, 0];
       Object.assign(arenaCfg, { base: 1, scale: 1, x: 0, z: 0, yaw: 0 }); placeT = -1; applyArena(); game.placed = true; game.mode = 'ad'; game.paused = false; game.timers = []; game.ai.enabled = true; Train.enter(false);
       if (no === 21) this.kapiSus(); arena.visible = arenaVis[0].visible = false; if (NoCam.floor) NoCam.floor.visible = false;
       this.eski = { h: HEMI_I, s: SUN_I, pr: DynRes.pr }; D.ac(); HEMI_I = hemi.intensity; SUN_I = sun.intensity; if (DynRes.pr > 2) { DynRes.pr = 2; renderer.setPixelRatio(2); }
@@ -9744,7 +9744,7 @@ const AD = {
     for (const f of this.halk) { const Y = f.yer, d = Math.hypot(P.x - Y.x, P.z - Y.z); f.root.visible = d < 55 && Math.hypot(camera.position.x - Y.x, camera.position.z - Y.z) > 1.7; if (d < 34 || !f.ilk) { f.ilk = 1; this.talim(f, dt); this.can(f, dt, Y.x, D.Y(Y.x, Y.z) + gy, Y.z, Y.yaw); } this.golge(f, Y.x, Y.z); }
     if (D.kan && this.M().length > 20) { // 21 mühür tamam: yaklaşınca kanatlar açılır, içerinin ışığı yola vurur
       if (!this.kpA && P.z < 2) { this.kpA = 1e-4; SFX.gong(0.5); } if (this.kpA) { const q = this.kpA = Math.min(1, this.kpA + dt / 4.5), e = q * q * (3 - 2 * q); for (const [m, s] of D.kan) m.rotation.y = s * e * 1.75; D.isik(e); } }
-    this.kamera(dt); D.kr.value = 0; D.guncel(dt);
+    this.kamera(dt); this.onuAc(dt); D.kr.value = 0; D.guncel(dt);
     // ışık: gölge haritası oyuncunun çevresinde, köşe ışıkları kapalı
     { const h = 4.2, c = sun.shadow.camera, tx = 2 * h / 1024 * 4; if (c.right !== h) { c.left = c.bottom = -h; c.right = c.top = h; c.updateProjectionMatrix(); } Shad.half = 0; this.gunes(Math.round(P.x / tx) * tx, Math.round(D.Y(P.x, P.z) / tx) * tx, Math.round(P.z / tx) * tx); }
     pBlue.intensity = pOrange.intensity = 0; hemi.intensity = HEMI_I; sun.intensity = SUN_I; { const x = camera.position.x - P.x, z = camera.position.z - P.z, l = Math.hypot(x, z) || 1; rim.position.set(-x / l * 5, 4, -z / l * 5); rim.intensity = RIM_I; rim.color.copy(RIM_C); }
@@ -9767,6 +9767,13 @@ kamera(dt) { // omuz arkası: evin, ağacın içine girmez, yere batmaz
     if (D.duvar) ex = clamp(P.x + ex, -D.duvar, D.duvar) - P.x; // sokakta cephenin içine girmez
     const x = P.x + ex, z = P.z + ez, y = Math.max(this.py + 1.95 + Math.sin(this.pit) * this.uz + Math.max(0, 3.4 - Math.max(ed, en)) * .7, D.Y(x, z) + gy + .5); camera.position.set(x, y, z); camera.lookAt(P.x - sx * 2.2, this.py + 1.95 - Math.sin(this.pit) * 1.6, P.z - sz * 2.2); camera.updateMatrixWorld();
   },
+  onuAc(dt) { // kamerayla oyuncu arasına giren bayrak, fener, direk yumuşakça silinir, geçince geri gelir
+    const D = this.D, P = this.P, C = camera.position, L = this.sil || (this.sil = []), K = D.oK.value; if (!dt) { L.length = 0; for (const v of K) v.w = 0; return; }
+    const ax = P.x - C.x, az = P.z - C.z, l = Math.hypot(ax, az) || 1; for (const e of L) e.i = false;
+    for (const q of D.engel) if (q[2] <= 1.5) { const bx = q[0] - C.x, bz = q[1] - C.z, d = Math.hypot(bx, bz); if (d > l + 1) continue; const t = (bx * ax + bz * az) / l, s = Math.abs(bx * az - bz * ax) / l; if (t < 0 || t > l - .5 || !(s < q[2] + .85 || d < 2.8)) continue; const e = L.find(e => e.q === q); if (e) e.i = true; else if (L.length < 4) L.push({ q, f: 0, i: true }); }
+    for (let i = L.length - 1; i >= 0; i--) { const e = L[i]; e.f = clamp(e.f + (e.i ? dt : -dt) * 4.5, 0, 1); if (!e.f && !e.i) L.splice(i, 1); } D.oY.value = D.Y(P.x, P.z) + D.O.position.y;
+    K.forEach((v, i) => { const e = L[i]; if (e) v.set(e.q[0], e.q[1], e.q[2] + .85, e.f); else v.w = 0; });
+  },
   kadraj(w, h) { const d = h > w; camera.fov = d ? 60 : 46; camera.near = 0.12; camera.far = 700; camera.clearViewOffset(); camera.updateProjectionMatrix(); renderer.setSize(w, h, false); drawFallbackBG(); },
   yaz() { const n = this.M().length; $('adT').innerHTML = `${this.ad(this.no)}<small>${this.no === 21 ? n < 21 ? `${n} / 21 MÜHÜR · ${21 - n} MÜHÜR EKSİK` : 'KAPI AÇIK' : `MÜHÜR ${n} / 21${this.var(this.no) ? ' · BU DİYAR SENDE ✓' : ''}`}</small>`; },
   etiket(yk) { // hedefin yeri ve yakındaki düğme
@@ -9779,7 +9786,7 @@ kamera(dt) { // omuz arkası: evin, ağacın içine girmez, yere batmaz
   perde(fn) { if (this.gec) return; this.gec = true; const t = this.tok; $('adK').classList.add('on'); setTimeout(() => { if (t === this.tok) try { fn(); } catch (e) { console.error(e); } setTimeout(() => { this.gec = false; $('adK').classList.remove('on'); }, 140); }, 340); },
   temiz() { Replay.reset(); game.timers = []; for (const p of game.projectiles) p.kill(); game.projectiles = []; Fin.o = null; Intro.fn = null; game.finHide(); game.alayOn = 0; game.slowmo = game.hitStop = game.frz = 0; game.can = null; $('annBig').className = 'big'; $('annSmall').className = 'small'; $('combo').style.opacity = 0; $('adE').className = 'ui'; $('adE').innerHTML = ''; },
   dovus() { this.perde(() => { // ustayla dövüş: diyar kayar, ring hep merkezde durur
-    const [ux, uz] = this.D.usta; this.temiz(); this.gez = false; document.body.classList.remove('adg'); this.D.yerlestir(-ux, -uz, -this.D.Y(ux, uz)); arena.visible = true; Shad.half = 0; this.fps = [0, 0, 0];
+    const [ux, uz] = this.D.usta; this.onuAc(0); this.temiz(); this.gez = false; document.body.classList.remove('adg'); this.D.yerlestir(-ux, -uz, -this.D.Y(ux, uz)); arena.visible = true; Shad.half = 0; this.fps = [0, 0, 0];
     for (const f of game.fighters) { f.mixer.stopAllAction(); f.cur = null; f.curName = ''; showFighter(f, true); }
     this.halk.forEach((f, i) => { this.klip(f); const a = [-2.35, -1.57, -.79][i], r = 6.9, x = Math.cos(a) * r, z = Math.sin(a) * r; f.yer = { x, z, yaw: Math.atan2(-x, -z) }; }); // halk ringin arkasından izler
     frameCamera(); this.D.gor(true); game.newMatch(); }); },
