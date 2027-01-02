@@ -42,7 +42,7 @@ export function bgKur(C, NO, D, BOS, rnd) {
   const B = { S, h, yol, yT, su: suU, tar, R, KP, zY };
   B.zemin = async ({ renderer, O, TEX, tas, ct, tt, AK, nefes, vadi }) => {
     for (let j = 0; j < N; j++) { for (let i = 0; i < N; i++) YH[j * N + i] = h(AX[i], AX[j]); if (j % 16 === 15) await nefes(); }
-    D.Y = (x, z) => { const k = kop(x, z); return k == null ? zY(x, z) : Math.max(k, zY(x, z)); };
+    D.Y0 = D.Y = (x, z) => { const k = kop(x, z); return k == null ? zY(x, z) : Math.max(k, zY(x, z)); };
     const NR = new Int8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1), c = Math.max(0, j - 1), d = Math.min(N - 1, j + 1), x = (YH[j * N + a] - YH[j * N + b]) / (AX[b] - AX[a]), z = (YH[c * N + i] - YH[d * N + i]) / (AX[d] - AX[c]), l = 127 / Math.hypot(x, 1, z), k = (j * N + i) * 4; NR[k] = x * l; NR[k + 1] = l; NR[k + 2] = z * l; }
     await nefes();
     const px = new Uint8Array(M * M * 4), q8 = v => cl(Math.round((v + 4) / 16 * 255), 0, 255); for (let i = 0; i < M * M; i++) { px[i * 4] = q8(YT[i]); px[i * 4 + 1] = q8(YP[i]); px[i * 4 + 2] = TR[i] * 255; px[i * 4 + 3] = q8(SU[i]); }
@@ -66,7 +66,7 @@ c1=mix(c1,cE*(.5+tb*2.4)*(.82+.25*sin(q.x*4.2+n1)),eT);c1=mix(c1,cT*(.5+tb*2.3)*
     B.lod = (x, z) => { for (const [g, a, b, r] of PL) { const d = Math.hypot(a - x, b - z) - r, q = ar[d < 70 ? 0 : d < 260 ? 1 : 2]; if (g.drawRange.start !== q[0]) g.setDrawRange(q[0], q[1]); } };
     return gm;
   };
-  const egim = (x, z) => { const e = .7; return Math.hypot(D.Y(x + e, z) - D.Y(x - e, z), D.Y(x, z + e) - D.Y(x, z - e)) / (2 * e); }; B.egim = egim;
+  const egim = (x, z) => { const e = .7; return Math.hypot(D.Y0(x + e, z) - D.Y0(x - e, z), D.Y0(x, z + e) - D.Y0(x, z - e)) / (2 * e); }; B.egim = egim;
   /* ---- yer seçimi ---- */
   const bosK = new Map(); let bosN = 0; const dolu = (x, z, r) => { for (; bosN < BOS.length; bosN++) { const b = BOS[bosN], m = b[2] + 4; for (let i = Math.floor((b[0] - m) / 32); i <= Math.floor((b[0] + m) / 32); i++) for (let j = Math.floor((b[1] - m) / 32); j <= Math.floor((b[1] + m) / 32); j++) { const k = i * 4096 + j; bosK.has(k) ? bosK.get(k).push(b) : bosK.set(k, [b]); } } const L = bosK.get(Math.floor(x / 32) * 4096 + Math.floor(z / 32)); return !!L && L.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + r); };
   B.yer = (n, f = null, { ara = 4, y = 2.2, s = 3, r = .6, ust = 60, dik = .8, rr = R + 26 } = {}) => { const L = [], K = new Map(), h = ara, key = (x, z) => Math.floor(x / h) * 9999 + Math.floor(z / h); for (let t = 0; t < n * 14 && L.length < n; t++) { const a = rnd() * 6.2832, q = Math.sqrt(rnd()) * rr, x = Math.cos(a) * q, z = Math.sin(a) * q; if (f && rnd() > f(x, z)) continue; if (yol(x, z) < y + r || suU(x, z) < s || tar(x, z) > .02) continue; const Y = D.Y(x, z); if (Y > ust || egim(x, z) > dik || dolu(x, z, r)) continue;
