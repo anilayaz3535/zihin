@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261231j'; window.APP_VER = V;
+  var V = '20261231k'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -135,7 +135,7 @@ body.inmenu #ann{visibility:hidden} /* menü açıkken arkadaki duyuru yazısı 
 @keyframes annout{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.7)}}
 #ann .small{display:inline-block;margin-top:calc(var(--u)*2);padding:calc(var(--u)*1.2) calc(var(--u)*6);font-weight:900;font-size:calc(var(--u)*5);letter-spacing:calc(var(--u)*0.3);background:linear-gradient(90deg,transparent,rgba(20,40,70,.85) 20%,rgba(20,40,70,.85) 80%,transparent);color:#8fe3ff;text-shadow:0 0 calc(var(--u)*1.2) rgba(60,190,255,.9);opacity:0;transition:opacity .3s}
 #ann .small.on{opacity:1}
-body.ts.adg #toast{top:33%}body.ts #ann{top:17%;padding:0 3vw}body.ts #ann .big{font-size:min(calc(var(--u)*10.5),7.4vw)}body.ts #ann .small{font-size:min(calc(var(--u)*4.4),3.7vw)} /* toprak savaşı: uzun adlar ekrana sığar, yolu kapatmaz */
+body.ts.adg #toast{top:33%}body.ts #ann{top:17%;padding:0 3vw}body.ts #ann .big{font-size:min(calc(var(--u)*10.5),6.3vw)}body.ts #ann .small{font-size:min(calc(var(--u)*4.4),3.7vw)} /* toprak savaşı: uzun adlar ekrana sığar, yolu kapatmaz */
 #ann .small.red{color:#ffb08a;text-shadow:0 0 calc(var(--u)*1.2) rgba(255,90,40,.9)}
 #scan{display:none;left:50%;top:50%;transform:translate(-50%,-50%);flex-direction:column;align-items:center;gap:calc(var(--u)*4);pointer-events:none;z-index:7}
 body.scanning #scan{display:flex}
@@ -9703,7 +9703,7 @@ const TS = {
   yukle(st) { // toprağın dövüşçüleri arkada yüklenir, oyun durmaz
     this.ist = st; for (const f of AD.halk) { f.mod = 'yok'; f.root.visible = false; if (f.blob) f.blob.visible = false; } const t = AD.tok;
     this.kuyruk = this.kuyruk.then(async () => { if (this.ist !== st || !this.on || t !== AD.tok) return; if (AD.hn === st) { AD.yerles(AD.grup); return; } const me = Save.data.char, k0 = me === st ? 2 : 1, H = [], ok = () => this.on && t === AD.tok && this.ist === st;
-      while (AD.sv && this.on) await new Promise(r => setTimeout(r, 120)); if (!ok()) return; AD.birak(); AD.L.root.visible = false; if (AD.L.blob) AD.L.blob.visible = false; AD.hn = -1; const L = await Party.inst(st, k0 - 1); for (let k = 0; k < 3; k++) { await breathe(); H.push(await Party.inst(st, k0 + k)); } await AD.paylas(st, [L, ...H]);
+      while (AD.sv && this.on) await new Promise(r => setTimeout(r, 120)); if (!ok()) return; AD.birak(); AD.L.root.visible = false; if (AD.L.blob) AD.L.blob.visible = false; AD.hn = -1; const L = await Party.inst(st, k0 - 1); for (let k = 0; k < 3; k++) { await breathe(); H.push(await Party.inst(st, k0 + k)); } await AD.paylas(st, [L, ...H], true);
       AD.hn = st; AD.k0 = k0; if (!this.on || t !== AD.tok) { AD.halk = H; AD.birak(); return; } while (AD.sv && this.on) await new Promise(r => setTimeout(r, 120)); if (!this.on || t !== AD.tok) { AD.halk = H; AD.birak(); return; }
       for (const f of [L, ...H]) { setSide(1, f); f.hp = 100; AD.klip(f); f.root.visible = false; f.mod = 'yok'; } for (const f of H) f.ai = new AI(); L.ai = new AI(); AD.halk = H; AD.L = L; game.fighters[1] = L; this.bosalt(st); $('nm2').textContent = L.name; $('nm2').style.fontSize = nmSize(L.name); trimTex(); AD.yerles(AD.grup); AD.kor = AD.saat + .8; this.baslik();
     }).catch(e => { dlog('Toprak dövüşçüleri yüklenemedi: ' + e.message); this.ist = AD.hn; });
@@ -9751,7 +9751,7 @@ const AD = {
     $('adL').innerHTML = `<button class="adC uiclick kp" data-d="22"><span><b>TOPRAK SAVAŞI</b><small>21 TOPRAK TEK BÜYÜK HARİTADA · SENİN: ${TS.say()} / 21</small></span></button><button class="adC uiclick kp" data-d="21"><span><b>EFSANE KAPISI</b><small>${n} / 21 MÜHÜR · ${n < 21 ? 21 - n + ' MÜHÜR EKSİK' : 'KAPI AÇIK'}</small></span></button>`
       + this.SIRA.map(i => { const v = this.var(i); return `<button class="adC uiclick ac${v ? ' al' : ''}" data-d="${i}">${this.muhur(i, false)}<span><b>${this.AD[i]}</b><small>${v ? 'MÜHÜR SENDE ✓' : 'LORDU YEN'}</small></span></button>`; }).join('');
   },
-  async paylas(hn, H) { const a = await Party.inst(hn, 0), A = []; a.root.traverse(o => { if (o.isMesh) A.push(...[].concat(o.material)); }); // aynı karakterin kopyaları dokuları paylaşır (telefon belleği)
+  async paylas(hn, H, gov) { const a = await Party.inst(hn, 0), A = [], G = []; a.root.traverse(o => { if (o.isMesh) A.push(...[].concat(o.material)); if (o.isSkinnedMesh) G.push(o); }); if (gov) for (const f of H) if (f !== a) { let i = 0; f.root.traverse(o => { if (!o.isSkinnedMesh) return; const q = G[i++], g = o.geometry; if (q && q.name === o.name && g !== q.geometry && g.attributes.position.count === q.geometry.attributes.position.count) { o.geometry = q.geometry; g.dispose(); } }); } // gövde de ortak // aynı karakterin kopyaları dokuları paylaşır (telefon belleği)
     for (const f of H) { if (f === a) continue; let i = 0; f.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) { const q = A[i++]; if (q && q.name === m.name && q.type === m.type) for (const k of TEX_KEYS) if (m[k] && q[k] && m[k] !== q[k]) { m[k].dispose(); m[k] = q[k]; } } }); } },
   async gir(no) {
     if (this.busy) return; this.busy = true; const tok = ++this.tok, sag = () => tok === this.tok, lb = $('lbar');
@@ -9764,7 +9764,7 @@ const AD = {
       const mod = import('./diyar/motor.js?v=' + window.APP_VER); mod.catch(() => {});
       await useSlots(me, us); bar(0, 0.4);
       const H = []; if (no !== 21) for (let k = 0; k < 3; k++) { const f = await Party.inst(hn, k0 + k); H.push(f); bar(0, 0.6 + k * 0.2); if (!sag()) return; }
-      if (H.length) await this.paylas(hn, H);
+      if (H.length) await this.paylas(hn, no === 22 && me === hn ? [game.fighters[1], ...H] : H, no === 22);
       this.halk = H; this.k0 = k0; this.no = no; this.hn = hn; this.L = game.fighters[1]; this.olu = new Set(Save.data.ad.y[no] || []); this.son = null; H.forEach(f => { setSide(1, f); f.ai = new AI(); }); const { diyarKur } = await mod; if (!sag()) return;
       const D = await diyarKur({ renderer, scene, world, camera, sun, hemi, no, url: './diyar/varlik.bin?v=' + window.APP_VER, zemin: ARENA_TOP - 0.012, asama: k => bar(1, k) }); if (!sag()) { D.kapat(); return; }
       this.D = D; if (no === 22) TS.kur(D); this.on = this.gez = true; this.hazir = false; this.saat = this.kpA = 0; this.sil = null; this.az = 0; this.fps = [0, 0, 0];
@@ -10146,7 +10146,7 @@ addEventListener('error', e => { try { Native.mark('error', e.message || e); } c
 addEventListener('unhandledrejection', e => { try { Native.mark('error', (e.reason && e.reason.message) || e.reason); } catch (_) {} try { dlog('HATA (promise): ' + ((e.reason && e.reason.message) || e.reason)); } catch (_) {} });
 // WebGL bağlamı kaybolursa (telefon belleği / uzun süre arka plan): geri gelmesini bekle, gelmezse oyunu yeniden yükle
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); Menu.toast('Görüntü yeniden hazırlanıyor…'); clearTimeout(canvas._lostT); canvas._lostT = setTimeout(() => location.reload(), 4000); });
-canvas.addEventListener('webglcontextrestored', () => { clearTimeout(canvas._lostT); });
+canvas.addEventListener('webglcontextrestored', () => { if (AD.on && AD.no === 22) return; clearTimeout(canvas._lostT); }); // büyük haritanın verisi yalnız ekran kartında: sayfa baştan açılır
 $('mVer').textContent = 'sürüm ' + (window.APP_VER || '-');
 window.__app = { Menu, Train, Native, Save, Net, LOG, Party, Board, Floor, NoCam, Fin, TK, AD, TS }; window.__ar = AR; window.__input = Input; window.__dbg = { CLIP_NAMES, CHARS, ensureChar, useSlot, IK_OFF, SPEC, ATK, moveList, clipOf, OLD_SLOTS, NEW_SLOTS }; window.__AI = AI; window.__game = game; window.__three = { camera, scene, renderer, world, THREE, K }; window.__preview = previewClip; window.__makeThumbs = async () => { for (let i = 0; i < CHARS.length; i++) await ensureChar(i); game.roster.forEach(f => f.root.visible = true); const t = game.roster.map(makeThumb); game.roster.forEach(f => f.root.visible = game.fighters.includes(f)); return t; };
 Native.init();
