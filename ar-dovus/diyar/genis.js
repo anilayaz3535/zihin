@@ -95,7 +95,7 @@ c1=mix(c1,cE*(.5+tb*2.4)*(.82+.25*sin(q.x*4.2+n1)),eT);c1=mix(c1,cT*(.5+tb*2.3)*
 
 /* ---- gölge: yakında keskin ve oyuncuyla gezer, uzakta bütün harita için bir kez çizilir ---- */
 export function bgGolge({ renderer, O, D, GY }) {
-  const S = 2048, yap = (s, tip) => { const dt = new T.DepthTexture(s, s, tip); dt.minFilter = dt.magFilter = T.NearestFilter; return [dt, new T.WebGLRenderTarget(s, s, { depthTexture: dt, minFilter: T.NearestFilter, magFilter: T.NearestFilter })]; };
+  const S = 2048, yap = (s, tip) => { const dt = new T.DepthTexture(s, s, tip); dt.minFilter = dt.magFilter = T.NearestFilter; return [dt, new T.WebGLRenderTarget(s, s, { depthTexture: dt, minFilter: T.NearestFilter, magFilter: T.NearestFilter, ...(D.NO === 22 ? { format: T.RedFormat } : {}) })]; }; // renk kullanılmaz: büyük haritada tek kanal yeter
   const [dt, srt] = yap(S, T.UnsignedIntType), [du, sru] = yap(S, T.UnsignedShortType), mG = new T.Matrix4(), mU = new T.Matrix4(), sS = new T.Scene(), sN = new T.Group(), sF = new T.Group(), K = [], ORT = {}, IM = [];
   const orn = m => { const al = m.alphaTest > 0, k = al ? m.uuid : 'd'; if (ORT[k]) return ORT[k]; const q = ORT[k] = new T.MeshBasicMaterial({ side: T.DoubleSide, colorWrite: false }); if (al) { q.map = m.map; q.alphaMap = m.alphaMap; q.alphaTest = m.alphaTest; } return q; };
   const cam = new T.OrthographicCamera(); cam.up.set(0, 0, -1); if (Math.abs(GY.z) > .75) cam.up.set(1, 0, 0); cam.position.copy(GY); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); const q0 = cam.quaternion.clone(), sag = new T.Vector3(1, 0, 0).applyQuaternion(q0), yuk = new T.Vector3(0, 1, 0).applyQuaternion(q0);

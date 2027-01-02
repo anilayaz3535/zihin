@@ -10,7 +10,7 @@
 <script>
 // Sürüm kontrolü: tarayıcı eski sürümü önbellekten açtıysa yeni sürüm varsa kendini yeniler (uygulama paketinde etkisizdir)
 (function () {
-  var V = '20261231k'; window.APP_VER = V;
+  var V = '20261231l'; window.APP_VER = V;
   if (!/^https?:$/.test(location.protocol) || (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
   function check() {
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
@@ -2922,6 +2922,9 @@ function matchGlbClips(anims) {
    8) MODEL YÜKLEME
    ===================================================================== */
 const loader = new GLTFLoader();
+/* ORTAK: toprak savaşında aynı karakterin kopyaları resimleri ve hareketleri paylaşır; telefon belleği dolmaz. Öbür modlarda yalnız ilk yüklenen not edilir. */
+const ORTAK = { on: false, tex: new Map(), klip: new Map(), url: null, sil(url) { this.tex.delete(url); this.klip.delete(url); } };
+loader.register(parser => { const url = ORTAK.url; ORTAK.url = null; let T = ORTAK.tex.get(url), ilk = !T; if (ilk) ORTAK.tex.set(url, T = new Map()); return { name: 'ORTAK', loadTexture: i => { if (T.has(i)) return ilk || ORTAK.on ? T.get(i) : null; if (!ilk && !ORTAK.on) return null; let q = null; for (const e of Object.values(parser.plugins)) if (e.name !== 'ORTAK' && e.loadTexture && (q = e.loadTexture(i))) break; q = q || parser.loadTexture(i); T.set(i, q); return q; } }; }); loader.pluginCallbacks.unshift(loader.pluginCallbacks.pop()); // resim eklentilerinden önce sorulur
 const MODEL_V = '7'; // karakter dosyaları değişince artır: telefon eski modeli önbellekten açmasın
 /* Uzun kurulum işlerini dilimler: ~8 ms'de bir ekrana ve dokunuşa sıra verir (karakter kurulurken oyun donmaz). Kullanım: await breathe() */
 const breathe = (() => {
@@ -2950,11 +2953,11 @@ async function fetchModel(url, n, onProg) {
 async function loadModel(url, onProg) {
   for (let n = 1; ; n++) {
     try {
-      const gltf = await loader.parseAsync(await fetchModel(url, n, onProg), './');
+      const buf = await fetchModel(url, n, onProg); ORTAK.url = url; const gltf = await loader.parseAsync(buf, './');
       const J = gltf.parser.json; gltf.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) { const a = gltf.parser.associations.get(m), d = a && a.materials !== undefined && J.materials[a.materials]; if (d && d.pbrMetallicRoughness && d.pbrMetallicRoughness.baseColorTexture && !m.map) throw new Error('doku açılamadı'); } });
       return gltf;
     } catch (e) {
-      dlog(url + ': ' + n + '. deneme olmadı: ' + (e.message || e)); onProg(0);
+      ORTAK.sil(url); dlog(url + ': ' + n + '. deneme olmadı: ' + (e.message || e)); onProg(0);
       if (n >= 3) { const m = 'Bağlantı zayıf, karakter yeniden indiriliyor…'; $('ltxt').textContent = m; if (n % 3 === 0) Menu.toast(m); }
       await new Promise(r => { const b = () => { clearTimeout(t); removeEventListener('online', b); r(); }, t = setTimeout(b, Math.min(5000, 400 * n)); addEventListener('online', b); });
     }
@@ -3010,7 +3013,8 @@ async function loadFighter(url, theme, onProg) {
   if (info.bones && Object.keys(rigInfo.roles).length >= 4) {
     sway.updateMatrixWorld(true);
     rig = new BoneRig(rigInfo.bones, rigInfo.roles, sway, CURL[+(/fighter(\d+)\.glb/.exec(url) || [])[1]]);
-    for (const n of CLIP_NAMES) { await breathe(); clips[n] = rig.buildClip(n, SPEC[n]); tags[n] = 'PROSEDÜREL'; }
+    const ok = ORTAK.on && ORTAK.klip.get(url); if (ok && ok.bones.length === rigInfo.bones.length && ok.bones.every((b, i) => b.name === rigInfo.bones[i].name)) { rigInfo.bones.forEach((b, i) => { b.uuid = ok.bones[i].uuid; }); Object.assign(clips, ok.clips); }
+    for (const n of CLIP_NAMES) { if (clips[n]) continue; await breathe(); clips[n] = rig.buildClip(n, SPEC[n]); tags[n] = 'PROSEDÜREL'; }
   } else {
     if (info.bones) info.warn = 'Kemikler var ama insan iskeleti olarak eşleşmedi; gövde hareketi kullanılıyor.';
     for (const n of CLIP_NAMES) { clips[n] = buildRigidClip(n, SPEC[n], pivot, pivotH); tags[n] = 'PROSEDÜREL·GÖVDE'; }
@@ -9319,6 +9323,7 @@ function makeFighter(i, onProg) { // yeni bir dövüşçü örneği (aynı karak
     for (const s of OLD_SLOTS) { const n = clipOf((c.atk && c.atk[s]) || s); if (d.clips[n] || !SPEC[n] || (c.clips && SPEC[c.clips[n]])) continue; await breathe(); d.clips[n] = d.rig ? d.rig.buildClip(n, SPEC[n]) : buildRigidClip(n, SPEC[n], d.pivot, d.pivotH); }
     d.pow = POW[c.name] || 1; // denge: hasar çarpanı
     if (c.clips) { d.clipMap = c.clips; for (const k in c.clips) { const n = c.clips[k]; if (d.clips[n] || !SPEC[n]) continue; await breathe(); d.clips[n] = d.rig ? d.rig.buildClip(n, SPEC[n]) : buildRigidClip(n, SPEC[n], d.pivot, d.pivotH); } }
+    if (d.rig && !ORTAK.klip.has(c.file)) ORTAK.klip.set(c.file, { bones: d.bones, clips: d.clips });
     if (c.beam) d.beam = true;
     await breathe();
     const f = new Fighter(c.slot, c.name, d, THEMES[c.slot]);
@@ -9709,7 +9714,7 @@ const TS = {
     }).catch(e => { dlog('Toprak dövüşçüleri yüklenemedi: ' + e.message); this.ist = AD.hn; });
   },
   bosalt(st) { // geride kalan toprağın dövüşçüleri bellekten atılır; dönünce yeniden yüklenir (uzun gezide telefon dolmaz)
-    const me = Save.data.char, tut = new Set([...game.fighters, ...AD.halk]); for (let i = 0; i < 21; i++) { if (i === me || i === st || !game.roster[i]) continue; const F = new Set([game.roster[i], ...(Party.pool.get(i) || [])].filter(f => f && f.root)); if ([...F].some(f => tut.has(f))) continue; Party.pool.delete(i); game.roster[i] = null; charLoads[i] = null; charProg[i] = 0;
+    const me = Save.data.char, tut = new Set([...game.fighters, ...AD.halk]); for (let i = 0; i < 21; i++) { if (i === me || i === st || !game.roster[i]) continue; const F = new Set([game.roster[i], ...(Party.pool.get(i) || [])].filter(f => f && f.root)); if ([...F].some(f => tut.has(f))) continue; Party.pool.delete(i); game.roster[i] = null; charLoads[i] = null; charProg[i] = 0; ORTAK.sil(CHARS[i].file);
       for (const f of F) { f.mixer.stopAllAction(); f.root.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.skeleton) o.skeleton.dispose(); for (const m of [].concat(o.material)) { for (const k of TEX_KEYS) if (m[k]) { m[k].dispose(); const b = m[k].image; if (b && b.close) b.close(); } m.dispose(); } }); for (const o of [f.root, f.trail.mesh, ...f.glows, f.blob, f.mark]) if (o) o.removeFromParent(); for (const o of [f.trail.mesh, f.blob]) if (o) { o.geometry.dispose(); o.material.dispose(); } const b = BLOBS.indexOf(f.blob); if (b >= 0) BLOBS.splice(b, 1); } }
   },
   yer(P) { // hangi topraktayız (sınırda gidip gelince titremesin)
@@ -9754,7 +9759,7 @@ const AD = {
   async paylas(hn, H, gov) { const a = await Party.inst(hn, 0), A = [], G = []; a.root.traverse(o => { if (o.isMesh) A.push(...[].concat(o.material)); if (o.isSkinnedMesh) G.push(o); }); if (gov) for (const f of H) if (f !== a) { let i = 0; f.root.traverse(o => { if (!o.isSkinnedMesh) return; const q = G[i++], g = o.geometry; if (q && q.name === o.name && g !== q.geometry && g.attributes.position.count === q.geometry.attributes.position.count) { o.geometry = q.geometry; g.dispose(); } }); } // gövde de ortak // aynı karakterin kopyaları dokuları paylaşır (telefon belleği)
     for (const f of H) { if (f === a) continue; let i = 0; f.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) { const q = A[i++]; if (q && q.name === m.name && q.type === m.type) for (const k of TEX_KEYS) if (m[k] && q[k] && m[k] !== q[k]) { m[k].dispose(); m[k] = q[k]; } } }); } },
   async gir(no) {
-    if (this.busy) return; this.busy = true; const tok = ++this.tok, sag = () => tok === this.tok, lb = $('lbar');
+    if (this.busy) return; this.busy = true; ORTAK.on = no === 22; const tok = ++this.tok, sag = () => tok === this.tok, lb = $('lbar');
     if (!Opening.ok) await Opening.wait();
     $('ltxt').textContent = this.ad(no) + ' HAZIRLANIYOR…'; lb.style.width = '2%'; Opening.show(true);
     try {
@@ -10022,7 +10027,7 @@ kamera(dt) { // omuz arkası: evin, ağacın içine girmez, yere batmaz
   kapat() { // dünya bellekten atılır, oyunun kendi ışığı ve sahnesi geri gelir
     this.tok++; document.body.classList.remove('ad', 'adg', 'adb'); if (this.D) { const D = this.D; this.temiz(); D.kapat(); this.D = null; HEMI_I = this.eski.h; SUN_I = this.eski.s; hemi.intensity = HEMI_I; sun.intensity = SUN_I; if (DynRes.pr !== this.eski.pr) { DynRes.pr = this.eski.pr; renderer.setPixelRatio(DynRes.pr); } }
     this.svKapat(); this.yen = false; this.L = null; const was = this.on; this.on = this.gez = this.hazir = this.gec = false; $('adK').classList.remove('on'); arena.visible = true; arenaVis[0].visible = true; this._b = this._t = this._g = null; this.uz = this.py = this.cy = null; $('adB').className = 'uiclick';
-    this.birak(); TS.kapat();
+    this.birak(); TS.kapat(); ORTAK.on = false;
     if (was) { camera.near = 0.05; camera.far = 60; Shad.half = 0; Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); game.fighters.forEach((f, i) => { f.mixer.stopAllAction(); f.cur = null; f.curName = ''; f.reset((i ? 1.05 : -1.05) * K); }); applyArena(); frameCamera(); }
   },
   kapiSus() { // kazanılan mühürler kapıdaki yuvalarına oturur
