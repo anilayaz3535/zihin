@@ -179,6 +179,7 @@ float sd=texture2D(mk,vQ.xz/${(2 * (BG.R + 14)).toFixed(1)}+.5).a*16.-4.,kp=dl(v
   Object.assign(D, { YER, komsu, IKLIM, toprakNo, pxL: (n, z) => (X.kivL[n] ?? 1.6) * Math.sin(z * .085) * sm(-62, -40, z) });
   Object.assign(D, { YER, komsu, IKLIM, toprakNo, pxL: (n, z) => (X.kivL[n] ?? 1.6) * Math.sin(z * .085) * sm(-62, -40, z) });
   Object.assign(D, { YER, komsu, IKLIM, toprakNo, pxL: (n, z) => (X.kivL[n] ?? 1.6) * Math.sin(z * .085) * sm(-62, -40, z) });
+  Object.assign(D, { YER, komsu, IKLIM, toprakNo, pxL: (n, z) => (X.kivL[n] ?? 1.6) * Math.sin(z * .085) * sm(-62, -40, z) });
   let sy = 0; for (const n in YER) { const y = YER[n]; D.BOS.push([y.ox, y.oz - 66, 20]); await CK(+n, y.ox, y.oz, +n === 6 ? YUVA6 : null); for (const d of [-1, 1]) { const u = +n === 14 ? 4.6 : 5.2; sancak(+n, y.ox + d * u, y.oz + 21, d > 0 ? 0 : Math.PI, 1.3, +n === 14 ? H(y.ox, y.oz + 21) : undefined); sancak(+n, y.ox + d * 6.4, y.oz - 36, d > 0 ? 0 : Math.PI, 1.15, +n === 14 ? YK : undefined); } if (+n !== 14 && !SULU[n]) for (const d of [-1, 1]) kule(+n, y.ox + d * 21, y.oz + 27); D.BOS.push([y.ox, y.oz - 24, 20]); asama(.56 + .1 * ++sy / 21); await nefes(); }
   { const y = YER[14]; sl(O, 14.6, 14.6, .35, y.ox, YK - .37, y.oz - 66, ahs(0x8a6238), 16); kt(O, 6, .3, 16, y.ox, YK - .32, y.oz + 24, ahs(0x8a6238)); }
   for (const n in sYer) { const L = sYer[n], g = X.birl2(L), m = new T.Mesh(g, SC.m[n]); m.userData.canli = 1; m.castShadow = false; O.add(m); (SC.g[n] = m); }
